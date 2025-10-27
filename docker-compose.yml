@@ -1,0 +1,133 @@
+version: '3.8'
+
+services:
+  # Shell Application (Host)
+  shell:
+    build:
+      context: ./packages/shell
+      dockerfile: Dockerfile
+    container_name: etelios-shell
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_CRM_URL=http://crm:3001
+      - NEXT_PUBLIC_HRMS_URL=http://hrms:3002
+      - NEXT_PUBLIC_INVENTORY_URL=http://inventory:3003
+      - NEXT_PUBLIC_FINANCIAL_URL=http://financial:3004
+      - NEXT_PUBLIC_SALES_URL=http://sales:3005
+      - NEXT_PUBLIC_ADMIN_URL=http://admin:3006
+    depends_on:
+      - crm
+      - hrms
+      - inventory
+      - financial
+      - sales
+      - admin
+    networks:
+      - etelios-network
+    restart: unless-stopped
+
+  # CRM Micro Frontend
+  crm:
+    build:
+      context: ./packages/crm-mfe
+      dockerfile: Dockerfile
+    container_name: etelios-crm
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:8000
+    networks:
+      - etelios-network
+    restart: unless-stopped
+
+  # HRMS Micro Frontend
+  hrms:
+    build:
+      context: ./packages/hrms-mfe
+      dockerfile: Dockerfile
+    container_name: etelios-hrms
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:8000
+    networks:
+      - etelios-network
+    restart: unless-stopped
+
+  # Inventory Micro Frontend
+  inventory:
+    build:
+      context: ./packages/inventory-mfe
+      dockerfile: Dockerfile
+    container_name: etelios-inventory
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:8000
+    networks:
+      - etelios-network
+    restart: unless-stopped
+
+  # Financial Micro Frontend
+  financial:
+    build:
+      context: ./packages/financial-mfe
+      dockerfile: Dockerfile
+    container_name: etelios-financial
+    ports:
+      - "3004:3004"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:8000
+    networks:
+      - etelios-network
+    restart: unless-stopped
+
+  # Sales Micro Frontend
+  sales:
+    build:
+      context: ./packages/sales-mfe
+      dockerfile: Dockerfile
+    container_name: etelios-sales
+    ports:
+      - "3005:3005"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:8000
+    networks:
+      - etelios-network
+    restart: unless-stopped
+
+  # Admin Micro Frontend
+  admin:
+    build:
+      context: ./packages/admin-mfe
+      dockerfile: Dockerfile
+    container_name: etelios-admin
+    ports:
+      - "3006:3006"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://api:8000
+    networks:
+      - etelios-network
+    restart: unless-stopped
+
+networks:
+  etelios-network:
+    driver: bridge
+
+volumes:
+  shell_data:
+  crm_data:
+  hrms_data:
+  inventory_data:
+  financial_data:
+  sales_data:
+  admin_data:
+

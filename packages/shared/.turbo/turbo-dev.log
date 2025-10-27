@@ -1,0 +1,8 @@
+
+> @etelios/shared@1.0.0 dev /Users/yuvrajsingh/hrms-frontend/packages/shared
+> tsc --watch
+
+[2J[3J[H2:16:14 PM - Starting compilation in watch mode...
+
+
+2:16:18 PM - Found 0 errors. Watching for file changes.

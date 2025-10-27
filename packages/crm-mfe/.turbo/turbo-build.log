@@ -1,0 +1,25 @@
+
+> crm-mfe@1.0.0 build /Users/yuvrajsingh/hrms-frontend/packages/crm-mfe
+> next build
+
+   ▲ Next.js 15.5.4
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 13.3s
+   Skipping validation of types
+   Skipping linting
+   Collecting page data ...
+   Generating static pages (0/27) ...
+   Generating static pages (6/27) 
+   Generating static pages (13/27) 
+   Generating static pages (20/27) 
+ ✓ Generating static pages (27/27)
+
+> Build error occurred
+[Error: ENOENT: no such file or directory, open '/Users/yuvrajsingh/hrms-frontend/packages/crm-mfe/.next/server/pages-manifest.json'] {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/yuvrajsingh/hrms-frontend/packages/crm-mfe/.next/server/pages-manifest.json'
+}
+ ELIFECYCLE  Command failed with exit code 1.

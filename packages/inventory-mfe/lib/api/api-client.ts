@@ -1,0 +1,183 @@
+// API Client for Inventory Microservice
+import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
+
+// API Configuration
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api'
+const API_TIMEOUT = 30000 // 30 seconds
+
+// Create axios instance
+const apiClient: AxiosInstance = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: API_TIMEOUT,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Request interceptor
+apiClient.interceptors.request.use(
+  (config) => {
+    // Add auth token if available
+    const token = localStorage.getItem('authToken')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    
+    // Add request timestamp
+    config.metadata = { startTime: new Date() }
+    
+    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`)
+    return config
+  },
+  (error) => {
+    console.error('❌ API Request Error:', error)
+    return Promise.reject(error)
+  }
+)
+
+// Response interceptor
+apiClient.interceptors.response.use(
+  (response: AxiosResponse) => {
+    const duration = new Date().getTime() - response.config.metadata?.startTime?.getTime()
+    console.log(`✅ API Response: ${response.config.method?.toUpperCase()} ${response.config.url} (${duration}ms)`)
+    return response
+  },
+  (error) => {
+    const duration = error.config?.metadata?.startTime 
+      ? new Date().getTime() - error.config.metadata.startTime.getTime()
+      : 0
+    
+    console.error(`❌ API Error: ${error.config?.method?.toUpperCase()} ${error.config?.url} (${duration}ms)`, error.response?.data || error.message)
+    
+    // Handle common errors
+    if (error.response?.status === 401) {
+      // Unauthorized - redirect to login
+      localStorage.removeItem('authToken')
+      window.location.href = '/login'
+    } else if (error.response?.status === 403) {
+      // Forbidden
+      console.error('Access forbidden')
+    } else if (error.response?.status === 404) {
+      // Not found
+      console.error('Resource not found')
+    } else if (error.response?.status >= 500) {
+      // Server error
+      console.error('Server error occurred')
+    }
+    
+    return Promise.reject(error)
+  }
+)
+
+// API wrapper with common methods
+export const api = {
+  // GET request
+  get: <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return apiClient.get(url, config)
+  },
+
+  // POST request
+  post: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return apiClient.post(url, data, config)
+  },
+
+  // PUT request
+  put: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return apiClient.put(url, data, config)
+  },
+
+  // PATCH request
+  patch: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return apiClient.patch(url, data, config)
+  },
+
+  // DELETE request
+  delete: <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return apiClient.delete(url, config)
+  },
+
+  // Upload file
+  upload: <T = any>(url: string, formData: FormData, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return apiClient.post(url, formData, {
+      ...config,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        ...config?.headers,
+      },
+    })
+  },
+
+  // Download file
+  download: (url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<Blob>> => {
+    return apiClient.get(url, {
+      ...config,
+      responseType: 'blob',
+    })
+  },
+}
+
+// Mock API for development/testing
+export const mockApi = {
+  get: <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({
+          data: {} as T,
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config: config || {},
+        })
+      }, 1000) // Simulate network delay
+    })
+  },
+
+  post: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({
+          data: { id: 'mock-id', ...data } as T,
+          status: 201,
+          statusText: 'Created',
+          headers: {},
+          config: config || {},
+        })
+      }, 1000)
+    })
+  },
+
+  put: <T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({
+          data: data as T,
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config: config || {},
+        })
+      }, 1000)
+    })
+  },
+
+  delete: <T = any>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> => {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({
+          data: {} as T,
+          status: 204,
+          statusText: 'No Content',
+          headers: {},
+          config: config || {},
+        })
+      }, 1000)
+    })
+  },
+}
+
+// Use mock API in development if needed
+export const useApi = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_USE_MOCK_API === 'true' 
+  ? mockApi 
+  : api
+
+export default api

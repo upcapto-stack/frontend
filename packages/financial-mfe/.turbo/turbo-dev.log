@@ -1,0 +1,15 @@
+
+> financial-mfe@1.0.0 dev /Users/yuvrajsingh/hrms-frontend/packages/financial-mfe
+> next dev -p 3004
+
+ ⨯ Failed to start server
+Error: listen EADDRINUSE: address already in use :::3004
+    at <unknown> (Error: listen EADDRINUSE: address already in use :::3004)
+    at new Promise (<anonymous>) {
+  code: 'EADDRINUSE',
+  errno: -48,
+  syscall: 'listen',
+  address: '::',
+  port: 3004
+}
+[?25h

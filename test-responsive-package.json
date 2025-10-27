@@ -1,0 +1,35 @@
+{
+  "name": "responsive-design-tests",
+  "version": "1.0.0",
+  "description": "Comprehensive responsive design and theme testing for Etelios ERP",
+  "scripts": {
+    "test:responsive": "node test-responsive.js",
+    "test:responsive:watch": "nodemon test-responsive.js",
+    "test:responsive:ci": "TEST_URL=http://localhost:3000 node test-responsive.js",
+    "test:responsive:staging": "TEST_URL=https://staging.etelios.com node test-responsive.js",
+    "test:responsive:production": "TEST_URL=https://etelios.com node test-responsive.js",
+    "test:responsive:mobile": "node test-responsive.js --mobile-only",
+    "test:responsive:desktop": "node test-responsive.js --desktop-only",
+    "test:responsive:theme": "node test-responsive.js --theme-only",
+    "test:responsive:accessibility": "node test-responsive.js --accessibility-only",
+    "test:responsive:performance": "node test-responsive.js --performance-only",
+    "test:responsive:report": "node test-responsive.js --generate-report",
+    "test:responsive:all": "npm run test:responsive:mobile && npm run test:responsive:desktop && npm run test:responsive:theme && npm run test:responsive:accessibility && npm run test:responsive:performance"
+  },
+  "devDependencies": {
+    "puppeteer": "^21.0.0",
+    "nodemon": "^3.0.0"
+  },
+  "keywords": [
+    "responsive",
+    "design",
+    "testing",
+    "accessibility",
+    "performance",
+    "theme",
+    "mobile",
+    "desktop"
+  ],
+  "author": "Etelios Team",
+  "license": "MIT"
+}

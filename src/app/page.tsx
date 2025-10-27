@@ -1,103 +1,240 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import Navigation from '@/components/layout/Navigation';
+import { 
+  Shield, 
+  Building2, 
+  Users, 
+  ShoppingCart, 
+  User,
+  ArrowRight,
+  CheckCircle,
+  Star,
+  TrendingUp,
+  Globe,
+  Zap
+} from 'lucide-react';
+
+export default function HomePage() {
+  const [selectedRole, setSelectedRole] = useState<string | null>(null);
+
+  const userRoles = [
+    {
+      id: 'super-admin',
+      name: 'Super Admin',
+      description: 'Platform-wide management and monitoring',
+      icon: Shield,
+      color: 'from-red-50 to-red-100 border-red-200',
+      iconColor: 'text-red-600',
+      features: ['Company Management', 'User Management', 'System Monitoring', 'Platform Analytics'],
+      route: '/super-admin'
+    },
+    {
+      id: 'company-admin',
+      name: 'Company Admin',
+      description: 'Company-wide business operations',
+      icon: Building2,
+      color: 'from-blue-50 to-blue-100 border-blue-200',
+      iconColor: 'text-blue-600',
+      features: ['Employee Management', 'Sales Management', 'Inventory Control', 'Financial Management'],
+      route: '/company-admin'
+    },
+    {
+      id: 'manager',
+      name: 'Manager',
+      description: 'Team and store management',
+      icon: Users,
+      color: 'from-green-50 to-green-100 border-green-200',
+      iconColor: 'text-green-600',
+      features: ['Team Management', 'Store Operations', 'Sales Performance', 'Team Analytics'],
+      route: '/manager'
+    },
+    {
+      id: 'employee',
+      name: 'Employee',
+      description: 'Personal dashboard and work tools',
+      icon: User,
+      color: 'from-purple-50 to-purple-100 border-purple-200',
+      iconColor: 'text-purple-600',
+      features: ['Attendance Tracking', 'Payroll Access', 'Task Management', 'Performance Reviews'],
+      route: '/employee'
+    },
+    {
+      id: 'customer',
+      name: 'Customer',
+      description: 'Customer portal and services',
+      icon: ShoppingCart,
+      color: 'from-orange-50 to-orange-100 border-orange-200',
+      iconColor: 'text-orange-600',
+      features: ['Order Management', 'Payment Tracking', 'Loyalty Program', 'Support Portal'],
+      route: '/customer'
+    }
+  ];
+
+  const handleRoleSelect = (role: Record<string, unknown>) => {
+    setSelectedRole(role.id);
+    
+    // Validate route exists before redirecting
+    const validRoutes = ['/super-admin', '/company-admin', '/manager', '/employee', '/customer'];
+    if (validRoutes.includes(role.route as string)) {
+      window.location.href = role.route as string;
+    } else {
+      console.error(`Route ${role.route} does not exist`);
+      // Fallback to dashboard
+      window.location.href = '/dashboard';
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <Navigation userRole="super-admin" />
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            🚀 ETELIOS ERP Platform
+          </h1>
+          <p className="text-xl text-gray-600 mb-8">
+            Complete Multi-tenant SAAS Platform with 20+ Modules
+          </p>
+          <div className="flex justify-center gap-4 mb-8">
+            <Badge variant="secondary" className="bg-green-100 text-green-800">
+              <CheckCircle className="h-4 w-4 mr-1" />
+              Production Ready
+            </Badge>
+            <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+              <Star className="h-4 w-4 mr-1" />
+              600+ Pages
+            </Badge>
+            <Badge variant="secondary" className="bg-purple-100 text-purple-800">
+              <TrendingUp className="h-4 w-4 mr-1" />
+              25+ Modules
+            </Badge>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        {/* Platform Overview */}
+        <Card className="mb-12">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-center">🎯 Platform Overview</CardTitle>
+            <CardDescription className="text-center">
+              Complete interconnection system with role-based access control
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div className="text-center">
+                <div className="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Globe className="h-8 w-8 text-blue-600" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Multi-tenant Architecture</h3>
+                <p className="text-gray-600">Complete tenant isolation with customizable themes and settings</p>
+              </div>
+              <div className="text-center">
+                <div className="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Zap className="h-8 w-8 text-green-600" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Real-time Analytics</h3>
+                <p className="text-gray-600">Live business intelligence with advanced reporting and insights</p>
+              </div>
+              <div className="text-center">
+                <div className="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Shield className="h-8 w-8 text-purple-600" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Enterprise Security</h3>
+                <p className="text-gray-600">Role-based access control with comprehensive audit trails</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* User Role Selection */}
+        <div className="mb-12">
+          <h2 className="text-3xl font-bold text-center text-gray-900 mb-8">
+            👥 Select Your Role
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {userRoles.map((role) => {
+              const Icon = role.icon;
+              return (
+                <Card 
+                  key={role.id} 
+                  className={`cursor-pointer transition-all duration-300 hover:shadow-lg hover:scale-105 ${role.color}`}
+                  onClick={() => handleRoleSelect(role)}
+                >
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <Icon className={`h-8 w-8 ${role.iconColor}`} />
+                      <Badge variant="secondary" className="bg-white text-gray-700">
+                        {role.name}
+                      </Badge>
+                    </div>
+                    <CardTitle className="text-xl">{role.name}</CardTitle>
+                    <CardDescription>{role.description}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2 mb-4">
+                      {role.features.map((feature, index) => (
+                        <div key={index} className="flex items-center text-sm text-gray-600">
+                          <CheckCircle className="h-4 w-4 text-green-500 mr-2" />
+                          {feature}
+                        </div>
+                      ))}
+                    </div>
+                    <Button className="w-full" variant="outline">
+                      Access Dashboard
+                      <ArrowRight className="h-4 w-4 ml-2" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Features Overview */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-center">✨ Complete Feature Set</CardTitle>
+            <CardDescription className="text-center">
+              All modules interconnected with complete wireframes
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="text-center">
+                <div className="bg-blue-50 p-4 rounded-lg mb-4">
+                  <h3 className="font-semibold text-blue-800 mb-2">HR Management</h3>
+                  <p className="text-sm text-gray-600">Complete employee lifecycle management</p>
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="bg-green-50 p-4 rounded-lg mb-4">
+                  <h3 className="font-semibold text-green-800 mb-2">Sales & POS</h3>
+                  <p className="text-sm text-gray-600">Advanced point of sale system</p>
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="bg-purple-50 p-4 rounded-lg mb-4">
+                  <h3 className="font-semibold text-purple-800 mb-2">Inventory</h3>
+                  <p className="text-sm text-gray-600">Real-time inventory tracking</p>
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="bg-orange-50 p-4 rounded-lg mb-4">
+                  <h3 className="font-semibold text-orange-800 mb-2">Analytics</h3>
+                  <p className="text-sm text-gray-600">Business intelligence dashboard</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

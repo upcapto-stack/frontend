@@ -1,0 +1,633 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import AdminLayout from '@/components/layout/AdminLayout'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { 
+  ArrowLeft,
+  Bell,
+  Mail,
+  MessageSquare,
+  Send,
+  BarChart3,
+  TrendingUp,
+  TrendingDown,
+  CheckCircle,
+  AlertCircle,
+  Clock,
+  Eye,
+  Settings,
+  Plus,
+  RefreshCw,
+  Download,
+  Share,
+  Copy,
+  ExternalLink,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  Minus,
+  X,
+  Check,
+  User,
+  Users,
+  Building2,
+  Phone,
+  MapPin,
+  Calendar,
+  Home,
+  Workflow,
+  Activity,
+  Zap,
+  Crown,
+  Shield,
+  Heart,
+  Gift,
+  Star,
+  Target,
+  Award,
+  Package,
+  ShoppingCart,
+  DollarSign,
+  CreditCard,
+  Receipt,
+  Percent,
+  Banknote,
+  Coins,
+  Smartphone,
+  Laptop,
+  Monitor,
+  Mouse,
+  Keyboard,
+  Headphones,
+  Speaker,
+  Camera,
+  Tablet,
+  Watch,
+  Gamepad2,
+  Wifi,
+  Bluetooth,
+  Battery,
+  Cpu,
+  HardDrive,
+  MemoryStick,
+  Usb,
+  Cable,
+  Power,
+  Volume2,
+  Mic,
+  Video,
+  Image,
+  Music,
+  Play,
+  Pause,
+  Stop,
+  SkipBack,
+  SkipForward,
+  Repeat,
+  Shuffle,
+  VolumeX,
+  Volume1,
+  Link,
+  Building} from 'lucide-react'
+
+export default function NotificationDashboard() {
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(true)
+  const [selectedTimeRange, setSelectedTimeRange] = useState('30d')
+
+  // Notification Statistics
+  const notificationStats = [
+    {
+      title: 'Total Sent',
+      value: '15,250',
+      change: '+12.5%',
+      trend: 'up',
+      icon: Send,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20',
+      action: 'View Details',
+      actionColor: 'text-blue-600 hover:text-blue-700',
+      route: '/notifications/history'
+    },
+    {
+      title: 'Delivered',
+      value: '14,800',
+      change: '+8.2%',
+      trend: 'up',
+      icon: CheckCircle,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50 dark:bg-green-900/20',
+      action: 'View Details',
+      actionColor: 'text-green-600 hover:text-green-700',
+      route: '/notifications/history'
+    },
+    {
+      title: 'Failed',
+      value: '250',
+      change: '-2.1%',
+      trend: 'down',
+      icon: AlertCircle,
+      color: 'text-red-600',
+      bgColor: 'bg-red-50 dark:bg-red-900/20',
+      action: 'View Failed',
+      actionColor: 'text-red-600 hover:text-red-700',
+      route: '/notifications/history'
+    },
+    {
+      title: 'Pending',
+      value: '200',
+      change: '+5.3%',
+      trend: 'up',
+      icon: Clock,
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-50 dark:bg-orange-900/20',
+      action: 'View Pending',
+      actionColor: 'text-orange-600 hover:text-orange-700',
+      route: '/notifications/history'
+    }
+  ]
+
+  // Performance Metrics
+  const performanceMetrics = [
+    {
+      title: 'Open Rate',
+      value: '85%',
+      change: '+3.2%',
+      trend: 'up',
+      icon: Eye,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50 dark:bg-purple-900/20',
+      action: 'View Chart',
+      actionColor: 'text-purple-600 hover:text-purple-700',
+      route: '/notifications/analytics'
+    },
+    {
+      title: 'Click Rate',
+      value: '25%',
+      change: '+1.8%',
+      trend: 'up',
+      icon: Mouse,
+      color: 'text-cyan-600',
+      bgColor: 'bg-cyan-50 dark:bg-cyan-900/20',
+      action: 'View Chart',
+      actionColor: 'text-cyan-600 hover:text-cyan-700',
+      route: '/notifications/analytics'
+    },
+    {
+      title: 'Bounce Rate',
+      value: '5%',
+      change: '-0.5%',
+      trend: 'down',
+      icon: TrendingDown,
+      color: 'text-pink-600',
+      bgColor: 'bg-pink-50 dark:bg-pink-900/20',
+      action: 'View Analysis',
+      actionColor: 'text-pink-600 hover:text-pink-700',
+      route: '/notifications/analytics'
+    },
+    {
+      title: 'Unsubscribe',
+      value: '2%',
+      change: '-0.2%',
+      trend: 'down',
+      icon: User,
+      color: 'text-indigo-600',
+      bgColor: 'bg-indigo-50 dark:bg-indigo-900/20',
+      action: 'View Analysis',
+      actionColor: 'text-indigo-600 hover:text-indigo-700',
+      route: '/notifications/analytics'
+    }
+  ]
+
+  // Quick Actions
+  const quickActions = [
+    {
+      title: 'Send Email',
+      icon: Mail,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/30',
+      action: '/notifications/send',
+      description: 'Send email notifications'
+    },
+    {
+      title: 'Send SMS',
+      icon: MessageSquare,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-900/30',
+      action: '/notifications/send',
+      description: 'Send SMS notifications'
+    },
+    {
+      title: 'Push Notification',
+      icon: Bell,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/20 dark:hover:bg-purple-900/30',
+      action: '/notifications/send',
+      description: 'Send push notifications'
+    },
+    {
+      title: 'Generate Reports',
+      icon: BarChart3,
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/20 dark:hover:bg-orange-900/30',
+      action: '/notifications/reports',
+      description: 'Generate notification reports'
+    },
+    {
+      title: 'Settings',
+      icon: Settings,
+      color: 'text-gray-600',
+      bgColor: 'bg-gray-50 hover:bg-gray-100 dark:bg-gray-900/20 dark:hover:bg-gray-900/30',
+      action: '/notifications/settings',
+      description: 'Configure notification settings'
+    }
+  ]
+
+  // Recent Notifications
+  const recentNotifications = [
+    {
+      id: 1,
+      type: 'email',
+      icon: Mail,
+      title: 'Welcome to new employee (John Doe)',
+      time: 'Today, 10:30 AM',
+      status: 'delivered',
+      color: 'text-blue-600'
+    },
+    {
+      id: 2,
+      type: 'sms',
+      icon: MessageSquare,
+      title: 'Meeting reminder (Team Meeting)',
+      time: 'Today, 09:15 AM',
+      status: 'delivered',
+      color: 'text-green-600'
+    },
+    {
+      id: 3,
+      type: 'push',
+      icon: Bell,
+      title: 'System maintenance alert',
+      time: 'Today, 08:45 AM',
+      status: 'delivered',
+      color: 'text-purple-600'
+    },
+    {
+      id: 4,
+      type: 'email',
+      icon: Mail,
+      title: 'Payroll notification (All employees)',
+      time: 'Yesterday, 16:20 PM',
+      status: 'delivered',
+      color: 'text-blue-600'
+    },
+    {
+      id: 5,
+      type: 'sms',
+      icon: MessageSquare,
+      title: 'Attendance alert (Late check-in)',
+      time: 'Yesterday, 14:30 PM',
+      status: 'failed',
+      color: 'text-red-600'
+    }
+  ]
+
+  // Notification Modules
+  const notificationModules = [
+    {
+      id: 'send',
+      title: 'Send Notification',
+      description: 'Send emails, SMS, and push notifications',
+      icon: Send,
+      color: 'bg-blue-500',
+      href: '/notifications/send',
+      stats: { sent: 15250, pending: 200 }
+    },
+    {
+      id: 'templates',
+      title: 'Templates',
+      description: 'Manage notification templates',
+      icon: Copy,
+      color: 'bg-green-500',
+      href: '/notifications/templates',
+      stats: { templates: 25, active: 20 }
+    },
+    {
+      id: 'history',
+      title: 'History',
+      description: 'View notification history and logs',
+      icon: Clock,
+      color: 'bg-purple-500',
+      href: '/notifications/history',
+      stats: { total: 15250, today: 150 }
+    },
+    {
+      id: 'scheduling',
+      title: 'Scheduling',
+      description: 'Schedule notifications for later',
+      icon: Calendar,
+      color: 'bg-orange-500',
+      href: '/notifications/scheduling',
+      stats: { scheduled: 50, pending: 25 }
+    },
+    {
+      id: 'analytics',
+      title: 'Analytics',
+      description: 'Notification performance analytics',
+      icon: BarChart3,
+      color: 'bg-cyan-500',
+      href: '/notifications/analytics',
+      stats: { openRate: '85%', clickRate: '25%' }
+    },
+    {
+      id: 'settings',
+      title: 'Settings',
+      description: 'Configure notification settings',
+      icon: Settings,
+      color: 'bg-gray-500',
+      href: '/notifications/settings',
+      stats: { channels: 8, active: 6 }
+    }
+  ]
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLoading(false)
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [])
+
+  if (isLoading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-slate-600 dark:text-slate-400">Loading Notification Dashboard...</p>
+          </div>
+        </div>
+      </AdminLayout>
+    )
+  }
+
+  return (
+    <AdminLayout>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-6">
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={() => router.push('/')}
+                  className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Dashboard</span>
+                </Button>
+                <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                  <Bell className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900 dark:text-white">🔔 Notification Dashboard</h1>
+                  <p className="text-gray-600 dark:text-gray-300">Manage notifications and communications</p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <select
+                  value={selectedTimeRange}
+                  onChange={(e) => setSelectedTimeRange(e.target.value)}
+                  className="px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                >
+                  <option value="7d">Last 7 days</option>
+                  <option value="30d">Last 30 days</option>
+                  <option value="90d">Last 90 days</option>
+                  <option value="1y">Last year</option>
+                </select>
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Send Notification
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Notification Statistics */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {notificationStats.map((stat, index) => {
+              const IconComponent = stat.icon
+              return (
+                <Card key={index} className={`${stat.bgColor} rounded-xl shadow-lg border border-white/20 dark:border-gray-700/20 backdrop-blur-sm hover:shadow-xl transition-all duration-300 transform hover:scale-105`}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className={`p-3 rounded-lg ${stat.bgColor}`}>
+                        <IconComponent className={`h-6 w-6 ${stat.color}`} />
+                      </div>
+                      <div className="flex items-center">
+                        {stat.trend === 'up' ? (
+                          <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
+                        ) : (
+                          <TrendingDown className="h-4 w-4 text-red-500 mr-1" />
+                        )}
+                        <span className={`text-sm font-medium ${stat.trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
+                          {stat.change}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{stat.title}</p>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value}</p>
+                    </div>
+                    <div className="mt-3">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => router.push(stat.route)}
+                        className={`text-xs ${stat.actionColor} p-0 h-auto`}
+                      >
+                        {stat.action}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+
+          {/* Performance Metrics */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {performanceMetrics.map((metric, index) => {
+              const IconComponent = metric.icon
+              return (
+                <Card key={index} className={`${metric.bgColor} rounded-xl shadow-lg border border-white/20 dark:border-gray-700/20 backdrop-blur-sm hover:shadow-xl transition-all duration-300 transform hover:scale-105`}>
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className={`p-3 rounded-lg ${metric.bgColor}`}>
+                        <IconComponent className={`h-6 w-6 ${metric.color}`} />
+                      </div>
+                      <div className="flex items-center">
+                        {metric.trend === 'up' ? (
+                          <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
+                        ) : (
+                          <TrendingDown className="h-4 w-4 text-red-500 mr-1" />
+                        )}
+                        <span className={`text-sm font-medium ${metric.trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
+                          {metric.change}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{metric.title}</p>
+                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{metric.value}</p>
+                    </div>
+                    <div className="mt-3">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => router.push(metric.route)}
+                        className={`text-xs ${metric.actionColor} p-0 h-auto`}
+                      >
+                        {metric.action}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+
+          {/* Quick Actions */}
+          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+            <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
+              <CardTitle className="text-gray-900 dark:text-white">Quick Actions</CardTitle>
+              <CardDescription>Common notification operations and shortcuts</CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                {quickActions.map((action, index) => {
+                  const IconComponent = action.icon
+                  return (
+                    <Button
+                      key={index}
+                      variant="ghost"
+                      onClick={() => router.push(action.action)}
+                      className={`h-auto p-6 flex flex-col items-center space-y-3 ${action.bgColor} hover:shadow-lg transition-all duration-300 transform hover:scale-105`}
+                    >
+                      <div className={`p-3 rounded-lg ${action.bgColor}`}>
+                        <IconComponent className={`h-6 w-6 ${action.color}`} />
+                      </div>
+                      <div className="text-center">
+                        <h3 className="font-semibold text-gray-900 dark:text-white">{action.title}</h3>
+                        <p className="text-xs text-gray-600 dark:text-gray-300">{action.description}</p>
+                      </div>
+                    </Button>
+                  )
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Notification Modules */}
+          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+            <CardHeader className="bg-gradient-to-r from-green-50 to-teal-50 dark:from-green-900/20 dark:to-teal-900/20">
+              <CardTitle className="text-gray-900 dark:text-white">Notification Modules</CardTitle>
+              <CardDescription>Access all notification functionality</CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {notificationModules.map((module) => {
+                  const IconComponent = module.icon
+                  return (
+                    <Card key={module.id} className="bg-white/50 dark:bg-gray-700/50 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 dark:border-gray-600/20 hover:shadow-xl transition-all duration-300 transform hover:scale-105">
+                      <CardContent className="p-6">
+                        <div className="flex items-center space-x-4 mb-4">
+                          <div className={`w-12 h-12 ${module.color} rounded-xl flex items-center justify-center text-white shadow-lg`}>
+                            <IconComponent className="h-6 w-6" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{module.title}</h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-300">{module.description}</p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 mb-4">
+                          {Object.entries(module.stats).map(([key, value]) => (
+                            <div key={key} className="text-center">
+                              <p className="text-lg font-bold text-gray-900 dark:text-white">{value}</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{key}</p>
+                            </div>
+                          ))}
+                        </div>
+                        <Button
+                          onClick={() => router.push(module.href)}
+                          className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+                        >
+                          <span>Access Module</span>
+                          <ArrowRight className="h-4 w-4 ml-2" />
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  )
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Recent Notifications */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+            <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20">
+              <CardTitle className="text-gray-900 dark:text-white">Recent Notifications</CardTitle>
+              <CardDescription>Latest notification activities and status</CardDescription>
+            </CardHeader>
+            <CardContent className="p-6">
+              <div className="space-y-4">
+                {recentNotifications.map((notification, index) => {
+                  const IconComponent = notification.icon
+                  return (
+                    <div key={index} className="flex items-center justify-between p-4 bg-gray-50/50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100/50 dark:hover:bg-gray-600/50 transition-colors">
+                      <div className="flex items-center space-x-4">
+                        <div className={`p-2 rounded-lg ${notification.status === 'delivered' ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'}`}>
+                          <IconComponent className={`h-4 w-4 ${notification.color}`} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900 dark:text-white">{notification.title}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{notification.time}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Badge className={notification.status === 'delivered' ? 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400'}>
+                          {notification.status.toUpperCase()}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => router.push(`/notifications/history/${notification.id}`)}
+                          className="text-blue-600 hover:text-blue-700"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="mt-6">
+                <Button
+                  onClick={() => router.push('/notifications/history')}
+                  className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+                >
+                  <span>View All Notifications</span>
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </AdminLayout>
+  )
+}

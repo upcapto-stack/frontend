@@ -1,0 +1,323 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CSS Variables for Theme System */
+:root {
+  /* Light Theme Variables */
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f8fafc;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #3b82f6;
+  --radius: 0.5rem;
+  
+  /* Custom Theme Colors */
+  --sidebar-bg: #1e293b;
+  --sidebar-foreground: #f8fafc;
+  --navbar-bg: #ffffff;
+  --navbar-foreground: #0f172a;
+  --content-bg: #f8fafc;
+  --content-foreground: #0f172a;
+}
+
+.dark {
+  /* Dark Theme Variables */
+  --background: #0f172a;
+  --foreground: #f8fafc;
+  --card: #1e293b;
+  --card-foreground: #f8fafc;
+  --popover: #1e293b;
+  --popover-foreground: #f8fafc;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #334155;
+  --input: #334155;
+  --ring: #3b82f6;
+  
+  /* Custom Dark Theme Colors */
+  --sidebar-bg: #0f172a;
+  --sidebar-foreground: #f8fafc;
+  --navbar-bg: #1e293b;
+  --navbar-foreground: #f8fafc;
+  --content-bg: #0f172a;
+  --content-foreground: #f8fafc;
+}
+
+/* Base Styles */
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+/* Responsive Utilities */
+.container {
+  @apply mx-auto px-4 sm:px-6 lg:px-8;
+}
+
+/* Mobile First Responsive Grid */
+.responsive-grid {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+}
+
+.responsive-grid-2 {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2;
+}
+
+.responsive-grid-3 {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.responsive-grid-4 {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
+}
+
+/* Responsive Text */
+.responsive-text-xs {
+  @apply text-xs sm:text-sm;
+}
+
+.responsive-text-sm {
+  @apply text-sm sm:text-base;
+}
+
+.responsive-text-base {
+  @apply text-base sm:text-lg;
+}
+
+.responsive-text-lg {
+  @apply text-lg sm:text-xl;
+}
+
+.responsive-text-xl {
+  @apply text-xl sm:text-2xl;
+}
+
+.responsive-text-2xl {
+  @apply text-2xl sm:text-3xl;
+}
+
+.responsive-text-3xl {
+  @apply text-3xl sm:text-4xl;
+}
+
+/* Responsive Spacing */
+.responsive-p {
+  @apply p-4 sm:p-6 lg:p-8;
+}
+
+.responsive-px {
+  @apply px-4 sm:px-6 lg:px-8;
+}
+
+.responsive-py {
+  @apply py-4 sm:py-6 lg:py-8;
+}
+
+.responsive-m {
+  @apply m-4 sm:m-6 lg:m-8;
+}
+
+.responsive-mx {
+  @apply mx-4 sm:mx-6 lg:mx-8;
+}
+
+.responsive-my {
+  @apply my-4 sm:my-6 lg:my-8;
+}
+
+/* Responsive Flex */
+.responsive-flex {
+  @apply flex flex-col sm:flex-row;
+}
+
+.responsive-flex-col {
+  @apply flex flex-col sm:flex-row;
+}
+
+.responsive-flex-row {
+  @apply flex flex-row flex-col sm:flex-row;
+}
+
+/* Responsive Gap */
+.responsive-gap {
+  @apply gap-2 sm:gap-4 lg:gap-6;
+}
+
+.responsive-gap-sm {
+  @apply gap-1 sm:gap-2 lg:gap-3;
+}
+
+.responsive-gap-lg {
+  @apply gap-4 sm:gap-6 lg:gap-8;
+}
+
+/* Mobile Navigation */
+.mobile-nav {
+  @apply fixed inset-0 z-50 lg:hidden;
+}
+
+.desktop-nav {
+  @apply hidden lg:block;
+}
+
+/* Sidebar Responsive */
+.sidebar-mobile {
+  @apply fixed inset-y-0 left-0 z-50 w-72 transform transition-transform duration-300 ease-in-out lg:hidden;
+}
+
+.sidebar-desktop {
+  @apply hidden lg:block lg:static lg:inset-0 lg:z-auto;
+}
+
+/* Content Responsive */
+.content-mobile {
+  @apply w-full lg:ml-0;
+}
+
+.content-desktop {
+  @apply lg:ml-72;
+}
+
+/* Card Responsive */
+.card-responsive {
+  @apply bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6;
+}
+
+/* Button Responsive */
+.btn-responsive {
+  @apply px-3 py-2 text-sm sm:px-4 sm:py-2 sm:text-base;
+}
+
+.btn-responsive-sm {
+  @apply px-2 py-1 text-xs sm:px-3 sm:py-2 sm:text-sm;
+}
+
+.btn-responsive-lg {
+  @apply px-4 py-2 text-base sm:px-6 sm:py-3 sm:text-lg;
+}
+
+/* Form Responsive */
+.form-responsive {
+  @apply space-y-4 sm:space-y-6;
+}
+
+.input-responsive {
+  @apply w-full px-3 py-2 text-sm sm:px-4 sm:py-3 sm:text-base;
+}
+
+/* Table Responsive */
+.table-responsive {
+  @apply w-full overflow-x-auto;
+}
+
+.table-responsive table {
+  @apply min-w-full divide-y divide-gray-200 dark:divide-gray-700;
+}
+
+/* Animation Classes */
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.3s ease-out;
+}
+
+.animate-bounce-in {
+  animation: bounceIn 0.6s ease-out;
+}
+
+/* Scrollbar Styling */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground)) transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--muted-foreground));
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--foreground));
+}
+
+/* Focus Styles */
+.focus-ring {
+  @apply focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-gray-800;
+}
+
+.focus-ring:focus {
+  --tw-ring-color: #3b82f6;
+}
+
+/* Print Styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  .print-only {
+    display: block !important;
+  }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  :root {
+    --border: #000000;
+    --foreground: #000000;
+    --background: #ffffff;
+  }
+  
+  .dark {
+    --border: #ffffff;
+    --foreground: #ffffff;
+    --background: #000000;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
