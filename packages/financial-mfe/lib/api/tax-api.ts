@@ -105,13 +105,15 @@ export interface TaxReport {
 }
 
 // API Base Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3000/api';
+// API Configuration - use environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_FINANCE_API_URL || process.env.NEXT_PUBLIC_FINANCIAL_API_URL || 'http://localhost:8000';
+const FINANCE_API_URL = process.env.NEXT_PUBLIC_FINANCE_API_URL || process.env.NEXT_PUBLIC_FINANCIAL_API_URL || `${API_BASE_URL}/api/finance`;
 
 class TaxAPIService {
   private baseURL: string;
 
   constructor() {
-    this.baseURL = API_BASE_URL;
+    this.baseURL = FINANCE_API_URL;
   }
 
   // Generic API call method

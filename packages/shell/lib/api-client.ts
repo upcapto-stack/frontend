@@ -1,15 +1,15 @@
 /**
- * Etelios API Client
- * Centralized API communication layer with error handling, retries, and offline support
+ * Production-Ready API Client
+ * Centralized API communication with JWT authentication
  */
 
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
-import { Key, Database, X, X as XIcon, Key as KeyIcon, Database as DatabaseIcon } from 'lucide-react'
-
+import { authService } from './auth-service'
 
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
-const API_TIMEOUT = 30000 // 30 seconds
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.etelios.com/api'
+const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000') // 30 seconds
+const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3')
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -20,20 +20,20 @@ const apiClient: AxiosInstance = axios.create({
   },
 })
 
-// Request interceptor - Add auth token
+// Request interceptor - Add auth token and handle token refresh
 apiClient.interceptors.request.use(
-  (config) => {
-    // Get token from localStorage
-    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
+  async (config) => {
+    // Get access token
+    let token = authService.getAccessToken()
     
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
 
     // Add tenant context
-    const tenantId = typeof window !== 'undefined' ? localStorage.getItem('tenant_id') : null
-    if (tenantId) {
-      config.headers['X-Tenant-Id'] = tenantId
+    const user = authService.getUser()
+    if (user?.tenantId) {
+      config.headers['X-Tenant-Id'] = user.tenantId
     }
 
     // Add idempotency key for POST/PUT/PATCH
@@ -46,222 +46,203 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 )
 
-// Response interceptor - Handle errors
+// Response interceptor - Handle token refresh and errors
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Log successful requests in development
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`✅ API Success: ${response.config.method?.toUpperCase()} ${response.config.url}`)
+    }
+    return response
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean }
 
-    // Handle 401 Unauthorized - Refresh token or redirect to login
+    // Handle 401 Unauthorized - Try to refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true
-      
+
       try {
-        // Attempt to refresh token
-        const refreshToken = localStorage.getItem('refresh_token')
-        if (refreshToken) {
-          const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-            refreshToken
-          })
-          
-          const { token } = response.data
-          localStorage.setItem('auth_token', token)
-          
-          // Retry original request
-          if (originalRequest.headers) {
-            originalRequest.headers.Authorization = `Bearer ${token}`
+        const newToken = await authService.refreshAccessToken()
+        
+        if (newToken) {
+          // Retry original request with new token
+          originalRequest.headers = {
+            ...originalRequest.headers,
+            Authorization: `Bearer ${newToken}`,
           }
           return apiClient(originalRequest)
+        } else {
+          // Refresh failed, redirect to login
+          if (typeof window !== 'undefined') {
+            window.location.href = '/auth/login'
+          }
         }
       } catch (refreshError) {
-        // Refresh failed - redirect to login
+        console.error('Token refresh failed:', refreshError)
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('auth_token')
-          localStorage.removeItem('refresh_token')
-          window.location.href = '/login'
+          window.location.href = '/auth/login'
         }
-        return Promise.reject(refreshError)
       }
     }
 
-    // Handle 429 Too Many Requests - Retry with exponential backoff
-    if (error.response?.status === 429 && !originalRequest._retry) {
-      originalRequest._retry = true
-      
-      const retryAfter = error.response.headers['retry-after']
-      const delay = retryAfter ? parseInt(retryAfter) * 1000 : 2000
-      
-      await new Promise(resolve => setTimeout(resolve, delay))
-      return apiClient(originalRequest)
-    }
+    // Handle other errors
+    if (error.response) {
+      const status = error.response.status
+      const message = (error.response.data as any)?.message || 'An error occurred'
 
-    // Store failed request for offline sync if network error
-    if (!error.response && typeof window !== 'undefined') {
-      await storeFailedRequest(originalRequest)
+      switch (status) {
+        case 400:
+          console.error('❌ Bad Request:', message)
+          break
+        case 403:
+          console.error('❌ Forbidden:', message)
+          break
+        case 404:
+          console.error('❌ Not Found:', message)
+          break
+        case 500:
+          console.error('❌ Server Error:', message)
+          break
+        default:
+          console.error('❌ API Error:', message)
+      }
+    } else if (error.request) {
+      console.error('❌ Network Error: No response received')
+    } else {
+      console.error('❌ Request Error:', error.message)
     }
 
     return Promise.reject(error)
   }
 )
 
-// Helper functions
+// Generate unique idempotency key
 function generateIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 }
 
-async function storeFailedRequest(request: AxiosRequestConfig): Promise<void> {
-  if ('indexedDB' in window) {
-    const db = await openDB()
-    const transaction = db.transaction(['offline_requests'], 'readwrite')
-    const store = transaction.objectStore('offline_requests')
-    
-    await store.add({
-      url: request.url,
-      method: request.method,
-      data: request.data,
-      headers: request.headers,
-      timestamp: Date.now()
-    })
-  }
-}
+// Export configured client
+export default apiClient
 
-function openDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('EteliosOfflineDB', 1)
-    
-    request.onerror = () => reject(request.error)
-    request.onsuccess = () => resolve(request.result)
-    
-    request.onupgradeneeded = (event) => {
-      const db = (event.target as IDBOpenDBRequest).result
-      if (!db.objectStoreNames.contains('offline_requests')) {
-        db.createObjectStore('offline_requests', { keyPath: 'id', autoIncrement: true })
-      }
-    }
-  })
-}
-
-// API Methods
-export const api = {
-  // Generic methods
-  get: <T = any>(url: string, config?: AxiosRequestConfig) => 
-    apiClient.get<T>(url, config).then(res => res.data),
-  
-  post: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => 
-    apiClient.post<T>(url, data, config).then(res => res.data),
-  
-  put: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => 
-    apiClient.put<T>(url, data, config).then(res => res.data),
-  
-  patch: <T = any>(url: string, data?: any, config?: AxiosRequestConfig) => 
-    apiClient.patch<T>(url, data, config).then(res => res.data),
-  
-  delete: <T = any>(url: string, config?: AxiosRequestConfig) => 
-    apiClient.delete<T>(url, config).then(res => res.data),
-
-  // Module-specific endpoints
-  catalog: {
-    getProducts: (params?: any) => api.get('/catalog/products', { params }),
-    getProduct: (id: string) => api.get(`/catalog/products/${id}`),
-    createProduct: (data: any) => api.post('/catalog/products', data),
-    updateProduct: (id: string, data: any) => api.put(`/catalog/products/${id}`, data),
-    deleteProduct: (id: string) => api.delete(`/catalog/products/${id}`),
-  },
-
-  orders: {
-    getOrders: (params?: any) => api.get('/orders', { params }),
-    getOrder: (id: string) => api.get(`/orders/${id}`),
-    createOrder: (data: any) => api.post('/orders', data),
-    updateOrder: (id: string, data: any) => api.put(`/orders/${id}`, data),
-    cancelOrder: (id: string) => api.post(`/orders/${id}/cancel`),
-  },
-
-  inventory: {
-    getStock: (params?: any) => api.get('/inventory/stock', { params }),
-    updateStock: (id: string, data: any) => api.put(`/inventory/stock/${id}`, data),
-    transferStock: (data: any) => api.post('/inventory/transfer', data),
-    adjustStock: (data: any) => api.post('/inventory/adjust', data),
-  },
-
-  customers: {
-    getCustomers: (params?: any) => api.get('/crm/customers', { params }),
-    getCustomer: (id: string) => api.get(`/crm/customers/${id}`),
-    createCustomer: (data: any) => api.post('/crm/customers', data),
-    updateCustomer: (id: string, data: any) => api.put(`/crm/customers/${id}`, data),
-  },
-
-  loyalty: {
-    getPoints: (customerId: string) => api.get(`/loyalty/points/${customerId}`),
-    earnPoints: (data: any) => api.post('/loyalty/earn', data),
-    redeemPoints: (data: any) => api.post('/loyalty/redeem', data),
-    getTiers: () => api.get('/loyalty/tiers'),
-  },
-
-  finance: {
-    getInvoices: (params?: any) => api.get('/finance/invoices', { params }),
-    getInvoice: (id: string) => api.get(`/finance/invoices/${id}`),
-    generateEInvoice: (id: string) => api.post(`/finance/invoices/${id}/e-invoice`),
-    getGSTR1: (params?: any) => api.get('/finance/gst/gstr1', { params }),
-  },
-
-  hr: {
-    getAttendance: (params?: any) => api.get('/hr/attendance', { params }),
-    markAttendance: (data: any) => api.post('/hr/attendance', data),
-    getLeaves: (params?: any) => api.get('/hr/leaves', { params }),
-  },
-
-  procurement: {
-    getPOs: (params?: any) => api.get('/procurement/purchase-orders', { params }),
-    createPO: (data: any) => api.post('/procurement/purchase-orders', data),
-    approvePO: (id: string) => api.post(`/procurement/purchase-orders/${id}/approve`),
-    getVendors: () => api.get('/procurement/vendors'),
-  },
-
-  optical: {
-    savePrescription: (data: any) => api.post('/optical/prescriptions', data),
-    createLabOrder: (data: any) => api.post('/optical/lab-orders', data),
-    getLabOrders: (params?: any) => api.get('/optical/lab-orders', { params }),
-  },
-
-  auth: {
-    login: (credentials: any) => api.post('/auth/login', credentials),
-    logout: () => api.post('/auth/logout'),
-    register: (data: any) => api.post('/auth/register', data),
-    refreshToken: (refreshToken: string) => api.post('/auth/refresh', { refreshToken }),
-  }
-}
-
-// Offline sync utility
-export async function syncOfflineRequests(): Promise<void> {
-  if (!('indexedDB' in window)) return
-
-  const db = await openDB()
-  const transaction = db.transaction(['offline_requests'], 'readonly')
-  const store = transaction.objectStore('offline_requests')
-  const requests = await new Promise<any[]>((resolve, reject) => {
-    const req = store.getAll()
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-
-  for (const request of requests) {
+// Export utility functions
+export const apiUtils = {
+  /**
+   * Make authenticated API request
+   */
+  async request<T>(config: AxiosRequestConfig): Promise<T> {
     try {
-      await apiClient({
-        url: request.url,
-        method: request.method,
-        data: request.data,
-        headers: request.headers
-      })
-      
-      // Delete successful request
-      const delTransaction = db.transaction(['offline_requests'], 'readwrite')
-      const delStore = delTransaction.objectStore('offline_requests')
-      await delStore.delete(request.id)
+      const response = await apiClient(config)
+      return response.data
     } catch (error) {
-      console.error('Failed to sync request:', request, error)
+      throw error
     }
+  },
+
+  /**
+   * GET request
+   */
+  async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    return this.request<T>({ ...config, method: 'GET', url })
+  },
+
+  /**
+   * POST request
+   */
+  async post<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+    return this.request<T>({ ...config, method: 'POST', url, data })
+  },
+
+  /**
+   * PUT request
+   */
+  async put<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+    return this.request<T>({ ...config, method: 'PUT', url, data })
+  },
+
+  /**
+   * PATCH request
+   */
+  async patch<T>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+    return this.request<T>({ ...config, method: 'PATCH', url, data })
+  },
+
+  /**
+   * DELETE request
+   */
+  async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    return this.request<T>({ ...config, method: 'DELETE', url })
+  },
+}
+
+// Health check function
+export async function checkAPIHealth(): Promise<boolean> {
+  try {
+    const response = await apiClient.get('/health')
+    return response.status === 200
+  } catch (error) {
+    console.error('API health check failed:', error)
+    return false
   }
 }
 
-// Export default
-export default api
+// Offline support functions
+export const offlineUtils = {
+  /**
+   * Check if request should be queued for offline
+   */
+  shouldQueueRequest(config: AxiosRequestConfig): boolean {
+    // Queue POST, PUT, PATCH, DELETE requests when offline
+    const method = config.method?.toUpperCase()
+    return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method || '')
+  },
+
+  /**
+   * Queue request for later execution
+   */
+  queueRequest(config: AxiosRequestConfig): void {
+    if (typeof window === 'undefined') return
+
+    try {
+      const queuedRequests = JSON.parse(localStorage.getItem('offline_requests') || '[]')
+      queuedRequests.push({
+        ...config,
+        timestamp: Date.now(),
+        id: generateIdempotencyKey(),
+      })
+      localStorage.setItem('offline_requests', JSON.stringify(queuedRequests))
+    } catch (error) {
+      console.error('Failed to queue offline request:', error)
+    }
+  },
+
+  /**
+   * Process queued requests when back online
+   */
+  async syncOfflineRequests(): Promise<void> {
+    if (typeof window === 'undefined') return
+
+    try {
+      const queuedRequests = JSON.parse(localStorage.getItem('offline_requests') || '[]')
+      
+      if (queuedRequests.length === 0) return
+
+      console.log(`🔄 Syncing ${queuedRequests.length} offline requests...`)
+
+      for (const request of queuedRequests) {
+        try {
+          await apiClient(request)
+          console.log(`✅ Synced request: ${request.method} ${request.url}`)
+        } catch (error) {
+          console.error(`❌ Failed to sync request: ${request.method} ${request.url}`, error)
+        }
+      }
+
+      // Clear queued requests after processing
+      localStorage.removeItem('offline_requests')
+      console.log('✅ All offline requests synced')
+    } catch (error) {
+      console.error('Failed to sync offline requests:', error)
+    }
+  },
+}

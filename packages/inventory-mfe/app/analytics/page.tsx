@@ -4,13 +4,13 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  BarChart3, 
-  TrendingUp, 
-  DollarSign, 
-  MapPin, 
-  Clock, 
-  Tag, 
+import {
+  BarChart3,
+  TrendingUp,
+  DollarSign,
+  MapPin,
+  Clock,
+  Tag,
   Package,
   Download,
   RefreshCw,
@@ -47,7 +47,7 @@ export default function InventoryAnalytics() {
   const [activeTab, setActiveTab] = useState('overview');
   const [timeRange, setTimeRange] = useState('30days');
 
-  const [analyticsData, setAnalyticsData] = useState<AnalyticsData>({
+  const [analyticsData] = useState<AnalyticsData>({
     stockLevels: {
       inStock: 1250,
       lowStock: 45,
@@ -88,7 +88,6 @@ export default function InventoryAnalytics() {
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
-      {/* Header */}
       <div className="mb-8">
         <div className="flex items-center justify-between">
           <div>
@@ -96,8 +95,8 @@ export default function InventoryAnalytics() {
             <p className="text-gray-600 mt-2">Comprehensive analytics and insights for inventory management</p>
           </div>
           <div className="flex items-center space-x-4">
-            <select 
-              value={timeRange} 
+            <select
+              value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
               className="px-3 py-2 border border-gray-300 rounded-md text-sm"
             >
@@ -110,232 +109,111 @@ export default function InventoryAnalytics() {
               <Filter className="h-4 w-4 mr-2" />
               Filter
             </Button>
-            <Button variant="outline">
-              <Download className="h-4 w-4 mr-2" />
-              Export
-            </Button>
-            <Button variant="outline">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh
-            </Button>
           </div>
         </div>
       </div>
 
-      {/* Analytics Tabs */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Analytics Dashboard</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-6">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="stock-levels">Stock Levels</TabsTrigger>
-              <TabsTrigger value="movement-trends">Movement Trends</TabsTrigger>
-              <TabsTrigger value="value-analysis">Value Analysis</TabsTrigger>
-              <TabsTrigger value="category-analysis">Category Analysis</TabsTrigger>
-              <TabsTrigger value="supplier-performance">Supplier Performance</TabsTrigger>
-            </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="stock">Stock</TabsTrigger>
+          <TabsTrigger value="value">Value</TabsTrigger>
+        </TabsList>
 
-            <TabsContent value="overview" className="mt-6">
-              <div className="space-y-8">
-                {/* Key Metrics */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Total Items</p>
-                          <p className="text-2xl font-bold text-gray-900">{analyticsData.stockLevels.total.toLocaleString()}</p>
-                        </div>
-                        <Package className="h-8 w-8 text-blue-600" />
-                      </div>
-                    </CardContent>
-                  </Card>
+        <TabsContent value="overview">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Items</CardTitle>
+                <Package className="h-4 w-4 text-gray-500" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{analyticsData.stockLevels.total}</div>
+                <p className="text-xs text-gray-500">Across all categories</p>
+              </CardContent>
+            </Card>
 
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Total Value</p>
-                          <p className="text-2xl font-bold text-green-600">{formatCurrency(analyticsData.valueAnalysis.totalValue)}</p>
-                        </div>
-                        <DollarSign className="h-8 w-8 text-green-600" />
-                      </div>
-                    </CardContent>
-                  </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">In Stock</CardTitle>
+                <TrendingUp className="h-4 w-4 text-green-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{analyticsData.stockLevels.inStock}</div>
+                <p className="text-xs text-gray-500">{getStockLevelPercentage(analyticsData.stockLevels.inStock)}% of total</p>
+              </CardContent>
+            </Card>
 
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Average Price</p>
-                          <p className="text-2xl font-bold text-purple-600">{formatCurrency(analyticsData.valueAnalysis.averagePrice)}</p>
-                        </div>
-                        <TrendingUp className="h-8 w-8 text-purple-600" />
-                      </div>
-                    </CardContent>
-                  </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Low Stock</CardTitle>
+                <Tag className="h-4 w-4 text-yellow-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{analyticsData.stockLevels.lowStock}</div>
+                <p className="text-xs text-gray-500">{getStockLevelPercentage(analyticsData.stockLevels.lowStock)}% of total</p>
+              </CardContent>
+            </Card>
 
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Categories</p>
-                          <p className="text-2xl font-bold text-orange-600">{analyticsData.categoryDistribution.length}</p>
-                        </div>
-                        <Tag className="h-8 w-8 text-orange-600" />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Out of Stock</CardTitle>
+                <Clock className="h-4 w-4 text-red-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{analyticsData.stockLevels.outOfStock}</div>
+                <p className="text-xs text-gray-500">{getStockLevelPercentage(analyticsData.stockLevels.outOfStock)}% of total</p>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
-                {/* Stock Level Overview */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Stock Level Overview</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <div className="text-center">
-                        <div className="text-3xl font-bold text-green-600 mb-2">
-                          {analyticsData.stockLevels.inStock.toLocaleString()}
-                        </div>
-                        <div className="text-sm text-gray-600">In Stock</div>
-                        <div className="text-xs text-gray-500">{getStockLevelPercentage(analyticsData.stockLevels.inStock)}%</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-3xl font-bold text-yellow-600 mb-2">
-                          {analyticsData.stockLevels.lowStock.toLocaleString()}
-                        </div>
-                        <div className="text-sm text-gray-600">Low Stock</div>
-                        <div className="text-xs text-gray-500">{getStockLevelPercentage(analyticsData.stockLevels.lowStock)}%</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-3xl font-bold text-red-600 mb-2">
-                          {analyticsData.stockLevels.outOfStock.toLocaleString()}
-                        </div>
-                        <div className="text-sm text-gray-600">Out of Stock</div>
-                        <div className="text-xs text-gray-500">{getStockLevelPercentage(analyticsData.stockLevels.outOfStock)}%</div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+        <TabsContent value="stock">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <BarChart3 className="h-4 w-4 mr-2" /> Stock Breakdown
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-sm text-gray-600">Detailed stock analytics would appear here.</div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-                {/* Category Distribution */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Category Distribution</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {analyticsData.categoryDistribution.map((category, index) => (
-                        <div key={index} className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-4 h-4 rounded-full bg-blue-600"></div>
-                            <span className="font-medium">{category.name}</span>
-                          </div>
-                          <div className="flex items-center space-x-4">
-                            <span className="text-sm text-gray-600">{category.count} items</span>
-                            <span className="text-sm font-medium">{category.percentage}%</span>
-                            <span className="text-sm font-medium text-green-600">{formatCurrency(category.value)}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </TabsContent>
+        <TabsContent value="value">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <DollarSign className="h-4 w-4 mr-2" /> Inventory Value
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{formatCurrency(analyticsData.valueAnalysis.totalValue)}</div>
+              <p className="text-sm text-gray-600">Average price: {formatCurrency(analyticsData.valueAnalysis.averagePrice)}</p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
-            <TabsContent value="stock-levels" className="mt-6">
-              <div className="text-center py-12">
-                <BarChart3 className="h-12 w-12 text-blue-500 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Stock Level Analysis</h3>
-                <p className="text-gray-600">Detailed stock level charts and trends</p>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="movement-trends" className="mt-6">
-              <div className="text-center py-12">
-                <TrendingUp className="h-12 w-12 text-green-500 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Movement Trends</h3>
-                <p className="text-gray-600">Track inventory movement patterns over time</p>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="value-analysis" className="mt-6">
-              <div className="text-center py-12">
-                <DollarSign className="h-12 w-12 text-green-500 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Value Analysis</h3>
-                <p className="text-gray-600">Comprehensive financial analysis of inventory value</p>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="category-analysis" className="mt-6">
-              <div className="text-center py-12">
-                <Tag className="h-12 w-12 text-purple-500 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Category Analysis</h3>
-                <p className="text-gray-600">Detailed breakdown by product categories</p>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="supplier-performance" className="mt-6">
-              <div className="text-center py-12">
-                <Package className="h-12 w-12 text-orange-500 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Supplier Performance</h3>
-                <p className="text-gray-600">Analyze supplier performance and delivery metrics</p>
-              </div>
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
-
-      {/* Quick Actions */}
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <BarChart3 className="h-6 w-6 text-blue-600" />
-              </div>
-              <div>
-                <h3 className="font-medium text-gray-900">Generate Report</h3>
-                <p className="text-sm text-gray-600">Create detailed analytics reports</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-green-100 rounded-lg">
-                <Download className="h-6 w-6 text-green-600" />
-              </div>
-              <div>
-                <h3 className="font-medium text-gray-900">Export Data</h3>
-                <p className="text-sm text-gray-600">Export analytics data to Excel/PDF</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <Clock className="h-6 w-6 text-purple-600" />
-              </div>
-              <div>
-                <h3 className="font-medium text-gray-900">Schedule Reports</h3>
-                <p className="text-sm text-gray-600">Set up automated report generation</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="mt-6 flex gap-2">
+        <Button variant="secondary" className="flex items-center">
+          <RefreshCw className="h-4 w-4 mr-2" /> Refresh
+        </Button>
+        <Button className="flex items-center">
+          <Download className="h-4 w-4 mr-2" /> Export
+        </Button>
       </div>
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+

@@ -1,25 +1,155 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  // Production optimizations - only use standalone in production
+  ...(process.env.NODE_ENV === 'production' && { output: 'standalone' }),
+  compress: true,
+  poweredByHeader: false,
+  generateEtags: false,
+  
+  // Security headers
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'X-Frame-Options',
+            value: 'SAMEORIGIN',
+          },
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'X-XSS-Protection',
+            value: '1; mode=block',
+          },
+          {
+            key: 'Referrer-Policy',
+            value: 'strict-origin-when-cross-origin',
+          },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+        ],
+      },
+    ];
+  },
+
+  // Redirects for production
+  async redirects() {
+    return [
+      {
+        source: '/login',
+        destination: '/auth/login',
+        permanent: true,
+      },
+    ];
+  },
+
+  // Environment-specific configurations
+  env: {
+    CUSTOM_KEY: process.env.CUSTOM_KEY,
+  },
+
+  // Image optimization
+  images: {
+    domains: [
+      'via.placeholder.com',
+      'images.unsplash.com',
+      'cdn.etelios.com',
+      'assets.etelios.com',
+    ],
+    formats: ['image/webp', 'image/avif'],
+    minimumCacheTTL: 60,
+  },
+
+  // Build optimizations
   eslint: {
-    ignoreDuringBuilds: true,
+    ignoreDuringBuilds: process.env.NODE_ENV === 'production',
   },
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: process.env.NODE_ENV === 'production',
   },
-  images: {
-    domains: ['via.placeholder.com', 'images.unsplash.com'],
+
+  // Performance optimizations
+  experimental: {
+    // optimizeCss: true, // Disabled - requires critters package
+    optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
+    // Fix for clientReferenceManifest issues in Next.js 15
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
   },
-  webpack: (config, { isServer }) => {
+
+  // Ensure proper transpilation for packages
+  transpilePackages: [],
+
+  // On-demand entries configuration
+  onDemandEntries: {
+    maxInactiveAge: 25 * 1000,
+    pagesBufferLength: 2,
+  },
+
+  // Webpack configuration
+  webpack: (config, { isServer, dev }) => {
+    // Client-side configuration
     if (!isServer) {
+      // Resolve fallbacks
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
         net: false,
         tls: false,
+        crypto: false,
+        stream: false,
+        url: false,
+        zlib: false,
+        http: false,
+        https: false,
+        assert: false,
+        os: false,
+        path: false,
       };
     }
+
+    // Fix for ChunkLoadError - only apply splitChunks in production
+    // In development, let Next.js handle chunking automatically
+    if (!dev) {
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: {
+          chunks: 'all',
+          cacheGroups: {
+            default: {
+              minChunks: 1,
+              priority: -20,
+              reuseExistingChunk: true,
+            },
+            vendor: {
+              test: /[\\/]node_modules[\\/]/,
+              name: 'vendors',
+              priority: -10,
+              chunks: 'all',
+            },
+          },
+        },
+        runtimeChunk: 'single',
+      };
+    }
+
     return config;
+  },
+
+  // API configuration
+  async rewrites() {
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.etelios.com/api'}/:path*`,
+      },
+    ];
   },
 };
 

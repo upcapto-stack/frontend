@@ -276,10 +276,11 @@ export default function AttendanceReportsPage() {
               <div className="text-center">
                 <Button 
                   onClick={handleGenerateReport}
+                  disabled={loading}
                   className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 active:scale-95 px-6 sm:px-8 py-2 sm:py-3 text-sm sm:text-base"
                 >
                   <BarChart3 className="h-4 w-4 mr-2" />
-                  Generate Report
+                  {loading ? 'Generating...' : 'Generate Report'}
                 </Button>
               </div>
             </CardContent>

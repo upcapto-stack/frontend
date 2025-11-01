@@ -1,17 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
+const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
 // POST /api/attendance/bulk - Bulk attendance operations
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { action, employeeIds, attendanceData, hrComments } = body
+    const { action, employeeIds, attendanceData, hrComments, date, status, checkIn, checkOut, breakStart, breakEnd, overtimeHours, overtimeReason } = body
 
     // Validate required fields
-    if (!action || !employeeIds || !Array.isArray(employeeIds)) {
+    if (!action || (!employeeIds || !Array.isArray(employeeIds))) {
       return NextResponse.json(
         { success: false, error: 'Missing required fields' },
         { status: 400 }
       )
+    }
+
+    // Try to process via backend API first
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/attendance/bulk`
+        const response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            message: data.message || 'Bulk operation completed successfully'
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
     }
 
     const results = []

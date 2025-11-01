@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,9 +10,10 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { ArrowLeft, Clock, MapPin, UserCheck, UserX, Save, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, UserCheck, UserX } from 'lucide-react'
 
 export default function MarkAttendancePage() {
+  const router = useRouter()
   const [selectedEmployee, setSelectedEmployee] = useState('')
   const [attendanceType, setAttendanceType] = useState('')
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }))
@@ -61,8 +63,7 @@ export default function MarkAttendancePage() {
   }
 
   const handleCancel = () => {
-    // Reset form or navigate back
-    router.push('/')
+    router.push('/attendance')
   }
 
   return (

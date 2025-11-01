@@ -10,6 +10,12 @@ const nextConfig = {
   images: {
     domains: ['via.placeholder.com', 'images.unsplash.com'],
   },
+  // Fix for clientReferenceManifest issues in Next.js 15
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
+  },
   webpack: (config, { isServer }) => {
     if (!isServer) {
       config.resolve.fallback = {

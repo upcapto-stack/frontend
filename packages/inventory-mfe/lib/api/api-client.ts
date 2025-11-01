@@ -2,12 +2,14 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api'
-const API_TIMEOUT = 30000 // 30 seconds
+// Note: Base URL should NOT include /api as it's added by endpoints
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'
+const INVENTORY_API_URL = process.env.NEXT_PUBLIC_INVENTORY_API_URL || `${API_BASE_URL}/api/inventory`
+const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10) // 30 seconds
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: INVENTORY_API_URL,
   timeout: API_TIMEOUT,
   headers: {
     'Content-Type': 'application/json',

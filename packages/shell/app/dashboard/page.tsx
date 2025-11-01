@@ -7,6 +7,7 @@ import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Users, DollarSign, Package, ShoppingCart, BarChart3, TrendingUp, Activity, Clock, CheckCircle, AlertTriangle, User, Check, User as UserIcon, Users as UsersIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Check as CheckIcon } from 'lucide-react'
+import { MockLoginButton } from '@/components/MockLoginButton'
 
 export default function DashboardPage() {
   const { user, isAuthenticated, loading } = useAuth()
@@ -74,7 +75,8 @@ export default function DashboardPage() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
-          <p className="text-gray-200">Redirecting to login...</p>
+          <p className="text-gray-200 mb-4">Redirecting to login...</p>
+          <MockLoginButton role="manager" variant="default" size="default" />
         </div>
       </div>
     )

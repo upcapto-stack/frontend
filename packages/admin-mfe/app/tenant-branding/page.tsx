@@ -52,7 +52,7 @@ export default function TenantBrandingPage() {
                 The following pages <strong>ALWAYS use Etelios branding</strong> and cannot be customized:
               </p>
               <ul className="list-disc list-inside text-purple-800 space-y-1">
-                {GLOBAL_ETELIOS_THEME.protectedPages.map(page => (
+                {(GLOBAL_ETELIOS_THEME.protectedPages || []).map(page => (
                   <li key={page}>{page}</li>
                 ))}
               </ul>

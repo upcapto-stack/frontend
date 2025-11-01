@@ -1,0 +1,358 @@
+import { NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+
+// Define role-based route access
+const roleRoutes = {
+  'super-admin': [
+    '/dashboard/superadmin',
+    '/admin',
+    '/admin/companies',
+    '/admin/permissions',
+    '/admin/settings',
+    '/admin/activities',
+    '/admin/analytics',
+    '/dashboard',
+    '/dashboard/admin',
+    '/dashboard/hr',
+    '/dashboard/manager',
+    '/dashboard/employee',
+    '/dashboard/finance',
+    '/tenant-admin',
+    '/hr',
+    '/hr/employees',
+    '/hr/departments',
+    '/financial',
+    '/financial/reports',
+    '/financial/dashboard',
+    '/inventory',
+    '/inventory/overview',
+    '/inventory/dashboard',
+    '/sales',
+    '/sales/dashboard',
+    '/crm',
+    '/crm/dashboard',
+    '/crm/customers',
+    '/crm/loyalty',
+    '/crm/wallet',
+    '/crm/family',
+    '/crm/campaigns',
+    '/crm/appointments',
+    '/attendance',
+    '/monitoring',
+    '/notifications',
+    '/documents',
+    '/settings'
+  ],
+  'admin': [
+    '/dashboard/admin',
+    '/dashboard',
+    '/dashboard/hr',
+    '/dashboard/manager',
+    '/dashboard/employee',
+    '/dashboard/finance',
+    '/admin',
+    '/admin/permissions',
+    '/admin/companies',
+    '/admin/settings',
+    '/admin/activities',
+    '/admin/analytics',
+    '/tenant-admin',
+    '/hr',
+    '/hr/employees',
+    '/hr/departments',
+    '/financial',
+    '/financial/reports',
+    '/financial/dashboard',
+    '/inventory',
+    '/inventory/overview',
+    '/inventory/dashboard',
+    '/sales',
+    '/sales/dashboard',
+    '/crm',
+    '/crm/dashboard',
+    '/crm/customers',
+    '/crm/loyalty',
+    '/crm/wallet',
+    '/crm/family',
+    '/crm/campaigns',
+    '/crm/appointments',
+    '/attendance',
+    '/notifications',
+    '/documents',
+    '/settings'
+  ],
+  'tenant-admin': [
+    '/dashboard/admin',
+    '/dashboard',
+    '/dashboard/hr',
+    '/dashboard/manager',
+    '/dashboard/employee',
+    '/dashboard/finance',
+    '/admin',
+    '/admin/permissions',
+    '/admin/companies',
+    '/admin/settings',
+    '/admin/activities',
+    '/admin/analytics',
+    '/tenant-admin',
+    '/hr',
+    '/hr/employees',
+    '/hr/departments',
+    '/financial',
+    '/financial/reports',
+    '/financial/dashboard',
+    '/inventory',
+    '/inventory/overview',
+    '/inventory/dashboard',
+    '/sales',
+    '/sales/dashboard',
+    '/crm',
+    '/crm/dashboard',
+    '/crm/customers',
+    '/crm/loyalty',
+    '/crm/wallet',
+    '/crm/family',
+    '/crm/campaigns',
+    '/crm/appointments',
+    '/attendance',
+    '/notifications',
+    '/documents',
+    '/settings'
+  ],
+  'hr': [
+    '/dashboard/hr',
+    '/dashboard',
+    '/hr',
+    '/notifications',
+    '/documents',
+    '/profile'
+  ],
+  'manager': [
+    '/dashboard/manager',
+    '/dashboard',
+    '/sales',
+    '/inventory',
+    '/notifications',
+    '/profile'
+  ],
+  'employee': [
+    '/employee/dashboard',
+    '/employee-dashboard',
+    '/employee/attendance',
+    '/employee/leave',
+    '/employee/profile',
+    '/dashboard/employee',
+    '/dashboard',
+    '/profile',
+    '/notifications'
+  ]
+}
+
+// Public routes that don't require authentication
+const publicRoutes = [
+  '/',
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/test-login',
+  '/access-denied',
+  '/api/health'
+]
+
+// JWT token validation function
+async function validateJWTToken(token: string): Promise<any> {
+  try {
+    const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.etelios.com/api'
+    
+    if (isProduction) {
+      // Production mode - validate with backend
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+      
+      try {
+        const response = await fetch(`${apiBaseUrl}/auth/verify-token`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+          },
+          signal: controller.signal,
+        })
+        
+        clearTimeout(timeoutId)
+        
+        if (!response.ok) {
+          return null
+        }
+        
+        const user = await response.json()
+        return user
+      } catch (error) {
+        clearTimeout(timeoutId)
+        console.error('Token validation failed:', error)
+        return null
+      }
+    } else {
+      // Development mode - decode token locally
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]))
+        
+        // Check if token is expired
+        if (payload.exp && payload.exp < Date.now() / 1000) {
+          return null
+        }
+        
+        return payload
+      } catch (error) {
+        console.error('Token decode error:', error)
+        return null
+      }
+    }
+  } catch (error) {
+    console.error('JWT validation error:', error)
+    return null
+  }
+}
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  
+  // Allow public routes
+  if (publicRoutes.includes(pathname)) {
+    return NextResponse.next()
+  }
+  
+  // Get access token from cookies
+  const accessToken = request.cookies.get('access_token')?.value
+  
+  if (!accessToken) {
+    // No token, redirect to login
+    return NextResponse.redirect(new URL('/auth/login', request.url))
+  }
+  
+  // Handle mock tokens (for development)
+  if (accessToken.startsWith('mock_access_token_')) {
+    // Extract role from mock token: mock_access_token_${role}_${timestamp}
+    // Token format: mock_access_token_role_timestamp
+    // Examples:
+    // - mock_access_token_admin_1734567890 -> ['mock', 'access', 'token', 'admin', '1734567890']
+    // - mock_access_token_super-admin_1734567890 -> ['mock', 'access', 'token', 'super', 'admin', '1734567890']
+    
+    const tokenParts = accessToken.split('_')
+    if (tokenParts.length >= 4) {
+      let role: string = ''
+      
+      // Check if we have a simple role (like 'admin', 'hr', 'employee')
+      // In this case, tokenParts[3] is the role and tokenParts[4] is the timestamp
+      if (tokenParts.length >= 5 && !isNaN(Number(tokenParts[4]))) {
+        // Simple role format: tokenParts[3] is the role
+        role = tokenParts[3]
+      } else if (tokenParts.length >= 6 && !isNaN(Number(tokenParts[5]))) {
+        // Compound role format: tokenParts[3] + tokenParts[4] form the role (e.g., 'super-admin')
+        // tokenParts[5] is the timestamp
+        role = `${tokenParts[3]}-${tokenParts[4]}`
+      } else {
+        // Fallback: try to extract role from remaining parts
+        const remainingParts = tokenParts.slice(3)
+        const timestampIndex = remainingParts.findIndex(part => !isNaN(Number(part)))
+        if (timestampIndex > 0) {
+          role = remainingParts.slice(0, timestampIndex).join('-')
+        } else {
+          role = tokenParts[3] // Default to first part
+        }
+      }
+      
+      // Normalize role variations
+      if (role === 'super' || role === 'superadmin') {
+        role = 'super-admin'
+      }
+      if (role === 'tenant' || role === 'tenantadmin') {
+        role = 'tenant-admin'
+      }
+      
+      // Create a mock user object
+      const mockUser = {
+        id: 'mock-user',
+        email: `mock-${role}@example.com`,
+        role: role,
+        name: `Mock ${role}`
+      }
+      
+      // Check if user has access to the requested route
+      const allowedRoutes = roleRoutes[role as keyof typeof roleRoutes] || []
+      
+      // If no routes defined for this role, deny access
+      if (allowedRoutes.length === 0) {
+        console.warn(`No routes defined for role: ${role}`)
+        return NextResponse.redirect(new URL('/access-denied', request.url))
+      }
+      
+      // Check if pathname matches any allowed route
+      const hasAccess = allowedRoutes.some(route => pathname.startsWith(route))
+      
+      if (!hasAccess) {
+        // No access, redirect to access denied
+        console.warn(`Access denied for role ${role} to path ${pathname}. Allowed routes:`, allowedRoutes)
+        return NextResponse.redirect(new URL('/access-denied', request.url))
+      }
+      
+      // Add user info to headers
+      const response = NextResponse.next()
+      response.headers.set('x-user-id', mockUser.id)
+      response.headers.set('x-user-role', mockUser.role)
+      response.headers.set('x-user-email', mockUser.email)
+      
+      return response
+    }
+  }
+  
+  // Validate JWT token
+  return validateJWTToken(accessToken).then((user) => {
+    if (!user) {
+      // Invalid token, redirect to login
+      return NextResponse.redirect(new URL('/auth/login', request.url))
+    }
+    
+    // Check if user has access to the requested route
+    const allowedRoutes = roleRoutes[user.role as keyof typeof roleRoutes] || []
+    
+    // Allow access to any route that starts with an allowed route
+    const hasAccess = allowedRoutes.some(route => pathname.startsWith(route))
+    
+    if (!hasAccess) {
+      // No access, redirect to access denied
+      return NextResponse.redirect(new URL('/access-denied', request.url))
+    }
+    
+    // Add user info to headers for use in pages
+    const response = NextResponse.next()
+    response.headers.set('x-user-id', user.id || '')
+    response.headers.set('x-user-role', user.role || '')
+    response.headers.set('x-user-email', user.email || '')
+    
+    return response
+  }).catch((error) => {
+    console.error('Middleware error:', error)
+    return NextResponse.redirect(new URL('/auth/login', request.url))
+  })
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     */
+    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+  ],
+}

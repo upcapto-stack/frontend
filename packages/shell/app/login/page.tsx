@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
+import { authService, LoginCredentials } from '@/lib/auth-service'
 import { 
   Eye,
   EyeOff,
@@ -83,153 +84,102 @@ export default function LoginPage() {
     if (!validateForm()) return
     
     setIsLoading(true)
+    setErrors({})
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500))
-      
-      // Comprehensive test credentials for all dashboards
-      const testCredentials = [
-        // Super Admin - God Mode Access
-        { 
-          email: 'superadmin@etelios.com', 
-          password: 'SuperAdmin@2024!', 
-          role: 'super-admin', 
-          name: 'Super Admin',
-          description: 'Complete system access',
-          dashboard: '/admin/super-admin',
-          icon: Crown,
-          color: 'purple'
-        },
-        
-        // Tenant Admin - Full Company Access
-        { 
-          email: 'admin@etelios.com', 
-          password: 'Admin@2024!', 
-          role: 'admin', 
-          name: 'Tenant Admin',
-          description: 'Company management',
-          dashboard: '/tenant-admin',
-          icon: Building2,
-          color: 'blue'
-        },
-        
-        // HR Manager - HR Module Access
-        { 
-          email: 'hr@etelios.com', 
-          password: 'HR@2024!', 
-          role: 'hr', 
-          name: 'HR Manager',
-          description: 'Human resources',
-          dashboard: '/dashboard/hr',
-          icon: Users,
-          color: 'green'
-        },
-        
-        // Finance Manager - Financial Access
-        { 
-          email: 'finance@etelios.com', 
-          password: 'Finance@2024!', 
-          role: 'finance', 
-          name: 'Finance Manager',
-          description: 'Financial management',
-          dashboard: '/financial/dashboard',
-          icon: DollarSign,
-          color: 'emerald'
-        },
-        
-        // Sales Manager - Sales Access
-        { 
-          email: 'sales@etelios.com', 
-          password: 'Sales@2024!', 
-          role: 'sales', 
-          name: 'Sales Manager',
-          description: 'Sales & POS',
-          dashboard: '/sales/dashboard',
-          icon: TrendingUp,
-          color: 'orange'
-        },
-        
-        // Store Manager - Store Operations
-        { 
-          email: 'store@etelios.com', 
-          password: 'Store@2024!', 
-          role: 'store', 
-          name: 'Store Manager',
-          description: 'Store operations',
-          dashboard: '/store-dashboard',
-          icon: Store,
-          color: 'teal'
-        },
-        
-        // Manager - Team Management
-        { 
-          email: 'manager@etelios.com', 
-          password: 'Manager@2024!', 
-          role: 'manager', 
-          name: 'Department Manager',
-          description: 'Team management',
-          dashboard: '/dashboard/manager',
-          icon: Briefcase,
-          color: 'indigo'
-        },
-        
-        // Employee - Personal Dashboard
-        { 
-          email: 'employee@etelios.com', 
-          password: 'Employee@2024!', 
-          role: 'employee', 
-          name: 'Employee',
-          description: 'Personal portal',
-          dashboard: '/employee-dashboard',
-          icon: UserCheck,
-          color: 'slate'
-        },
-        
-        // Accountant - Accounting Access
-        { 
-          email: 'accountant@etelios.com', 
-          password: 'Accountant@2024!', 
-          role: 'accountant', 
-          name: 'Accountant',
-          description: 'Accounting & books',
-          dashboard: '/financial/accounting',
-          icon: BarChart3,
-          color: 'cyan'
-        }
-      ]
-      
-      const user = testCredentials.find(
-        cred => cred.email === formData.email && cred.password === formData.password
-      )
-      
-      if (user) {
-        // Store user data
-        localStorage.setItem('user', JSON.stringify({
-          email: user.email,
-          role: user.role,
-          name: user.name,
-          description: user.description,
-          loginTime: new Date().toISOString(),
-          dashboard: user.dashboard
-        }))
-        
-        // Redirect to specific dashboard
-        router.push(user.dashboard)
-      } else {
-        setErrors({ general: 'Invalid credentials. Please try again.' })
+      const credentials: LoginCredentials = {
+        email: formData.email,
+        password: formData.password,
+        rememberMe: formData.rememberMe
       }
-    } catch (error) {
+
+      const authResponse = await authService.login(credentials)
+      
+      // Redirect based on user role
+      switch (authResponse.user.role) {
+        case 'super-admin':
+          router.push('/admin/super-admin')
+          break
+        case 'tenant-admin':
+          router.push('/tenant-admin')
+          break
+        case 'hr-head':
+          router.push('/dashboard/hr-head')
+          break
+        case 'finance-head':
+          router.push('/dashboard/finance-head')
+          break
+        case 'sales-head':
+          router.push('/dashboard/sales-head')
+          break
+        case 'inventory-head':
+          router.push('/dashboard/inventory-head')
+          break
+        case 'manager':
+          router.push('/dashboard/manager')
+          break
+        case 'hr-manager':
+          router.push('/dashboard/hr-manager')
+          break
+        case 'finance-manager':
+          router.push('/dashboard/finance-manager')
+          break
+        case 'sales-manager':
+          router.push('/dashboard/sales-manager')
+          break
+        case 'store-manager':
+          router.push('/dashboard/store-manager')
+          break
+        case 'hr-staff':
+          router.push('/dashboard/hr-staff')
+          break
+        case 'finance-staff':
+          router.push('/dashboard/finance-staff')
+          break
+        case 'sales-staff':
+          router.push('/dashboard/sales-staff')
+          break
+        case 'store-staff':
+          router.push('/dashboard/store-staff')
+          break
+        case 'employee':
+          router.push('/employee-dashboard')
+          break
+        case 'customer':
+          router.push('/customer-dashboard')
+          break
+        // Legacy role mappings for backward compatibility
+        case 'admin':
+          router.push('/tenant-admin')
+          break
+        case 'hr':
+          router.push('/dashboard/hr-head')
+          break
+        case 'finance':
+          router.push('/dashboard/finance-head')
+          break
+        case 'sales':
+          router.push('/dashboard/sales-staff')
+          break
+        case 'store':
+          router.push('/dashboard/store-staff')
+          break
+        case 'accountant':
+          router.push('/dashboard/finance-staff')
+          break
+        default:
+          router.push('/dashboard')
+      }
+    } catch (error: any) {
       console.error('Login error:', error)
-      setErrors({ general: 'Login failed. Please try again.' })
+      setErrors({ 
+        general: error.message || 'Login failed. Please check your credentials and try again.' 
+      })
     } finally {
       setIsLoading(false)
     }
   }
 
-  const quickLogin = (email: string, password: string) => {
-    setFormData(prev => ({ ...prev, email, password }))
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-teal-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-teal-900 flex items-center justify-center p-4">
@@ -361,154 +311,8 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Demo Credentials & Quick Access */}
+          {/* Quick Access */}
           <div className="space-y-6">
-            {/* Demo Credentials */}
-            <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
-              <div className="bg-gradient-to-r from-green-600 to-green-700 p-6 text-center">
-                <h3 className="text-xl font-bold text-white mb-2">🧪 DEMO CREDENTIALS</h3>
-                <p className="text-green-100">Click to auto-fill credentials</p>
-              </div>
-              
-              <div className="p-6">
-                <div className="grid grid-cols-1 gap-3">
-                  {/* Super Admin */}
-                  <Button
-                    onClick={() => quickLogin('superadmin@etelios.com', 'SuperAdmin@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <Crown className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Super Admin</div>
-                        <div className="text-xs opacity-90">Complete system access</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-purple-400 text-purple-900">GOD MODE</Badge>
-                  </Button>
-
-                  {/* Tenant Admin */}
-                  <Button
-                    onClick={() => quickLogin('admin@etelios.com', 'Admin@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <Building2 className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Tenant Admin</div>
-                        <div className="text-xs opacity-90">Company management</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-blue-400 text-blue-900">ADMIN</Badge>
-                  </Button>
-
-                  {/* HR Manager */}
-                  <Button
-                    onClick={() => quickLogin('hr@etelios.com', 'HR@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <Users className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">HR Manager</div>
-                        <div className="text-xs opacity-90">Human resources</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-green-400 text-green-900">HR</Badge>
-                  </Button>
-
-                  {/* Finance Manager */}
-                  <Button
-                    onClick={() => quickLogin('finance@etelios.com', 'Finance@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <DollarSign className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Finance Manager</div>
-                        <div className="text-xs opacity-90">Financial management</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-emerald-400 text-emerald-900">FINANCE</Badge>
-                  </Button>
-
-                  {/* Sales Manager */}
-                  <Button
-                    onClick={() => quickLogin('sales@etelios.com', 'Sales@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <TrendingUp className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Sales Manager</div>
-                        <div className="text-xs opacity-90">Sales & POS</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-orange-400 text-orange-900">SALES</Badge>
-                  </Button>
-
-                  {/* Store Manager */}
-                  <Button
-                    onClick={() => quickLogin('store@etelios.com', 'Store@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <Store className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Store Manager</div>
-                        <div className="text-xs opacity-90">Store operations</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-teal-400 text-teal-900">STORE</Badge>
-                  </Button>
-
-                  {/* Manager */}
-                  <Button
-                    onClick={() => quickLogin('manager@etelios.com', 'Manager@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <Briefcase className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Department Manager</div>
-                        <div className="text-xs opacity-90">Team management</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-indigo-400 text-indigo-900">MANAGER</Badge>
-                  </Button>
-
-                  {/* Employee */}
-                  <Button
-                    onClick={() => quickLogin('employee@etelios.com', 'Employee@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-slate-500 to-slate-600 hover:from-slate-600 hover:to-slate-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <UserCheck className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Employee</div>
-                        <div className="text-xs opacity-90">Personal portal</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-slate-400 text-slate-900">EMPLOYEE</Badge>
-                  </Button>
-
-                  {/* Accountant */}
-                  <Button
-                    onClick={() => quickLogin('accountant@etelios.com', 'Accountant@2024!')}
-                    className="flex items-center justify-between p-4 h-auto bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-600 hover:to-cyan-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
-                  >
-                    <div className="flex items-center">
-                      <BarChart3 className="h-5 w-5 mr-3" />
-                      <div className="text-left">
-                        <div className="font-semibold">Accountant</div>
-                        <div className="text-xs opacity-90">Accounting & books</div>
-                      </div>
-                    </div>
-                    <Badge className="bg-cyan-400 text-cyan-900">ACCOUNTING</Badge>
-                  </Button>
-                </div>
-              </div>
-            </div>
 
             {/* Quick Access to All Dashboards */}
             <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
@@ -520,7 +324,7 @@ export default function LoginPage() {
               <div className="p-6">
                 <div className="grid grid-cols-2 gap-3">
                   <Button
-                    onClick={() => router.push('/admin/super-admin')}
+                    onClick={() => router.push('/dashboard/superadmin')}
                     className="flex flex-col items-center p-4 h-auto bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                   >
                     <Crown className="h-6 w-6 mb-2" />
@@ -538,38 +342,38 @@ export default function LoginPage() {
                   </Button>
 
                   <Button
-                    onClick={() => router.push('/dashboard/hr')}
+                    onClick={() => router.push('/dashboard/hr-head')}
                     className="flex flex-col items-center p-4 h-auto bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                   >
                     <Users className="h-6 w-6 mb-2" />
-                    <span className="text-sm font-semibold">HR Dashboard</span>
+                    <span className="text-sm font-semibold">HR Head</span>
                     <span className="text-xs opacity-90">Human Resources</span>
                   </Button>
 
                   <Button
-                    onClick={() => router.push('/financial/dashboard')}
+                    onClick={() => router.push('/dashboard/finance-head')}
                     className="flex flex-col items-center p-4 h-auto bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                   >
                     <DollarSign className="h-6 w-6 mb-2" />
-                    <span className="text-sm font-semibold">Finance</span>
+                    <span className="text-sm font-semibold">Finance Head</span>
                     <span className="text-xs opacity-90">Financial</span>
                   </Button>
 
                   <Button
-                    onClick={() => router.push('/sales/dashboard')}
+                    onClick={() => router.push('/dashboard/sales-staff')}
                     className="flex flex-col items-center p-4 h-auto bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                   >
                     <TrendingUp className="h-6 w-6 mb-2" />
-                    <span className="text-sm font-semibold">Sales</span>
+                    <span className="text-sm font-semibold">Sales Staff</span>
                     <span className="text-xs opacity-90">Sales & POS</span>
                   </Button>
 
                   <Button
-                    onClick={() => router.push('/store-dashboard')}
+                    onClick={() => router.push('/dashboard/store-staff')}
                     className="flex flex-col items-center p-4 h-auto bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                   >
                     <Store className="h-6 w-6 mb-2" />
-                    <span className="text-sm font-semibold">Store</span>
+                    <span className="text-sm font-semibold">Store Staff</span>
                     <span className="text-xs opacity-90">Operations</span>
                   </Button>
 
@@ -588,7 +392,7 @@ export default function LoginPage() {
                   >
                     <UserCheck className="h-6 w-6 mb-2" />
                     <span className="text-sm font-semibold">Employee</span>
-                    <span className="text-xs opacity-90">Personal</span>
+                    <span className="text-xs opacity-90">Self-Service</span>
                   </Button>
                 </div>
               </div>

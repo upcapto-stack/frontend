@@ -196,7 +196,7 @@ export default function StockTransferPage() {
                 onChange={(e) => handleInputChange('transfer_type', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
               >
-                {TRANSFER_TYPES.map((type) => (
+                {(TRANSFER_TYPES || []).map((type) => (
                   <option key={type} value={type}>
                     {type.replace('_', ' ')}
                   </option>
@@ -228,7 +228,7 @@ export default function StockTransferPage() {
                 }`}
               >
                 <option value="">Select From Store</option>
-                {stores.map((store) => (
+                {(stores || []).map((store) => (
                   <option key={store.id} value={store.id}>
                     {store.name}
                   </option>
@@ -251,7 +251,7 @@ export default function StockTransferPage() {
                 }`}
               >
                 <option value="">Select To Store</option>
-                {stores.map((store) => (
+                {(stores || []).map((store) => (
                   <option key={store.id} value={store.id}>
                     {store.name}
                   </option>
@@ -280,7 +280,7 @@ export default function StockTransferPage() {
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
               >
                 <option value="">Select Product</option>
-                {products.map((product) => (
+                {(products || []).map((product) => (
                   <option key={product.id} value={product.id}>
                     {product.name}
                   </option>
@@ -329,7 +329,7 @@ export default function StockTransferPage() {
           {formData.items && formData.items.length > 0 && (
             <div className="space-y-2">
               <h3 className="font-medium text-gray-900 dark:text-white">Items to Transfer</h3>
-              {formData.items.map((item, index) => (
+              {(formData.items || []).map((item, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                   <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>

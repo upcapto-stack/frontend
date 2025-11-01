@@ -59,7 +59,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   }, [resolvedParams.id])
 
   const handleBack = () => {
-    router.push('/')
+    router.push('/employees')
   }
 
   const getStatusBadge = (status: string) => {

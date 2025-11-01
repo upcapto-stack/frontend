@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-// Mock database - In real implementation, this would be connected to actual database
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
+const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
+// Mock database - Fallback when backend is unavailable
 const attendanceData = [
   {
     id: '1',
@@ -123,6 +128,51 @@ export async function GET(request: NextRequest) {
     const dateTo = searchParams.get('dateTo')
     const search = searchParams.get('search')
 
+    // Build query string for backend API
+    const queryParams = new URLSearchParams()
+    if (page) queryParams.set('page', page.toString())
+    if (limit) queryParams.set('limit', limit.toString())
+    if (status) queryParams.set('status', status)
+    if (department) queryParams.set('department', department)
+    if (store) queryParams.set('store', store)
+    if (employeeId) queryParams.set('employeeId', employeeId)
+    if (dateFrom) queryParams.set('dateFrom', dateFrom)
+    if (dateTo) queryParams.set('dateTo', dateTo)
+    if (search) queryParams.set('search', search)
+
+    // Try to fetch from real backend API
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/attendance?${queryParams.toString()}`
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            // Forward authorization header if present
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          // Forward cookies if needed
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            pagination: data.pagination,
+            stats: data.stats
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock data if backend is unavailable or USE_MOCK is true
     let filteredData = [...attendanceData]
 
     // Apply filters
@@ -222,6 +272,37 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Try to create via backend API
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/attendance`
+        const response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            message: data.message || 'Attendance record created successfully'
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock data
     // Calculate total hours if both check-in and check-out are provided
     let totalHours = 0
     if (checkIn && checkOut) {
@@ -264,7 +345,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: newRecord,
-      message: 'Attendance record created successfully'
+      message: 'Attendance record created successfully (mock)'
     })
   } catch (error) {
     return NextResponse.json(

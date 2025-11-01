@@ -10,7 +10,13 @@ const nextConfig = {
   images: {
     domains: ['via.placeholder.com', 'images.unsplash.com'],
   },
-  webpack: (config, { isServer }) => {
+  // Fix for clientReferenceManifest issues in Next.js 15
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
+  },
+  webpack: (config, { isServer, dev }) => {
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -19,7 +25,34 @@ const nextConfig = {
         tls: false,
       };
     }
+    
+    // Fix for ChunkLoadError
+    config.optimization = {
+      ...config.optimization,
+      splitChunks: {
+        chunks: 'all',
+        cacheGroups: {
+          default: {
+            minChunks: 1,
+            priority: -20,
+            reuseExistingChunk: true,
+          },
+          vendor: {
+            test: /[\\/]node_modules[\\/]/,
+            name: 'vendors',
+            priority: -10,
+            chunks: 'all',
+          },
+        },
+      },
+    };
+    
     return config;
+  },
+  // Add error handling for chunk loading
+  onDemandEntries: {
+    maxInactiveAge: 25 * 1000,
+    pagesBufferLength: 2,
   },
 };
 

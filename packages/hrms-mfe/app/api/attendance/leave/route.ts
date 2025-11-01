@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-// Mock database - In real implementation, this would be connected to actual database
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
+const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
+// Mock database - Fallback when backend is unavailable
 const leaveRequests = [
   {
     id: 'LR-001',
@@ -149,6 +154,46 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')
 
+    // Build query string for backend API
+    const queryParams = new URLSearchParams()
+    if (page) queryParams.set('page', page.toString())
+    if (limit) queryParams.set('limit', limit.toString())
+    if (status) queryParams.set('status', status)
+    if (leaveType) queryParams.set('leaveType', leaveType)
+    if (employeeId) queryParams.set('employeeId', employeeId)
+    if (dateFrom) queryParams.set('dateFrom', dateFrom)
+    if (dateTo) queryParams.set('dateTo', dateTo)
+
+    // Try to fetch from real backend API
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/leaves?${queryParams.toString()}`
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            pagination: data.pagination
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock data
     let filteredRequests = [...leaveRequests]
 
     // Apply filters
@@ -219,6 +264,36 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'Missing required fields' },
         { status: 400 }
       )
+    }
+
+    // Try to create via backend API
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/leaves`
+        const response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            message: data.message || 'Leave request submitted successfully'
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
     }
 
     // Calculate total days

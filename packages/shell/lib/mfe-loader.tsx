@@ -2,6 +2,7 @@
 
 import React, { Suspense, lazy, ComponentType } from 'react'
 import { Card, CardContent } from '../components/ui/card'
+import { Button } from '../components/ui/button'
 import { Loader2, X, Info, Check, X as XIcon, Info as InfoIcon, Check as CheckIcon } from 'lucide-react'
 
 /**
@@ -117,7 +118,7 @@ async function loadRemoteModule(
   modulePath: string
 ): Promise<ComponentType<any>> {
   try {
-    // @ts-ignore - Dynamic import
+    // @ts-expect-error - Dynamic import
     const container = window[remoteName]
     
     if (!container) {

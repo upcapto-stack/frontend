@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
+const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
@@ -9,7 +14,44 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category') || ''
     const status = searchParams.get('status') || ''
 
-    // Mock training programs data
+    // Build query string for backend API
+    const queryParams = new URLSearchParams()
+    if (page) queryParams.set('page', page.toString())
+    if (limit) queryParams.set('limit', limit.toString())
+    if (search) queryParams.set('search', search)
+    if (category) queryParams.set('category', category)
+    if (status) queryParams.set('status', status)
+
+    // Try to fetch from real backend API first
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/training/programs?${queryParams.toString()}`
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            pagination: data.pagination
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock training programs data
     const allPrograms = [
       { id: 'TR-001', name: 'Sales Excellence', category: 'Sales', duration: '8 hours', participants: 25, status: 'Active' },
       { id: 'TR-002', name: 'Customer Service', category: 'Service', duration: '6 hours', participants: 30, status: 'Active' },

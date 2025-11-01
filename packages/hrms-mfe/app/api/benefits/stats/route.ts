@@ -1,8 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
+const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
 export async function GET(request: NextRequest) {
   try {
-    // Mock benefits statistics data
+    // Try to fetch from real backend API first
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/benefits/stats`
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            message: data.message || 'Benefits statistics retrieved successfully'
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock benefits statistics data
     const stats = {
       totalEmployees: 150,
       activeBenefits: 8,

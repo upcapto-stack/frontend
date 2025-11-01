@@ -543,7 +543,7 @@ export default function SupplierPerformance() {
                     <option value="excellent">Excellent (4.5+)</option>
                     <option value="good">Good (3.5-4.4)</option>
                     <option value="average">Average (2.5-3.4)</option>
-                    <option value="poor">Poor (<2.5)</option>
+                    <option value="poor">Poor (&lt;2.5)</option>
                   </select>
                 </div>
               </div>

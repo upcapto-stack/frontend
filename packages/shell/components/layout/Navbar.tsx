@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,12 +15,80 @@ interface NavbarProps {
   sidebarOpen: boolean
 }
 
+interface Company {
+  id: string
+  name: string
+  code: string
+  admin: string
+  role: 'SuperAdmin' | 'Admin'
+}
+
+interface User {
+  id: string
+  name: string
+  email: string
+  role: 'SuperAdmin' | 'Admin' | 'HR' | 'Manager' | 'Employee'
+  companyId?: string
+  permissions: string[]
+}
+
 export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
   const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showMessages, setShowMessages] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
+  const [showCompanySelector, setShowCompanySelector] = useState(false)
+  const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [companies, setCompanies] = useState<Company[]>([])
+  const [currentCompany, setCurrentCompany] = useState<Company | null>(null)
+
+  // Load user and company data
+  useEffect(() => {
+    // Load user from localStorage or API
+    const userData = localStorage.getItem('user')
+    if (userData) {
+      const user = JSON.parse(userData)
+      setCurrentUser(user)
+      
+      // Load companies based on user role
+      if (user.role === 'SuperAdmin') {
+        // SuperAdmin can see all companies
+        setCompanies([
+          { id: '1', name: 'ABC Corp', code: 'ABC', admin: 'John Doe', role: 'Admin' },
+          { id: '2', name: 'XYZ Ltd', code: 'XYZ', admin: 'Jane Smith', role: 'Admin' },
+          { id: '3', name: 'DEF Inc', code: 'DEF', admin: 'Bob Wilson', role: 'SuperAdmin' },
+          { id: '4', name: 'GHI Corp', code: 'GHI', admin: 'Alice Brown', role: 'SuperAdmin' }
+        ])
+      } else {
+        // Regular users see only their company
+        setCompanies([
+          { id: user.companyId || '1', name: user.companyName || 'Current Company', code: 'CURR', admin: user.name, role: user.role as 'Admin' }
+        ])
+      }
+      
+      // Set current company
+      if (user.companyId) {
+        const company = companies.find(c => c.id === user.companyId)
+        setCurrentCompany(company || companies[0])
+      } else {
+        setCurrentCompany(companies[0])
+      }
+    }
+  }, [])
+
+  const handleCompanySwitch = (company: Company) => {
+    setCurrentCompany(company)
+    setShowCompanySelector(false)
+    // Update user context and reload data
+    if (currentUser) {
+      const updatedUser = { ...currentUser, companyId: company.id }
+      localStorage.setItem('user', JSON.stringify(updatedUser))
+      setCurrentUser(updatedUser)
+      // Reload page to update all components
+      window.location.reload()
+    }
+  }
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,7 +128,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
     <nav className="bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-40 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Left side - Logo and Menu */}
+          {/* Left side - Logo, Company Selector and Menu */}
           <div className="flex items-center space-x-2 sm:space-x-3">
             {/* Mobile menu button */}
             <Button
@@ -85,6 +153,75 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                 <p className="text-xs text-gray-600 dark:text-gray-400 hidden lg:block">ERP System</p>
               </div>
             </div>
+
+            {/* Company Selector - Only show for SuperAdmin and Admin */}
+            {currentUser && (currentUser.role === 'SuperAdmin' || currentUser.role === 'Admin') && (
+              <div className="relative">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowCompanySelector(!showCompanySelector)}
+                  className="flex items-center space-x-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-3 py-2"
+                >
+                  <Building2 className="h-4 w-4" />
+                  <span className="hidden sm:block text-sm font-medium">
+                    {currentCompany?.name || 'Select Company'}
+                  </span>
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+
+                {/* Company Selector Dropdown */}
+                {showCompanySelector && (
+                  <div className="absolute left-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 z-50">
+                    <div className="p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
+                      <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Available Companies</h3>
+                    </div>
+                    <div className="max-h-64 overflow-y-auto">
+                      {companies.map((company) => (
+                        <button
+                          key={company.id}
+                          onClick={() => handleCompanySwitch(company)}
+                          className={`w-full text-left px-4 py-3 border-b border-gray-100 dark:border-gray-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20 transition-all duration-200 ${
+                            currentCompany?.id === company.id ? 'bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20' : ''
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-medium text-gray-900 dark:text-white">{company.name}</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">Admin: {company.admin}</p>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <span className={`px-2 py-1 text-xs rounded-full ${
+                                company.role === 'SuperAdmin' 
+                                  ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400'
+                                  : 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
+                              }`}>
+                                {company.role}
+                              </span>
+                              {currentCompany?.id === company.id && (
+                                <div className="h-2 w-2 bg-green-500 rounded-full"></div>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                    {currentUser.role === 'SuperAdmin' && (
+                      <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full bg-white/10 backdrop-blur-sm text-blue-400 dark:text-blue-400 border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                          onClick={() => router.push('/admin/companies')}
+                        >
+                          Manage Companies
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Center - Compact Search Bar */}
@@ -272,7 +409,9 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                 <div className="h-6 w-6 sm:h-8 sm:w-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center">
                   <User className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
                 </div>
-                <span className="hidden md:block text-sm font-medium text-gray-900 dark:text-white">Super Admin</span>
+                <span className="hidden md:block text-sm font-medium text-gray-900 dark:text-white">
+                  {currentUser?.name || 'User'}
+                </span>
                 <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4 text-gray-700 dark:text-gray-300 hidden sm:block" />
               </Button>
 
@@ -285,8 +424,15 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                         <User className="h-5 w-5 text-white" />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">Super Admin</p>
-                        <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">superadmin@etelios.com</p>
+                        <p className="text-sm font-medium text-gray-900 dark:text-white">
+                          {currentUser?.name || 'User'}
+                        </p>
+                        <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">
+                          {currentUser?.email || 'user@example.com'}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {currentUser?.role || 'Employee'} • {currentCompany?.name || 'Company'}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -295,7 +441,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                       variant="ghost"
                       size="sm"
                       className="w-full justify-start text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white"
-                      onClick={() => router.push('/admin/profile')}
+                      onClick={() => router.push('/profile')}
                     >
                       <User className="h-4 w-4 mr-3" />
                       Profile
@@ -304,16 +450,38 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                       variant="ghost"
                       size="sm"
                       className="w-full justify-start text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white"
-                      onClick={() => router.push('/admin/settings')}
+                      onClick={() => router.push('/settings')}
                     >
                       <Settings className="h-4 w-4 mr-3" />
                       Settings
                     </Button>
+                    {currentUser?.role === 'SuperAdmin' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-start text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white"
+                        onClick={() => router.push('/admin/companies')}
+                      >
+                        <Building2 className="h-4 w-4 mr-3" />
+                        Company Management
+                      </Button>
+                    )}
+                    {currentUser?.role === 'Admin' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-start text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white"
+                        onClick={() => router.push('/admin/permissions')}
+                      >
+                        <Shield className="h-4 w-4 mr-3" />
+                        Permission Management
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
                       className="w-full justify-start text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white"
-                      onClick={() => router.push('/admin/help')}
+                      onClick={() => router.push('/help')}
                     >
                       <HelpCircle className="h-4 w-4 mr-3" />
                       Help & Support
@@ -337,13 +505,14 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
       </div>
 
       {/* Click outside to close dropdowns */}
-      {(showNotifications || showMessages || showUserMenu) && (
+      {(showNotifications || showMessages || showUserMenu || showCompanySelector) && (
         <div
           className="fixed inset-0 z-40"
           onClick={() => {
             setShowNotifications(false)
             setShowMessages(false)
             setShowUserMenu(false)
+            setShowCompanySelector(false)
           }}
         />
       )}

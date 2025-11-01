@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Link, BarChart3, TrendingUp, TrendingDown, Package, DollarSign, AlertTriangle, CheckCircle, Download, RefreshCw, Filter, Calendar, ArrowRight, PieChart, LineChart, Activity, ShoppingCart, Users, Building } from 'lucide-react'
+import { Link, BarChart3, TrendingUp, TrendingDown, Package, DollarSign, AlertTriangle, CheckCircle, Download, RefreshCw, Filter, Calendar, ArrowRight, PieChart, LineChart, Activity, ShoppingCart, Users, Building, Star } from 'lucide-react'
 
 interface AnalyticsData {
   stockLevels: {

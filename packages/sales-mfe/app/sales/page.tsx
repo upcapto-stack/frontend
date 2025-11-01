@@ -1,6 +1,8 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -12,99 +14,104 @@ import {
   Users,
   Target,
   BarChart3,
-  PieChart,
+  PieChart as PieChartIcon,
+  LineChart,
   Calendar,
   Clock,
-  AlertCircle,
   CheckCircle,
+  Plus,
+  Download,
+  Package,
+  FileText,
+  Search,
+  Filter,
+  ChevronDown,
+  CreditCard,
+  Receipt,
   Eye,
   Edit,
-  Plus,
-  ArrowLeft,
-  RefreshCw,
-  Download,
-  FileText,
-  Building,
-  User,
-  Phone,
-  Mail,
-  MapPin,
-  Star,
-  ArrowUpRight,
-  ArrowDownRight
+  LayoutDashboard
 } from 'lucide-react'
 
 interface SalesData {
-  totalRevenue: number
-  ordersCount: number
+  todaySales: number
+  monthSales: number
+  totalOrders: number
   avgOrderValue: number
-  conversionRate: number
-  revenueGrowth: number
+  todayGrowth: number
+  monthGrowth: number
   ordersGrowth: number
   avgOrderGrowth: number
-  conversionGrowth: number
 }
 
 interface TopProduct {
   id: string
   name: string
   revenue: number
-  orders: number
-  growth: number
-}
-
-interface TopCustomer {
-  id: string
-  name: string
-  company: string
-  revenue: number
-  orders: number
-  growth: number
+  sales: number
 }
 
 interface RecentActivity {
   id: string
-  type: 'order' | 'payment' | 'quote' | 'alert'
+  type: 'order' | 'payment' | 'customer' | 'delivery'
   description: string
   amount?: number
   time: string
-  status: 'success' | 'warning' | 'info'
 }
 
 export default function SalesDashboard() {
+  const router = useRouter()
+  const [selectedDate, setSelectedDate] = useState('Today')
+  const [dashboardUrl, setDashboardUrl] = useState('http://localhost:3000/tenant-admin')
+
+  useEffect(() => {
+    // Route to tenant admin dashboard
+    setDashboardUrl('http://localhost:3000/tenant-admin')
+  }, [])
+  
   const [salesData] = useState<SalesData>({
-    totalRevenue: 24567890,
-    ordersCount: 1234,
-    avgOrderValue: 198765,
-    conversionRate: 23.4,
-    revenueGrowth: 12.5,
-    ordersGrowth: 8.2,
-    avgOrderGrowth: 5.7,
-    conversionGrowth: 2.1
+    todaySales: 45230,
+    monthSales: 1245000,
+    totalOrders: 342,
+    avgOrderValue: 1324,
+    todayGrowth: 12,
+    monthGrowth: 8,
+    ordersGrowth: 15,
+    avgOrderGrowth: 5
   })
 
   const [topProducts] = useState<TopProduct[]>([
-    { id: '1', name: 'Product A', revenue: 4567890, orders: 45, growth: 15.2 },
-    { id: '2', name: 'Product B', revenue: 3456789, orders: 38, growth: 8.7 },
-    { id: '3', name: 'Product C', revenue: 2345678, orders: 32, growth: 12.3 },
-    { id: '4', name: 'Product D', revenue: 1234567, orders: 28, growth: 5.4 },
-    { id: '5', name: 'Product E', revenue: 987654, orders: 25, growth: 3.8 }
-  ])
-
-  const [topCustomers] = useState<TopCustomer[]>([
-    { id: '1', name: 'John Doe', company: 'ABC Corp', revenue: 1234567, orders: 45, growth: 12.5 },
-    { id: '2', name: 'Jane Smith', company: 'XYZ Ltd', revenue: 987654, orders: 38, growth: 8.7 },
-    { id: '3', name: 'Mike Wilson', company: 'DEF Inc', revenue: 765432, orders: 32, growth: 15.3 },
-    { id: '4', name: 'Sarah Brown', company: 'GHI Co', revenue: 543210, orders: 28, growth: 6.2 },
-    { id: '5', name: 'Tom Davis', company: 'JKL Ltd', revenue: 432109, orders: 25, growth: 4.1 }
+    { id: '1', name: 'Ray-Ban RB3025', revenue: 45230, sales: 15 },
+    { id: '2', name: 'Oakley OO9208', revenue: 38420, sales: 12 },
+    { id: '3', name: 'Titan TT1234', revenue: 32150, sales: 10 },
+    { id: '4', name: 'Fastrack FT5678', revenue: 28900, sales: 8 },
+    { id: '5', name: 'Police PL9012', revenue: 25100, sales: 7 }
   ])
 
   const [recentActivities] = useState<RecentActivity[]>([
-    { id: '1', type: 'order', description: 'New order #SO-2024-001 from ABC Corp', amount: 125000, time: '2 mins ago', status: 'success' },
-    { id: '2', type: 'payment', description: 'Payment received from XYZ Ltd', amount: 50000, time: '15 mins ago', status: 'success' },
-    { id: '3', type: 'quote', description: 'Quote #QT-2024-045 sent to DEF Inc', time: '1 hour ago', status: 'info' },
-    { id: '4', type: 'alert', description: 'Low stock alert: Product A (5 units remaining)', time: '2 hours ago', status: 'warning' }
+    { id: '1', type: 'order', description: 'Order #1234 created', time: '2 mins ago' },
+    { id: '2', type: 'payment', description: 'Payment received ₹5,000', amount: 5000, time: '15 mins ago' },
+    { id: '3', type: 'customer', description: 'New customer added', time: '1 hour ago' },
+    { id: '4', type: 'delivery', description: 'Order #1235 delivered', time: '2 hours ago' },
+    { id: '5', type: 'order', description: 'Order #1236 created', time: '3 hours ago' }
   ])
+
+  const paymentMethods = [
+    { name: 'Cash', percentage: 45, color: 'bg-blue-500' },
+    { name: 'UPI', percentage: 35, color: 'bg-green-500' },
+    { name: 'Card', percentage: 20, color: 'bg-purple-500' }
+  ]
+
+  // Daily sales data for chart (last 7 days)
+  const dailySalesData = [
+    { day: 'Mon', sales: 35000 },
+    { day: 'Tue', sales: 42000 },
+    { day: 'Wed', sales: 38000 },
+    { day: 'Thu', sales: 45000 },
+    { day: 'Fri', sales: 50000 },
+    { day: 'Sat', sales: 48000 },
+    { day: 'Sun', sales: 45230 }
+  ]
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -116,290 +123,333 @@ export default function SalesDashboard() {
 
   const getActivityIcon = (type: string) => {
     switch (type) {
-      case 'order': return <ShoppingCart className="h-4 w-4 text-blue-600" />
-      case 'payment': return <DollarSign className="h-4 w-4 text-green-600" />
-      case 'quote': return <FileText className="h-4 w-4 text-purple-600" />
-      case 'alert': return <AlertCircle className="h-4 w-4 text-orange-600" />
-      default: return <Clock className="h-4 w-4 text-gray-600" />
+      case 'order': return <ShoppingCart className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+      case 'payment': return <CreditCard className="h-4 w-4 text-green-600 dark:text-green-400" />
+      case 'customer': return <Users className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+      case 'delivery': return <Package className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+      default: return <Clock className="h-4 w-4 text-gray-600 dark:text-gray-400" />
     }
   }
 
-  const getActivityColor = (status: string) => {
-    switch (status) {
-      case 'success': return 'text-green-600'
-      case 'warning': return 'text-orange-600'
-      case 'info': return 'text-blue-600'
-      default: return 'text-gray-600'
+  const stats = [
+    {
+      title: "Today's Sales",
+      value: formatCurrency(salesData.todaySales),
+      change: `+${salesData.todayGrowth}%`,
+      trend: 'up' as const,
+      icon: DollarSign,
+      color: 'text-blue-600 dark:text-blue-400',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20'
+    },
+    {
+      title: "Month's Sales",
+      value: formatCurrency(salesData.monthSales),
+      change: `+${salesData.monthGrowth}%`,
+      trend: 'up' as const,
+      icon: BarChart3,
+      color: 'text-green-600 dark:text-green-400',
+      bgColor: 'bg-green-50 dark:bg-green-900/20'
+    },
+    {
+      title: 'Total Orders',
+      value: salesData.totalOrders.toLocaleString(),
+      change: `+${salesData.ordersGrowth}`,
+      trend: 'up' as const,
+      icon: ShoppingCart,
+      color: 'text-purple-600 dark:text-purple-400',
+      bgColor: 'bg-purple-50 dark:bg-purple-900/20'
+    },
+    {
+      title: 'Avg Order Value',
+      value: formatCurrency(salesData.avgOrderValue),
+      change: `+${salesData.avgOrderGrowth}%`,
+      trend: 'up' as const,
+      icon: Target,
+      color: 'text-orange-600 dark:text-orange-400',
+      bgColor: 'bg-orange-50 dark:bg-orange-900/20'
     }
-  }
+  ]
+
+  const maxSales = Math.max(...dailySalesData.map(d => d.sales))
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-4 mb-2">
-                <Button 
-                  variant="outline" 
-                  className="flex items-center gap-2"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </Button>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                  <Building className="h-8 w-8 text-blue-600" />
-                  Sales Dashboard
-                </h1>
+    <AdminLayout>
+      <div className="min-h-full bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          
+          {/* Page Title Section */}
+          <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                <BarChart3 className="w-6 h-6 text-white" />
               </div>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
-                📊 Sales Management &gt; 🏢 Sales Dashboard
-              </p>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">📊 Sales Dashboard</h1>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Complete sales overview and analytics</p>
+              </div>
             </div>
-            <div className="flex gap-2 items-center">
-              <Button variant="outline">
-                <Download className="h-4 w-4 mr-2" />
-                Export Report
+            <div className="flex items-center space-x-2">
+              <Button
+                onClick={() => window.location.href = dashboardUrl}
+                variant="default"
+                size="sm"
+                className="bg-blue-600 hover:bg-blue-700 text-white border-0"
+              >
+                <LayoutDashboard className="h-4 w-4 mr-2" />
+                Admin Dashboard
               </Button>
-              <Button variant="outline">
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Refresh
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-gray-300 dark:border-gray-600"
+              >
+                <Calendar className="h-4 w-4 mr-2" />
+                {selectedDate}
+                <ChevronDown className="h-4 w-4 ml-2" />
               </Button>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-                <Plus className="h-4 w-4 mr-2" />
-                New Sale
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-gray-300 dark:border-gray-600"
+              >
+                <Filter className="h-4 w-4 mr-2" />
+                Filter
+                <ChevronDown className="h-4 w-4 ml-2" />
               </Button>
             </div>
           </div>
+
+          {/* Stats Cards Row (Height: 140px) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            {stats.map((stat, index) => (
+              <Card key={index} className={`${stat.bgColor} border-0 shadow-lg hover:shadow-xl transition-all duration-300 h-[140px] flex flex-col justify-between`}>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-sm text-gray-600 dark:text-gray-400">{stat.title}</p>
+                    <div className={`p-2 rounded-lg ${stat.bgColor}`}>
+                      <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                    </div>
+                  </div>
+                  <p className={`text-2xl font-bold ${stat.color} mb-2`}>{stat.value}</p>
+                  <div className="flex items-center">
+                    {stat.trend === 'up' ? (
+                      <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400 mr-1" />
+                    ) : (
+                      <TrendingDown className="h-4 w-4 text-red-600 dark:text-red-400 mr-1" />
+                    )}
+                    <span className={`text-sm ${stat.trend === 'up' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                      {stat.change}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Main Content Area (2 Column Layout) */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
+            {/* Sales Chart (60% width) */}
+            <Card className="lg:col-span-3 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+              <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
+                <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
+                  <LineChart className="h-5 w-5 text-blue-600" />
+                  <span>Daily Sales Trend Chart</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="h-64">
+                  {/* Simple Bar Chart Representation */}
+                  <div className="h-full flex items-end justify-between gap-2">
+                    {dailySalesData.map((item, index) => (
+                      <div key={index} className="flex-1 flex flex-col items-center">
+                        <div
+                          className="w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg hover:from-blue-700 hover:to-blue-500 transition-all cursor-pointer group relative"
+                          style={{ height: `${(item.sales / maxSales) * 100}%` }}
+                          title={`${item.day}: ${formatCurrency(item.sales)}`}
+                        >
+                          <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
+                            {formatCurrency(item.sales)}
+                          </div>
+                        </div>
+                        <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">{item.day}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Top Products (40% width) */}
+            <Card className="lg:col-span-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+              <CardHeader className="bg-gradient-to-r from-green-50 to-teal-50 dark:from-green-900/20 dark:to-teal-900/20">
+                <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
+                  <Package className="h-5 w-5 text-green-600" />
+                  <span>Top Products</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="space-y-4">
+                  {topProducts.map((product, index) => (
+                    <div key={product.id} className="flex items-center justify-between p-3 bg-gray-50/50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100/50 dark:hover:bg-gray-600/50 transition-colors">
+                      <div className="flex items-center space-x-3 min-w-0 flex-1">
+                        <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                          {index + 1}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-semibold text-sm text-gray-900 dark:text-white truncate">{product.name}</h3>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">{product.sales} sales</p>
+                        </div>
+                      </div>
+                      <div className="text-right ml-2 flex-shrink-0">
+                        <p className="font-medium text-sm text-gray-900 dark:text-white">{formatCurrency(product.revenue)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Second Row (2 Column Layout) */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
+            {/* Payment Methods (40% width) */}
+            <Card className="lg:col-span-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+              <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20">
+                <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
+                  <PieChartIcon className="h-5 w-5 text-purple-600" />
+                  <span>Payment Methods</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="h-48 flex items-center justify-center">
+                  {/* Simple Pie Chart Representation */}
+                  <div className="relative w-40 h-40">
+                    <svg viewBox="0 0 100 100" className="transform -rotate-90">
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke="#e5e7eb"
+                        strokeWidth="20"
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke="#3b82f6"
+                        strokeWidth="20"
+                        strokeDasharray={`${paymentMethods[0].percentage * 2.513} 251.3`}
+                        strokeDashoffset="0"
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke="#10b981"
+                        strokeWidth="20"
+                        strokeDasharray={`${paymentMethods[1].percentage * 2.513} 251.3`}
+                        strokeDashoffset={`-${paymentMethods[0].percentage * 2.513}`}
+                      />
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="none"
+                        stroke="#a855f7"
+                        strokeWidth="20"
+                        strokeDasharray={`${paymentMethods[2].percentage * 2.513} 251.3`}
+                        strokeDashoffset={`-${(paymentMethods[0].percentage + paymentMethods[1].percentage) * 2.513}`}
+                      />
+                    </svg>
+                  </div>
+                </div>
+                <div className="space-y-3 mt-4">
+                  {paymentMethods.map((method, index) => (
+                    <div key={index} className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <div className={`w-4 h-4 rounded-full ${method.color}`}></div>
+                        <span className="text-sm text-gray-700 dark:text-gray-300">{method.name}</span>
+                      </div>
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">{method.percentage}%</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Activity (60% width) */}
+            <Card className="lg:col-span-3 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+              <CardHeader className="bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20">
+                <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
+                  <Clock className="h-5 w-5 text-orange-600" />
+                  <span>Recent Activity</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6">
+                <div className="space-y-4">
+                  {recentActivities.map((activity) => (
+                    <div key={activity.id} className="flex items-start space-x-3 p-3 hover:bg-gray-50/50 dark:hover:bg-gray-700/50 rounded-lg transition-colors">
+                      <div className="mt-0.5 flex-shrink-0">
+                        {getActivityIcon(activity.type)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-gray-900 dark:text-white break-words">{activity.description}</p>
+                        {activity.amount && (
+                          <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mt-1">{formatCurrency(activity.amount)}</p>
+                        )}
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{activity.time}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Quick Actions Bar (Height: 60px) */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+            <CardContent className="p-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Button
+                  onClick={() => router.push('/sales/orders/create')}
+                  variant="outline"
+                  className="h-14 sm:h-16 flex flex-col items-center justify-center space-y-1 border-blue-300 dark:border-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-400 dark:hover:border-blue-500 transition-all"
+                >
+                  <Plus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">New Order</span>
+                </Button>
+                <Button
+                  onClick={() => router.push('/customers')}
+                  variant="outline"
+                  className="h-14 sm:h-16 flex flex-col items-center justify-center space-y-1 border-green-300 dark:border-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400 dark:hover:border-green-500 transition-all"
+                >
+                  <Search className="h-5 w-5 text-green-600 dark:text-green-400" />
+                  <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">Search Customer</span>
+                </Button>
+                <Button
+                  onClick={() => router.push('/sales/reports')}
+                  variant="outline"
+                  className="h-14 sm:h-16 flex flex-col items-center justify-center space-y-1 border-purple-300 dark:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:border-purple-400 dark:hover:border-purple-500 transition-all"
+                >
+                  <FileText className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                  <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">View Reports</span>
+                </Button>
+                <Button
+                  onClick={() => router.push('/sales/reports')}
+                  variant="outline"
+                  className="h-14 sm:h-16 flex flex-col items-center justify-center space-y-1 border-orange-300 dark:border-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-400 dark:hover:border-orange-500 transition-all"
+                >
+                  <Download className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                  <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">Generate Report</span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
-
-        {/* Sales Overview Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Revenue</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatCurrency(salesData.totalRevenue)}</p>
-                  <div className="flex items-center gap-1 mt-1">
-                    <TrendingUp className="h-4 w-4 text-green-600" />
-                    <span className="text-sm text-green-600">+{salesData.revenueGrowth}%</span>
-                  </div>
-                </div>
-                <div className="p-3 bg-green-100 dark:bg-green-900/20 rounded-full">
-                  <DollarSign className="h-6 w-6 text-green-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Orders Count</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{salesData.ordersCount.toLocaleString()}</p>
-                  <div className="flex items-center gap-1 mt-1">
-                    <TrendingUp className="h-4 w-4 text-green-600" />
-                    <span className="text-sm text-green-600">+{salesData.ordersGrowth}%</span>
-                  </div>
-                </div>
-                <div className="p-3 bg-blue-100 dark:bg-blue-900/20 rounded-full">
-                  <ShoppingCart className="h-6 w-6 text-blue-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Avg Order Value</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{formatCurrency(salesData.avgOrderValue)}</p>
-                  <div className="flex items-center gap-1 mt-1">
-                    <TrendingUp className="h-4 w-4 text-green-600" />
-                    <span className="text-sm text-green-600">+{salesData.avgOrderGrowth}%</span>
-                  </div>
-                </div>
-                <div className="p-3 bg-purple-100 dark:bg-purple-900/20 rounded-full">
-                  <BarChart3 className="h-6 w-6 text-purple-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Conversion Rate</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{salesData.conversionRate}%</p>
-                  <div className="flex items-center gap-1 mt-1">
-                    <TrendingUp className="h-4 w-4 text-green-600" />
-                    <span className="text-sm text-green-600">+{salesData.conversionGrowth}%</span>
-                  </div>
-                </div>
-                <div className="p-3 bg-orange-100 dark:bg-orange-900/20 rounded-full">
-                  <Target className="h-6 w-6 text-orange-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Sales Performance Chart */}
-        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm mb-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-blue-600" />
-              Sales Performance Chart
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-64 bg-gray-50 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-              <div className="text-center">
-                <BarChart3 className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                <p className="text-gray-500 dark:text-gray-400">Revenue Trend Chart (Last 6 Months)</p>
-                <p className="text-sm text-gray-400">Chart visualization would be implemented here</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Top Products & Customers */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Star className="h-5 w-5 text-yellow-600" />
-                Top Products (Revenue)
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {topProducts.map((product, index) => (
-                  <div key={product.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
-                        <span className="text-sm font-bold text-blue-600">{index + 1}</span>
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">{product.name}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{product.orders} orders</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-gray-900 dark:text-white">{formatCurrency(product.revenue)}</p>
-                      <div className="flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3 text-green-600" />
-                        <span className="text-sm text-green-600">+{product.growth}%</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-green-600" />
-                Top Customers (Revenue)
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {topCustomers.map((customer, index) => (
-                  <div key={customer.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center">
-                        <span className="text-sm font-bold text-green-600">{index + 1}</span>
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white">{customer.name}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{customer.company}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-gray-900 dark:text-white">{formatCurrency(customer.revenue)}</p>
-                      <div className="flex items-center gap-1">
-                        <TrendingUp className="h-3 w-3 text-green-600" />
-                        <span className="text-sm text-green-600">+{customer.growth}%</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Quick Actions */}
-        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm mb-8">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5 text-blue-600" />
-              Quick Actions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Button className="h-20 flex flex-col items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                <Plus className="h-6 w-6" />
-                <span className="font-medium">New Sale</span>
-              </Button>
-              <Button className="h-20 flex flex-col items-center justify-center gap-2 bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300">
-                <Users className="h-6 w-6" />
-                <span className="font-medium">Add Customer</span>
-              </Button>
-              <Button className="h-20 flex flex-col items-center justify-center gap-2 bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/20 dark:hover:bg-purple-900/30 text-purple-700 dark:text-purple-300">
-                <FileText className="h-6 w-6" />
-                <span className="font-medium">New Quote</span>
-              </Button>
-              <Button className="h-20 flex flex-col items-center justify-center gap-2 bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/20 dark:hover:bg-orange-900/30 text-orange-700 dark:text-orange-300">
-                <BarChart3 className="h-6 w-6" />
-                <span className="font-medium">View Reports</span>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Recent Activities & Alerts */}
-        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-blue-600" />
-              Recent Activities & Alerts
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {recentActivities.map((activity) => (
-                <div key={activity.id} className="flex items-center gap-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div className="flex-shrink-0">
-                    {getActivityIcon(activity.type)}
-                  </div>
-                  <div className="flex-1">
-                    <p className={`text-sm ${getActivityColor(activity.status)}`}>
-                      {activity.description}
-                      {activity.amount && ` (${formatCurrency(activity.amount)})`}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{activity.time}</p>
-                  </div>
-                  <div className="flex-shrink-0">
-                    <Button size="sm" variant="outline">
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
       </div>
-    </div>
+    </AdminLayout>
   )
 }

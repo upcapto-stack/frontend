@@ -134,7 +134,7 @@ export default function SmartSearch({ isOpen, onClose }: SmartSearchProps) {
             {results.length === 0 ? (
               <div className="p-8 text-center text-gray-200">
                 <Search className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                <p>No results found for "{query}"</p>
+                <p>No results found for &quot;{query}&quot;</p>
               </div>
             ) : (
               <div>

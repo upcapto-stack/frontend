@@ -21,10 +21,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (newTheme: Theme) => {
     setThemeState(newTheme)
-    localStorage.setItem('theme', newTheme)
-    
-    // Broadcast theme change to all microservices
-    broadcastThemeChange(newTheme)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('theme', newTheme)
+      // Broadcast theme change to all microservices
+      broadcastThemeChange(newTheme)
+    }
   }
 
   const toggleTheme = () => {
@@ -34,6 +35,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Function to broadcast theme changes to all microservices
   const broadcastThemeChange = (newTheme: Theme) => {
+    if (typeof window === 'undefined') return
+    
     // Send theme change to all microservices via postMessage
     const themeData = {
       type: 'THEME_CHANGE',
@@ -51,6 +54,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
+    // Only run on client side
+    if (typeof window === 'undefined') {
+      setIsMounted(true)
+      return
+    }
+
     // Get saved theme preference
     const savedTheme = localStorage.getItem('theme') as Theme
     if (savedTheme) {

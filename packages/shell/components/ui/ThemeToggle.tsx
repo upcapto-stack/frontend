@@ -5,10 +5,7 @@ import { Button } from '@/components/ui/button'
 import { 
   Sun, 
   Moon, 
-  Monitor, 
-  Sun as SunIcon, 
-  Moon as MoonIcon, 
-  Monitor as MonitorIcon 
+  Monitor
 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -23,13 +20,13 @@ export default function ThemeToggle({
   showLabel = false, 
   size = 'md' 
 }: ThemeToggleProps) {
-  const { theme, setTheme, resolvedTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
 
   const themes = [
-    { value: 'light', label: 'Light', icon: SunIcon },
-    { value: 'dark', label: 'Dark', icon: MoonIcon },
-    { value: 'system', label: 'System', icon: MonitorIcon },
+    { value: 'light', label: 'Light', icon: Sun },
+    { value: 'dark', label: 'Dark', icon: Moon },
+    { value: 'system', label: 'System', icon: Monitor },
   ] as const
 
   const currentTheme = themes.find(t => t.value === theme) || themes[0]
@@ -86,7 +83,7 @@ export default function ThemeToggle({
                   <button
                     key={themeOption.value}
                     onClick={() => {
-                      setTheme(themeOption.value as any)
+                      setTheme(themeOption.value as 'light' | 'dark' | 'system')
                       setIsOpen(false)
                     }}
                     className={`w-full flex items-center px-3 py-2 text-sm rounded-md transition-colors ${

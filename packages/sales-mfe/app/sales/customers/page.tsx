@@ -1,432 +1,218 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useRouter } from 'next/navigation'
+import AdminLayout from '../../../components/layout/AdminLayout'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { 
-  Users, 
-  Search,
-  Filter,
-  Plus,
-  Eye,
-  Edit,
-  Trash2,
-  Phone,
-  Mail,
-  MapPin,
-  Building,
+  Search, 
+  Plus, 
+  Eye, 
+  Edit, 
+  Phone, 
+  Mail, 
+  MapPin, 
   User,
-  Calendar,
-  DollarSign,
-  TrendingUp,
-  ArrowLeft,
-  RefreshCw,
-  Download,
-  MoreHorizontal,
-  CheckCircle,
-  XCircle,
-  Clock,
-  Star
+  Filter
 } from 'lucide-react'
+import Link from 'next/link'
 
 interface Customer {
   id: string
   name: string
-  company: string
-  email: string
   phone: string
-  status: 'active' | 'inactive' | 'pending'
-  revenue: number
-  orders: number
-  lastOrder: string
-  category: 'enterprise' | 'smb' | 'startup'
-  location: string
-  salesRep: string
+  email: string
+  type: 'Indv' | 'Corp'
 }
 
 export default function CustomerManagement() {
+  const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('all')
-  const [selectedStatus, setSelectedStatus] = useState('all')
-  const [selectedLocation, setSelectedLocation] = useState('all')
-  const [selectedSalesRep, setSelectedSalesRep] = useState('all')
+  const [activeFilter, setActiveFilter] = useState<string | null>(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 20
 
   const [customers] = useState<Customer[]>([
-    {
-      id: '1',
-      name: 'John Doe',
-      company: 'ABC Corp',
-      email: 'john.doe@abccorp.com',
-      phone: '+91-9876543210',
-      status: 'active',
-      revenue: 2500000,
-      orders: 45,
-      lastOrder: '2024-01-15',
-      category: 'enterprise',
-      location: 'Mumbai',
-      salesRep: 'John Smith'
-    },
-    {
-      id: '2',
-      name: 'Jane Smith',
-      company: 'XYZ Ltd',
-      email: 'jane.smith@xyzltd.com',
-      phone: '+91-9876543211',
-      status: 'active',
-      revenue: 1800000,
-      orders: 38,
-      lastOrder: '2024-01-14',
-      category: 'smb',
-      location: 'Delhi',
-      salesRep: 'Mike Johnson'
-    },
-    {
-      id: '3',
-      name: 'Mike Wilson',
-      company: 'DEF Inc',
-      email: 'mike.wilson@definc.com',
-      phone: '+91-9876543212',
-      status: 'inactive',
-      revenue: 900000,
-      orders: 32,
-      lastOrder: '2023-12-28',
-      category: 'startup',
-      location: 'Bangalore',
-      salesRep: 'Sarah Brown'
-    },
-    {
-      id: '4',
-      name: 'Sarah Brown',
-      company: 'GHI Co',
-      email: 'sarah.brown@ghico.com',
-      phone: '+91-9876543213',
-      status: 'active',
-      revenue: 3200000,
-      orders: 28,
-      lastOrder: '2024-01-12',
-      category: 'enterprise',
-      location: 'Chennai',
-      salesRep: 'Tom Davis'
-    },
-    {
-      id: '5',
-      name: 'Tom Davis',
-      company: 'JKL Ltd',
-      email: 'tom.davis@jklltd.com',
-      phone: '+91-9876543214',
-      status: 'pending',
-      revenue: 500000,
-      orders: 25,
-      lastOrder: '2024-01-10',
-      category: 'smb',
-      location: 'Pune',
-      salesRep: 'Lisa Wilson'
-    }
+    { id: '1', name: 'Raj Kumar', phone: '98765', email: 'raj@..', type: 'Indv' },
+    { id: '2', name: 'Priya S.', phone: '87654', email: 'priya@..', type: 'Corp' },
+    { id: '3', name: 'Amit Shah', phone: '76543', email: 'amit@..', type: 'Indv' },
+    { id: '4', name: 'Sneha Patel', phone: '65432', email: 'sneha@..', type: 'Indv' },
+    { id: '5', name: 'Vikram Singh', phone: '54321', email: 'vikram@..', type: 'Corp' },
   ])
 
-  const [selectedCustomers, setSelectedCustomers] = useState<string[]>([])
+  const filteredCustomers = customers.filter(customer => 
+    customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    customer.phone.includes(searchTerm) ||
+    customer.email.toLowerCase().includes(searchTerm.toLowerCase())
+  )
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
+  const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedCustomers = filteredCustomers.slice(startIndex, endIndex)
+
+  const handleSearch = () => {
+    // Search functionality is already handled by filteredCustomers
+    setCurrentPage(1) // Reset to first page on new search
   }
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-      case 'inactive': return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-      case 'pending': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200'
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
-    }
-  }
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'active': return <CheckCircle className="h-4 w-4 text-green-600" />
-      case 'inactive': return <XCircle className="h-4 w-4 text-red-600" />
-      case 'pending': return <Clock className="h-4 w-4 text-yellow-600" />
-      default: return <Clock className="h-4 w-4 text-gray-600" />
-    }
-  }
-
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'enterprise': return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-      case 'smb': return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-      case 'startup': return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
-      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200'
-    }
-  }
-
-  const filteredCustomers = customers.filter(customer => {
-    const matchesSearch = customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         customer.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         customer.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         customer.phone.includes(searchTerm)
-    
-    const matchesCategory = selectedCategory === 'all' || customer.category === selectedCategory
-    const matchesStatus = selectedStatus === 'all' || customer.status === selectedStatus
-    const matchesLocation = selectedLocation === 'all' || customer.location === selectedLocation
-    const matchesSalesRep = selectedSalesRep === 'all' || customer.salesRep === selectedSalesRep
-
-    return matchesSearch && matchesCategory && matchesStatus && matchesLocation && matchesSalesRep
-  })
-
-  const handleSelectCustomer = (customerId: string) => {
-    setSelectedCustomers(prev => 
-      prev.includes(customerId) 
-        ? prev.filter(id => id !== customerId)
-        : [...prev, customerId]
-    )
-  }
-
-  const handleSelectAll = () => {
-    if (selectedCustomers.length === filteredCustomers.length) {
-      setSelectedCustomers([])
-    } else {
-      setSelectedCustomers(filteredCustomers.map(c => c.id))
-    }
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-4 mb-2">
-                <Button 
-                  variant="outline" 
-                  className="flex items-center gap-2"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </Button>
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                  <Users className="h-8 w-8 text-blue-600" />
-                  Customer Management
-                </h1>
-              </div>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
-                📊 Sales Management &gt; 👥 Customer Management
-              </p>
-            </div>
-            <div className="flex gap-2 items-center">
-              <Button variant="outline">
-                <Download className="h-4 w-4 mr-2" />
-                Export
-              </Button>
-              <Button variant="outline">
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Refresh
-              </Button>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Customer
-              </Button>
-            </div>
+    <AdminLayout>
+      <div className="min-h-screen bg-[#F9FAFB]">
+        {/* Header Bar */}
+        <div className="bg-white border-b border-[#E5E7EB] h-16 flex items-center justify-between px-6">
+          <div className="flex items-center space-x-4">
+            <h1 className="text-xl font-semibold text-[#111827]">Sales Module</h1>
           </div>
         </div>
 
-        {/* Search & Filters */}
-        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm mb-6">
-          <CardContent className="p-6">
-            <div className="space-y-4">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1">
-                  <Label htmlFor="search">Search</Label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <div className="p-6">
+          {/* Page Header */}
+          <div className="mb-6 flex justify-between items-center">
+            <h1 className="text-2xl font-semibold text-[#111827]">👥 Customer Management</h1>
+            <Link href="/sales/customers/new">
+              <Button className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-11 px-6 rounded-lg font-medium">
+                <Plus className="h-4 w-4 mr-2" />
+                ➕ Add Customer
+              </Button>
+            </Link>
+          </div>
+
+          {/* Search Bar */}
+          <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm mb-6">
+            <CardContent className="p-5">
+              <div className="mb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-[#6B7280]" />
                     <Input
-                      id="search"
-                      placeholder="Customer Name/Email/Phone/Company"
+                      type="text"
+                      placeholder="Search by Name, Phone, Email, ID..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
+                      className="pl-10 h-11 border-2 border-[#E5E7EB] rounded-lg text-base"
                     />
                   </div>
-                </div>
-                <div className="flex gap-4">
-                  <div className="w-32">
-                    <Label htmlFor="category">Category</Label>
-                    <select
-                      id="category"
-                      value={selectedCategory}
-                      onChange={(e) => setSelectedCategory(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    >
-                      <option value="all">All</option>
-                      <option value="enterprise">Enterprise</option>
-                      <option value="smb">SMB</option>
-                      <option value="startup">Startup</option>
-                    </select>
-                  </div>
-                  <div className="w-32">
-                    <Label htmlFor="status">Status</Label>
-                    <select
-                      id="status"
-                      value={selectedStatus}
-                      onChange={(e) => setSelectedStatus(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    >
-                      <option value="all">All</option>
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                      <option value="pending">Pending</option>
-                    </select>
-                  </div>
-                  <div className="w-32">
-                    <Label htmlFor="location">Location</Label>
-                    <select
-                      id="location"
-                      value={selectedLocation}
-                      onChange={(e) => setSelectedLocation(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    >
-                      <option value="all">All</option>
-                      <option value="Mumbai">Mumbai</option>
-                      <option value="Delhi">Delhi</option>
-                      <option value="Bangalore">Bangalore</option>
-                      <option value="Chennai">Chennai</option>
-                      <option value="Pune">Pune</option>
-                    </select>
-                  </div>
-                  <div className="w-32">
-                    <Label htmlFor="salesRep">Sales Rep</Label>
-                    <select
-                      id="salesRep"
-                      value={selectedSalesRep}
-                      onChange={(e) => setSelectedSalesRep(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    >
-                      <option value="all">All</option>
-                      <option value="John Smith">John Smith</option>
-                      <option value="Mike Johnson">Mike Johnson</option>
-                      <option value="Sarah Brown">Sarah Brown</option>
-                      <option value="Tom Davis">Tom Davis</option>
-                      <option value="Lisa Wilson">Lisa Wilson</option>
-                    </select>
-                  </div>
+                  <Button 
+                    onClick={handleSearch}
+                    className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-11 px-6 rounded-lg"
+                  >
+                    <Search className="h-4 w-4 mr-2" />
+                    Search 🔍
+                  </Button>
                 </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer List */}
-        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-blue-600" />
-                Customer List (Total: {filteredCustomers.length} customers)
-              </CardTitle>
-              <div className="flex items-center gap-2">
+              
+              {/* Search Filters */}
+              <div className="flex items-center space-x-2 flex-wrap">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleSelectAll}
+                  onClick={() => setActiveFilter(activeFilter === 'phone' ? null : 'phone')}
+                  className={`h-9 px-4 rounded-md text-sm border border-[#E5E7EB] ${
+                    activeFilter === 'phone' 
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]' 
+                      : 'bg-[#F9FAFB] text-[#111827] hover:bg-[#F3F4F6]'
+                  }`}
                 >
-                  {selectedCustomers.length === filteredCustomers.length ? 'Deselect All' : 'Select All'}
+                  <Phone className="h-4 w-4 mr-1" />
+                  📱 Phone
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveFilter(activeFilter === 'email' ? null : 'email')}
+                  className={`h-9 px-4 rounded-md text-sm border border-[#E5E7EB] ${
+                    activeFilter === 'email' 
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]' 
+                      : 'bg-[#F9FAFB] text-[#111827] hover:bg-[#F3F4F6]'
+                  }`}
+                >
+                  <Mail className="h-4 w-4 mr-1" />
+                  ✉️ Email
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveFilter(activeFilter === 'id' ? null : 'id')}
+                  className={`h-9 px-4 rounded-md text-sm border border-[#E5E7EB] ${
+                    activeFilter === 'id' 
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]' 
+                      : 'bg-[#F9FAFB] text-[#111827] hover:bg-[#F3F4F6]'
+                  }`}
+                >
+                  <User className="h-4 w-4 mr-1" />
+                  🆔 ID
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveFilter(activeFilter === 'location' ? null : 'location')}
+                  className={`h-9 px-4 rounded-md text-sm border border-[#E5E7EB] ${
+                    activeFilter === 'location' 
+                      ? 'bg-[#2563EB] text-white border-[#2563EB]' 
+                      : 'bg-[#F9FAFB] text-[#111827] hover:bg-[#F3F4F6]'
+                  }`}
+                >
+                  <MapPin className="h-4 w-4 mr-1" />
+                  📍 Location
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-4 rounded-md text-sm border border-[#E5E7EB] bg-[#F9FAFB] text-[#111827] hover:bg-[#F3F4F6]"
+                >
+                  <Filter className="h-4 w-4 mr-1" />
+                  Filters ▼
                 </Button>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent>
+            </CardContent>
+          </Card>
+
+          {/* Customer List Table */}
+          <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700">
-                    <th className="text-left py-3 px-4">
-                      <input
-                        type="checkbox"
-                        checked={selectedCustomers.length === filteredCustomers.length && filteredCustomers.length > 0}
-                        onChange={handleSelectAll}
-                        className="rounded border-gray-300 dark:border-gray-600"
-                      />
-                    </th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-900 dark:text-white">Customer</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-900 dark:text-white">Company</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-900 dark:text-white">Contact</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-900 dark:text-white">Status</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-900 dark:text-white">Revenue</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-900 dark:text-white">Actions</th>
+                  <tr className="bg-[#F9FAFB] border-b-2 border-[#E5E7EB]">
+                    <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">#</th>
+                    <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Name</th>
+                    <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Phone</th>
+                    <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Email</th>
+                    <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Type</th>
+                    <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredCustomers.map((customer) => (
-                    <tr key={customer.id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                      <td className="py-3 px-4">
-                        <input
-                          type="checkbox"
-                          checked={selectedCustomers.includes(customer.id)}
-                          onChange={() => handleSelectCustomer(customer.id)}
-                          className="rounded border-gray-300 dark:border-gray-600"
-                        />
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
-                            <User className="h-5 w-5 text-blue-600" />
-                          </div>
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{customer.name}</p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">{customer.location}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div>
-                          <p className="font-medium text-gray-900 dark:text-white">{customer.company}</p>
-                          <Badge className={getCategoryColor(customer.category)}>
-                            {customer.category.toUpperCase()}
-                          </Badge>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <Mail className="h-4 w-4 text-gray-400" />
-                            <span className="text-sm text-gray-600 dark:text-gray-400">{customer.email}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Phone className="h-4 w-4 text-gray-400" />
-                            <span className="text-sm text-gray-600 dark:text-gray-400">{customer.phone}</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-2">
-                          {getStatusIcon(customer.status)}
-                          <Badge className={getStatusColor(customer.status)}>
-                            {customer.status.toUpperCase()}
-                          </Badge>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div>
-                          <p className="font-bold text-gray-900 dark:text-white">{formatCurrency(customer.revenue)}</p>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{customer.orders} orders</p>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-2">
-                          <Button size="sm" variant="outline">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button size="sm" variant="outline">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button size="sm" variant="outline">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
+                  {paginatedCustomers.map((customer, index) => (
+                    <tr 
+                      key={customer.id} 
+                      className="h-16 border-b border-[#E5E7EB] hover:bg-[#F9FAFB] transition-colors"
+                    >
+                      <td className="px-4 text-sm text-[#111827]">{index + 1}</td>
+                      <td className="px-4 text-sm font-medium text-[#111827]">{customer.name}</td>
+                      <td className="px-4 text-sm text-[#111827]">{customer.phone}...</td>
+                      <td className="px-4 text-sm text-[#111827]">{customer.email}</td>
+                      <td className="px-4 text-sm text-[#111827]">{customer.type}</td>
+                      <td className="px-4">
+                        <div className="flex items-center space-x-2">
+                          <Link href={`/sales/customers/${customer.id}`}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-[#F3F4F6]">
+                              <Eye className="h-4 w-4 text-[#6B7280]" />
+                            </Button>
+                          </Link>
+                          <Link href={`/sales/customers/${customer.id}/edit`}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-[#F3F4F6]">
+                              <Edit className="h-4 w-4 text-[#6B7280]" />
+                            </Button>
+                          </Link>
                         </div>
                       </td>
                     </tr>
@@ -436,66 +222,47 @@ export default function CustomerManagement() {
             </div>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between mt-6">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Showing 1-{filteredCustomers.length} of {filteredCustomers.length} customers
-              </p>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm">
-                  Previous
+            <div className="flex items-center justify-center h-12 border-t border-[#E5E7EB] bg-[#F9FAFB]">
+              <div className="flex items-center space-x-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1}
+                  className="h-10 px-4 rounded-md border border-[#E5E7EB] disabled:opacity-50"
+                >
+                  ← Previous
                 </Button>
-                <Button variant="outline" size="sm">
-                  1
-                </Button>
-                <Button variant="outline" size="sm">
-                  2
-                </Button>
-                <Button variant="outline" size="sm">
-                  3
-                </Button>
-                <Button variant="outline" size="sm">
-                  Next
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const page = i + 1
+                  return (
+                    <Button 
+                      key={page}
+                      onClick={() => handlePageChange(page)}
+                      className={`h-10 w-10 rounded-md ${
+                        currentPage === page
+                          ? 'bg-[#2563EB] text-white'
+                          : 'border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]'
+                      }`}
+                    >
+                      {page}
+                    </Button>
+                  )
+                })}
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                  disabled={currentPage === totalPages}
+                  className="h-10 px-4 rounded-md border border-[#E5E7EB] disabled:opacity-50"
+                >
+                  Next →
                 </Button>
               </div>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Bulk Actions */}
-        {selectedCustomers.length > 0 && (
-          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm mt-6">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Selected: {selectedCustomers.length} customers
-                </p>
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm">
-                    <Mail className="h-4 w-4 mr-1" />
-                    Send Email
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Phone className="h-4 w-4 mr-1" />
-                    Send SMS
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-1" />
-                    Export
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Star className="h-4 w-4 mr-1" />
-                    Add Tags
-                  </Button>
-                  <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700">
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    Delete
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
           </Card>
-        )}
+        </div>
       </div>
-    </div>
+    </AdminLayout>
   )
 }

@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
 import { Truck, Plus, Eye, Edit, Trash2, ArrowLeft, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon } from 'lucide-react'
 
-export default function Shipping&ReceivingPage() {
+export default function ShippingReceivingPage() {
   const router = useRouter()
 
   const handleBack = () => {

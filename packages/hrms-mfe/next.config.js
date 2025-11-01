@@ -1,9 +1,9 @@
 // Temporarily disabled Module Federation to support App Directory
 // const { NextFederationPlugin } = require('@module-federation/nextjs-mf');
-  output: 'standalone',
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -12,6 +12,12 @@ const nextConfig = {
   },
   images: {
     domains: ['via.placeholder.com', 'images.unsplash.com'],
+  },
+  // Fix for clientReferenceManifest issues in Next.js 15
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
   },
   webpack: (config, { isServer }) => {
     if (!isServer) {
@@ -22,6 +28,17 @@ const nextConfig = {
         tls: false,
       };
     }
+
+    // Resolve modules from workspace root (important for pnpm/npm workspaces)
+    const path = require('path');
+    config.resolve.modules = [
+      path.resolve(__dirname, '../../node_modules'),
+      path.resolve(__dirname, 'node_modules'),
+      ...(config.resolve.modules || []),
+    ];
+    
+    // Ensure proper resolution of workspace packages
+    config.resolve.symlinks = false;
 
     // Module Federation configuration - TEMPORARILY DISABLED
     // TODO: Re-enable when nextjs-mf supports App Directory or convert to Pages Directory

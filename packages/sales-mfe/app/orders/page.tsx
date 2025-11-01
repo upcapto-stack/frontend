@@ -170,7 +170,7 @@ export default function OrderManagement() {
       change: '+5.2%',
       trend: 'up',
       icon: ShoppingCart,
-      color: 'text-blue-600',
+      color: 'text-blue-600 dark:text-blue-400',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20'
     },
     {
@@ -179,7 +179,7 @@ export default function OrderManagement() {
       change: '-2.1%',
       trend: 'down',
       icon: Clock,
-      color: 'text-orange-600',
+      color: 'text-orange-600 dark:text-orange-400',
       bgColor: 'bg-orange-50 dark:bg-orange-900/20'
     },
     {
@@ -188,7 +188,7 @@ export default function OrderManagement() {
       change: '+8.3%',
       trend: 'up',
       icon: CheckCircle,
-      color: 'text-green-600',
+      color: 'text-green-600 dark:text-green-400',
       bgColor: 'bg-green-50 dark:bg-green-900/20'
     },
     {
@@ -197,7 +197,7 @@ export default function OrderManagement() {
       change: '-1.2%',
       trend: 'down',
       icon: X,
-      color: 'text-red-600',
+      color: 'text-red-600 dark:text-red-400',
       bgColor: 'bg-red-50 dark:bg-red-900/20'
     },
     {
@@ -206,7 +206,7 @@ export default function OrderManagement() {
       change: '+12.5%',
       trend: 'up',
       icon: DollarSign,
-      color: 'text-purple-600',
+      color: 'text-purple-600 dark:text-purple-400',
       bgColor: 'bg-purple-50 dark:bg-purple-900/20'
     },
     {
@@ -215,7 +215,7 @@ export default function OrderManagement() {
       change: '+3.1%',
       trend: 'up',
       icon: Calculator,
-      color: 'text-cyan-600',
+      color: 'text-cyan-600 dark:text-cyan-400',
       bgColor: 'bg-cyan-50 dark:bg-cyan-900/20'
     },
     {
@@ -224,7 +224,7 @@ export default function OrderManagement() {
       change: '+15.2%',
       trend: 'up',
       icon: Users,
-      color: 'text-indigo-600',
+      color: 'text-indigo-600 dark:text-indigo-400',
       bgColor: 'bg-indigo-50 dark:bg-indigo-900/20'
     },
     {
@@ -233,7 +233,7 @@ export default function OrderManagement() {
       change: '-0.8%',
       trend: 'down',
       icon: RefreshCw,
-      color: 'text-pink-600',
+      color: 'text-pink-600 dark:text-pink-400',
       bgColor: 'bg-pink-50 dark:bg-pink-900/20'
     }
   ]
@@ -355,22 +355,85 @@ export default function OrderManagement() {
 
   // Bulk actions
   const bulkUpdateStatus = (status: string) => {
-    alert(`Updating ${selectedOrders.length} orders to ${status} status`)
+    if (selectedOrders.length === 0) return
+    
+    setOrders(orders.map(order => 
+      selectedOrders.includes(order.id) 
+        ? { ...order, status: status }
+        : order
+    ))
+    setSelectedOrders([])
   }
 
   const bulkExport = () => {
-    alert(`Exporting ${selectedOrders.length} orders`)
+    if (selectedOrders.length === 0) return
+    
+    const selectedOrdersData = orders.filter(order => selectedOrders.includes(order.id))
+    const csvContent = [
+      ['Order ID', 'Customer', 'Date', 'Items', 'Value', 'Status', 'Payment', 'Store'].join(','),
+      ...selectedOrdersData.map(order => 
+        [order.id, order.customer, order.date, order.items, order.value, order.status, order.payment, order.store].join(',')
+      )
+    ].join('\n')
+    
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const link = document.createElement('a')
+    const url = URL.createObjectURL(blob)
+    link.setAttribute('href', url)
+    link.setAttribute('download', `orders_${new Date().toISOString().split('T')[0]}.csv`)
+    link.style.visibility = 'hidden'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
   }
 
   const bulkPrint = () => {
-    alert(`Printing ${selectedOrders.length} orders`)
+    if (selectedOrders.length === 0) return
+    
+    const selectedOrdersData = orders.filter(order => selectedOrders.includes(order.id))
+    const printWindow = window.open('', '_blank')
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head><title>Orders Print</title></head>
+          <body>
+            <h1>Orders Report</h1>
+            <table border="1" cellpadding="5" cellspacing="0">
+              <tr>
+                <th>Order ID</th><th>Customer</th><th>Date</th><th>Items</th><th>Value</th><th>Status</th><th>Payment</th><th>Store</th>
+              </tr>
+              ${selectedOrdersData.map(order => `
+                <tr>
+                  <td>${order.id}</td><td>${order.customer}</td><td>${order.date}</td><td>${order.items}</td>
+                  <td>₹${order.value.toLocaleString()}</td><td>${order.status}</td><td>${order.payment}</td><td>${order.store}</td>
+                </tr>
+              `).join('')}
+            </table>
+          </body>
+        </html>
+      `)
+      printWindow.document.close()
+      printWindow.print()
+    }
   }
 
   const bulkEmail = () => {
-    alert(`Emailing ${selectedOrders.length} orders`)
+    if (selectedOrders.length === 0) return
+    
+    const selectedOrdersData = orders.filter(order => selectedOrders.includes(order.id))
+    const subject = encodeURIComponent(`Orders Report - ${selectedOrders.length} orders`)
+    const body = encodeURIComponent(
+      `Please find attached the details of ${selectedOrders.length} orders:\n\n` +
+      selectedOrdersData.map(order => 
+        `Order ID: ${order.id}\nCustomer: ${order.customer}\nDate: ${order.date}\nValue: ₹${order.value.toLocaleString()}\nStatus: ${order.status}\n\n`
+      ).join('')
+    )
+    window.location.href = `mailto:?subject=${subject}&body=${body}`
   }
 
   const bulkDelete = () => {
+    if (selectedOrders.length === 0) return
+    
     if (confirm(`Are you sure you want to delete ${selectedOrders.length} orders?`)) {
       setOrders(orders.filter(order => !selectedOrders.includes(order.id)))
       setSelectedOrders([])
@@ -384,273 +447,208 @@ export default function OrderManagement() {
 
   return (
     <AdminLayout>
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-6">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-4 sm:p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
-          <div className="mb-8">
-            <div className="flex items-center justify-between">
+          <div className="mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center space-x-4">
                 <Button
                   variant="outline"
                   onClick={() => router.push('/sales')}
-                  className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+                  className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Sales</span>
                 </Button>
-                <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
+                <div className="h-6 w-px bg-gray-300 dark:bg-gray-600 hidden sm:block"></div>
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center">
+                  <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
                     <Package className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">📋 Order Management</h1>
-                    <p className="text-gray-600 dark:text-gray-300">Manage sales orders and fulfillment</p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">📋 Order Management</h1>
+                    <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300">Manage sales orders and fulfillment</p>
                   </div>
                 </div>
               </div>
-              <div className="flex items-center space-x-3">
-                <Button variant="outline" className="flex items-center space-x-2">
-                  <RefreshCw className="h-4 w-4" />
-                  <span>Refresh</span>
+              <div className="flex items-center space-x-2 sm:space-x-3 w-full sm:w-auto">
+                <Button
+                  variant="outline"
+                  className="border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Export</span>
                 </Button>
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Button
+                  onClick={() => router.push('/sales/orders/create')}
+                  className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white transition-colors"
+                >
                   <Plus className="h-4 w-4 mr-2" />
-                  New Order
+                  <span className="hidden sm:inline">New Order</span>
+                  <span className="sm:hidden">New</span>
                 </Button>
               </div>
             </div>
           </div>
 
           {/* Order Statistics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {orderStats.map((stat, index) => {
-              const IconComponent = stat.icon
-              return (
-                <Card key={index} className={`${stat.bgColor} rounded-xl shadow-lg border border-white/20 dark:border-gray-700/20 backdrop-blur-sm hover:shadow-xl transition-all duration-300 transform hover:scale-105`}>
-                  <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className={`p-3 rounded-lg ${stat.bgColor}`}>
-                        <IconComponent className={`h-6 w-6 ${stat.color}`} />
-                      </div>
-                      <div className="flex items-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 sm:mb-8">
+            {orderStats.map((stat, index) => (
+              <Card key={index} className={`${stat.bgColor} border-0 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 dark:border dark:border-gray-700/50`}>
+                <CardContent className="p-4 sm:p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mb-1">{stat.title}</p>
+                      <p className={`text-xl sm:text-2xl font-bold ${stat.color}`}>{stat.value}</p>
+                      <div className="flex items-center mt-2">
                         {stat.trend === 'up' ? (
-                          <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
+                          <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400 mr-1" />
                         ) : (
-                          <TrendingDown className="h-4 w-4 text-red-500 mr-1" />
+                          <TrendingDown className="h-4 w-4 text-red-600 dark:text-red-400 mr-1" />
                         )}
-                        <span className={`text-sm font-medium ${stat.trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
+                        <span className={`text-xs sm:text-sm ${stat.trend === 'up' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                           {stat.change}
                         </span>
                       </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{stat.title}</p>
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value}</p>
+                    <div className={`p-2 sm:p-3 rounded-lg ${stat.bgColor} ml-2`}>
+                      <stat.icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.color}`} />
                     </div>
-                  </CardContent>
-                </Card>
-              )
-            })}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
-          {/* Order Filters */}
-          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
-            <CardHeader className="bg-gradient-to-r from-green-50 to-teal-50 dark:from-green-900/20 dark:to-teal-900/20">
-              <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
-                <Filter className="h-5 w-5 text-green-600" />
-                <span>Order Filters</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Order Status</label>
-                  <select
-                    value={filters.status}
-                    onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    {statusOptions.map(option => (
-                      <option key={option} value={option === 'All Status' ? 'all' : option.toLowerCase()}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+          {/* Filters and Search */}
+          <Card className="mb-6 sm:mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex flex-col lg:flex-row gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
+                    <Input
+                      placeholder="Search orders by ID, customer, or product..."
+                      className="pl-10 bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-900 dark:text-white"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Date Range</label>
-                  <select
-                    value={filters.dateRange}
-                    onChange={(e) => setFilters({ ...filters, dateRange: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    {dateRangeOptions.map(option => (
-                      <option key={option} value={option === 'Last 30 days' ? '30d' : option.toLowerCase().replace(' ', '-')}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">
+                    <Filter className="h-4 w-4 mr-2" />
+                    Filters
+                  </Button>
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Refresh
+                  </Button>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Customer</label>
-                  <select
-                    value={filters.customer}
-                    onChange={(e) => setFilters({ ...filters, customer: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    {customerOptions.map(option => (
-                      <option key={option} value={option === 'All Customers' ? 'all' : option.toLowerCase().replace(' ', '-')}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Order Value</label>
-                  <select
-                    value={filters.value}
-                    onChange={(e) => setFilters({ ...filters, value: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    {valueOptions.map(option => (
-                      <option key={option} value={option === 'All Values' ? 'all' : option.toLowerCase().replace(' ', '-')}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Payment Status</label>
-                  <select
-                    value={filters.payment}
-                    onChange={(e) => setFilters({ ...filters, payment: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    {paymentOptions.map(option => (
-                      <option key={option} value={option === 'All Payments' ? 'all' : option.toLowerCase()}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Store</label>
-                  <select
-                    value={filters.store}
-                    onChange={(e) => setFilters({ ...filters, store: e.target.value })}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  >
-                    {storeOptions.map(option => (
-                      <option key={option} value={option === 'All Stores' ? 'all' : option.toLowerCase().replace(' ', '-')}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="mt-6">
-                <Button className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105">
-                  <Filter className="h-4 w-4 mr-2" />
-                  Apply Filters
-                </Button>
               </div>
             </CardContent>
           </Card>
 
           {/* Orders Table */}
-          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
             <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
               <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
-                <Package className="h-5 w-5 text-blue-600" />
-                <span>Orders Table</span>
+                <Package className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                <span>All Orders</span>
               </CardTitle>
+              <CardDescription className="text-gray-600 dark:text-gray-300">
+                Manage and track all sales orders
+              </CardDescription>
             </CardHeader>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-gray-700/50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                         <input
                           type="checkbox"
-                          checked={selectedOrders.length === orders.length}
+                          checked={selectedOrders.length === orders.length && orders.length > 0}
                           onChange={selectAllOrders}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-gray-700 dark:checked:bg-blue-600"
                         />
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Order ID</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Customer</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Items</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Value</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Payment</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Order ID</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Customer</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Items</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Value</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Payment</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Store</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800/50">
                     {orders.map((order) => (
                       <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                           <input
                             type="checkbox"
                             checked={selectedOrders.includes(order.id)}
                             onChange={() => toggleOrderSelection(order.id)}
-                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-gray-700 dark:checked:bg-blue-600"
                           />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="text-sm font-medium text-gray-900 dark:text-white">{order.id}</span>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
+                          <Button
+                            variant="link"
+                            onClick={() => viewOrderDetails(order.id)}
+                            className="text-blue-600 dark:text-blue-400 hover:underline p-0 h-auto font-medium"
+                          >
+                            {order.id}
+                          </Button>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold text-sm mr-3">
-                              {order.customer.split(' ').map(n => n[0]).join('')}
-                            </div>
-                            <span className="text-sm font-medium text-gray-900 dark:text-white">{order.customer}</span>
-                          </div>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
+                          <span className="text-sm font-medium text-gray-900 dark:text-white">{order.customer}</span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="text-sm text-gray-900 dark:text-white">{order.date}</span>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
+                          <span className="text-sm text-gray-900 dark:text-gray-100">{order.date}</span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="text-sm text-gray-900 dark:text-white">{order.items}</span>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
+                          <span className="text-sm text-gray-900 dark:text-gray-100">{order.items}</span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                           <span className="text-sm font-medium text-gray-900 dark:text-white">₹{order.value.toLocaleString()}</span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                           <Badge className={getStatusColor(order.status)}>
-                            {order.status.toUpperCase()}
+                            {order.status}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                           <Badge className={getPaymentColor(order.payment)}>
-                            {order.payment.toUpperCase()}
+                            {order.payment}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap hidden lg:table-cell">
+                          <span className="text-sm text-gray-900 dark:text-gray-100">{order.store}</span>
+                        </td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center space-x-2">
                             <Button
-                              size="sm"
                               variant="ghost"
+                              size="sm"
                               onClick={() => viewOrderDetails(order.id)}
-                              className="text-blue-600 hover:text-blue-700"
+                              className="text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20"
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button 
+                              variant="ghost" 
                               size="sm"
-                              variant="ghost"
-                              className="text-green-600 hover:text-green-700"
+                              className="text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20"
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button 
+                              variant="ghost" 
                               size="sm"
-                              variant="ghost"
-                              className="text-red-600 hover:text-red-700"
+                              className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -665,67 +663,71 @@ export default function OrderManagement() {
           </Card>
 
           {/* Bulk Actions */}
-          {selectedOrders.length > 0 && (
-            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
-              <CardHeader className="bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20">
-                <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
-                  <Zap className="h-5 w-5 text-orange-600" />
-                  <span>Bulk Actions ({selectedOrders.length} selected)</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="flex flex-wrap items-center gap-4">
-                  <Button
-                    onClick={() => bulkUpdateStatus('completed')}
-                    className="bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                    Mark as Completed
-                  </Button>
-                  <Button
-                    onClick={() => bulkUpdateStatus('pending')}
-                    variant="outline"
-                    className="border-yellow-300 text-yellow-700 hover:bg-yellow-50"
-                  >
-                    <Clock className="h-4 w-4 mr-2" />
-                    Mark as Pending
-                  </Button>
-                  <Button
-                    onClick={bulkExport}
-                    variant="outline"
-                    className="border-blue-300 text-blue-700 hover:bg-blue-50"
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Export
-                  </Button>
-                  <Button
-                    onClick={bulkPrint}
-                    variant="outline"
-                    className="border-purple-300 text-purple-700 hover:bg-purple-50"
-                  >
-                    <Printer className="h-4 w-4 mr-2" />
-                    Print
-                  </Button>
-                  <Button
-                    onClick={bulkEmail}
-                    variant="outline"
-                    className="border-green-300 text-green-700 hover:bg-green-50"
-                  >
-                    <Mail className="h-4 w-4 mr-2" />
-                    Email
-                  </Button>
-                  <Button
-                    onClick={bulkDelete}
-                    variant="outline"
-                    className="border-red-300 text-red-700 hover:bg-red-50"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <Card className="mt-6 sm:mt-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg rounded-xl border border-white/20 dark:border-gray-700/20">
+            <CardHeader className="bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20">
+              <CardTitle className="text-gray-900 dark:text-white flex items-center space-x-2">
+                <Zap className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                <span>Bulk Actions {selectedOrders.length > 0 && `(${selectedOrders.length} selected)`}</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex flex-wrap gap-2 sm:gap-4">
+                <Button
+                  onClick={() => bulkUpdateStatus('completed')}
+                  disabled={selectedOrders.length === 0}
+                  className="bg-green-600 hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Mark as Completed
+                </Button>
+                <Button
+                  onClick={() => bulkUpdateStatus('pending')}
+                  disabled={selectedOrders.length === 0}
+                  variant="outline"
+                  className="border-yellow-300 dark:border-yellow-600 text-yellow-700 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Clock className="h-4 w-4 mr-2" />
+                  Mark as Pending
+                </Button>
+                <Button
+                  onClick={bulkExport}
+                  disabled={selectedOrders.length === 0}
+                  variant="outline"
+                  className="border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Export
+                </Button>
+                <Button
+                  onClick={bulkPrint}
+                  disabled={selectedOrders.length === 0}
+                  variant="outline"
+                  className="border-purple-300 dark:border-purple-600 text-purple-700 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Printer className="h-4 w-4 mr-2" />
+                  Print
+                </Button>
+                <Button
+                  onClick={bulkEmail}
+                  disabled={selectedOrders.length === 0}
+                  variant="outline"
+                  className="border-green-300 dark:border-green-600 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Mail className="h-4 w-4 mr-2" />
+                  Email
+                </Button>
+                <Button
+                  onClick={bulkDelete}
+                  disabled={selectedOrders.length === 0}
+                  variant="outline"
+                  className="border-red-300 dark:border-red-600 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </AdminLayout>

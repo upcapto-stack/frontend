@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { User, UserRole, Permission, Module, ROLE_HIERARCHY, ROLE_PERMISSIONS, MODULE_ACCESS } from '../types/roles'
-import { Check, Check as CheckIcon } from 'lucide-react'
+import { authService } from '@/lib/auth-service'
+import type { User } from '@/lib/auth-service'
+import { UserRole, Permission, Module, ROLE_HIERARCHY, ROLE_PERMISSIONS, MODULE_ACCESS } from '../types/roles'
 
 
 interface RoleAccessState {
@@ -23,17 +24,25 @@ export function useRoleAccess(): RoleAccessState {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const checkAuth = () => {
+    const checkAuth = async () => {
       try {
-        const userData = localStorage.getItem('user')
-        if (userData) {
-          const parsedUser = JSON.parse(userData)
-          setUser(parsedUser)
-          setIsAuthenticated(true)
+        if (authService.isAuthenticated()) {
+          const currentUser = await authService.getCurrentUser()
+          if (currentUser) {
+            setUser(currentUser)
+            setIsAuthenticated(true)
+          } else {
+            setIsAuthenticated(false)
+            setUser(null)
+          }
+        } else {
+          setIsAuthenticated(false)
+          setUser(null)
         }
       } catch (error) {
-        console.error('Error parsing user data:', error)
-        localStorage.removeItem('user')
+        console.error('Error checking authentication:', error)
+        setIsAuthenticated(false)
+        setUser(null)
       } finally {
         setLoading(false)
       }
@@ -45,42 +54,52 @@ export function useRoleAccess(): RoleAccessState {
   const hasPermission = (permission: string): boolean => {
     if (!user) return false
     
-    // Super admin has all permissions
-    if (user.role === 'super_admin') return true
+    // Super admin has all permissions (check both formats)
+    if (user.role === 'super-admin' || user.role === 'super_admin') return true
     
     // Check if user has specific permission
-    return user.permissions.some(p => p.id === permission)
+    const permissions = user.permissions || []
+    return permissions.some((p: any) => {
+      if (typeof p === 'string') return p === permission
+      return p.id === permission || p === permission
+    })
   }
 
   const hasModuleAccess = (moduleId: string): boolean => {
     if (!user) return false
     
-    // Super admin has access to all modules
-    if (user.role === 'super_admin') return true
+    // Super admin has access to all modules (check both formats)
+    if (user.role === 'super-admin' || user.role === 'super_admin') return true
     
     // Check if user has access to specific module
-    return user.modules.some(m => m.id === moduleId)
+    const modules = user.modules || []
+    return modules.some((m: any) => {
+      if (typeof m === 'string') return m === moduleId
+      return m.id === moduleId || m === moduleId
+    })
   }
 
   const canManageUser = (targetUserRole: UserRole): boolean => {
     if (!user) return false
     
-    // Super admin can manage everyone
-    if (user.role === 'super_admin') return true
+    // Super admin can manage everyone (check both formats)
+    if (user.role === 'super-admin' || user.role === 'super_admin') return true
     
     // Check role hierarchy
-    const userLevel = ROLE_HIERARCHY[user.role]
+    const userRole = user.role as UserRole
+    const userLevel = ROLE_HIERARCHY[userRole]
     const targetLevel = ROLE_HIERARCHY[targetUserRole]
     
     // Can only manage users with lower hierarchy
+    if (userLevel === undefined || targetLevel === undefined) return false
     return userLevel > targetLevel
   }
 
   const canAccessModule = (moduleId: string): boolean => {
     if (!user) return false
     
-    // Super admin can access all modules
-    if (user.role === 'super_admin') return true
+    // Super admin can access all modules (check both formats)
+    if (user.role === 'super-admin' || user.role === 'super_admin') return true
     
     // Check if user has access to module
     return hasModuleAccess(moduleId)
@@ -89,8 +108,8 @@ export function useRoleAccess(): RoleAccessState {
   const getAccessibleModules = (): Module[] => {
     if (!user) return []
     
-    // Super admin gets all modules
-    if (user.role === 'super_admin') {
+    // Super admin gets all modules (check both formats)
+    if (user.role === 'super-admin' || user.role === 'super_admin') {
       return [
         { id: 'hr_module', name: 'HR Management', description: 'Human resource management', price: 0, features: ['Employee Management', 'Payroll', 'Attendance'], isActive: true, category: 'hr' },
         { id: 'finance_module', name: 'Finance', description: 'Financial management', price: 0, features: ['Accounting', 'Invoicing', 'Budgeting'], isActive: true, category: 'finance' },
@@ -100,14 +119,18 @@ export function useRoleAccess(): RoleAccessState {
       ]
     }
     
-    // Return user's accessible modules
-    return user.modules
+    // Return user's accessible modules if available
+    const userWithModules = user as any
+    return userWithModules.modules || []
   }
 
   const getManageableRoles = (): UserRole[] => {
     if (!user) return []
     
-    const userLevel = ROLE_HIERARCHY[user.role]
+    const userRole = user.role as UserRole
+    const userLevel = ROLE_HIERARCHY[userRole]
+    
+    if (userLevel === undefined) return []
     
     // Return roles that user can manage (lower hierarchy)
     return Object.entries(ROLE_HIERARCHY)

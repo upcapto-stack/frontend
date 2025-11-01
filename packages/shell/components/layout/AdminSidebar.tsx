@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
-import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon } from 'lucide-react'
+import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, Storefront, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays } from 'lucide-react'
 
 interface AdminSidebarProps {
   isOpen: boolean
@@ -16,7 +16,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user } = useAuth()
-  const [expandedSections, setExpandedSections] = useState<string[]>(['dashboard', 'modules'])
+  const [expandedSections, setExpandedSections] = useState<string[]>(['dashboard', 'modules', 'hr', 'finance', 'inventory', 'sales', 'crm', 'attendance', 'medical'])
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev => 
@@ -55,6 +55,164 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         { name: 'Sales & POS', path: '/sales', icon: ShoppingCart, badge: 'SALES' },
         { name: 'CRM & Marketing', path: '/crm', icon: Heart, badge: 'CRM' },
         { name: 'Project Management', path: '/projects', icon: Target, badge: 'PROJ' }
+      ]
+    },
+    {
+      id: 'hr',
+      title: 'HR Management',
+      icon: Users,
+      color: 'text-blue-400',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20',
+      items: [
+        { name: 'HR Dashboard', path: '/hr/dashboard', icon: LayoutDashboard },
+        { name: 'Employees', path: '/hr/employees', icon: Users },
+        { name: 'Departments', path: '/hr/departments', icon: Building2 },
+        { name: 'Attendance', path: '/attendance', icon: Clock },
+        { name: 'Time Tracking', path: '/hr/time-tracking', icon: Clock },
+        { name: 'Leaves', path: '/leaves', icon: Calendar },
+        { name: 'Payroll', path: '/hr/payroll', icon: DollarSign },
+        { name: 'Performance', path: '/hr/performance', icon: TrendingUp },
+        { name: 'Recruitment', path: '/hr/recruitment', icon: UserPlus },
+        { name: 'Training', path: '/hr/training', icon: BookOpen },
+        { name: 'Benefits', path: '/hr/benefits', icon: Award },
+        { name: 'Onboarding', path: '/hr/onboarding', icon: UserCheck },
+        { name: 'Org Chart', path: '/hr/org-chart', icon: Building },
+        { name: 'Assets', path: '/hr/assets', icon: Package }
+      ]
+    },
+    {
+      id: 'finance',
+      title: 'Finance & Accounting',
+      icon: DollarSign,
+      color: 'text-green-400',
+      bgColor: 'bg-green-50 dark:bg-green-900/20',
+      items: [
+        { name: 'Financial Dashboard', path: '/financial/dashboard', icon: LayoutDashboard },
+        { name: 'Reports', path: '/financial/reports', icon: FileText },
+        { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
+        { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },
+        { name: 'Journal Entries', path: '/financial/journal', icon: FileText },
+        { name: 'Trial Balance', path: '/financial/trial-balance', icon: Calculator },
+        { name: 'Balance Sheet', path: '/financial/balance-sheet', icon: BarChart },
+        { name: 'Profit & Loss', path: '/financial/profit-loss', icon: TrendingUp },
+        { name: 'Cash Flow', path: '/financial/cash-flow', icon: TrendingDown },
+        { name: 'Invoices', path: '/financial/invoices', icon: Receipt },
+        { name: 'Payments', path: '/financial/payments', icon: CreditCard },
+        { name: 'Expenses', path: '/financial/expenses', icon: Wallet },
+        { name: 'Budgets', path: '/financial/budgets', icon: Target },
+        { name: 'Banking', path: '/financial/banking', icon: Banknote },
+        { name: 'Tax Management', path: '/financial/tax', icon: Calculator },
+        { name: 'TDS Management', path: '/financial/tds', icon: Calculator }
+      ]
+    },
+    {
+      id: 'inventory',
+      title: 'Inventory & WMS',
+      icon: Package,
+      color: 'text-orange-400',
+      bgColor: 'bg-orange-50 dark:bg-orange-900/20',
+      items: [
+        { name: 'Inventory Dashboard', path: '/inventory/dashboard', icon: LayoutDashboard },
+        { name: 'Overview', path: '/inventory/overview', icon: BarChart3 },
+        { name: 'Products', path: '/inventory/products', icon: Box },
+        { name: 'Stock', path: '/inventory/stock', icon: Archive },
+        { name: 'Warehouse', path: '/inventory/warehouse', icon: Warehouse },
+        { name: 'Transfers', path: '/inventory/transfers', icon: Truck },
+        { name: 'Categories', path: '/inventory/categories', icon: FolderOpen },
+        { name: 'Brands', path: '/inventory/brands', icon: Award },
+        { name: 'Purchase Orders', path: '/purchase/orders', icon: ShoppingBag },
+        { name: 'Purchase Dashboard', path: '/purchase/dashboard', icon: LayoutDashboard },
+        { name: 'Suppliers', path: '/purchase/vendors', icon: Users },
+        { name: 'Stock Movement', path: '/inventory/stock-movement', icon: ArrowRightLeft },
+        { name: 'Low Stock Alert', path: '/inventory/low-stock', icon: AlertCircle }
+      ]
+    },
+    {
+      id: 'sales',
+      title: 'Sales & POS',
+      icon: ShoppingCart,
+      color: 'text-teal-400',
+      bgColor: 'bg-teal-50 dark:bg-teal-900/20',
+      items: [
+        { name: 'Sales Dashboard', path: '/sales', icon: LayoutDashboard },
+        { name: 'Orders', path: '/orders', icon: ShoppingCart },
+        { name: 'POS', path: '/pos', icon: Store },
+        { name: 'Customers', path: '/sales/customers', icon: Users },
+        { name: 'Products', path: '/sales/products', icon: Package },
+        { name: 'Invoices', path: '/sales/invoices', icon: Receipt },
+        { name: 'Quotes', path: '/sales/quotes', icon: FileText },
+        { name: 'Returns', path: '/sales/returns', icon: ArrowRightLeft },
+        { name: 'Promotions', path: '/sales/promotions', icon: Award },
+        { name: 'Discounts', path: '/sales/discounts', icon: Percent },
+        { name: 'Commissions', path: '/sales/commissions', icon: DollarSign },
+        { name: 'Analytics', path: '/sales/analytics', icon: BarChart3 },
+        { name: 'Storefront', path: '/storefront', icon: Storefront },
+        { name: 'Territories', path: '/sales/territories', icon: MapPin },
+        { name: 'Opportunities', path: '/sales/opportunities', icon: Target }
+      ]
+    },
+    {
+      id: 'crm',
+      title: 'CRM & Marketing',
+      icon: Heart,
+      color: 'text-pink-400',
+      bgColor: 'bg-pink-50 dark:bg-pink-900/20',
+      items: [
+        { name: 'CRM Dashboard', path: '/crm', icon: LayoutDashboard },
+        { name: 'Customers', path: '/crm/customers', icon: Users },
+        { name: 'Leads', path: '/crm/leads', icon: UserPlus },
+        { name: 'Opportunities', path: '/crm/opportunities', icon: Target },
+        { name: 'Families', path: '/crm/families', icon: UsersRound },
+        { name: 'Loyalty Program', path: '/crm/loyalty', icon: Award },
+        { name: 'Loyalty Tiers', path: '/crm/loyalty/tiers', icon: Award },
+        { name: 'Loyalty Rewards', path: '/crm/loyalty/rewards', icon: Gift },
+        { name: 'Loyalty Transactions', path: '/crm/loyalty/transactions', icon: Receipt },
+        { name: 'Appointments', path: '/crm/appointments', icon: Calendar },
+        { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: CalendarDays },
+        { name: 'Campaigns', path: '/crm/campaigns', icon: Target },
+        { name: 'Communications', path: '/crm/communications', icon: Mail },
+        { name: 'Interactions', path: '/crm/interactions', icon: MessageSquare },
+        { name: 'Tasks', path: '/crm/tasks', icon: ClipboardList },
+        { name: 'Segments', path: '/crm/segments', icon: Filter },
+        { name: 'Feedback', path: '/crm/feedback', icon: Star },
+        { name: 'Surveys', path: '/crm/surveys', icon: ClipboardCheck },
+        { name: 'Events', path: '/crm/events', icon: Calendar },
+        { name: 'Referrals', path: '/crm/referrals', icon: Gift },
+        { name: 'Wallet', path: '/crm/wallet', icon: Wallet },
+        { name: 'Analytics', path: '/crm/analytics', icon: BarChart3 }
+      ]
+    },
+    {
+      id: 'attendance',
+      title: 'Attendance & Time',
+      icon: Clock,
+      color: 'text-cyan-400',
+      bgColor: 'bg-cyan-50 dark:bg-cyan-900/20',
+      items: [
+        { name: 'Attendance Dashboard', path: '/attendance', icon: LayoutDashboard },
+        { name: 'Check In/Out', path: '/hr/attendance/check-in', icon: Clock },
+        { name: 'Time Tracking', path: '/hr/time-tracking', icon: Clock },
+        { name: 'Attendance Reports', path: '/hr/attendance/reports', icon: FileText },
+        { name: 'Shift Management', path: '/attendance/shifts', icon: Calendar }
+      ]
+    },
+    {
+      id: 'medical',
+      title: 'Medical & Optical',
+      icon: Stethoscope,
+      color: 'text-violet-400',
+      bgColor: 'bg-violet-50 dark:bg-violet-900/20',
+      items: [
+        { name: 'Prescription Management', path: '/sales/prescriptions', icon: FileText },
+        { name: 'Prescriptions', path: '/prescriptions', icon: FileText },
+        { name: 'RX Capture', path: '/optical/rx-capture', icon: Eye },
+        { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
+        { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar },
+        { name: 'Optical Dashboard', path: '/optical', icon: Eye },
+        { name: 'Lens Wizard', path: '/optical/lens-wizard', icon: Eye },
+        { name: 'LIMS Integration', path: '/optical/lims', icon: ActivitySquare },
+        { name: 'Doctor Management', path: '/medical/doctors', icon: UserCircle },
+        { name: 'Patient Records', path: '/medical/patients', icon: Users }
       ]
     },
     {
@@ -151,13 +309,13 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
 
       {/* Sidebar */}
       <div className={`
-        fixed top-0 left-0 h-full w-80 bg-white/10 backdrop-blur-sm border-r border-white/20 z-50 transform transition-transform duration-300 ease-in-out
+        fixed top-0 left-0 h-screen w-80 bg-white/10 backdrop-blur-sm border-r border-white/20 z-50 transform transition-transform duration-300 ease-in-out flex flex-col
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-        lg:translate-x-0 lg:static lg:inset-0
+        lg:translate-x-0 lg:static lg:inset-0 lg:h-full
       `}>
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full min-h-0">
           {/* Header */}
-          <div className="p-6 border-b border-white/20">
+          <div className="p-6 border-b border-white/20 flex-shrink-0">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
                 <Building2 className="w-6 h-6 text-white" />
@@ -170,7 +328,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </div>
 
           {/* User Info */}
-          <div className="p-4 border-b border-white/20">
+          <div className="p-4 border-b border-white/20 flex-shrink-0">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
                 <User className="w-5 h-5 text-white" />
@@ -190,7 +348,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </div>
 
           {/* Navigation */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0">
             <div className="p-4 space-y-2">
               {/* Quick Actions */}
               <div className="mb-6">
@@ -266,7 +424,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           </div>
 
           {/* Footer */}
-          <div className="p-4 border-t border-white/20">
+          <div className="p-4 border-t border-white/20 flex-shrink-0">
             <Button
               variant="ghost"
               size="sm"

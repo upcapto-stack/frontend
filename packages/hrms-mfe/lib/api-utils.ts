@@ -1,6 +1,9 @@
 /**
  * Safe API utility functions to handle JSON parsing errors
+ * Updated to use environment variables for API URLs
  */
+
+import { HRMS_API_URL, API_BASE_URL, API_TIMEOUT, USE_MOCK_API } from './api-config'
 
 export interface ApiResponse<T = any> {
   success: boolean
@@ -43,29 +46,69 @@ export async function safeJsonParse<T = any>(response: Response): Promise<ApiRes
 }
 
 /**
- * Safe fetch wrapper that handles JSON parsing errors
+ * Safe fetch wrapper that handles JSON parsing errors and uses environment variables
+ * Automatically uses backend API URL from environment variables
  */
 export async function safeFetch<T = any>(
   url: string, 
   options?: RequestInit
 ): Promise<ApiResponse<T>> {
   try {
-    const response = await fetch(url, {
+    // Build full URL - if relative, use HRMS_API_URL, otherwise use as is
+    let fullUrl = url
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      // If starts with /api/, it's a local Next.js API route
+      if (url.startsWith('/api/')) {
+        fullUrl = url
+      } else if (url.startsWith('/')) {
+        // Absolute path - prepend API base
+        fullUrl = `${API_BASE_URL}${url}`
+      } else {
+        // Relative path - prepend HRMS API URL
+        fullUrl = `${HRMS_API_URL}/${url}`
+      }
+    }
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT)
+
+    const response = await fetch(fullUrl, {
       ...options,
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...options?.headers
       }
     })
     
+    clearTimeout(timeoutId)
     return await safeJsonParse<T>(response)
-  } catch (error) {
+  } catch (error: any) {
+    if (error.name === 'AbortError') {
+      return {
+        success: false,
+        error: 'Request timeout',
+        message: `Request exceeded timeout of ${API_TIMEOUT}ms`
+      }
+    }
     return {
       success: false,
       error: 'Network error',
       message: error instanceof Error ? error.message : 'Unknown network error'
     }
   }
+}
+
+/**
+ * Fetch from HRMS API endpoint
+ * Convenience function that automatically uses HRMS_API_URL
+ */
+export async function fetchHRMSApi<T = any>(
+  endpoint: string,
+  options?: RequestInit
+): Promise<ApiResponse<T>> {
+  const url = endpoint.startsWith('http') ? endpoint : `${HRMS_API_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
+  return safeFetch<T>(url, options)
 }
 
 /**
@@ -84,4 +127,11 @@ export function getErrorMessage(error: any): string {
   if (error?.message) return error.message
   if (error?.error) return error.error
   return 'An unknown error occurred'
+}
+
+/**
+ * Check if we should use mock API (fallback when backend is unavailable)
+ */
+export function shouldUseMock(): boolean {
+  return USE_MOCK_API
 }

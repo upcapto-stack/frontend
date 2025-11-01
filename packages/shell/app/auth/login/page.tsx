@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Eye,
   EyeOff,
-  User,
+  User as UserIcon,
   Lock,
   Smartphone,
   Shield,
@@ -17,7 +17,7 @@ import { Eye,
   Mail,
   Key,
   Check} from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { authService, LoginCredentials, AuthResponse, User } from '@/lib/auth-service'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -29,6 +29,59 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  // Mock login function - works without backend
+  const mockLogin = async (email: string, password: string): Promise<AuthResponse> => {
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 1000))
+
+    // Determine role based on email pattern
+    let role = 'employee'
+    if (email.includes('super') || email.includes('superadmin')) {
+      role = 'super-admin'
+    } else if (email.includes('admin')) {
+      role = 'admin'
+    } else if (email.includes('hr')) {
+      role = 'hr'
+    } else if (email.includes('manager')) {
+      role = 'manager'
+    }
+
+    // Create mock user
+    const mockUser: User = {
+      id: 'mock-user-123',
+      email: email,
+      name: email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+      role: role,
+      permissions: [],
+      lastLogin: new Date().toISOString()
+    }
+
+    // Create mock tokens with role embedded for middleware
+    const mockAccessToken = `mock_access_token_${role}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+    const mockRefreshToken = `mock_refresh_token_${role}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+
+    // Store tokens and user (using authService methods)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('access_token', mockAccessToken)
+      localStorage.setItem('refresh_token', mockRefreshToken)
+      localStorage.setItem('user_data', JSON.stringify(mockUser))
+      
+      // Set cookies for middleware compatibility
+      const maxAge = 30 * 24 * 60 * 60 // 30 days
+      document.cookie = `access_token=${mockAccessToken}; path=/; max-age=${maxAge}; SameSite=lax`
+      document.cookie = `refresh_token=${mockRefreshToken}; path=/; max-age=${maxAge}; SameSite=lax`
+      
+      console.log('✅ Tokens stored in localStorage and cookies')
+    }
+
+    return {
+      user: mockUser,
+      accessToken: mockAccessToken,
+      refreshToken: mockRefreshToken,
+      expiresIn: 3600
+    }
+  }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target
@@ -68,57 +121,91 @@ export default function LoginPage() {
     if (!validateForm()) return
     
     setIsLoading(true)
+    setErrors({})
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500))
+      // Use mock login (works without backend)
+      const authResponse = await mockLogin(formData.email, formData.password)
       
-      // Test credentials for easy login
-      const testCredentials = [
-        { email: 'admin@etelios.com', password: 'admin123', role: 'super-admin', name: 'Super Admin' },
-        { email: 'hr@etelios.com', password: 'hr123', role: 'hr', name: 'HR Manager' },
-        { email: 'employee@etelios.com', password: 'emp123', role: 'employee', name: 'Employee' },
-        { email: 'manager@etelios.com', password: 'mgr123', role: 'manager', name: 'Manager' }
-      ]
+      console.log('Login successful, redirecting...', authResponse.user.role)
       
-      const user = testCredentials.find(
-        cred => cred.email === formData.email && cred.password === formData.password
-      )
-      
-      if (user) {
-        // Store user data
-        localStorage.setItem('user', JSON.stringify({
-          email: user.email,
-          store: formData.store,
-          role: user.role,
-          name: user.name,
-          loginTime: new Date().toISOString()
-        }))
-        
-        // Redirect based on role
-        switch (user.role) {
-          case 'super-admin':
-            router.push('/admin/super-admin')
-            break
-          case 'hr':
-            router.push('/hr')
-            break
-          case 'employee':
-            router.push('/employee-dashboard')
-            break
-          case 'manager':
-            router.push('/dashboard/manager')
-            break
-          default:
-            router.push('/dashboard')
-        }
-      } else {
-        setErrors({ general: 'Invalid credentials. Please try again.' })
+      // Determine redirect path based on role
+      let redirectPath = '/dashboard'
+      switch (authResponse.user.role) {
+        case 'super-admin':
+        case 'super_admin':
+          redirectPath = '/dashboard/superadmin'
+          break
+        case 'admin':
+          redirectPath = '/tenant-admin'
+          break
+        case 'hr':
+          redirectPath = '/hr'
+          break
+        case 'employee':
+          redirectPath = '/employee-dashboard'
+          break
+        case 'manager':
+          redirectPath = '/dashboard/manager'
+          break
+        default:
+          redirectPath = '/dashboard'
       }
-    } catch (error) {
+      
+      // Use window.location for reliable redirect after localStorage update
+      await new Promise(resolve => setTimeout(resolve, 300))
+      window.location.href = redirectPath
+    } catch (error: any) {
       console.error('Login error:', error)
-      setErrors({ general: 'Login failed. Please try again.' })
-    } finally {
+      setErrors({ 
+        general: error.message || 'Login failed. Please check your credentials and try again.' 
+      })
+      setIsLoading(false)
+    }
+  }
+
+  // Quick login buttons for testing
+  const quickLogin = async (email: string, role: string) => {
+    setIsLoading(true)
+    setErrors({})
+    
+    try {
+      setFormData(prev => ({ ...prev, email, password: 'password123' }))
+      const authResponse = await mockLogin(email, 'password123')
+      
+      console.log('Quick login successful, redirecting...', authResponse.user.role)
+      
+      // Determine redirect path based on role
+      let redirectPath = '/dashboard'
+      switch (authResponse.user.role) {
+        case 'super-admin':
+        case 'super_admin':
+          redirectPath = '/dashboard/superadmin'
+          break
+        case 'admin':
+          redirectPath = '/tenant-admin'
+          break
+        case 'hr':
+          redirectPath = '/hr'
+          break
+        case 'employee':
+          redirectPath = '/employee-dashboard'
+          break
+        case 'manager':
+          redirectPath = '/dashboard/manager'
+          break
+        default:
+          redirectPath = '/dashboard'
+      }
+      
+      // Use window.location for reliable redirect
+      await new Promise(resolve => setTimeout(resolve, 300))
+      window.location.href = redirectPath
+    } catch (error: any) {
+      console.error('Login error:', error)
+      setErrors({ 
+        general: error.message || 'Login failed. Please check your credentials and try again.' 
+      })
       setIsLoading(false)
     }
   }
@@ -166,7 +253,7 @@ export default function LoginPage() {
                       Email/Employee ID:
                     </Label>
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                       <Input
                         id="email"
                         name="email"
@@ -265,6 +352,65 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {/* Quick Mock Login for Testing */}
+            <div className="mt-6">
+              <div className="bg-yellow-50 dark:bg-yellow-900/20 backdrop-blur-sm border-2 border-yellow-300 dark:border-yellow-700 rounded-xl p-4 shadow-lg">
+                <h3 className="text-sm font-bold text-center text-yellow-800 dark:text-yellow-300 mb-3">
+                  🧪 MOCK LOGIN (For Testing)
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900 dark:hover:bg-yellow-800 border-yellow-400 text-yellow-800 dark:text-yellow-200"
+                    onClick={() => quickLogin('superadmin@test.com', 'super-admin')}
+                    disabled={isLoading}
+                  >
+                    Super Admin
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 border-blue-400 text-blue-800 dark:text-blue-200"
+                    onClick={() => quickLogin('admin@test.com', 'admin')}
+                    disabled={isLoading}
+                  >
+                    Admin
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs bg-green-100 hover:bg-green-200 dark:bg-green-900 dark:hover:bg-green-800 border-green-400 text-green-800 dark:text-green-200"
+                    onClick={() => quickLogin('hr@test.com', 'hr')}
+                    disabled={isLoading}
+                  >
+                    HR
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs bg-purple-100 hover:bg-purple-200 dark:bg-purple-900 dark:hover:bg-purple-800 border-purple-400 text-purple-800 dark:text-purple-200"
+                    onClick={() => quickLogin('manager@test.com', 'manager')}
+                    disabled={isLoading}
+                  >
+                    Manager
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800 border-gray-400 text-gray-800 dark:text-gray-200"
+                    onClick={() => quickLogin('employee@test.com', 'employee')}
+                    disabled={isLoading}
+                  >
+                    Employee
+                  </Button>
+                </div>
+                <p className="text-xs text-center text-yellow-700 dark:text-yellow-400 mt-2">
+                  Or use any email/password - mock login will work automatically
+                </p>
+              </div>
+            </div>
+
             {/* Alternative Login Methods */}
             <div className="mt-8">
               <div className="bg-white/10 dark:bg-gray-700/20 backdrop-blur-sm border border-white/20 dark:border-gray-600/20 rounded-xl p-6 shadow-lg transform hover:scale-105 transition-all duration-300 hover:shadow-xl">
@@ -275,7 +421,10 @@ export default function LoginPage() {
                   <Button 
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-400 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
-                    onClick={() => router.push('/auth/2fa')}
+                    onClick={() => {
+                      console.log('Mobile Login clicked')
+                      router.push('/auth/2fa')
+                    }}
                   >
                     <Smartphone className="h-6 w-6 mb-2 text-blue-500" />
                     <span className="text-sm">📱 Mobile Login</span>
@@ -283,7 +432,10 @@ export default function LoginPage() {
                   <Button 
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400 text-gray-700 dark:text-gray-300 hover:text-green-600 dark:hover:text-green-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
-                    onClick={() => router.push('/auth/2fa')}
+                    onClick={() => {
+                      console.log('Biometric Login clicked')
+                      router.push('/auth/2fa')
+                    }}
                   >
                     <Shield className="h-6 w-6 mb-2 text-green-500" />
                     <span className="text-sm">🔐 Biometric</span>
@@ -291,7 +443,10 @@ export default function LoginPage() {
                   <Button 
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:border-purple-400 text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
-                    onClick={() => router.push('/auth/2fa')}
+                    onClick={() => {
+                      console.log('Email OTP clicked')
+                      router.push('/auth/2fa')
+                    }}
                   >
                     <Mail className="h-6 w-6 mb-2 text-purple-500" />
                     <span className="text-sm">📧 Email OTP</span>
@@ -299,7 +454,10 @@ export default function LoginPage() {
                   <Button 
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-400 text-gray-700 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
-                    onClick={() => alert('SSO Login - Coming Soon!')}
+                    onClick={() => {
+                      console.log('SSO Login clicked')
+                      alert('SSO Login - Coming Soon!')
+                    }}
                   >
                     <Key className="h-6 w-6 mb-2 text-orange-500" />
                     <span className="text-sm">🔑 SSO</span>
@@ -308,28 +466,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Test Credentials */}
-            <div className="mt-8">
-              <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-6 shadow-lg transform hover:scale-105 transition-all duration-300 hover:shadow-xl">
-                <h3 className="text-lg font-bold text-center text-green-800 dark:text-green-300 mb-4">
-                  🧪 TEST CREDENTIALS
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                  <div className="space-y-2">
-                    <div className="font-medium text-green-800 dark:text-green-300">Super Admin:</div>
-                    <div className="text-green-700 dark:text-green-200">admin@etelios.com / admin123</div>
-                    <div className="font-medium text-green-800 dark:text-green-300">HR Manager:</div>
-                    <div className="text-green-700 dark:text-green-200">hr@etelios.com / hr123</div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="font-medium text-green-800 dark:text-green-300">Employee:</div>
-                    <div className="text-green-700 dark:text-green-200">employee@etelios.com / emp123</div>
-                    <div className="font-medium text-green-800 dark:text-green-300">Manager:</div>
-                    <div className="text-green-700 dark:text-green-200">manager@etelios.com / mgr123</div>
-                  </div>
-                </div>
-              </div>
-            </div>
 
           </div>
         </div>

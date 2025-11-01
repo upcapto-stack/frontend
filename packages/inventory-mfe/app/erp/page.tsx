@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { RefreshCw, BarChart3, Settings, Sync, AlertTriangle, CheckCircle, Clock, Database, Store, TrendingUp } from 'lucide-react'
+import { RefreshCw, BarChart3, Settings, RotateCcw, AlertTriangle, CheckCircle, Clock, Database, Store, TrendingUp } from 'lucide-react'
 
 interface Store {
   id: string
@@ -140,7 +140,7 @@ export default function ERPDashboard() {
     { id: 'aging', name: 'Aging Dashboard', icon: BarChart3 },
     { id: 'reports', name: 'Reports', icon: BarChart3 },
     { id: 'analytics', name: 'Analytics', icon: TrendingUp },
-    { id: 'sync', name: 'Sync Status', icon: Sync },
+    { id: 'sync', name: 'Sync Status', icon: RotateCcw },
     { id: 'config', name: 'Configuration', icon: Settings }
   ]
 
@@ -245,7 +245,7 @@ export default function ERPDashboard() {
           <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-medium text-gray-900">Data Sync</h3>
-              <Sync className="w-5 h-5 text-blue-600" />
+              <RotateCcw className="w-5 h-5 text-blue-600" />
             </div>
             <div className="text-2xl font-bold text-gray-900 mb-1">{syncStatus?.dataSyncRecords}</div>
             <p className="text-xs text-gray-600">Records</p>
@@ -530,7 +530,7 @@ export default function ERPDashboard() {
                 {/* Sync Actions */}
                 <div className="mt-6 flex flex-wrap gap-3">
                   <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                    <Sync className="w-4 h-4" />
+                    <RotateCcw className="w-4 h-4" />
                     Sync All
                   </button>
                   <button className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">

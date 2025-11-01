@@ -10,7 +10,15 @@ const nextConfig = {
   images: {
     domains: ['via.placeholder.com', 'images.unsplash.com'],
   },
-  webpack: (config, { isServer }) => {
+  // Ensure proper client manifest generation
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+    // Fix for clientReferenceManifest issues
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
+  },
+  webpack: (config, { isServer, dev }) => {
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,
@@ -19,6 +27,15 @@ const nextConfig = {
         tls: false,
       };
     }
+    
+    // Improve build stability
+    if (dev) {
+      config.watchOptions = {
+        poll: 1000,
+        aggregateTimeout: 300,
+      };
+    }
+    
     return config;
   },
 };

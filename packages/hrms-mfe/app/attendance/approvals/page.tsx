@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { safeFetch, fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,17 +22,15 @@ export default function LeaveApprovalsPage() {
   const [selectedDate, setSelectedDate] = useState('')
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
-  const [leaveRequests, setLeaveRequests] = useState([])
+  const [leaveRequests, setLeaveRequests] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedRequest, setSelectedRequest] = useState(null)
+  const [selectedRequest, setSelectedRequest] = useState<any>(null)
   const [hrComments, setHrComments] = useState('')
 
-  // Fetch leave requests from backend
   useEffect(() => {
     const fetchLeaveRequests = async () => {
       try {
         setLoading(true)
-        
         const params = new URLSearchParams()
         if (selectedStatus && selectedStatus !== 'All') params.append('status', selectedStatus)
         if (selectedLeaveType && selectedLeaveType !== 'All') params.append('leaveType', selectedLeaveType)
@@ -41,9 +40,7 @@ export default function LeaveApprovalsPage() {
         const result = await safeFetch(`/api/attendance/leave?${params}`)
         
         if (result.success) {
-          setLeaveRequests(result.data)
-        } else {
-          console.log('Leave requests API not available, using mock data:', result.error || result.message)
+          setLeaveRequests(result.data || [])
         }
       } catch (error) {
         console.error('Error fetching leave requests:', error)
@@ -79,17 +76,6 @@ export default function LeaveApprovalsPage() {
 
   const handleApproveRequest = async (requestId: string) => {
     try {
-      const response = await fetch('/api/attendance/leave/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          requestId,
-          action: 'approve',
-          hrComments,
-          approvedBy: 'HR Manager'
-        })
-      })
-      
       const result = await safeFetch('/api/attendance/leave/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -99,7 +85,7 @@ export default function LeaveApprovalsPage() {
       if (result.success) {
         alert('Leave request approved successfully!')
         setHrComments('')
-        // Refresh data
+        setSelectedRequest(null)
         window.location.reload()
       } else {
         alert(result.error || result.message || 'Error approving leave request')
@@ -112,17 +98,6 @@ export default function LeaveApprovalsPage() {
 
   const handleRejectRequest = async (requestId: string) => {
     try {
-      const response = await fetch('/api/attendance/leave/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          requestId,
-          action: 'reject',
-          hrComments,
-          approvedBy: 'HR Manager'
-        })
-      })
-      
       const result = await safeFetch('/api/attendance/leave/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -132,7 +107,7 @@ export default function LeaveApprovalsPage() {
       if (result.success) {
         alert('Leave request rejected successfully!')
         setHrComments('')
-        // Refresh data
+        setSelectedRequest(null)
         window.location.reload()
       } else {
         alert(result.error || result.message || 'Error rejecting leave request')
@@ -148,7 +123,6 @@ export default function LeaveApprovalsPage() {
       alert('Please select records first')
       return
     }
-    
     try {
       for (const requestId of selectedRecords) {
         await handleApproveRequest(requestId)
@@ -166,7 +140,6 @@ export default function LeaveApprovalsPage() {
       alert('Please select records first')
       return
     }
-    
     try {
       for (const requestId of selectedRecords) {
         await handleRejectRequest(requestId)
@@ -192,225 +165,197 @@ export default function LeaveApprovalsPage() {
     }
   }
 
+  const filteredRequests = leaveRequests.filter(request => {
+    if (!request) return false
+    const matchesStatus = !selectedStatus || selectedStatus === 'All' || request.status === selectedStatus
+    const matchesLeaveType = !selectedLeaveType || selectedLeaveType === 'All' || request.leaveType === selectedLeaveType
+    const matchesEmployee = !selectedEmployee || selectedEmployee === 'All Employees' || request.employeeId === selectedEmployee
+    return matchesStatus && matchesLeaveType && matchesEmployee
+  })
+
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6">
+        <div className="mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
             <Link href="/attendance">
-              <Button variant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
+              <Button variant="outline" className="flex items-center space-x-2">
                 <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Attendance Dashboard</span>
+                <span className="hidden sm:inline">Back to Attendance</span>
                 <span className="sm:hidden">Back</span>
               </Button>
             </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">✅ HR Leave Approval - Complete Control</span>
-                <span className="sm:hidden">✅ Leave Approval</span>
-              </h1>
+            <div className="flex items-center space-x-2">
+              <CheckCircle className="h-6 w-6 text-blue-600" />
+              <h1 className="text-2xl sm:text-3xl font-bold">Leave Approvals</h1>
             </div>
-            <div className="hidden sm:block w-32"></div> {/* Spacer for centering */}
           </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Approve and manage employee leave requests with complete HR control
-          </p>
         </div>
 
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Filter Options */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🔍 Filter Options
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Filter leave requests by various criteria
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status</Label>
-                  <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="All" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {statuses.map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {status}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Leave Type</Label>
-                  <Select value={selectedLeaveType} onValueChange={setSelectedLeaveType}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="All" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {leaveTypes.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Employee</Label>
-                  <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="All Employees" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {employees.map((employee) => (
-                        <SelectItem key={employee} value={employee}>
-                          {employee}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Date</Label>
-                  <Input
-                    type="date"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                  />
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Filters</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <Label>Status</Label>
+                <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {statuses.map(status => (
+                      <SelectItem key={status} value={status}>{status}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Leave Type</Label>
+                <Select value={selectedLeaveType} onValueChange={setSelectedLeaveType}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {leaveTypes.map(type => (
+                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Employee</Label>
+                <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Employees" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {employees.map(emp => (
+                      <SelectItem key={emp} value={emp}>{emp}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Date From</Label>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {selectedRecords.length > 0 && (
+          <Card className="mb-6 bg-blue-50 dark:bg-blue-900/20">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <span className="font-medium">{selectedRecords.length} requests selected</span>
+                <div className="flex gap-2">
+                  <Button onClick={handleBulkApprove} size="sm" variant="outline">
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Approve All
+                  </Button>
+                  <Button onClick={handleBulkReject} size="sm" variant="outline">
+                    <XCircle className="w-4 h-4 mr-2" />
+                    Reject All
+                  </Button>
                 </div>
               </div>
             </CardContent>
           </Card>
+        )}
 
-          {/* Leave Requests */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📋 Leave Requests with HR Controls
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                {leaveRequests.length} leave requests found
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {/* Bulk Actions */}
-              <div className="flex flex-col sm:flex-row items-center justify-between mb-4 gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    checked={selectAll}
-                    onCheckedChange={handleSelectAll}
-                    className="w-4 h-4"
-                  />
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Select All</Label>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button 
-                    onClick={handleBulkApprove}
-                    className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm"
-                  >
-                    <CheckCircle className="h-4 w-4 mr-1" />
-                    Bulk Approve
-                  </Button>
-                  <Button 
-                    onClick={handleBulkReject}
-                    variant="outline"
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm"
-                  >
-                    <XCircle className="h-4 w-4 mr-1" />
-                    Bulk Reject
-                  </Button>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>Leave Requests</CardTitle>
+              <div className="flex items-center gap-2">
+                <Checkbox checked={selectAll} onCheckedChange={handleSelectAll} />
+                <Label>Select All</Label>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                  <p>Loading...</p>
                 </div>
               </div>
-
-              {/* Leave Requests Table */}
+            ) : filteredRequests.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-gray-500">No leave requests found</p>
+              </div>
+            ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">
-                        <Checkbox
-                          checked={selectAll}
-                          onCheckedChange={handleSelectAll}
-                          className="w-4 h-4"
-                        />
-                      </th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Request ID</th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Employee</th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Leave Type</th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">From Date</th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">To Date</th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Days</th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Status</th>
-                      <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">HR Actions</th>
+                    <tr className="border-b">
+                      <th className="p-2 text-left"><Checkbox /></th>
+                      <th className="p-2 text-left">Employee</th>
+                      <th className="p-2 text-left">Leave Type</th>
+                      <th className="p-2 text-left">From</th>
+                      <th className="p-2 text-left">To</th>
+                      <th className="p-2 text-left">Days</th>
+                      <th className="p-2 text-left">Status</th>
+                      <th className="p-2 text-left">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {leaveRequests.map((request) => (
-                      <tr key={request.id} className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-all duration-300">
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
+                    {filteredRequests.map((request) => (
+                      <tr key={request.id} className="border-b hover:bg-gray-50 dark:hover:bg-gray-800">
+                        <td className="p-2">
                           <Checkbox
                             checked={selectedRecords.includes(request.id)}
                             onCheckedChange={() => handleSelectRecord(request.id)}
-                            className="w-4 h-4"
                           />
                         </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
-                          <span className="font-medium text-gray-700 dark:text-gray-300 text-sm">{request.id}</span>
-                        </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
+                        <td className="p-2">
                           <div>
-                            <span className="font-medium text-gray-700 dark:text-gray-300 text-sm sm:text-base">{request.employeeName}</span>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">{request.employeeId}</p>
+                            <div className="font-medium">{request.employeeName || request.employee?.name || 'N/A'}</div>
+                            <div className="text-sm text-gray-500">{request.employeeId || 'N/A'}</div>
                           </div>
                         </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
-                          <span className="text-gray-600 dark:text-gray-400 text-sm">{request.leaveType}</span>
-                        </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
-                          <span className="text-gray-600 dark:text-gray-400 text-sm">{request.fromDate}</span>
-                        </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
-                          <span className="text-gray-600 dark:text-gray-400 text-sm">{request.toDate}</span>
-                        </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
-                          <span className="text-gray-600 dark:text-gray-400 text-sm">{request.totalDays}</span>
-                        </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
-                          {getStatusBadge(request.status)}
-                        </td>
-                        <td className="py-2 sm:py-4 px-2 sm:px-4">
-                          <div className="flex space-x-1 sm:space-x-2">
-                            <Button
-                              onClick={() => handleApproveRequest(request.id)}
-                              size="sm"
-                              className="h-8 w-8 sm:h-9 sm:w-9 p-0 bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95"
-                            >
-                              <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4" />
-                            </Button>
-                            <Button
-                              onClick={() => handleRejectRequest(request.id)}
-                              variant="outline"
-                              size="sm"
-                              className="h-8 w-8 sm:h-9 sm:w-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95"
-                            >
-                              <XCircle className="h-3 w-3 sm:h-4 sm:w-4" />
-                            </Button>
-                            <Button
-                              onClick={() => setSelectedRequest(request)}
-                              variant="outline"
-                              size="sm"
-                              className="h-8 w-8 sm:h-9 sm:w-9 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95"
-                            >
-                              <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
-                            </Button>
+                        <td className="p-2">{request.leaveType || 'N/A'}</td>
+                        <td className="p-2">{request.startDate || 'N/A'}</td>
+                        <td className="p-2">{request.endDate || 'N/A'}</td>
+                        <td className="p-2">{request.days || 'N/A'}</td>
+                        <td className="p-2">{getStatusBadge(request.status || 'Pending')}</td>
+                        <td className="p-2">
+                          <div className="flex gap-2">
+                            {request.status === 'Pending' && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setSelectedRequest(request)
+                                    setHrComments('')
+                                  }}
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  className="bg-green-600"
+                                  onClick={() => handleApproveRequest(request.id)}
+                                >
+                                  <CheckCircle className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  onClick={() => handleRejectRequest(request.id)}
+                                >
+                                  <XCircle className="w-4 h-4" />
+                                </Button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -418,31 +363,44 @@ export default function LeaveApprovalsPage() {
                   </tbody>
                 </table>
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </CardContent>
+        </Card>
 
-          {/* HR Comments */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                💬 HR Comments
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Add HR comments for leave requests
-              </CardDescription>
+        {selectedRequest && (
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle>Review Request</CardTitle>
             </CardHeader>
-            <CardContent className="pt-0">
-              <Textarea
-                value={hrComments}
-                onChange={(e) => setHrComments(e.target.value)}
-                placeholder="Enter HR comments here..."
-                className="text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                rows={4}
-              />
+            <CardContent className="space-y-4">
+              <div>
+                <Label>HR Comments</Label>
+                <Textarea
+                  value={hrComments}
+                  onChange={(e) => setHrComments(e.target.value)}
+                  rows={4}
+                  placeholder="Add comments for approval/rejection"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button onClick={() => handleApproveRequest(selectedRequest.id)}>
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Approve
+                </Button>
+                <Button variant="destructive" onClick={() => handleRejectRequest(selectedRequest.id)}>
+                  <XCircle className="w-4 h-4 mr-2" />
+                  Reject
+                </Button>
+                <Button variant="outline" onClick={() => setSelectedRequest(null)}>
+                  Cancel
+                </Button>
+              </div>
             </CardContent>
           </Card>
-        </div>
+        )}
       </div>
     </AppLayout>
   )
 }
+
+

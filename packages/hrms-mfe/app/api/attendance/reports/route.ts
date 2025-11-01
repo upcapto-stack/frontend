@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
+const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
 // GET /api/attendance/reports - Generate attendance reports
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +17,56 @@ export async function GET(request: NextRequest) {
     const employeeId = searchParams.get('employeeId')
     const format = searchParams.get('format') || 'json'
 
-    // Generate report based on parameters
+    // Build query string for backend API
+    const queryParams = new URLSearchParams()
+    if (reportType) queryParams.set('reportType', reportType)
+    if (dateFrom) queryParams.set('dateFrom', dateFrom)
+    if (dateTo) queryParams.set('dateTo', dateTo)
+    if (department) queryParams.set('department', department)
+    if (store) queryParams.set('store', store)
+    if (employeeId) queryParams.set('employeeId', employeeId)
+    if (format) queryParams.set('format', format)
+
+    // Try to fetch from real backend API
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/attendance/reports?${queryParams.toString()}`
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          if (format === 'csv') {
+            const csvData = await response.text()
+            return new NextResponse(csvData, {
+              headers: {
+                'Content-Type': 'text/csv',
+                'Content-Disposition': `attachment; filename="attendance-report-${new Date().toISOString().split('T')[0]}.csv"`
+              }
+            })
+          } else {
+            const data = await response.json()
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              metadata: data.metadata
+            })
+          }
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock data - Generate report based on parameters
     const reportData = await generateAttendanceReport({
       reportType,
       dateFrom,

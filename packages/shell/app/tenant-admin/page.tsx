@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Building2,
   Users,
@@ -80,6 +81,8 @@ import { Building2,
   TrendingUp as TrendingUpIcon,
   TrendingDown as TrendingDownIcon,
   Calculator,
+  ArrowRightLeft,
+  Zap,
   X} from 'lucide-react'
 
 interface CompanyStats {
@@ -91,6 +94,78 @@ interface CompanyStats {
   monthlyExpenses: number
   profitMargin: number
   growthRate: number
+  totalCustomers: number
+  newCustomers: number
+  totalStock: number
+  deadStock: number
+  lowStock: number
+  totalSales: number
+  topSalesAmount: number
+}
+
+interface TopPerformer {
+  id: string
+  name: string
+  role: string
+  department: string
+  sales: number
+  targets: number
+  achievement: number
+  avatar?: string
+}
+
+interface TopSale {
+  id: string
+  product: string
+  category: string
+  quantity: number
+  amount: number
+  date: string
+  customer: string
+}
+
+interface DeadStockTransfer {
+  id: string
+  product: string
+  sku: string
+  category: string
+  currentStore: string
+  currentQuantity: number
+  suggestedStore: string
+  suggestedStoreSalesRate: string
+  value: number
+  daysInStock: number
+}
+
+interface DeadStockPriceDrop {
+  id: string
+  product: string
+  sku: string
+  category: string
+  currentStore: string
+  currentQuantity: number
+  currentPrice: number
+  suggestedPrice: number
+  potentialLoss: number
+  daysInStock: number
+  reason: string
+}
+
+interface SalesForecast {
+  period: string
+  predictedSales: number
+  confidence: number
+  trend: 'up' | 'down' | 'stable'
+  factors: string[]
+  previousPeriod: number
+  growthRate: number
+}
+
+interface SalesTrend {
+  month: string
+  actual: number
+  forecast: number
+  variance?: number
 }
 
 interface RecentActivity {
@@ -126,8 +201,222 @@ export default function TenantAdminDashboard() {
     monthlyRevenue: 245000,
     monthlyExpenses: 180000,
     profitMargin: 26.5,
-    growthRate: 12.3
+    growthRate: 12.3,
+    totalCustomers: 1247,
+    newCustomers: 89,
+    totalStock: 45230,
+    deadStock: 3420,
+    lowStock: 1250,
+    totalSales: 2450000,
+    topSalesAmount: 125000
   })
+
+  const [topPerformers] = useState<TopPerformer[]>([
+    {
+      id: '1',
+      name: 'Rajesh Kumar',
+      role: 'Sales Manager',
+      department: 'Sales',
+      sales: 485000,
+      targets: 450000,
+      achievement: 107.8
+    },
+    {
+      id: '2',
+      name: 'Priya Sharma',
+      role: 'Sales Executive',
+      department: 'Sales',
+      sales: 342000,
+      targets: 300000,
+      achievement: 114.0
+    },
+    {
+      id: '3',
+      name: 'Amit Patel',
+      role: 'Sales Executive',
+      department: 'Sales',
+      sales: 298000,
+      targets: 300000,
+      achievement: 99.3
+    },
+    {
+      id: '4',
+      name: 'Sneha Reddy',
+      role: 'Regional Manager',
+      department: 'Sales',
+      sales: 612000,
+      targets: 600000,
+      achievement: 102.0
+    }
+  ])
+
+  const [topSales] = useState<TopSale[]>([
+    {
+      id: '1',
+      product: 'Premium Product A',
+      category: 'Electronics',
+      quantity: 45,
+      amount: 125000,
+      date: '2024-01-15',
+      customer: 'Tech Solutions Inc.'
+    },
+    {
+      id: '2',
+      product: 'Business Suite Package',
+      category: 'Software',
+      quantity: 12,
+      amount: 98000,
+      date: '2024-01-14',
+      customer: 'Global Enterprises'
+    },
+    {
+      id: '3',
+      product: 'Professional Services',
+      category: 'Services',
+      quantity: 1,
+      amount: 75000,
+      date: '2024-01-13',
+      customer: 'Mega Corp Ltd.'
+    },
+    {
+      id: '4',
+      product: 'Enterprise License',
+      category: 'Software',
+      quantity: 8,
+      amount: 64000,
+      date: '2024-01-12',
+      customer: 'Startup Hub'
+    },
+    {
+      id: '5',
+      product: 'Annual Subscription',
+      category: 'Services',
+      quantity: 25,
+      amount: 52000,
+      date: '2024-01-11',
+      customer: 'Digital Solutions'
+    }
+  ])
+
+  const [deadStockTransfers] = useState<DeadStockTransfer[]>([
+    {
+      id: '1',
+      product: 'Wireless Headphones Pro',
+      sku: 'WH-PRO-001',
+      category: 'Electronics',
+      currentStore: 'Store A - Downtown',
+      currentQuantity: 45,
+      suggestedStore: 'Store B - Mall Location',
+      suggestedStoreSalesRate: 'High (15 units/week)',
+      value: 112500,
+      daysInStock: 120
+    },
+    {
+      id: '2',
+      product: 'Premium Laptop Stand',
+      sku: 'LS-PREM-002',
+      category: 'Accessories',
+      currentStore: 'Store C - Office Park',
+      currentQuantity: 32,
+      suggestedStore: 'Store B - Mall Location',
+      suggestedStoreSalesRate: 'Very High (20 units/week)',
+      value: 64000,
+      daysInStock: 95
+    },
+    {
+      id: '3',
+      product: 'Ergonomic Office Chair',
+      sku: 'CH-ERG-003',
+      category: 'Furniture',
+      currentStore: 'Store A - Downtown',
+      currentQuantity: 18,
+      suggestedStore: 'Store D - Corporate Zone',
+      suggestedStoreSalesRate: 'High (12 units/week)',
+      value: 189000,
+      daysInStock: 150
+    }
+  ])
+
+  const [deadStockPriceDrops] = useState<DeadStockPriceDrop[]>([
+    {
+      id: '1',
+      product: 'Vintage Design Monitor Stand',
+      sku: 'MS-VINT-001',
+      category: 'Accessories',
+      currentStore: 'Store A - Downtown',
+      currentQuantity: 28,
+      currentPrice: 3500,
+      suggestedPrice: 2100,
+      potentialLoss: 39200,
+      daysInStock: 180,
+      reason: 'No fast-moving store available, outdated design'
+    },
+    {
+      id: '2',
+      product: 'Classic USB Hub 4-Port',
+      sku: 'USB-HUB-004',
+      category: 'Electronics',
+      currentStore: 'Store C - Office Park',
+      currentQuantity: 42,
+      currentPrice: 1200,
+      suggestedPrice: 720,
+      potentialLoss: 20160,
+      daysInStock: 160,
+      reason: 'Replaced by newer models, all stores have excess stock'
+    },
+    {
+      id: '3',
+      product: 'Old Model Wireless Mouse',
+      sku: 'WM-OLD-002',
+      category: 'Accessories',
+      currentStore: 'Store B - Mall Location',
+      currentQuantity: 35,
+      currentPrice: 850,
+      suggestedPrice: 510,
+      potentialLoss: 11900,
+      daysInStock: 200,
+      reason: 'Discontinued product, no transfer options available'
+    }
+  ])
+
+  const [salesForecast] = useState<SalesForecast[]>([
+    {
+      period: 'Next Month',
+      predictedSales: 2680000,
+      confidence: 85,
+      trend: 'up',
+      factors: ['Seasonal demand increase', 'New product launches', 'Expanding customer base'],
+      previousPeriod: 2450000,
+      growthRate: 9.4
+    },
+    {
+      period: 'Next Quarter',
+      predictedSales: 8120000,
+      confidence: 78,
+      trend: 'up',
+      factors: ['Q2 business expansion', 'Marketing campaigns', 'Partnership growth'],
+      previousPeriod: 7350000,
+      growthRate: 10.5
+    },
+    {
+      period: 'Next 6 Months',
+      predictedSales: 15600000,
+      confidence: 72,
+      trend: 'up',
+      factors: ['Market penetration', 'Product diversification', 'Regional expansion'],
+      previousPeriod: 14200000,
+      growthRate: 9.9
+    }
+  ])
+
+  const [salesTrends] = useState<SalesTrend[]>([
+    { month: 'Oct 2024', actual: 2100000, forecast: 2150000, variance: -2.3 },
+    { month: 'Nov 2024', actual: 2280000, forecast: 2300000, variance: -0.9 },
+    { month: 'Dec 2024', actual: 2450000, forecast: 2400000, variance: 2.1 },
+    { month: 'Jan 2025', actual: null, forecast: 2680000 },
+    { month: 'Feb 2025', actual: null, forecast: 2720000 },
+    { month: 'Mar 2025', actual: null, forecast: 2780000 }
+  ])
 
   const [recentActivities] = useState<RecentActivity[]>([
     {
@@ -172,6 +461,48 @@ export default function TenantAdminDashboard() {
     }
   ])
 
+  // Helper function to get microservice URL
+  const getMicroserviceUrl = (path: string): string | null => {
+    const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+    const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
+    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
+    const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
+    const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
+    const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+
+    if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves')) {
+      return `${HRMS_URL}${path}`
+    }
+    if (path.startsWith('/financial') || path.startsWith('/finance')) {
+      return `${FINANCE_URL}${path}`
+    }
+    if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
+      return `${INVENTORY_URL}${path}`
+    }
+    if (path.startsWith('/sales') || path.startsWith('/pos') || path.startsWith('/orders')) {
+      return `${SALES_URL}${path}`
+    }
+    if (path.startsWith('/crm') || path.startsWith('/optical') || path.startsWith('/medical')) {
+      return `${CRM_URL}${path}`
+    }
+    if (path.startsWith('/admin')) {
+      return `${ADMIN_URL}${path}`
+    }
+    return null
+  }
+
+  const handleRouteClick = (route: string) => {
+    const microserviceUrl = getMicroserviceUrl(route)
+    if (microserviceUrl) {
+      if (microserviceUrl.includes('localhost:3002')) {
+        sessionStorage.setItem('hrms_referrer', window.location.href)
+      }
+      window.location.href = microserviceUrl
+    } else {
+      router.push(route)
+    }
+  }
+
   const quickActions: QuickAction[] = [
     {
       id: '1',
@@ -210,7 +541,7 @@ export default function TenantAdminDashboard() {
       title: 'Sales Dashboard',
       description: 'Monitor sales performance',
       icon: ShoppingCart,
-      route: '/sales/dashboard',
+      route: '/sales',
       color: 'teal'
     },
     {
@@ -272,35 +603,35 @@ export default function TenantAdminDashboard() {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
+        <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
             <p className="mt-4 text-gray-600 dark:text-gray-300">Loading Tenant Dashboard...</p>
-          </div>
         </div>
+      </div>
       </AdminLayout>
     )
   }
 
   return (
     <AdminLayout>
-      <div className="p-3 sm:p-4 lg:p-6 xl:p-8 min-h-screen w-full">
-        {/* Header */}
-        <div className="mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+      <div className="p-3 sm:p-4 md:p-6 lg:p-8 min-h-screen w-full">
+      {/* Header */}
+        <div className="mb-4 sm:mb-6 lg:mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white truncate">
                 Company Dashboard
               </h1>
-              <p className="text-gray-600 dark:text-gray-300 mt-1 sm:mt-2">
+              <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mt-1 sm:mt-2">
                 Welcome back! Here's what's happening in your company today.
               </p>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-2 sm:space-x-3 flex-shrink-0">
               <div className="flex items-center bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                 <select
                   value={selectedPeriod}
                   onChange={(e) => setSelectedPeriod(e.target.value)}
-                  className="px-3 py-1 bg-transparent text-sm text-gray-700 dark:text-gray-300 border-0 focus:outline-none"
+                  className="px-2 sm:px-3 py-1 sm:py-1.5 bg-transparent text-xs sm:text-sm text-gray-700 dark:text-gray-300 border-0 focus:outline-none min-w-[80px] sm:min-w-[100px]"
                 >
                   <option value="daily">Daily</option>
                   <option value="weekly">Weekly</option>
@@ -310,106 +641,554 @@ export default function TenantAdminDashboard() {
               </div>
               <Button
                 onClick={() => router.push('/admin/settings')}
-                className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105"
+                className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white shadow-lg hover:shadow-xl transform hover:scale-105 text-xs sm:text-sm min-h-[36px] sm:min-h-[40px] px-3 sm:px-4"
               >
-                <Settings className="h-4 w-4 mr-2" />
+                <Settings className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Settings</span>
               </Button>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
         {/* Company Overview Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 lg:mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium text-gray-600 dark:text-gray-300">Total Employees</div>
-              <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Total Employees</div>
+              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
             </div>
-            <div className="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{companyStats.totalEmployees}</div>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.totalEmployees}</div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
               {companyStats.activeEmployees} active
+            </p>
+              </div>
+              
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105">
+            <div className="flex items-center justify-between">
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Total Sales</div>
+              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400 flex-shrink-0" />
+                </div>
+            <div className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
+              ₹{(companyStats.totalSales / 100000).toFixed(1)}L
+                </div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              <span className="text-green-600 dark:text-green-400">+{companyStats.growthRate}%</span> from last month
+            </p>
+              </div>
+
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105">
+            <div className="flex items-center justify-between">
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Customer Base</div>
+              <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400 flex-shrink-0" />
+            </div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.totalCustomers.toLocaleString()}</div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              <span className="text-green-600 dark:text-green-400">+{companyStats.newCustomers}</span> new this month
             </p>
           </div>
 
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium text-gray-600 dark:text-gray-300">Departments</div>
-              <Building2 className="h-5 w-5 text-green-600 dark:text-green-400" />
-            </div>
-            <div className="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{companyStats.departments}</div>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Total Stock</div>
+              <Package className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 dark:text-orange-400 flex-shrink-0" />
+        </div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.totalStock.toLocaleString()}</div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              {companyStats.deadStock > 0 && (
+                <span className="text-red-600 dark:text-red-400">{companyStats.deadStock.toLocaleString()} dead stock</span>
+              )}
+              {companyStats.deadStock === 0 && (
+                <span className="text-green-600 dark:text-green-400">All active</span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* Secondary Stats Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl">
+            <div className="flex items-center justify-between">
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Departments</div>
+              <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400 flex-shrink-0" />
+          </div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.departments}</div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
               {companyStats.locations} locations
             </p>
           </div>
 
-          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium text-gray-600 dark:text-gray-300">Monthly Revenue</div>
-              <DollarSign className="h-5 w-5 text-green-600 dark:text-green-400" />
-            </div>
-            <div className="mt-3 text-3xl font-bold text-gray-900 dark:text-white">
-              ${companyStats.monthlyRevenue.toLocaleString()}
-            </div>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              <span className="text-green-600 dark:text-green-400">+{companyStats.growthRate}%</span> growth
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Monthly Revenue</div>
+              <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                      </div>
+            <div className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
+              ₹{(companyStats.monthlyRevenue / 1000).toFixed(0)}K
+                      </div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              Profit: {companyStats.profitMargin}%
             </p>
-          </div>
+                      </div>
 
-          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl transform hover:scale-105">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-red-200 dark:border-red-900/30 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-medium text-gray-600 dark:text-gray-300">Profit Margin</div>
-              <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              <div className="text-xs sm:text-sm font-medium text-red-600 dark:text-red-400">Dead Stock</div>
+              <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-red-600 dark:text-red-400 flex-shrink-0" />
             </div>
-            <div className="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{companyStats.profitMargin}%</div>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Net: ${(companyStats.monthlyRevenue - companyStats.monthlyExpenses).toLocaleString()}
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-red-600 dark:text-red-400">{companyStats.deadStock.toLocaleString()}</div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              {(companyStats.deadStock / companyStats.totalStock * 100).toFixed(1)}% of total
             </p>
+              </div>
+
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-yellow-200 dark:border-yellow-900/30 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl">
+            <div className="flex items-center justify-between">
+              <div className="text-xs sm:text-sm font-medium text-yellow-600 dark:text-yellow-400">Low Stock Alert</div>
+              <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0" />
+                      </div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-yellow-600 dark:text-yellow-400">{companyStats.lowStock}</div>
+            <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+              Items need restocking
+                        </p>
+                      </div>
+                    </div>
+
+        {/* Etelios Brain - AI-Powered Recommendations */}
+        {(deadStockTransfers.length > 0 || deadStockPriceDrops.length > 0) && (
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl border-2 border-blue-200 dark:border-blue-900/50 mb-4 sm:mb-6 lg:mb-8 overflow-hidden">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 sm:p-6">
+              <div className="flex items-center space-x-3 mb-2">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white/20 rounded-full flex items-center justify-center flex-shrink-0">
+                  <Zap className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+                      </div>
+                      <div className="flex-1">
+                  <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-white">
+                    Etelios Brain
+                  </h3>
+                  <p className="text-xs sm:text-sm text-blue-100 mt-1">
+                    AI-Powered Inventory Optimization Recommendations
+                        </p>
+                      </div>
+                    </div>
+            </div>
+
+            <div className="p-4 sm:p-6 space-y-6">
+              {/* Dead Stock Transfer Section */}
+              {deadStockTransfers.length > 0 && (
+                <div className="bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border-2 border-red-200 dark:border-red-900/50 rounded-lg p-4 sm:p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-start space-x-3 flex-1">
+                      <div className="flex-shrink-0 w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
+                        <ArrowRightLeft className="h-5 w-5 text-red-600 dark:text-red-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-base sm:text-lg font-bold text-red-900 dark:text-red-100 mb-1">
+                          Transfer to Fast-Moving Stores
+                        </h4>
+                        <p className="text-xs sm:text-sm text-red-700 dark:text-red-300">
+                          {deadStockTransfers.length} product(s) can be transferred to stores where they sell faster
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="destructive" className="flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3 py-1">
+                      {deadStockTransfers.length} Items
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-3 mb-4">
+                    {deadStockTransfers.slice(0, 2).map((item) => (
+                      <div key={item.id} className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 border border-red-200 dark:border-red-900/50">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Package className="h-4 w-4 text-red-600 dark:text-red-400 flex-shrink-0" />
+                          <h5 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white truncate">
+                            {item.product}
+                          </h5>
+                          <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:inline">({item.sku})</span>
+                      </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+                          <div>
+                            <span className="text-gray-600 dark:text-gray-400">From:</span>
+                            <span className="ml-2 text-red-600 dark:text-red-400 font-medium">
+                              {item.currentStore} ({item.currentQuantity} units)
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600 dark:text-gray-400">To:</span>
+                            <span className="ml-2 text-green-600 dark:text-green-400 font-semibold">
+                              {item.suggestedStore}
+                            </span>
+                            <span className="ml-2 text-green-600 dark:text-green-400">
+                              • {item.suggestedStoreSalesRate}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Button
+                    onClick={() => {
+                      const inventoryUrl = process.env.NEXT_PUBLIC_INVENTORY_MFE_URL || 'http://localhost:3003'
+                      window.location.href = `${inventoryUrl}/inventory/stock-movement?action=transfer&deadStock=true`
+                    }}
+                    className="bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800 text-white w-full sm:w-auto min-h-[44px] px-4 sm:px-6"
+                  >
+                    <ArrowRightLeft className="h-4 w-4 mr-2" />
+                    <span className="text-sm sm:text-base font-semibold">Approve Transfer</span>
+                  </Button>
+                </div>
+              )}
+
+              {/* Dead Stock Price Drop Section */}
+              {deadStockPriceDrops.length > 0 && (
+                <div className="bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-900/20 dark:to-orange-900/20 border-2 border-yellow-200 dark:border-yellow-900/50 rounded-lg p-4 sm:p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-start space-x-3 flex-1">
+                      <div className="flex-shrink-0 w-10 h-10 bg-yellow-100 dark:bg-yellow-900/30 rounded-full flex items-center justify-center">
+                        <TrendingDown className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-base sm:text-lg font-bold text-yellow-900 dark:text-yellow-100 mb-1">
+                          Price Drop to Save Losses
+                        </h4>
+                        <p className="text-xs sm:text-sm text-yellow-700 dark:text-yellow-300">
+                          {deadStockPriceDrops.length} product(s) cannot be transferred. Drop prices to minimize losses.
+                        </p>
+                      </div>
+                    </div>
+                    <Badge className="bg-yellow-500 text-yellow-900 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3 py-1">
+                      {deadStockPriceDrops.length} Items
+                    </Badge>
+              </div>
+
+                  <div className="space-y-3 mb-4">
+                    {deadStockPriceDrops.slice(0, 2).map((item) => (
+                      <div key={item.id} className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 border border-yellow-200 dark:border-yellow-900/50">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <Package className="h-4 w-4 text-yellow-600 dark:text-yellow-400 flex-shrink-0" />
+                          <h5 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white truncate">
+                            {item.product}
+                          </h5>
+                          <span className="text-xs text-gray-500 dark:text-gray-400 hidden sm:inline">({item.sku})</span>
+                          </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm mb-2">
+                          <div>
+                            <span className="text-gray-600 dark:text-gray-400">Current Price:</span>
+                            <span className="ml-2 font-semibold text-gray-900 dark:text-white">
+                              ₹{item.currentPrice.toLocaleString()}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600 dark:text-gray-400">Suggested:</span>
+                            <span className="ml-2 font-bold text-green-600 dark:text-green-400">
+                              ₹{item.suggestedPrice.toLocaleString()}
+                            </span>
+                            <span className="ml-1 text-xs text-gray-500">
+                              ({Math.round((1 - item.suggestedPrice/item.currentPrice) * 100)}% off)
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-xs sm:text-sm">
+                          <span className="text-gray-600 dark:text-gray-400">Qty:</span>
+                          <span className="ml-2 text-gray-900 dark:text-white font-medium">{item.currentQuantity} units</span>
+                          <span className="mx-2 text-gray-400">•</span>
+                          <span className="text-gray-600 dark:text-gray-400">Potential Loss:</span>
+                          <span className="ml-2 text-red-600 dark:text-red-400 font-semibold">₹{item.potentialLoss.toLocaleString()}</span>
+                          <span className="mx-2 text-gray-400">•</span>
+                          <span className="text-gray-600 dark:text-gray-400">{item.daysInStock} days in stock</span>
+                        </div>
+                        <p className="text-xs text-yellow-700 dark:text-yellow-300 mt-2 italic">
+                          {item.reason}
+                            </p>
+                          </div>
+                    ))}
+                        </div>
+
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-yellow-200 dark:border-yellow-900/50">
+                    <div className="text-xs sm:text-sm text-yellow-700 dark:text-yellow-300">
+                      <strong>Total Potential Loss:</strong> ₹{deadStockPriceDrops.reduce((sum, item) => sum + item.potentialLoss, 0).toLocaleString()}
+                    </div>
+                    <Button
+                      onClick={() => {
+                        const inventoryUrl = process.env.NEXT_PUBLIC_INVENTORY_MFE_URL || 'http://localhost:3003'
+                        window.location.href = `${inventoryUrl}/inventory/stock-movement?action=pricedrop&deadStock=true`
+                      }}
+                      className="bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-800 text-white w-full sm:w-auto min-h-[44px] px-4 sm:px-6"
+                    >
+                      <TrendingDown className="h-4 w-4 mr-2" />
+                      <span className="text-sm sm:text-base font-semibold">Approve Price Drop</span>
+                          </Button>
+                        </div>
+                      </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Quick Actions */}
-        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 mb-6 lg:mb-8 transition-colors p-4 sm:p-6 hover:shadow-xl">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 mb-4 sm:mb-6 lg:mb-8 transition-colors p-3 sm:p-4 md:p-6 hover:shadow-xl">
+          <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">Quick Actions</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {quickActions.map((action) => (
               <Button
                 key={action.id}
-                onClick={() => router.push(action.route)}
+                onClick={() => handleRouteClick(action.route)}
                 variant="outline"
-                className="flex flex-col items-center p-6 h-auto border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:border-gray-400 dark:hover:border-gray-500 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white transition-all transform hover:scale-105"
+                className="flex flex-col items-center p-4 sm:p-6 h-auto border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:border-gray-400 dark:hover:border-gray-500 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
               >
-                <action.icon className={`h-8 w-8 mb-3 text-${action.color}-600 dark:text-${action.color}-400`} />
-                <span className="text-sm font-medium mb-1">{action.title}</span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 text-center">{action.description}</span>
+                <action.icon className={`h-6 w-6 sm:h-8 sm:w-8 mb-2 sm:mb-3 text-${action.color}-600 dark:text-${action.color}-400`} />
+                <span className="text-xs sm:text-sm font-medium mb-1 text-center">{action.title}</span>
+                <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center line-clamp-2">{action.description}</span>
               </Button>
+                    ))}
+                  </div>
+        </div>
+
+        {/* Sales Forecasting Section */}
+        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border-2 border-blue-200 dark:border-blue-900/50 rounded-lg shadow-lg mb-4 sm:mb-6 lg:mb-8 p-4 sm:p-6 transition-all hover:shadow-xl">
+          <div className="flex items-center justify-between mb-4 sm:mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center flex-shrink-0">
+                <TrendingUp className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 dark:text-white">
+                  Sales Forecasting
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                  AI-Powered future sales predictions based on current trends
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-6">
+            {salesForecast.map((forecast, index) => (
+              <div key={index} className="bg-white dark:bg-gray-800 rounded-lg p-4 sm:p-5 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
+                    {forecast.period}
+                  </h4>
+                  {forecast.trend === 'up' ? (
+                    <TrendingUp className="h-5 w-5 text-green-500 flex-shrink-0" />
+                  ) : forecast.trend === 'down' ? (
+                    <TrendingDown className="h-5 w-5 text-red-500 flex-shrink-0" />
+                  ) : (
+                    <Activity className="h-5 w-5 text-gray-500 flex-shrink-0" />
+                  )}
+                </div>
+                <div className="mb-3">
+                  <div className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                    ₹{(forecast.predictedSales / 100000).toFixed(1)}L
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <span className={`text-xs sm:text-sm font-semibold ${forecast.trend === 'up' ? 'text-green-600 dark:text-green-400' : forecast.trend === 'down' ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'}`}>
+                      {forecast.trend === 'up' ? '+' : forecast.trend === 'down' ? '-' : ''}{forecast.growthRate}%
+                    </span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      vs ₹{(forecast.previousPeriod / 100000).toFixed(1)}L
+                    </span>
+                  </div>
+                </div>
+                <div className="mb-3">
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="text-gray-600 dark:text-gray-400">Confidence</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">{forecast.confidence}%</span>
+                  </div>
+                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div
+                      className={`h-2 rounded-full ${forecast.confidence >= 80 ? 'bg-green-500' : forecast.confidence >= 60 ? 'bg-yellow-500' : 'bg-orange-500'}`}
+                      style={{ width: `${forecast.confidence}%` }}
+                    ></div>
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">Key Factors:</p>
+                  <ul className="space-y-1">
+                    {forecast.factors.slice(0, 2).map((factor, idx) => (
+                      <li key={idx} className="text-xs text-gray-700 dark:text-gray-300 flex items-center">
+                        <CheckCircle className="h-3 w-3 mr-1.5 text-green-500 flex-shrink-0" />
+                        {factor}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             ))}
+          </div>
+
+          {/* Sales Trend Chart */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg p-4 sm:p-6 border border-gray-200 dark:border-gray-700">
+            <h4 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-4">
+              Sales Trend Analysis
+            </h4>
+            <div className="space-y-4">
+              {salesTrends.map((trend, index) => (
+                <div key={index} className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white">
+                        {trend.month}
+                      </span>
+                      <div className="flex items-center space-x-4">
+                        {trend.actual !== null ? (
+                          <>
+                            <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                              Actual: <span className="font-semibold text-gray-900 dark:text-white">₹{(trend.actual / 100000).toFixed(1)}L</span>
+                            </span>
+                            {trend.variance && (
+                              <span className={`text-xs font-semibold ${trend.variance > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                {trend.variance > 0 ? '+' : ''}{trend.variance}%
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 font-semibold">
+                            Forecast: ₹{(trend.forecast / 100000).toFixed(1)}L
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 relative">
+                      <div
+                        className={`h-2 rounded-full ${trend.actual !== null ? 'bg-blue-500' : 'bg-blue-300 dark:bg-blue-700'}`}
+                        style={{ width: `${Math.min(((trend.actual || trend.forecast) / 3000000) * 100, 100)}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-center space-x-4 text-xs">
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-blue-500 rounded"></div>
+                  <span className="text-gray-600 dark:text-gray-400">Actual</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-blue-300 dark:bg-blue-700 rounded"></div>
+                  <span className="text-gray-600 dark:text-gray-400">Forecast</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+        {/* Top Performers Section */}
+        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 mb-4 sm:mb-6 lg:mb-8 transition-colors hover:shadow-xl">
+          <div className="p-3 sm:p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+              <Award className="h-4 w-4 sm:h-5 sm:w-5 mr-2 text-yellow-500" />
+              Top Performers
+            </h3>
+            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1">Best performing sales team members</p>
+                      </div>
+          <div className="p-3 sm:p-4 md:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {topPerformers.map((performer) => (
+                <div key={performer.id} className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 sm:p-4 border border-gray-200 dark:border-gray-600">
+                  <div className="flex items-center space-x-3 mb-2">
+                    <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
+                      <User className="h-5 w-5 text-white" />
+                      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{performer.name}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{performer.role}</p>
+                      </div>
+                      </div>
+                  <div className="mt-3 space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-600 dark:text-gray-400">Sales:</span>
+                      <span className="font-semibold text-gray-900 dark:text-white">₹{(performer.sales / 1000).toFixed(0)}K</span>
+                    </div>
+                    <div className="flex justify-between text-xs">
+                      <span className="text-gray-600 dark:text-gray-400">Target:</span>
+                      <span className="text-gray-900 dark:text-white">₹{(performer.targets / 1000).toFixed(0)}K</span>
+              </div>
+                    <div className="mt-2 pt-2 border-t border-gray-200 dark:border-gray-600">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs text-gray-600 dark:text-gray-400">Achievement</span>
+                        <span className={`text-xs font-bold ${performer.achievement >= 100 ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'}`}>
+                          {performer.achievement.toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="mt-1 w-full bg-gray-200 dark:bg-gray-600 rounded-full h-1.5">
+                        <div
+                          className={`h-1.5 rounded-full ${performer.achievement >= 100 ? 'bg-green-500' : 'bg-yellow-500'}`}
+                          style={{ width: `${Math.min(performer.achievement, 100)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+                      </div>
+
+        {/* Top Sales Section */}
+        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 mb-4 sm:mb-6 lg:mb-8 transition-colors hover:shadow-xl">
+          <div className="p-3 sm:p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
+            <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+              <Star className="h-4 w-4 sm:h-5 sm:w-5 mr-2 text-yellow-500" />
+              Top Sales
+                        </h3>
+            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1">Highest value sales this month</p>
+                      </div>
+          <div className="p-3 sm:p-4 md:p-6">
+                    <div className="space-y-3">
+              {topSales.map((sale, index) => (
+                <div key={sale.id} className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow">
+                  <div className="flex items-center space-x-3 flex-1 min-w-0">
+                    <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                      <span className="text-white text-xs font-bold">#{index + 1}</span>
+                            </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{sale.product}</p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {sale.customer} • {sale.category}
+                              </p>
+                            </div>
+                          </div>
+                  <div className="flex items-center space-x-4 flex-shrink-0">
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-gray-900 dark:text-white">₹{sale.amount.toLocaleString()}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Qty: {sale.quantity}</p>
+                    </div>
+                    <div className="text-xs text-gray-400 dark:text-gray-500">
+                      {new Date(sale.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+              </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
           {/* Recent Activities */}
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 transition-colors hover:shadow-xl">
-            <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Recent Activities</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Latest company activities and updates</p>
-            </div>
-            <div className="p-4 sm:p-6">
-              <div className="space-y-4">
+            <div className="p-3 sm:p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Recent Activities</h3>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Latest company activities and updates</p>
+                          </div>
+            <div className="p-3 sm:p-4 md:p-6">
+              <div className="space-y-3 sm:space-y-4">
                 {recentActivities.map((activity) => (
-                  <div key={activity.id} className="flex items-start space-x-3">
+                  <div key={activity.id} className="flex items-start space-x-2 sm:space-x-3">
                     <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${getStatusColor(activity.status)}`}>
                       {getActivityIcon(activity.type)}
-                    </div>
+                      </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{activity.action}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                      <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">{activity.action}</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
                         {activity.user} • {activity.timestamp}
-                      </p>
-                    </div>
+                            </p>
+                          </div>
                     <div className={`flex-shrink-0 ${getStatusColor(activity.status)} px-2 py-1 rounded-full text-xs`}>
                       {getStatusIcon(activity.status)}
-                    </div>
+                        </div>
                   </div>
                 ))}
               </div>
@@ -417,153 +1196,153 @@ export default function TenantAdminDashboard() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  className="w-full text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs sm:text-sm min-h-[36px] sm:min-h-[40px]"
                   onClick={() => router.push('/admin/activities')}
                 >
                   View All Activities
-                </Button>
-              </div>
-            </div>
-          </div>
+                          </Button>
+                        </div>
+                      </div>
+                  </div>
 
           {/* Company Performance */}
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 transition-colors hover:shadow-xl">
-            <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Performance Overview</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Key performance indicators</p>
-            </div>
-            <div className="p-4 sm:p-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
-                      <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">Employee Satisfaction</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Based on recent surveys</p>
-                    </div>
+            <div className="p-3 sm:p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Performance Overview</h3>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Key performance indicators</p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-gray-900 dark:text-white">87%</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">+5% from last month</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center">
-                      <TrendingUp className="h-5 w-5 text-green-600 dark:text-green-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">Productivity</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Tasks completed this month</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-gray-900 dark:text-white">94%</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">+3% from last month</p>
+            <div className="p-3 sm:p-4 md:p-6">
+              <div className="space-y-3 sm:space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <Users className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
+      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">Employee Satisfaction</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Based on recent surveys</p>
+    </div>
+                      </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">87%</p>
+                    <p className="text-[10px] sm:text-xs text-green-600 dark:text-green-400">+5% from last month</p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center">
-                      <Target className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400" />
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">Goal Achievement</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Monthly targets met</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">Productivity</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Tasks completed this month</p>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-gray-900 dark:text-white">78%</p>
-                    <p className="text-xs text-yellow-600 dark:text-yellow-400">-2% from last month</p>
-                  </div>
-                </div>
+                      </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">94%</p>
+                    <p className="text-[10px] sm:text-xs text-green-600 dark:text-green-400">+3% from last month</p>
+                      </div>
+                      </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center">
-                      <Award className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <Target className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />
+                      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">Goal Achievement</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Monthly targets met</p>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">Team Performance</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Overall team efficiency</p>
+                            </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">78%</p>
+                    <p className="text-[10px] sm:text-xs text-yellow-600 dark:text-yellow-400">-2% from last month</p>
+                            </div>
+                          </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2 sm:space-x-3 min-w-0 flex-1">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                      <Award className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 dark:text-orange-400" />
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-gray-900 dark:text-white">91%</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">+4% from last month</p>
-                  </div>
-                </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">Team Performance</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">Overall team efficiency</p>
               </div>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">91%</p>
+                    <p className="text-[10px] sm:text-xs text-green-600 dark:text-green-400">+4% from last month</p>
+                          </div>
+                          </div>
+                        </div>
               <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  className="w-full text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-xs sm:text-sm min-h-[36px] sm:min-h-[40px]"
                   onClick={() => router.push('/admin/analytics')}
                 >
                   View Detailed Analytics
-                </Button>
-              </div>
-            </div>
+                          </Button>
+                        </div>
+                      </div>
           </div>
         </div>
 
         {/* Company Modules Overview */}
-        <div className="mt-6 lg:mt-8">
+        <div className="mt-4 sm:mt-6 lg:mt-8">
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 transition-colors hover:shadow-xl">
-            <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Company Modules</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">Access all your business modules</p>
-            </div>
-            <div className="p-4 sm:p-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-3 sm:p-4 md:p-6 border-b border-gray-200 dark:border-gray-700">
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Company Modules</h3>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Access all your business modules</p>
+                  </div>
+            <div className="p-3 sm:p-4 md:p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <Button
-                  onClick={() => router.push('/hr')}
+                  onClick={() => handleRouteClick('/hr')}
                   variant="outline"
-                  className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 dark:hover:border-blue-600 text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-all transform hover:scale-105"
+                  className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 dark:hover:border-blue-600 text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <Users className="h-6 w-6 mb-2" />
-                  <span className="text-sm font-medium">HR Management</span>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">Employees & Teams</span>
+                  <Users className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <span className="text-xs sm:text-sm font-medium">HR Management</span>
+                  <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Employees & Teams</span>
                 </Button>
 
                 <Button
-                  onClick={() => router.push('/financial/dashboard')}
+                  onClick={() => handleRouteClick('/financial/dashboard')}
                   variant="outline"
-                  className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-300 dark:hover:border-green-600 text-gray-700 dark:text-gray-200 hover:text-green-600 dark:hover:text-green-400 transition-all transform hover:scale-105"
+                  className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-300 dark:hover:border-green-600 text-gray-700 dark:text-gray-200 hover:text-green-600 dark:hover:text-green-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <DollarSign className="h-6 w-6 mb-2" />
-                  <span className="text-sm font-medium">Financial</span>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">Accounting & Reports</span>
+                  <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <span className="text-xs sm:text-sm font-medium">Financial</span>
+                  <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Accounting & Reports</span>
                 </Button>
 
                 <Button
-                  onClick={() => router.push('/inventory/dashboard')}
+                  onClick={() => handleRouteClick('/inventory/dashboard')}
                   variant="outline"
-                  className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-300 dark:hover:border-orange-600 text-gray-700 dark:text-gray-200 hover:text-orange-600 dark:hover:text-orange-400 transition-all transform hover:scale-105"
+                  className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-300 dark:hover:border-orange-600 text-gray-700 dark:text-gray-200 hover:text-orange-600 dark:hover:text-orange-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <Package className="h-6 w-6 mb-2" />
-                  <span className="text-sm font-medium">Inventory</span>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">Products & Stock</span>
+                  <Package className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <span className="text-xs sm:text-sm font-medium">Inventory</span>
+                  <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Products & Stock</span>
                 </Button>
 
                 <Button
-                  onClick={() => router.push('/sales/dashboard')}
+                  onClick={() => handleRouteClick('/sales')}
                   variant="outline"
-                  className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:border-teal-300 dark:hover:border-teal-600 text-gray-700 dark:text-gray-200 hover:text-teal-600 dark:hover:text-teal-400 transition-all transform hover:scale-105"
+                  className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:border-teal-300 dark:hover:border-teal-600 text-gray-700 dark:text-gray-200 hover:text-teal-600 dark:hover:text-teal-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <ShoppingCart className="h-6 w-6 mb-2" />
-                  <span className="text-sm font-medium">Sales</span>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">Orders & Revenue</span>
+                  <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <span className="text-xs sm:text-sm font-medium">Sales</span>
+                  <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Orders & Revenue</span>
                 </Button>
               </div>
             </div>
           </div>
-        </div>
+                  </div>
       </div>
     </AdminLayout>
   )

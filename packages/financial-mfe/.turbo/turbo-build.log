@@ -1,8 +1,0 @@
-
-> financial-mfe@1.0.0 build /Users/yuvrajsingh/hrms-frontend/packages/financial-mfe
-> next build
-
-   ▲ Next.js 15.5.4
-
-   Creating an optimized production build ...
- ELIFECYCLE  Command failed with exit code 130.

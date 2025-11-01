@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card'
 import { X, Save, Edit, Trash2, Phone, Info, Edit as EditIcon, Trash2 as TrashIcon, Phone as PhoneIcon, Info as InfoIcon } from 'lucide-react'
 
 interface EntityDrawerProps {

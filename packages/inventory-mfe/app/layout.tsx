@@ -60,15 +60,9 @@ export default function InventoryLayout({
   const navigationItems = [
     {
       name: 'Dashboard',
-      href: '/',
+      href: '/dashboard',
       icon: Home,
       current: true
-    },
-    {
-      name: 'Main Dashboard',
-      href: '/dashboard',
-      icon: BarChart3,
-      current: false
     },
     {
       name: 'Analytics',
@@ -220,8 +214,8 @@ export default function InventoryLayout({
   ]
 
   return (
-    <html lang="en" className={darkMode ? 'dark' : ''}>
-      <body className={`${inter.className} ${darkMode ? 'dark:bg-gray-900' : 'bg-gray-50'}`}>
+    <html lang="en" className={darkMode ? 'dark' : ''} suppressHydrationWarning>
+      <body className={`${inter.className} ${darkMode ? 'dark:bg-gray-900' : 'bg-gray-50'}`} suppressHydrationWarning>
         <div className="min-h-screen flex">
           {/* Sidebar */}
           <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-50 w-80 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}>

@@ -1,15 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { User, Check, User as UserIcon, Check as CheckIcon } from 'lucide-react'
-
-
-interface User {
-  id: string
-  email: string
-  name: string
-  role: string
-}
+import { authService, User } from '@/lib/auth-service'
 
 interface AuthState {
   user: User | null
@@ -24,17 +16,28 @@ export function useAuth(): AuthState {
 
   useEffect(() => {
     // Check for existing user session
-    const checkAuth = () => {
+    const checkAuth = async () => {
       try {
-        const userData = localStorage.getItem('user')
-        if (userData) {
-          const parsedUser = JSON.parse(userData)
-          setUser(parsedUser)
-          setIsAuthenticated(true)
+        // Check if user is authenticated
+        if (authService.isAuthenticated()) {
+          // Get current user from auth service
+          const currentUser = await authService.getCurrentUser()
+          if (currentUser) {
+            setUser(currentUser)
+            setIsAuthenticated(true)
+          } else {
+            // User data is invalid, clear auth
+            setIsAuthenticated(false)
+            setUser(null)
+          }
+        } else {
+          setIsAuthenticated(false)
+          setUser(null)
         }
       } catch (error) {
-        console.error('Error parsing user data:', error)
-        localStorage.removeItem('user')
+        console.error('Error checking authentication:', error)
+        setIsAuthenticated(false)
+        setUser(null)
       } finally {
         setLoading(false)
       }
@@ -49,4 +52,3 @@ export function useAuth(): AuthState {
     loading
   }
 }
-

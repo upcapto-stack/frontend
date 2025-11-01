@@ -6,7 +6,86 @@ function findFiles(dir, extensions = ['.tsx', '.ts']) {
   let results = [];
   const list = fs.readdirSync(dir);
   
-  list.forEach(file => {
+  list.forEach(file => {📊 Core Accounting
+
+    Chart of Accounts
+    
+    General Ledger
+    
+    Journal Entries
+    
+    Trial Balance
+    📈 Financial Reports
+    
+    Profit & Loss
+    
+    Balance Sheet
+    
+    Cash Flow Statement
+    
+    Aged Receivables
+    
+    Aged Payables
+    💰 Account Management
+    
+    Accounts Receivable
+    
+    Accounts Payable
+    
+    Bank Accounts
+    
+    Petty Cash
+    🏛️ Tax & Compliance
+    
+    GST Returns
+    
+    TDS Returns
+    
+    Income Tax
+    📊 Planning & Analysis
+    
+    Budget Planning
+    
+    Financial Forecasting
+    
+    Cost Center
+    🏢 Business Operations
+    
+    Invoicing
+    
+    Expense Management
+    
+    Payroll
+    
+    Asset Management
+    📋 Advanced Features
+    
+    Multi-Currency
+    
+    Consolidation
+    
+    Audit Trail
+    
+    Approval Workflow
+    💰 Budget & Planning
+    
+    Budget vs Actual
+    
+    Variance Analysis
+    
+    Capital Budgeting
+    📊 Additional Reports
+    
+    Management Reports
+    
+    Custom Reports
+    
+    Financial Dashboard
+    🏛️ Tax Management
+    
+    Tax Calculations
+    
+    Compliance Tracking
     const filePath = path.join(dir, file);
     const stat = fs.statSync(filePath);
     

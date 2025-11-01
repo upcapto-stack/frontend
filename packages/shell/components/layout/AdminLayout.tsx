@@ -5,7 +5,6 @@ import { useAuth } from '../../hooks/useAuth'
 import { useRouter } from 'next/navigation'
 import AdminNavbar from './AdminNavbar'
 import SimpleSidebar from './SimpleSidebar'
-import { Menu, Check, Menu as MenuIcon, Check as CheckIcon } from 'lucide-react'
 
 
 interface AdminLayoutProps {
@@ -46,7 +45,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             </svg>
           </div>
           <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
-          <p className="text-gray-200">You don't have permission to access the admin area.</p>
+          <p className="text-gray-200">You don&apos;t have permission to access the admin area.</p>
         </div>
       </div>
     )
