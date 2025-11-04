@@ -105,7 +105,7 @@ const menuItems: MenuItem[] = [
         id: 'performance',
         label: 'Performance',
         icon: <Award className="h-4 w-4" />,
-        href: '/hr/performance',
+        href: '/performance',
       },
     ],
   },

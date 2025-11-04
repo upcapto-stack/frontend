@@ -186,9 +186,7 @@ export default function CRMDashboard() {
                 ← Back
               </a>
             </div>
-          </div>
-        </div>
-      </header>
+        </header>
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-8 py-8">

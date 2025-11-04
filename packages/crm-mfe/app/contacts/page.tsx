@@ -210,7 +210,7 @@ export default function ContactManagement() {
             </div>
           </div>
         </div>
-      </header>
+        </header>
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-8 py-8">

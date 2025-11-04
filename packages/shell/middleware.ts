@@ -11,6 +11,7 @@ const roleRoutes = {
     '/admin/settings',
     '/admin/activities',
     '/admin/analytics',
+    '/analytics',
     '/dashboard',
     '/dashboard/admin',
     '/dashboard/hr',
@@ -32,14 +33,53 @@ const roleRoutes = {
     '/crm',
     '/crm/dashboard',
     '/crm/customers',
+    '/customers',
     '/crm/loyalty',
     '/crm/wallet',
     '/crm/family',
     '/crm/campaigns',
     '/crm/appointments',
-    '/attendance',
-    '/monitoring',
+    '/medical',
+    '/medical/doctors',
+    '/medical/patients',
+    '/optical',
+    '/optical/rx-capture',
+    '/optical/lens-wizard',
+    '/optical/lims',
+    '/prescriptions',
+    '/sales/prescriptions',
+    '/qsr',
+    '/qsr/table-service',
+    '/qsr/kitchen-display',
+    '/qsr/combos',
+    '/grocery',
+    '/grocery/batch-expiry',
+    '/grocery/weighted-items',
+    '/catalog',
+    '/catalog/products',
+    '/procurement',
+    '/procurement/purchase-orders',
     '/notifications',
+    '/notifications/history',
+    '/notifications/templates',
+    '/notifications/scheduling',
+    '/notifications/settings',
+    '/notifications/analytics',
+    '/monitoring',
+    '/monitoring/dashboard',
+    '/monitoring/applications',
+    '/monitoring/database',
+    '/monitoring/infrastructure',
+    '/monitoring/logs',
+    '/monitoring/metrics',
+    '/monitoring/performance',
+    '/monitoring/alerts',
+    '/monitoring/reports',
+    '/monitoring/settings',
+    '/storefront',
+    '/storefront/products',
+    '/storefront/cart',
+    '/attendance',
     '/documents',
     '/settings'
   ],
@@ -56,6 +96,7 @@ const roleRoutes = {
     '/admin/settings',
     '/admin/activities',
     '/admin/analytics',
+    '/analytics',
     '/tenant-admin',
     '/hr',
     '/hr/employees',
@@ -71,13 +112,53 @@ const roleRoutes = {
     '/crm',
     '/crm/dashboard',
     '/crm/customers',
+    '/customers',
     '/crm/loyalty',
     '/crm/wallet',
     '/crm/family',
     '/crm/campaigns',
     '/crm/appointments',
-    '/attendance',
+    '/medical',
+    '/medical/doctors',
+    '/medical/patients',
+    '/optical',
+    '/optical/rx-capture',
+    '/optical/lens-wizard',
+    '/optical/lims',
+    '/prescriptions',
+    '/sales/prescriptions',
+    '/qsr',
+    '/qsr/table-service',
+    '/qsr/kitchen-display',
+    '/qsr/combos',
+    '/grocery',
+    '/grocery/batch-expiry',
+    '/grocery/weighted-items',
+    '/catalog',
+    '/catalog/products',
+    '/procurement',
+    '/procurement/purchase-orders',
     '/notifications',
+    '/notifications/history',
+    '/notifications/templates',
+    '/notifications/scheduling',
+    '/notifications/settings',
+    '/notifications/analytics',
+    '/monitoring',
+    '/monitoring/dashboard',
+    '/monitoring/applications',
+    '/monitoring/database',
+    '/monitoring/infrastructure',
+    '/monitoring/logs',
+    '/monitoring/metrics',
+    '/monitoring/performance',
+    '/monitoring/alerts',
+    '/monitoring/reports',
+    '/monitoring/settings',
+    '/storefront',
+    '/storefront/products',
+    '/storefront/cart',
+    '/attendance',
     '/documents',
     '/settings'
   ],
@@ -94,6 +175,7 @@ const roleRoutes = {
     '/admin/settings',
     '/admin/activities',
     '/admin/analytics',
+    '/analytics',
     '/tenant-admin',
     '/hr',
     '/hr/employees',
@@ -109,13 +191,53 @@ const roleRoutes = {
     '/crm',
     '/crm/dashboard',
     '/crm/customers',
+    '/customers',
     '/crm/loyalty',
     '/crm/wallet',
     '/crm/family',
     '/crm/campaigns',
     '/crm/appointments',
-    '/attendance',
+    '/medical',
+    '/medical/doctors',
+    '/medical/patients',
+    '/optical',
+    '/optical/rx-capture',
+    '/optical/lens-wizard',
+    '/optical/lims',
+    '/prescriptions',
+    '/sales/prescriptions',
+    '/qsr',
+    '/qsr/table-service',
+    '/qsr/kitchen-display',
+    '/qsr/combos',
+    '/grocery',
+    '/grocery/batch-expiry',
+    '/grocery/weighted-items',
+    '/catalog',
+    '/catalog/products',
+    '/procurement',
+    '/procurement/purchase-orders',
     '/notifications',
+    '/notifications/history',
+    '/notifications/templates',
+    '/notifications/scheduling',
+    '/notifications/settings',
+    '/notifications/analytics',
+    '/monitoring',
+    '/monitoring/dashboard',
+    '/monitoring/applications',
+    '/monitoring/database',
+    '/monitoring/infrastructure',
+    '/monitoring/logs',
+    '/monitoring/metrics',
+    '/monitoring/performance',
+    '/monitoring/alerts',
+    '/monitoring/reports',
+    '/monitoring/settings',
+    '/storefront',
+    '/storefront/products',
+    '/storefront/cart',
+    '/attendance',
     '/documents',
     '/settings'
   ],
@@ -136,6 +258,7 @@ const roleRoutes = {
     '/profile'
   ],
   'employee': [
+    '/employee',
     '/employee/dashboard',
     '/employee-dashboard',
     '/employee/attendance',
@@ -144,7 +267,15 @@ const roleRoutes = {
     '/dashboard/employee',
     '/dashboard',
     '/profile',
-    '/notifications'
+    '/notifications',
+    '/attendance',
+    '/leaves',
+    '/training',
+    '/performance',
+    '/payroll',
+    '/expenses',
+    '/documents',
+    '/settings'
   ]
 }
 
@@ -295,7 +426,16 @@ export function middleware(request: NextRequest) {
       }
       
       // Check if pathname matches any allowed route
-      const hasAccess = allowedRoutes.some(route => pathname.startsWith(route))
+      // Also check exact match and route prefixes
+      const hasAccess = allowedRoutes.some(route => {
+        // Exact match
+        if (pathname === route) return true
+        // Path starts with route (for nested routes)
+        if (pathname.startsWith(route + '/')) return true
+        // Special case: /employee-dashboard should match
+        if (route === '/employee-dashboard' && pathname === '/employee-dashboard') return true
+        return false
+      })
       
       if (!hasAccess) {
         // No access, redirect to access denied
@@ -324,10 +464,20 @@ export function middleware(request: NextRequest) {
     const allowedRoutes = roleRoutes[user.role as keyof typeof roleRoutes] || []
     
     // Allow access to any route that starts with an allowed route
-    const hasAccess = allowedRoutes.some(route => pathname.startsWith(route))
+    // Also check exact match and route prefixes
+    const hasAccess = allowedRoutes.some(route => {
+      // Exact match
+      if (pathname === route) return true
+      // Path starts with route (for nested routes)
+      if (pathname.startsWith(route + '/')) return true
+      // Special case: /employee-dashboard should match
+      if (route === '/employee-dashboard' && pathname === '/employee-dashboard') return true
+      return false
+    })
     
     if (!hasAccess) {
       // No access, redirect to access denied
+      console.warn(`Access denied for role ${user.role} to path ${pathname}. Allowed routes:`, allowedRoutes)
       return NextResponse.redirect(new URL('/access-denied', request.url))
     }
     

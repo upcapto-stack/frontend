@@ -111,7 +111,7 @@ export default function SalesSidebar({ isMobileOpen = false, onMobileClose }: Sa
       label: 'Analytics',
       icon: BarChart3,
       children: [
-        { id: 'sales-analytics', label: 'Sales Analytics', icon: TrendingUp, href: '/sales/analytics' },
+        { id: 'sales-analytics', label: 'Sales Forecast', icon: TrendingUp, href: '/sales/analytics' },
         { id: 'retail-analytics', label: 'Retail Analytics', icon: PieChart, href: '/retail/analytics' },
         { id: 'analytics-main', label: 'Analytics Dashboard', icon: BarChart3, href: '/analytics' }
       ]

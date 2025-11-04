@@ -358,37 +358,36 @@ export default function PurchaseOrderManagement() {
   const priorities = ['low', 'medium', 'high', 'urgent']
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/20 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
-                  <span className="text-white text-xl">📋</span>
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900">Purchase Orders</h1>
-                  <p className="text-sm text-gray-600">Manage purchase orders and procurement</p>
-                </div>
+      <div className="bg-white dark:bg-gray-800 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 py-4 sm:py-0 sm:h-16">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+                <span className="text-white text-lg sm:text-xl">📋</span>
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white truncate">Purchase Orders</h1>
+                <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 hidden sm:block">Manage purchase orders and procurement</p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
               >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                <span className="hidden sm:inline">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
               </button>
               <button
                 onClick={() => setShowAddForm(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-green-600 dark:bg-green-500 text-white rounded-lg hover:bg-green-700 dark:hover:bg-green-600 transition-colors text-sm sm:text-base"
               >
                 <Plus className="w-4 h-4" />
-                New PO
+                <span className="hidden sm:inline">New PO</span>
+                <span className="sm:hidden">New</span>
               </button>
             </div>
           </div>
@@ -396,115 +395,117 @@ export default function PurchaseOrderManagement() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-8">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total POs</p>
-                <p className="text-2xl font-bold text-gray-900">{purchaseOrders.length}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Total POs</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{purchaseOrders.length}</p>
               </div>
-              <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                <FileText className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 dark:bg-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Pending</p>
-                <p className="text-2xl font-bold text-yellow-600">{purchaseOrders.filter(po => po.status === 'sent' || po.status === 'acknowledged').length}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Pending</p>
+                <p className="text-xl sm:text-2xl font-bold text-yellow-600 dark:text-yellow-400">{purchaseOrders.filter(po => po.status === 'sent' || po.status === 'acknowledged').length}</p>
               </div>
-              <div className="w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center">
-                <Clock className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-yellow-500 dark:bg-yellow-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Clock className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Completed</p>
-                <p className="text-2xl font-bold text-green-600">{purchaseOrders.filter(po => po.status === 'completed').length}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Completed</p>
+                <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{purchaseOrders.filter(po => po.status === 'completed').length}</p>
               </div>
-              <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-500 dark:bg-green-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-lg">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Value</p>
-                <p className="text-2xl font-bold text-purple-600">{formatCurrency(purchaseOrders.reduce((sum, po) => sum + po.finalAmount, 0))}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Total Value</p>
+                <p className="text-xl sm:text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(purchaseOrders.reduce((sum, po) => sum + po.finalAmount, 0))}</p>
               </div>
-              <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
-                <DollarSign className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-500 dark:bg-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <DollarSign className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
         </div>
 
         {/* Purchase Orders List */}
-        <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg mb-6">
-          <div className="px-6 py-4 border-b border-gray-200/20">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">Purchase Orders</h2>
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg mb-4 sm:mb-6">
+          <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+              <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Purchase Orders</h2>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+                <div className="flex items-center gap-1 sm:gap-2 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                   <button
                     onClick={() => setViewMode('list')}
-                    className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                    className={`px-2 sm:px-3 py-1 rounded text-xs sm:text-sm transition-colors ${
+                      viewMode === 'list' ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                     }`}
                   >
-                    List View
+                    <span className="hidden sm:inline">List View</span>
+                    <span className="sm:hidden">List</span>
                   </button>
                   <button
                     onClick={() => setViewMode('grid')}
-                    className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'grid' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                    className={`px-2 sm:px-3 py-1 rounded text-xs sm:text-sm transition-colors ${
+                      viewMode === 'grid' ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                     }`}
                   >
-                    Grid View
+                    <span className="hidden sm:inline">Grid View</span>
+                    <span className="sm:hidden">Grid</span>
                   </button>
                 </div>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <button className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-sm">
                   <Filter className="w-4 h-4" />
-                  Filter
+                  <span className="hidden sm:inline">Filter</span>
                 </button>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <button className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-sm">
                   <Download className="w-4 h-4" />
-                  Export
+                  <span className="hidden sm:inline">Export</span>
                 </button>
               </div>
             </div>
           </div>
           
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {/* Search and Filters */}
-            <div className="mb-6 space-y-4">
-              <div className="flex gap-4">
+            <div className="mb-4 sm:mb-6 space-y-3 sm:space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                 <div className="flex-1">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-4 h-4 sm:w-5 sm:h-5" />
                     <input
                       type="text"
                       value={searchTerm}
                       onChange={(e) => handleSearch(e.target.value)}
                       placeholder="Search purchase orders..."
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full pl-9 sm:pl-10 pr-4 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
                 </div>
-                <div className="w-48">
+                <div className="w-full sm:w-48">
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="all">All Status</option>
                     <option value="draft">Draft</option>
@@ -515,11 +516,11 @@ export default function PurchaseOrderManagement() {
                     <option value="cancelled">Cancelled</option>
                   </select>
                 </div>
-                <div className="w-48">
+                <div className="w-full sm:w-48">
                   <select
                     value={priorityFilter}
                     onChange={(e) => setPriorityFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="all">All Priority</option>
                     {priorities.map(priority => (
@@ -532,52 +533,57 @@ export default function PurchaseOrderManagement() {
 
             {/* Orders Display */}
             {viewMode === 'list' ? (
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50/50">
+              <div className="overflow-x-auto -mx-4 sm:mx-0">
+                <div className="inline-block min-w-full align-middle px-4 sm:px-0">
+                  <div className="overflow-hidden">
+                    <table className="w-full min-w-[800px] divide-y divide-gray-200 dark:divide-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-900/50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                         <input
                           type="checkbox"
                           checked={selectedOrders.length === purchaseOrders.length}
                           onChange={handleSelectAll}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          className="rounded border-gray-300 dark:border-gray-600 text-blue-600 dark:text-blue-400 focus:ring-blue-500"
                         />
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PO Number</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Supplier</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order Date</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expected</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">PO Number</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden sm:table-cell">Supplier</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell">Priority</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Amount</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Order Date</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Expected</th>
+                      <th className="px-3 sm:px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200/20">
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                     {filteredOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap">
+                      <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                           <input
                             type="checkbox"
                             checked={selectedOrders.includes(order.id)}
                             onChange={() => handleSelectOrder(order.id)}
-                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            className="rounded border-gray-300 dark:border-gray-600 text-blue-600 dark:text-blue-400 focus:ring-blue-500"
                           />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{order.poNumber}</div>
-                            <div className="text-sm text-gray-500">Created by: {order.createdBy}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{order.poNumber}</div>
+                            <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                              <span className="sm:hidden">{order.supplierName}</span>
+                              <span className="hidden sm:inline">Created by: {order.createdBy}</span>
+                            </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap hidden sm:table-cell">
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{order.supplierName}</div>
-                            <div className="text-sm text-gray-500">{order.supplierEmail}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{order.supplierName}</div>
+                            <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{order.supplierEmail}</div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             {getStatusIcon(order.status)}
                             <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(order.status)}`}>
@@ -585,29 +591,29 @@ export default function PurchaseOrderManagement() {
                             </span>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap hidden md:table-cell">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPriorityColor(order.priority)}`}>
                             {order.priority.toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{formatCurrency(order.finalAmount)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(order.orderDate)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(order.expectedDate)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex items-center gap-2">
-                            <button className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50" title="View">
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(order.finalAmount)}</td>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 hidden lg:table-cell">{formatDate(order.orderDate)}</td>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 hidden lg:table-cell">{formatDate(order.expectedDate)}</td>
+                        <td className="px-3 sm:px-4 lg:px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex items-center gap-1 sm:gap-2">
+                            <button className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20" title="View">
                               <Eye className="w-4 h-4" />
                             </button>
                             <button 
                               onClick={() => handleEditOrder(order)}
-                              className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50" 
+                              className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 p-1 rounded hover:bg-green-50 dark:hover:bg-green-900/20" 
                               title="Edit"
                             >
                               <Edit className="w-4 h-4" />
                             </button>
                             <button 
                               onClick={() => handleViewItems(order.id)}
-                              className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50" 
+                              className="text-purple-600 dark:text-purple-400 hover:text-purple-900 dark:hover:text-purple-300 p-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/20 hidden sm:inline-flex items-center" 
                               title="View Items"
                             >
                               <Package className="w-4 h-4" />
@@ -615,7 +621,7 @@ export default function PurchaseOrderManagement() {
                             {order.status === 'draft' && (
                               <button 
                                 onClick={() => sendOrder(order.id)}
-                                className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50" 
+                                className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20 hidden sm:inline-flex items-center" 
                                 title="Send"
                               >
                                 <Truck className="w-4 h-4" />
@@ -624,7 +630,7 @@ export default function PurchaseOrderManagement() {
                             {order.status === 'sent' && (
                               <button 
                                 onClick={() => receiveOrder(order.id)}
-                                className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50" 
+                                className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 p-1 rounded hover:bg-green-50 dark:hover:bg-green-900/20 hidden sm:inline-flex items-center" 
                                 title="Receive"
                               >
                                 <CheckCircle className="w-4 h-4" />
@@ -632,7 +638,7 @@ export default function PurchaseOrderManagement() {
                             )}
                             <button 
                               onClick={() => handleDeleteOrder(order.id)}
-                              className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50" 
+                              className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/20" 
                               title="Delete"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -643,62 +649,65 @@ export default function PurchaseOrderManagement() {
                     ))}
                   </tbody>
                 </table>
+                  </div>
+                </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {filteredOrders.map((order) => (
-                  <div key={order.id} className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <h3 className="font-semibold text-gray-900">{order.poNumber}</h3>
-                        <p className="text-sm text-gray-500">{order.supplierName}</p>
-                        <p className="text-sm text-gray-500">Created by: {order.createdBy}</p>
+                  <div key={order.id} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="flex items-start justify-between mb-3 sm:mb-4">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white truncate">{order.poNumber}</h3>
+                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">{order.supplierName}</p>
+                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 hidden sm:block">Created by: {order.createdBy}</p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 ml-2">
                         {getStatusIcon(order.status)}
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(order.status)}`}>
-                          {order.status.toUpperCase()}
+                          <span className="hidden sm:inline">{order.status.toUpperCase()}</span>
+                          <span className="sm:hidden">{order.status.charAt(0).toUpperCase()}</span>
                         </span>
                       </div>
                     </div>
                     
-                    <div className="space-y-3 mb-4">
+                    <div className="space-y-2 sm:space-y-3 mb-3 sm:mb-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Amount</span>
-                        <span className="text-sm font-medium text-gray-900">{formatCurrency(order.finalAmount)}</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Amount</span>
+                        <span className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(order.finalAmount)}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Priority</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Priority</span>
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getPriorityColor(order.priority)}`}>
                           {order.priority.toUpperCase()}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Order Date</span>
-                        <span className="text-sm text-gray-900">{formatDate(order.orderDate)}</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Order Date</span>
+                        <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{formatDate(order.orderDate)}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Expected</span>
-                        <span className="text-sm text-gray-900">{formatDate(order.expectedDate)}</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Expected</span>
+                        <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{formatDate(order.expectedDate)}</span>
                       </div>
                     </div>
                     
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-500">Payment: {order.paymentTerms}</span>
-                      <div className="flex items-center gap-2">
-                        <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="View">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0 pt-3 sm:pt-0 border-t border-gray-200 dark:border-gray-700 sm:border-t-0">
+                      <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate w-full sm:w-auto">Payment: {order.paymentTerms}</span>
+                      <div className="flex items-center gap-1 sm:gap-2 w-full sm:w-auto justify-end sm:justify-start">
+                        <button className="p-1.5 sm:p-2 text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors" title="View">
                           <Eye className="w-4 h-4" />
                         </button>
                         <button 
                           onClick={() => handleEditOrder(order)}
-                          className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors" 
+                          className="p-1.5 sm:p-2 text-gray-400 dark:text-gray-500 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors" 
                           title="Edit"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
                         <button 
                           onClick={() => handleViewItems(order.id)}
-                          className="p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors" 
+                          className="p-1.5 sm:p-2 text-gray-400 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors" 
                           title="View Items"
                         >
                           <Package className="w-4 h-4" />
@@ -712,19 +721,19 @@ export default function PurchaseOrderManagement() {
 
             {/* Bulk Actions */}
             {selectedOrders.length > 0 && (
-              <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-medium text-blue-900">
+              <div className="mt-4 p-3 sm:p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                  <span className="text-xs sm:text-sm font-medium text-blue-900 dark:text-blue-200">
                     {selectedOrders.length} orders selected
                   </span>
-                  <div className="flex gap-2">
-                    <button className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors">
+                  <div className="flex flex-wrap gap-2">
+                    <button className="px-3 py-1.5 text-xs sm:text-sm bg-blue-600 dark:bg-blue-500 text-white rounded hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors">
                       Send
                     </button>
-                    <button className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 transition-colors">
+                    <button className="px-3 py-1.5 text-xs sm:text-sm bg-green-600 dark:bg-green-500 text-white rounded hover:bg-green-700 dark:hover:bg-green-600 transition-colors">
                       Approve
                     </button>
-                    <button className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 transition-colors">
+                    <button className="px-3 py-1.5 text-xs sm:text-sm bg-red-600 dark:bg-red-500 text-white rounded hover:bg-red-700 dark:hover:bg-red-600 transition-colors">
                       Cancel
                     </button>
                   </div>
@@ -733,18 +742,19 @@ export default function PurchaseOrderManagement() {
             )}
 
             {/* Pagination */}
-            <div className="mt-6 flex items-center justify-between">
-              <div className="text-sm text-gray-700">
+            <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+              <div className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
                 Showing 1-{filteredOrders.length} of {purchaseOrders.length} orders
               </div>
-              <div className="flex items-center gap-2">
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
-                  Previous
+              <div className="flex items-center gap-1 sm:gap-2">
+                <button className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                  <span className="hidden sm:inline">Previous</span>
+                  <span className="sm:hidden">Prev</span>
                 </button>
-                <button className="px-3 py-2 bg-blue-600 text-white rounded">1</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">2</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">3</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">Next</button>
+                <button className="px-2 sm:px-3 py-1.5 sm:py-2 bg-blue-600 dark:bg-blue-500 text-white rounded text-xs sm:text-sm">1</button>
+                <button className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hidden sm:inline-block">2</button>
+                <button className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hidden sm:inline-block">3</button>
+                <button className="px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">Next</button>
               </div>
             </div>
           </div>
@@ -752,10 +762,10 @@ export default function PurchaseOrderManagement() {
 
         {/* Add/Edit Purchase Order Form */}
         {showAddForm && (
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg">
-            <div className="px-6 py-4 border-b border-gray-200/20">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg mt-4 sm:mt-6">
+            <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
                   {editingOrder ? 'Edit Purchase Order' : 'Add New Purchase Order'}
                 </h2>
                 <button
@@ -763,30 +773,30 @@ export default function PurchaseOrderManagement() {
                     setShowAddForm(false)
                     setEditingOrder(null)
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
                 >
-                  <X className="w-6 h-6" />
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
               </div>
             </div>
-            <div className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-4 sm:p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     PO Number <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     defaultValue={editingOrder?.poNumber || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter PO number"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Supplier <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                  <select className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">Select Supplier</option>
                     <option value="SUP001">Tech Solutions Ltd</option>
                     <option value="SUP002">Office Depot</option>
@@ -794,10 +804,10 @@ export default function PurchaseOrderManagement() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Priority</label>
                   <select 
                     defaultValue={editingOrder?.priority || 'medium'}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     {priorities.map(priority => (
                       <option key={priority} value={priority}>{priority.charAt(0).toUpperCase() + priority.slice(1)}</option>
@@ -805,26 +815,26 @@ export default function PurchaseOrderManagement() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Order Date</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Order Date</label>
                   <input
                     type="date"
                     defaultValue={editingOrder?.orderDate || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Expected Date</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Expected Date</label>
                   <input
                     type="date"
                     defaultValue={editingOrder?.expectedDate || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Terms</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Payment Terms</label>
                   <select 
                     defaultValue={editingOrder?.paymentTerms || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="">Select Payment Terms</option>
                     <option value="Net 15">Net 15</option>
@@ -834,10 +844,10 @@ export default function PurchaseOrderManagement() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Shipping Terms</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Shipping Terms</label>
                   <select 
                     defaultValue={editingOrder?.shippingTerms || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="">Select Shipping Terms</option>
                     <option value="FOB">FOB</option>
@@ -846,38 +856,39 @@ export default function PurchaseOrderManagement() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Currency</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Currency</label>
                   <select 
                     defaultValue={editingOrder?.currency || 'INR'}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="INR">INR</option>
                     <option value="USD">USD</option>
                     <option value="EUR">EUR</option>
                   </select>
                 </div>
-                <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Notes</label>
                   <textarea
                     rows={3}
                     defaultValue={editingOrder?.notes || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter notes"
                   />
                 </div>
               </div>
-              <div className="mt-6 flex justify-end gap-4">
+              <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row justify-end gap-3 sm:gap-4">
                 <button
                   onClick={() => {
                     setShowAddForm(false)
                     setEditingOrder(null)
                   }}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="px-4 sm:px-6 py-2.5 sm:py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-sm sm:text-base text-center"
                 >
                   Cancel
                 </button>
-                <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
-                  {editingOrder ? 'Update Purchase Order' : 'Add Purchase Order'}
+                <button className="px-4 sm:px-6 py-2.5 sm:py-2 bg-green-600 dark:bg-green-500 text-white rounded-lg hover:bg-green-700 dark:hover:bg-green-600 transition-colors text-sm sm:text-base text-center">
+                  <span className="hidden sm:inline">{editingOrder ? 'Update Purchase Order' : 'Add Purchase Order'}</span>
+                  <span className="sm:hidden">{editingOrder ? 'Update' : 'Add'}</span>
                 </button>
               </div>
             </div>
@@ -886,37 +897,37 @@ export default function PurchaseOrderManagement() {
 
         {/* Items Modal */}
         {showItems && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-xl shadow-lg max-w-4xl w-full mx-4 max-h-[80vh] overflow-y-auto">
-              <div className="px-6 py-4 border-b border-gray-200">
+          <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto">
+              <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700 sticky top-0 bg-white dark:bg-gray-800 z-10">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-gray-900">Purchase Order Items</h2>
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Purchase Order Items</h2>
                   <button
                     onClick={() => setShowItems(false)}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
                   >
-                    <X className="w-6 h-6" />
+                    <X className="w-5 h-5 sm:w-6 sm:h-6" />
                   </button>
                 </div>
               </div>
-              <div className="p-6">
-                <div className="space-y-4">
+              <div className="p-4 sm:p-6">
+                <div className="space-y-3 sm:space-y-4">
                   {poItems.filter(item => item.poId === selectedPoId).map((item) => (
-                    <div key={item.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                          <Package className="w-4 h-4 text-blue-600" />
+                    <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                        <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                          <Package className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                         </div>
-                        <div>
-                          <div className="font-medium text-gray-900">{item.itemName}</div>
-                          <div className="text-sm text-gray-500">{item.itemCode}</div>
-                          <div className="text-sm text-gray-500">{item.description}</div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm sm:text-base font-medium text-gray-900 dark:text-white truncate">{item.itemName}</div>
+                          <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{item.itemCode}</div>
+                          <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">{item.description}</div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-sm font-medium text-gray-900">{formatCurrency(item.finalPrice)}</div>
-                        <div className="text-sm text-gray-500">Qty: {item.quantity}</div>
-                        <div className="text-sm text-gray-500">Received: {item.receivedQuantity}</div>
+                      <div className="text-left sm:text-right flex-shrink-0">
+                        <div className="text-sm sm:text-base font-medium text-gray-900 dark:text-white">{formatCurrency(item.finalPrice)}</div>
+                        <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Qty: {item.quantity}</div>
+                        <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">Received: {item.receivedQuantity}</div>
                       </div>
                     </div>
                   ))}

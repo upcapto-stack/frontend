@@ -237,7 +237,10 @@ export default function JobPostingsPage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Export functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Download className="w-4 h-4" />
                 Export
               </button>
@@ -298,12 +301,18 @@ export default function JobPostingsPage() {
                 ))}
               </select>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Filter functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Filter className="w-4 h-4" />
                 <span>Filter</span>
               </button>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => window.location.reload()}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <RefreshCw className="w-4 h-4" />
                 <span>Refresh</span>
               </button>
@@ -370,19 +379,31 @@ export default function JobPostingsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center space-x-2">
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View">
+                        <Link href={`/recruitment/jobs/${job.id}`} className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View">
                           <Eye className="w-4 h-4" />
-                        </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Edit">
+                        </Link>
+                        <Link href={`/recruitment/jobs/${job.id}/edit`} className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Edit">
                           <Edit className="w-4 h-4" />
-                        </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Copy">
+                        </Link>
+                        <button 
+                          onClick={() => alert(`Copying job posting: ${job.title}`)}
+                          className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                          title="Copy"
+                        >
                           <Copy className="w-4 h-4" />
                         </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="External Link">
+                        <button 
+                          onClick={() => window.open(`/recruitment/jobs/${job.id}`, '_blank')}
+                          className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                          title="External Link"
+                        >
                           <ExternalLink className="w-4 h-4" />
                         </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="More">
+                        <button 
+                          onClick={() => alert(`More options for ${job.title}`)}
+                          className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                          title="More"
+                        >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
                       </div>
@@ -400,19 +421,34 @@ export default function JobPostingsPage() {
             Showing {filteredJobs.length} of {jobPostings.length} job postings
           </div>
           <div className="flex items-center space-x-2">
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Previous
             </button>
-            <button className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg">
+            <button 
+              onClick={() => {}}
+              className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg"
+            >
               1
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               2
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               3
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Next
             </button>
           </div>

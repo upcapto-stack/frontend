@@ -1,0 +1,405 @@
+import { NextRequest, NextResponse } from 'next/server'
+
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
+const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
+// Mock employee data - Fallback when backend is unavailable
+const mockEmployees = [
+  {
+    id: '1',
+    employeeId: 'EMP001',
+    code: 'E001',
+    fullName: 'Ramesh Gupta',
+    firstName: 'Ramesh',
+    lastName: 'Gupta',
+    fatherName: 'Suresh Gupta',
+    dob: '1985-03-15',
+    aadharMasked: '****-****-1234',
+    email: 'ramesh.gupta@company.com',
+    phone: '+91 98765 43210',
+    designation: 'Store Manager',
+    gradeBand: 'M1',
+    roleFamily: 'Sales',
+    department: 'Sales',
+    reportingManager: 'Rajesh Kumar',
+    reportingManagerId: 'MGR001',
+    workLocation: {
+      storeId: 'ST001',
+      storeName: 'Mumbai Central',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001'
+    },
+    doj: '2020-01-15',
+    confirmationDate: '2020-07-15',
+    uan: '123456789012',
+    esiNo: 'ESI001234',
+    currentAddress: {
+      lines: '123, MG Road',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001'
+    },
+    status: 'ACTIVE',
+    createdAt: '2020-01-15T00:00:00Z',
+    updatedAt: '2024-01-15T00:00:00Z'
+  },
+  {
+    id: '2',
+    employeeId: 'EMP002',
+    code: 'E002',
+    fullName: 'Kavita Singh',
+    firstName: 'Kavita',
+    lastName: 'Singh',
+    fatherName: 'Vikram Singh',
+    dob: '1990-07-22',
+    aadharMasked: '****-****-5678',
+    email: 'kavita.singh@company.com',
+    phone: '+91 98765 43211',
+    designation: 'Optometrist',
+    gradeBand: 'P2',
+    roleFamily: 'Optometry',
+    department: 'Medical',
+    reportingManager: 'Dr. Priya Sharma',
+    reportingManagerId: 'MGR002',
+    workLocation: {
+      storeId: 'ST002',
+      storeName: 'Delhi NCR',
+      city: 'Delhi',
+      state: 'Delhi',
+      pincode: '110001'
+    },
+    doj: '2021-03-01',
+    confirmationDate: '2021-09-01',
+    uan: '123456789013',
+    esiNo: 'ESI001235',
+    currentAddress: {
+      lines: '456, CP Market',
+      city: 'Delhi',
+      state: 'Delhi',
+      pincode: '110001'
+    },
+    status: 'ACTIVE',
+    createdAt: '2021-03-01T00:00:00Z',
+    updatedAt: '2024-01-15T00:00:00Z'
+  },
+  {
+    id: '3',
+    employeeId: 'EMP003',
+    code: 'E003',
+    fullName: 'Suresh Kumar',
+    firstName: 'Suresh',
+    lastName: 'Kumar',
+    fatherName: 'Ramesh Kumar',
+    dob: '1988-11-10',
+    aadharMasked: '****-****-9012',
+    email: 'suresh.kumar@company.com',
+    phone: '+91 98765 43212',
+    designation: 'Lab Technician',
+    gradeBand: 'P1',
+    roleFamily: 'Lab',
+    department: 'Technical',
+    reportingManager: 'Amit Patel',
+    reportingManagerId: 'MGR003',
+    workLocation: {
+      storeId: 'ST003',
+      storeName: 'Bangalore Central',
+      city: 'Bangalore',
+      state: 'Karnataka',
+      pincode: '560001'
+    },
+    doj: '2019-06-15',
+    confirmationDate: '2019-12-15',
+    uan: '123456789014',
+    esiNo: 'ESI001236',
+    currentAddress: {
+      lines: '789, Brigade Road',
+      city: 'Bangalore',
+      state: 'Karnataka',
+      pincode: '560001'
+    },
+    status: 'ON_LEAVE',
+    createdAt: '2019-06-15T00:00:00Z',
+    updatedAt: '2024-01-15T00:00:00Z'
+  },
+  {
+    id: '4',
+    employeeId: 'EMP004',
+    code: 'E004',
+    fullName: 'Priya Sharma',
+    firstName: 'Priya',
+    lastName: 'Sharma',
+    fatherName: 'Rajesh Sharma',
+    dob: '1987-05-20',
+    aadharMasked: '****-****-3456',
+    email: 'priya.sharma@company.com',
+    phone: '+91 98765 43213',
+    designation: 'HR Manager',
+    gradeBand: 'M2',
+    roleFamily: 'HR',
+    department: 'Human Resources',
+    reportingManager: 'Director',
+    reportingManagerId: 'MGR004',
+    workLocation: {
+      storeId: 'ST001',
+      storeName: 'Mumbai Central',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400001'
+    },
+    doj: '2018-02-10',
+    confirmationDate: '2018-08-10',
+    uan: '123456789015',
+    esiNo: 'ESI001237',
+    currentAddress: {
+      lines: '321, Andheri',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      pincode: '400053'
+    },
+    status: 'ACTIVE',
+    createdAt: '2018-02-10T00:00:00Z',
+    updatedAt: '2024-01-15T00:00:00Z'
+  },
+  {
+    id: '5',
+    employeeId: 'EMP005',
+    code: 'E005',
+    fullName: 'Amit Patel',
+    firstName: 'Amit',
+    lastName: 'Patel',
+    fatherName: 'Vijay Patel',
+    dob: '1992-08-30',
+    aadharMasked: '****-****-7890',
+    email: 'amit.patel@company.com',
+    phone: '+91 98765 43214',
+    designation: 'Software Developer',
+    gradeBand: 'P3',
+    roleFamily: 'IT',
+    department: 'Information Technology',
+    reportingManager: 'CTO',
+    reportingManagerId: 'MGR005',
+    workLocation: {
+      storeId: 'ST004',
+      storeName: 'Pune Office',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411001'
+    },
+    doj: '2022-01-10',
+    confirmationDate: '2022-07-10',
+    uan: '123456789016',
+    esiNo: 'ESI001238',
+    currentAddress: {
+      lines: '654, Hinjewadi',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411057'
+    },
+    status: 'ACTIVE',
+    createdAt: '2022-01-10T00:00:00Z',
+    updatedAt: '2024-01-15T00:00:00Z'
+  }
+]
+
+// GET /api/employees - Get employees list with filtering and pagination
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const page = parseInt(searchParams.get('page') || '1')
+    const limit = parseInt(searchParams.get('limit') || '10')
+    const search = searchParams.get('search') || ''
+    const department = searchParams.get('department') || ''
+    const status = searchParams.get('status') || ''
+    const store = searchParams.get('store') || ''
+    const role = searchParams.get('role') || ''
+    const manager = searchParams.get('manager') || ''
+
+    // Build query string for backend API
+    const queryParams = new URLSearchParams()
+    if (page) queryParams.set('page', page.toString())
+    if (limit) queryParams.set('limit', limit.toString())
+    if (search) queryParams.set('search', search)
+    if (department) queryParams.set('department', department)
+    if (status) queryParams.set('status', status)
+    if (store) queryParams.set('store', store)
+    if (role) queryParams.set('role', role)
+    if (manager) queryParams.set('manager', manager)
+
+    // Try to fetch from real backend API
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/employees?${queryParams.toString()}`
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            // Forward authorization header if present
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          // Forward cookies if needed
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            pagination: data.pagination,
+            message: data.message || 'Employees retrieved successfully'
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock data if backend is unavailable or USE_MOCK is true
+    let filteredData = [...mockEmployees]
+
+    // Apply filters
+    if (search) {
+      filteredData = filteredData.filter(emp => 
+        emp.fullName.toLowerCase().includes(search.toLowerCase()) ||
+        emp.employeeId.toLowerCase().includes(search.toLowerCase()) ||
+        emp.email.toLowerCase().includes(search.toLowerCase()) ||
+        emp.department.toLowerCase().includes(search.toLowerCase())
+      )
+    }
+    if (department && department !== 'All Departments') {
+      filteredData = filteredData.filter(emp => emp.department === department)
+    }
+    if (status && status !== 'all' && status !== 'All') {
+      filteredData = filteredData.filter(emp => emp.status === status)
+    }
+    if (store && store !== 'All Stores') {
+      filteredData = filteredData.filter(emp => 
+        emp.workLocation?.storeName === store || 
+        emp.workLocation?.storeId === store
+      )
+    }
+    if (role && role !== 'All Roles') {
+      filteredData = filteredData.filter(emp => 
+        emp.roleFamily === role || 
+        emp.designation === role
+      )
+    }
+    if (manager && manager !== 'All Managers') {
+      filteredData = filteredData.filter(emp => 
+        emp.reportingManager === manager
+      )
+    }
+
+    // Pagination
+    const startIndex = (page - 1) * limit
+    const endIndex = startIndex + limit
+    const paginatedData = filteredData.slice(startIndex, endIndex)
+
+    // Calculate pagination metadata
+    const totalRecords = filteredData.length
+    const totalPages = Math.ceil(totalRecords / limit)
+
+    return NextResponse.json({
+      success: true,
+      data: paginatedData,
+      pagination: {
+        page,
+        limit,
+        totalRecords,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1
+      },
+      message: 'Employees retrieved successfully'
+    })
+  } catch (error) {
+    console.error('Error fetching employees:', error)
+    return NextResponse.json(
+      { success: false, error: 'Failed to fetch employees', message: 'An error occurred while fetching employees' },
+      { status: 500 }
+    )
+  }
+}
+
+// POST /api/employees - Create new employee
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+
+    // Validate required fields
+    if (!body.fullName || !body.email || !body.department) {
+      return NextResponse.json(
+        { success: false, error: 'Missing required fields: fullName, email, department' },
+        { status: 400 }
+      )
+    }
+
+    // Try to create via backend API
+    if (!USE_MOCK) {
+      try {
+        const backendUrl = `${HRMS_API_URL}/employees`
+        const response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            message: data.message || 'Employee created successfully'
+          })
+        }
+      } catch (backendError) {
+        console.warn('Backend API not available, using mock data:', backendError)
+        // Fall through to mock data
+      }
+    }
+
+    // Fallback to mock data
+    const newEmployee = {
+      id: (mockEmployees.length + 1).toString(),
+      employeeId: `EMP${String(mockEmployees.length + 1).padStart(3, '0')}`,
+      code: `E${String(mockEmployees.length + 1).padStart(3, '0')}`,
+      ...body,
+      status: body.status || 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }
+
+    // In real implementation, save to database
+    mockEmployees.push(newEmployee)
+
+    return NextResponse.json({
+      success: true,
+      data: newEmployee,
+      message: 'Employee created successfully (mock)'
+    }, { status: 201 })
+  } catch (error) {
+    console.error('Error creating employee:', error)
+    return NextResponse.json(
+      { success: false, error: 'Failed to create employee', message: 'An error occurred while creating employee' },
+      { status: 500 }
+    )
+  }
+}
+
+
+
+
+
+

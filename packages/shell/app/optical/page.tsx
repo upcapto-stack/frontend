@@ -6,7 +6,7 @@ import AdminLayout from '@/components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Eye, Plus, Calendar, TrendingUp, Users, FileText, ActivitySquare, ArrowRight, Eye as EyeIcon, UserCircle } from 'lucide-react'
+import { Eye, Plus, Calendar, TrendingUp, Users, FileText, ActivitySquare, ArrowRight, Eye as EyeIcon, UserCircle, AlertCircle } from 'lucide-react'
 
 export default function OpticalDashboard() {
   const router = useRouter()

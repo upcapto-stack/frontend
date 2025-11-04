@@ -285,11 +285,11 @@ export default function SerialNumberTracking() {
       case 'maintenance':
         return 'bg-yellow-100 text-yellow-800'
       case 'retired':
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800'
       case 'lost':
         return 'bg-red-100 text-red-800'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800'
     }
   }
 
@@ -302,11 +302,11 @@ export default function SerialNumberTracking() {
       case 'maintenance':
         return <Settings className="w-4 h-4 text-yellow-500" />
       case 'retired':
-        return <X className="w-4 h-4 text-gray-500" />
+        return <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
       case 'lost':
         return <AlertTriangle className="w-4 h-4 text-red-500" />
       default:
-        return <Package className="w-4 h-4 text-gray-500" />
+        return <Package className="w-4 h-4 text-gray-500 dark:text-gray-400" />
     }
   }
 
@@ -317,9 +317,9 @@ export default function SerialNumberTracking() {
       case 'expired':
         return 'bg-red-100 text-red-800'
       case 'void':
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800'
     }
   }
 
@@ -330,9 +330,9 @@ export default function SerialNumberTracking() {
       case 'expired':
         return <X className="w-4 h-4 text-red-500" />
       case 'void':
-        return <AlertTriangle className="w-4 h-4 text-gray-500" />
+        return <AlertTriangle className="w-4 h-4 text-gray-500 dark:text-gray-400" />
       default:
-        return <Package className="w-4 h-4 text-gray-500" />
+        return <Package className="w-4 h-4 text-gray-500 dark:text-gray-400" />
     }
   }
 
@@ -368,37 +368,37 @@ export default function SerialNumberTracking() {
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-700/50 dark:bg-gray-900 transition-colors">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/20 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
-                  <span className="text-white text-xl">🔢</span>
+      <div className="bg-white dark:bg-gray-800 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 py-4 sm:py-0 sm:h-16">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+                  <span className="text-white text-lg sm:text-xl">🔢</span>
                 </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900">Serial Number Tracking</h1>
-                  <p className="text-sm text-gray-600">Track individual assets with serial numbers</p>
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white dark:text-white truncate">Serial Number Tracking</h1>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 dark:text-gray-400 hidden sm:block">Track individual assets with serial numbers</p>
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
               >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                <span className="hidden sm:inline">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
               </button>
               <button
                 onClick={() => setShowAddForm(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-green-600 dark:bg-green-500 text-white rounded-lg hover:bg-green-700 dark:hover:bg-green-600 transition-colors text-sm sm:text-base"
               >
                 <Plus className="w-4 h-4" />
-                Add Serial Number
+                <span className="hidden sm:inline">Add Serial Number</span>
               </button>
             </div>
           </div>
@@ -406,69 +406,69 @@ export default function SerialNumberTracking() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Serial Numbers</p>
-                <p className="text-2xl font-bold text-gray-900">{serialNumbers.length}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">Total Serial Numbers</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white dark:text-white">{serialNumbers.length}</p>
               </div>
-              <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                <Hash className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 dark:bg-blue-600 rounded-lg flex items-center justify-center">
+                <Hash className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Available</p>
-                <p className="text-2xl font-bold text-green-600">{serialNumbers.filter(s => s.status === 'available').length}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">Available</p>
+                <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{serialNumbers.filter(s => s.status === 'available').length}</p>
               </div>
-              <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-500 dark:bg-green-600 rounded-lg flex items-center justify-center">
+                <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Assigned</p>
-                <p className="text-2xl font-bold text-blue-600">{serialNumbers.filter(s => s.status === 'assigned').length}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">Assigned</p>
+                <p className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">{serialNumbers.filter(s => s.status === 'assigned').length}</p>
               </div>
-              <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                <User className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 dark:bg-blue-600 rounded-lg flex items-center justify-center">
+                <User className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Under Maintenance</p>
-                <p className="text-2xl font-bold text-yellow-600">{serialNumbers.filter(s => s.status === 'maintenance').length}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">Under Maintenance</p>
+                <p className="text-xl sm:text-2xl font-bold text-yellow-600 dark:text-yellow-400">{serialNumbers.filter(s => s.status === 'maintenance').length}</p>
               </div>
-              <div className="w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center">
-                <Settings className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-yellow-500 dark:bg-yellow-600 rounded-lg flex items-center justify-center">
+                <Settings className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
         </div>
 
         {/* Serial Numbers List */}
-        <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg mb-6">
-          <div className="px-6 py-4 border-b border-gray-200/20">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">Serial Numbers</h2>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm mb-6">
+          <div className="px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white dark:text-white">Serial Numbers</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                   <button
                     onClick={() => setViewMode('list')}
                     className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      viewMode === 'list' ? 'bg-white text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white'
                     }`}
                   >
                     List View
@@ -476,17 +476,17 @@ export default function SerialNumberTracking() {
                   <button
                     onClick={() => setViewMode('grid')}
                     className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'grid' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      viewMode === 'grid' ? 'bg-white text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white'
                     }`}
                   >
                     Grid View
                   </button>
                 </div>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 transition-colors">
                   <Filter className="w-4 h-4" />
                   Filter
                 </button>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 transition-colors">
                   <Download className="w-4 h-4" />
                   Export
                 </button>
@@ -506,7 +506,7 @@ export default function SerialNumberTracking() {
                       value={searchTerm}
                       onChange={(e) => handleSearch(e.target.value)}
                       placeholder="Search serial numbers..."
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -514,7 +514,7 @@ export default function SerialNumberTracking() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="all">All Status</option>
                     <option value="available">Available</option>
@@ -528,7 +528,7 @@ export default function SerialNumberTracking() {
                   <select
                     value={warrantyFilter}
                     onChange={(e) => setWarrantyFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="all">All Warranty</option>
                     <option value="active">Active</option>
@@ -543,9 +543,9 @@ export default function SerialNumberTracking() {
             {viewMode === 'list' ? (
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-50/50">
+                  <thead className="bg-gray-50 dark:bg-gray-700/50 dark:bg-gray-900/50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                         <input
                           type="checkbox"
                           checked={selectedItems.length === serialNumbers.length}
@@ -553,19 +553,19 @@ export default function SerialNumberTracking() {
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Serial Number</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Manufacturer</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Warranty</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Serial Number</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Item</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Manufacturer</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Warranty</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Location</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Assigned To</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200/20">
                     {filteredItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
+                      <tr key={item.id} className="hover:bg-gray-50 dark:bg-gray-700/50 dark:bg-gray-900/50 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <input
                             type="checkbox"
@@ -576,20 +576,20 @@ export default function SerialNumberTracking() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{item.serialNumber}</div>
-                            <div className="text-sm text-gray-500">Batch: {item.batchNumber}</div>
-                            <div className="text-sm text-gray-500">Lot: {item.lotNumber}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{item.serialNumber}</div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">Batch: {item.batchNumber}</div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">Lot: {item.lotNumber}</div>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{item.itemName}</div>
-                            <div className="text-sm text-gray-500">{item.itemCode}</div>
-                            <div className="text-sm text-gray-500">{item.model}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{item.itemName}</div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">{item.itemCode}</div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">{item.model}</div>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{item.manufacturer}</div>
+                          <div className="text-sm text-gray-900 dark:text-white">{item.manufacturer}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center gap-2">
@@ -609,15 +609,15 @@ export default function SerialNumberTracking() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div>
-                            <div className="text-sm text-gray-900">{item.location}</div>
-                            <div className="text-sm text-gray-500">{item.warehouse}</div>
+                            <div className="text-sm text-gray-900 dark:text-white">{item.location}</div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">{item.warehouse}</div>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div>
-                            <div className="text-sm text-gray-900">{item.assignedTo || 'Unassigned'}</div>
+                            <div className="text-sm text-gray-900 dark:text-white">{item.assignedTo || 'Unassigned'}</div>
                             {item.assignedDate && (
-                              <div className="text-sm text-gray-500">{formatDate(item.assignedDate)}</div>
+                              <div className="text-sm text-gray-500 dark:text-gray-400">{formatDate(item.assignedDate)}</div>
                             )}
                           </div>
                         </td>
@@ -673,12 +673,12 @@ export default function SerialNumberTracking() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredItems.map((item) => (
-                  <div key={item.id} className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                  <div key={item.id} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex items-start justify-between mb-4">
                       <div>
-                        <h3 className="font-semibold text-gray-900">{item.serialNumber}</h3>
-                        <p className="text-sm text-gray-500">{item.itemName}</p>
-                        <p className="text-sm text-gray-500">{item.model}</p>
+                        <h3 className="font-semibold text-gray-900 dark:text-white">{item.serialNumber}</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{item.itemName}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{item.model}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         {getStatusIcon(item.status)}
@@ -690,11 +690,11 @@ export default function SerialNumberTracking() {
                     
                     <div className="space-y-3 mb-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Manufacturer</span>
-                        <span className="text-sm text-gray-900">{item.manufacturer}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Manufacturer</span>
+                        <span className="text-sm text-gray-900 dark:text-white">{item.manufacturer}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Warranty</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Warranty</span>
                         <div className="flex items-center gap-1">
                           {getWarrantyIcon(item.warrantyStatus)}
                           <span className={`text-xs font-semibold ${getWarrantyColor(item.warrantyStatus)}`}>
@@ -703,21 +703,21 @@ export default function SerialNumberTracking() {
                         </div>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Location</span>
-                        <span className="text-sm text-gray-900">{item.location}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Location</span>
+                        <span className="text-sm text-gray-900 dark:text-white">{item.location}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Assigned To</span>
-                        <span className="text-sm text-gray-900">{item.assignedTo || 'Unassigned'}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Assigned To</span>
+                        <span className="text-sm text-gray-900 dark:text-white">{item.assignedTo || 'Unassigned'}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Value</span>
-                        <span className="text-sm text-gray-900">{formatCurrency(item.currentValue)}</span>
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Value</span>
+                        <span className="text-sm text-gray-900 dark:text-white">{formatCurrency(item.currentValue)}</span>
                       </div>
                     </div>
                     
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-500">Updated: {formatDate(item.lastModified)}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">Updated: {formatDate(item.lastModified)}</span>
                       <div className="flex items-center gap-2">
                         <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="View">
                           <Eye className="w-4 h-4" />
@@ -770,17 +770,17 @@ export default function SerialNumberTracking() {
 
             {/* Pagination */}
             <div className="mt-6 flex items-center justify-between">
-              <div className="text-sm text-gray-700">
+              <div className="text-sm text-gray-700 dark:text-gray-300">
                 Showing 1-{filteredItems.length} of {serialNumbers.length} items
               </div>
               <div className="flex items-center gap-2">
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
                   Previous
                 </button>
                 <button className="px-3 py-2 bg-blue-600 text-white rounded">1</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">2</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">3</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">Next</button>
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300">2</button>
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300">3</button>
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300">Next</button>
               </div>
             </div>
           </div>
@@ -788,10 +788,10 @@ export default function SerialNumberTracking() {
 
         {/* Add/Edit Serial Number Form */}
         {showAddForm && (
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg">
-            <div className="px-6 py-4 border-b border-gray-200/20">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                   {editingItem ? 'Edit Serial Number' : 'Add New Serial Number'}
                 </h2>
                 <button
@@ -799,7 +799,7 @@ export default function SerialNumberTracking() {
                     setShowAddForm(false)
                     setEditingItem(null)
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:text-gray-400"
                 >
                   <X className="w-6 h-6" />
                 </button>
@@ -808,10 +808,10 @@ export default function SerialNumberTracking() {
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Item <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                  <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">Select Item</option>
                     <option value="ITEM001">Laptop Dell XPS 13</option>
                     <option value="ITEM002">Office Chair</option>
@@ -819,73 +819,73 @@ export default function SerialNumberTracking() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Serial Number <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     defaultValue={editingItem?.serialNumber || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter serial number"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Batch Number</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Batch Number</label>
                   <input
                     type="text"
                     defaultValue={editingItem?.batchNumber || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter batch number"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Lot Number</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Lot Number</label>
                   <input
                     type="text"
                     defaultValue={editingItem?.lotNumber || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter lot number"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Manufacturer</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Manufacturer</label>
                   <input
                     type="text"
                     defaultValue={editingItem?.manufacturer || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter manufacturer"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Model</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Model</label>
                   <input
                     type="text"
                     defaultValue={editingItem?.model || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter model"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Warranty Start</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Warranty Start</label>
                   <input
                     type="date"
                     defaultValue={editingItem?.warrantyStart || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Warranty End</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Warranty End</label>
                   <input
                     type="date"
                     defaultValue={editingItem?.warrantyEnd || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
                   <select 
                     defaultValue={editingItem?.status || 'available'}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="available">Available</option>
                     <option value="assigned">Assigned</option>
@@ -895,38 +895,38 @@ export default function SerialNumberTracking() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Location</label>
                   <input
                     type="text"
                     defaultValue={editingItem?.location || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter location"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Purchase Price</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Purchase Price</label>
                   <input
                     type="number"
                     defaultValue={editingItem?.purchasePrice || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter purchase price"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Current Value</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Value</label>
                   <input
                     type="number"
                     defaultValue={editingItem?.currentValue || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter current value"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Notes</label>
                   <textarea
                     rows={3}
                     defaultValue={editingItem?.notes || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter notes"
                   />
                 </div>
@@ -937,7 +937,7 @@ export default function SerialNumberTracking() {
                     setShowAddForm(false)
                     setEditingItem(null)
                   }}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 transition-colors"
                 >
                   Cancel
                 </button>
@@ -955,10 +955,10 @@ export default function SerialNumberTracking() {
             <div className="bg-white rounded-xl shadow-lg max-w-4xl w-full mx-4 max-h-[80vh] overflow-y-auto">
               <div className="px-6 py-4 border-b border-gray-200">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-gray-900">Serial Number History</h2>
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Serial Number History</h2>
                   <button
                     onClick={() => setShowHistory(false)}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-gray-400 hover:text-gray-600 dark:text-gray-400"
                   >
                     <X className="w-6 h-6" />
                   </button>
@@ -967,16 +967,16 @@ export default function SerialNumberTracking() {
               <div className="p-6">
                 <div className="space-y-4">
                   {history.filter(h => h.serialNumberId === selectedSerialId).map((entry) => (
-                    <div key={entry.id} className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg">
+                    <div key={entry.id} className="flex items-start gap-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
                       <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
                         <Clock className="w-4 h-4 text-blue-600" />
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="font-medium text-gray-900">{entry.action.toUpperCase()}</span>
-                          <span className="text-sm text-gray-500">{formatDate(entry.timestamp)}</span>
+                          <span className="font-medium text-gray-900 dark:text-white">{entry.action.toUpperCase()}</span>
+                          <span className="text-sm text-gray-500 dark:text-gray-400">{formatDate(entry.timestamp)}</span>
                         </div>
-                        <div className="text-sm text-gray-600 mb-1">
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
                           {entry.fromLocation && entry.toLocation && (
                             <span>From {entry.fromLocation} to {entry.toLocation}</span>
                           )}
@@ -984,7 +984,7 @@ export default function SerialNumberTracking() {
                             <span> • {entry.fromUser} → {entry.toUser}</span>
                           )}
                         </div>
-                        <div className="text-sm text-gray-500">{entry.notes}</div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400">{entry.notes}</div>
                         <div className="text-xs text-gray-400 mt-1">Performed by: {entry.performedBy}</div>
                       </div>
                     </div>

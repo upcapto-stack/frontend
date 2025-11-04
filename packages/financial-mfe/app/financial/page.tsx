@@ -2,14 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Badge } from '@/components/ui/badge'
 import {
   DollarSign,
   TrendingUp,
@@ -64,7 +60,6 @@ import {
   Laptop,
   Briefcase,
   Car,
-  Receipt as ReceiptIcon,
   FileSpreadsheet,
   Mail,
   Tag,
@@ -88,445 +83,577 @@ import {
   BarChart,
   Smartphone,
   Save,
-  Calendar as CalendarIcon
+  Activity,
+  LineChart,
+  Zap,
+  TrendingUp as TrendingUpIcon,
+  Target as TargetIcon,
+  Package,
+  Award,
+  Globe,
+  BriefcaseIcon,
+  MapPin,
+  Phone,
+  Mail as MailIcon
 } from 'lucide-react'
 import ProtectedComponent from '@/components/auth/ProtectedComponent'
+import { useGlobalTheme } from '@/components/GlobalThemeProvider'
 
-interface PLEntry {
-  id: string
-  period: string
-  revenue: {
-    sales: number
-    serviceIncome: number
-    otherIncome: number
-  }
-  expenses: {
-    cogs: number
-    operating: number
-    admin: number
-    marketing: number
-    depreciation: number
-    interest: number
-    tax: number
-  }
-  notes: string
-  createdAt: string
-  updatedAt: string
+interface FinancialMetric {
+  title: string
+  value: string
+  change: string
+  trend: 'up' | 'down'
+  icon: any
+  color: string
+  bgColor: string
 }
 
-interface ExpenseEntry {
-  id: string
+interface QuickAction {
+  title: string
+  href: string
+  icon: any
+  color: string
   description: string
-  amount: number
-  category: string
-  date: string
-  status: 'pending' | 'approved' | 'rejected'
-  employeeId: string
-  employeeName: string
-  receiptUrl?: string
+}
+
+interface NavSection {
+  title: string
+  icon: any
+  items: NavItem[]
+}
+
+interface NavItem {
+  name: string
+  href: string
+  icon: any
+  badge?: string
+  children?: NavItem[]
 }
 
 export default function FinancialDashboard() {
   const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
+  const { isDarkMode, toggleTheme } = useGlobalTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState('pl')
-  const [showPLDialog, setShowPLDialog] = useState(false)
-  const [showExpenseDialog, setShowExpenseDialog] = useState(false)
-  const [plEntries, setPLEntries] = useState<PLEntry[]>([])
-  const [expenseEntries, setExpenseEntries] = useState<ExpenseEntry[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [chunkError, setChunkError] = useState(false)
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['dashboard', 'core-financial', 'accounting']))
 
-  // Form state for P&L
-  const [plForm, setPLForm] = useState({
-    period: '',
-    revenue: {
-      sales: 0,
-      serviceIncome: 0,
-      otherIncome: 0
+  // Mock financial data
+  const financialMetrics: FinancialMetric[] = [
+    {
+      title: 'Total Revenue',
+      value: '₹15,200,000',
+      change: '+12.5%',
+      trend: 'up',
+      icon: TrendingUp,
+      color: 'text-green-600 dark:text-green-400',
+      bgColor: 'bg-green-50 dark:bg-green-900/20'
     },
-    expenses: {
-      cogs: 0,
-      operating: 0,
-      admin: 0,
-      marketing: 0,
-      depreciation: 0,
-      interest: 0,
-      tax: 0
+    {
+      title: 'Total Expenses',
+      value: '₹12,500,000',
+      change: '+8.2%',
+      trend: 'up',
+      icon: TrendingDown,
+      color: 'text-red-600 dark:text-red-400',
+      bgColor: 'bg-red-50 dark:bg-red-900/20'
     },
-    notes: ''
-  })
-
-  // Form state for Expense
-  const [expenseForm, setExpenseForm] = useState({
-    description: '',
-    amount: 0,
-    category: '',
-    date: '',
-    employeeId: '',
-    employeeName: '',
-    receiptUrl: ''
-  })
-
-  useEffect(() => {
-    loadFinancialData()
-    
-    // Handle chunk loading errors
-    const handleChunkError = (event: ErrorEvent) => {
-      if (event.message.includes('Loading chunk') || event.message.includes('ChunkLoadError')) {
-        setChunkError(true)
-        setError('Failed to load application resources. Please refresh the page.')
-      }
+    {
+      title: 'Net Profit',
+      value: '₹2,700,000',
+      change: '+18.3%',
+      trend: 'up',
+      icon: DollarSign,
+      color: 'text-blue-600 dark:text-blue-400',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20'
+    },
+    {
+      title: 'Cash Flow',
+      value: '₹1,800,000',
+      change: '+5.7%',
+      trend: 'up',
+      icon: CreditCard,
+      color: 'text-purple-600 dark:text-purple-400',
+      bgColor: 'bg-purple-50 dark:bg-purple-900/20'
+    },
+    {
+      title: 'Accounts Receivable',
+      value: '₹3,500,000',
+      change: '-2.1%',
+      trend: 'down',
+      icon: Receipt,
+      color: 'text-orange-600 dark:text-orange-400',
+      bgColor: 'bg-orange-50 dark:bg-orange-900/20'
+    },
+    {
+      title: 'Accounts Payable',
+      value: '₹2,200,000',
+      change: '+5.3%',
+      trend: 'up',
+      icon: Banknote,
+      color: 'text-amber-600 dark:text-amber-400',
+      bgColor: 'bg-amber-50 dark:bg-amber-900/20'
+    },
+    {
+      title: 'Bank Balance',
+      value: '₹5,800,000',
+      change: '+3.8%',
+      trend: 'up',
+      icon: Wallet,
+      color: 'text-emerald-600 dark:text-emerald-400',
+      bgColor: 'bg-emerald-50 dark:bg-emerald-900/20'
+    },
+    {
+      title: 'Investments',
+      value: '₹1,200,000',
+      change: '+15.2%',
+      trend: 'up',
+      icon: PieChart,
+      color: 'text-cyan-600 dark:text-cyan-400',
+      bgColor: 'bg-cyan-50 dark:bg-cyan-900/20'
     }
-    
-    window.addEventListener('error', handleChunkError)
-    
-    return () => {
-      window.removeEventListener('error', handleChunkError)
-    }
-  }, [])
+  ]
 
-  const loadFinancialData = async () => {
-    setLoading(true)
-    try {
-      // Mock data - replace with actual API calls
-      const mockPLEntries: PLEntry[] = [
-        {
-          id: '1',
-          period: '2024-01',
-          revenue: {
-            sales: 100000,
-            serviceIncome: 25000,
-            otherIncome: 5000
-          },
-          expenses: {
-            cogs: 60000,
-            operating: 30000,
-            admin: 10000,
-            marketing: 5000,
-            depreciation: 2000,
-            interest: 1000,
-            tax: 8000
-          },
-          notes: 'Monthly P&L for January 2024',
-          createdAt: '2024-01-31T18:00:00Z',
-          updatedAt: '2024-01-31T18:00:00Z'
-        },
-        {
-          id: '2',
-          period: '2024-02',
-          revenue: {
-            sales: 120000,
-            serviceIncome: 30000,
-            otherIncome: 7000
-          },
-          expenses: {
-            cogs: 70000,
-            operating: 35000,
-            admin: 12000,
-            marketing: 6000,
-            depreciation: 2000,
-            interest: 1200,
-            tax: 9500
-          },
-          notes: 'Monthly P&L for February 2024',
-          createdAt: '2024-02-29T18:00:00Z',
-          updatedAt: '2024-02-29T18:00:00Z'
-        }
+  const quickActions: QuickAction[] = [
+    {
+      title: 'Create Journal Entry',
+      href: '/financial/journal-entries/create',
+      icon: PlusCircle,
+      color: 'text-blue-600 dark:text-blue-400',
+      description: 'Manual journal entry'
+    },
+    {
+      title: 'Add Expense',
+      href: '/expenses/submit',
+      icon: Receipt,
+      color: 'text-red-600 dark:text-red-400',
+      description: 'Submit expense claim'
+    },
+    {
+      title: 'Create Invoice',
+      href: '/billing/invoices/create',
+      icon: FileText,
+      color: 'text-green-600 dark:text-green-400',
+      description: 'Generate invoice'
+    },
+    {
+      title: 'Record Payment',
+      href: '/financial/payments',
+      icon: CreditCard,
+      color: 'text-purple-600 dark:text-purple-400',
+      description: 'Record payment'
+    },
+    {
+      title: 'P&L Statement',
+      href: '/financial/profit-loss',
+      icon: TrendingUp,
+      color: 'text-orange-600 dark:text-orange-400',
+      description: 'View P&L report'
+    },
+    {
+      title: 'Balance Sheet',
+      href: '/financial/balance-sheet',
+      icon: BarChart3,
+      color: 'text-indigo-600 dark:text-indigo-400',
+      description: 'View balance sheet'
+    },
+    {
+      title: 'Trial Balance',
+      href: '/financial/trial-balance',
+      icon: Calculator,
+      color: 'text-pink-600 dark:text-pink-400',
+      description: 'View trial balance'
+    },
+    {
+      title: 'Budget Planning',
+      href: '/financial/budget-creation',
+      icon: Target,
+      color: 'text-teal-600 dark:text-teal-400',
+      description: 'Create budget'
+    }
+  ]
+
+  // Chart data for revenue vs expenses
+  const monthlyData = [
+    { month: 'Jan', revenue: 1250000, expenses: 980000 },
+    { month: 'Feb', revenue: 1380000, expenses: 1050000 },
+    { month: 'Mar', revenue: 1520000, expenses: 1150000 },
+    { month: 'Apr', revenue: 1480000, expenses: 1120000 },
+    { month: 'May', revenue: 1650000, expenses: 1250000 },
+    { month: 'Jun', revenue: 1720000, expenses: 1300000 }
+  ]
+
+  // Expense category breakdown
+  const expenseBreakdown = [
+    { category: 'Salaries', amount: 6500000, percentage: 52, color: 'bg-blue-500' },
+    { category: 'Office Rent', amount: 1500000, percentage: 12, color: 'bg-green-500' },
+    { category: 'Marketing', amount: 1200000, percentage: 9.6, color: 'bg-yellow-500' },
+    { category: 'Operations', amount: 1800000, percentage: 14.4, color: 'bg-purple-500' },
+    { category: 'Tax & Compliance', amount: 800000, percentage: 6.4, color: 'bg-red-500' },
+    { category: 'Others', amount: 700000, percentage: 5.6, color: 'bg-gray-500' }
+  ]
+
+  // Navigation structure with all routes
+  const navigationSections: NavSection[] = [
+    {
+      title: 'Dashboard',
+      icon: Home,
+      items: [
+        { name: 'Financial Dashboard', href: '/financial', icon: BarChart3 },
+        { name: 'Finance Dashboard', href: '/finance', icon: DollarSign }
       ]
-
-      const mockExpenseEntries: ExpenseEntry[] = [
-        {
-          id: '1',
-          description: 'Office Supplies',
-          amount: 2500,
-          category: 'Office Expenses',
-          date: '2024-01-15',
-          status: 'approved',
-          employeeId: 'EMP001',
-          employeeName: 'John Doe',
-          receiptUrl: 'receipt1.pdf'
-        },
-        {
-          id: '2',
-          description: 'Client Meeting Lunch',
-          amount: 1500,
-          category: 'Entertainment',
-          date: '2024-01-20',
-          status: 'pending',
-          employeeId: 'EMP002',
-          employeeName: 'Jane Smith',
-          receiptUrl: 'receipt2.pdf'
-        },
-        {
-          id: '3',
-          description: 'Travel Expenses',
-          amount: 5000,
-          category: 'Travel',
-          date: '2024-01-25',
-          status: 'approved',
-          employeeId: 'EMP003',
-          employeeName: 'Bob Johnson',
-          receiptUrl: 'receipt3.pdf'
-        }
+    },
+    {
+      title: 'Core Financial',
+      icon: DollarSign,
+      items: [
+        { name: 'Chart of Accounts', href: '/financial/chart-of-accounts', icon: BookOpen },
+        { name: 'General Ledger', href: '/financial/ledger', icon: FileText },
+        { name: 'Journal Entries', href: '/financial/journal-entries', icon: Edit, children: [
+          { name: 'Create Entry', href: '/financial/journal-entries/create', icon: Plus },
+          { name: 'Recurring', href: '/financial/journal-entries/recurring', icon: RefreshCw },
+          { name: 'Approvals', href: '/financial/journal-entries/approvals', icon: CheckCircle },
+          { name: 'Reports', href: '/financial/journal-entries/reports', icon: FileBarChart }
+        ]},
+        { name: 'Trial Balance', href: '/financial/trial-balance', icon: Calculator },
+        { name: 'Balance Sheet', href: '/financial/balance-sheet', icon: BarChart3 },
+        { name: 'Profit & Loss', href: '/financial/profit-loss', icon: TrendingUp },
+        { name: 'Cash Flow', href: '/financial/cash-flow', icon: ArrowUpDown }
       ]
-
-      setPLEntries(mockPLEntries)
-      setExpenseEntries(mockExpenseEntries)
-    } catch (error) {
-      console.error('Error loading financial data:', error)
-    } finally {
-      setLoading(false)
+    },
+    {
+      title: 'Accounting',
+      icon: Calculator,
+      items: [
+        { name: 'Accounts Receivable', href: '/financial/accounts-receivable', icon: Receipt },
+        { name: 'Accounts Payable', href: '/financial/accounts-payable', icon: Banknote },
+        { name: 'Aged Receivables', href: '/financial/aged-receivables', icon: Clock },
+        { name: 'Aged Payables', href: '/financial/aged-payables', icon: AlertTriangle },
+        { name: 'Banking', href: '/financial/banking', icon: Landmark },
+        { name: 'Bank Reconciliation', href: '/financial/bank-reconciliation', icon: RefreshCw },
+        { name: 'Petty Cash', href: '/financial/petty-cash', icon: Coins }
+      ]
+    },
+    {
+      title: 'Budget Management',
+      icon: Target,
+      items: [
+        { name: 'Budget Dashboard', href: '/financial/budget-dashboard', icon: BarChart3 },
+        { name: 'Create Budget', href: '/financial/budget-creation', icon: Plus },
+        { name: 'Budget Management', href: '/financial/budget-management', icon: Settings },
+        { name: 'Budget vs Actual', href: '/financial/budget-vs-actual', icon: TrendingUp },
+        { name: 'Variance Analysis', href: '/financial/variance-analysis', icon: Activity }
+      ]
+    },
+    {
+      title: 'Expenses',
+      icon: Receipt,
+      items: [
+        { name: 'Expense Dashboard', href: '/expenses', icon: Home },
+        { name: 'Submit Expense', href: '/expenses/submit', icon: Plus },
+        { name: 'Approvals', href: '/expenses/approvals', icon: CheckCircle },
+        { name: 'Payments', href: '/expenses/payments', icon: CreditCard },
+        { name: 'Vendors', href: '/expenses/vendors', icon: Building2 },
+        { name: 'Tax', href: '/expenses/tax', icon: Percent },
+        { name: 'Analytics', href: '/expenses/analytics', icon: BarChart3 },
+        { name: 'Reports', href: '/expenses/reports', icon: FileBarChart }
+      ]
+    },
+    {
+      title: 'Billing & Invoicing',
+      icon: FileText,
+      items: [
+        { name: 'Invoices', href: '/billing/invoices', icon: FileText },
+        { name: 'Payments', href: '/billing/payments', icon: CreditCard },
+        { name: 'Receipts', href: '/billing/receipts', icon: Receipt },
+        { name: 'Reports', href: '/billing/reports', icon: FileBarChart }
+      ]
+    },
+    {
+      title: 'Tax Management',
+      icon: Percent,
+      items: [
+        { name: 'Tax Management', href: '/financial/tax-management', icon: Calculator },
+        { name: 'GST', href: '/financial/tax-management/gst', icon: Hash },
+        { name: 'Income Tax', href: '/financial/tax-management/income-tax', icon: DollarSign },
+        { name: 'TDS', href: '/financial/tax-management/tds', icon: Percent },
+        { name: 'Tax Settings', href: '/tax-management', icon: Settings },
+        { name: 'GST Rates', href: '/tax-management/gst-rates', icon: Tag },
+        { name: 'HSN Codes', href: '/tax-management/hsn-codes', icon: Hash }
+      ]
+    },
+    {
+      title: 'TDS Management',
+      icon: Shield,
+      items: [
+        { name: 'TDS Dashboard', href: '/financial/tds', icon: Home },
+        { name: 'TDS Entry', href: '/financial/tds/entry', icon: Plus },
+        { name: 'Section 194C', href: '/financial/tds/entry/194c', icon: FileText },
+        { name: 'Vendors', href: '/financial/tds/vendors', icon: Building2 },
+        { name: 'Challans', href: '/financial/tds/challans', icon: Receipt },
+        { name: 'Returns', href: '/financial/tds/returns', icon: FileText },
+        { name: 'Reports', href: '/financial/tds/reports', icon: FileBarChart }
+      ]
+    },
+    {
+      title: 'P&L Management',
+      icon: TrendingUp,
+      items: [
+        { name: 'P&L Dashboard', href: '/profit-loss', icon: BarChart3 },
+        { name: 'P&L Statements', href: '/profit-loss/pl-statements', icon: FileText },
+        { name: 'Revenue Tracking', href: '/profit-loss/revenue-tracking', icon: TrendingUp },
+        { name: 'COGS Calculation', href: '/profit-loss/cogs-calculation', icon: Calculator },
+        { name: 'Operating Expenses', href: '/profit-loss/operating-expenses', icon: TrendingDown },
+        { name: 'Margin Calculations', href: '/profit-loss/margin-calculations', icon: PieChart },
+        { name: 'P&L Analytics', href: '/profit-loss/pl-analytics', icon: BarChart3 }
+      ]
+    },
+    {
+      title: 'Reports & Analytics',
+      icon: FileBarChart,
+      items: [
+        { name: 'Financial Reports', href: '/financial/reports', icon: FileBarChart },
+        { name: 'Balance Sheet', href: '/financial/reports/balance-sheet', icon: BarChart3 },
+        { name: 'Income Statement', href: '/financial/reports/income-statement', icon: TrendingUp },
+        { name: 'Cash Flow Report', href: '/financial/reports/cash-flow', icon: ArrowUpDown },
+        { name: 'Trial Balance', href: '/financial/reports/trial-balance', icon: Calculator },
+        { name: 'P&L Reports', href: '/financial/reports/profit-loss', icon: FileBarChart },
+        { name: 'Management Reports', href: '/management-reports', icon: Briefcase }
+      ]
+    },
+    {
+      title: 'Advanced Features',
+      icon: Zap,
+      items: [
+        { name: 'Forecasting', href: '/financial/forecasting', icon: TrendingUp },
+        { name: 'Consolidation', href: '/financial/consolidation', icon: Layers },
+        { name: 'Treasury', href: '/financial/treasury', icon: Wallet },
+        { name: 'Risk Management', href: '/financial/risk', icon: Shield },
+        { name: 'Compliance', href: '/financial/compliance', icon: CheckCircle },
+        { name: 'Asset Management', href: '/financial/asset-management', icon: Building },
+        { name: 'Payroll', href: '/financial/payroll', icon: Users }
+      ]
+    },
+    {
+      title: 'Settings',
+      icon: Settings,
+      items: [
+        { name: 'Financial Settings', href: '/financial/settings', icon: Settings },
+        { name: 'GST Configuration', href: '/financial/settings/gst-configuration', icon: Tag },
+        { name: 'Bulk Operations', href: '/financial/settings/bulk-operations', icon: Upload },
+        { name: 'Account Hierarchy', href: '/financial/account-hierarchy', icon: Layers },
+        { name: 'Account Validation', href: '/financial/account-validation', icon: CheckCircle },
+        { name: 'Cost Center', href: '/financial/cost-center', icon: Target }
+      ]
+    },
+    {
+      title: 'Finance Module',
+      icon: Database,
+      items: [
+        { name: 'Finance Dashboard', href: '/finance', icon: Home },
+        { name: 'Ledger', href: '/finance/ledger', icon: BookOpen },
+        { name: 'Journal Entry', href: '/finance/journal-entry', icon: Edit },
+        { name: 'Account Heads', href: '/finance/account-heads', icon: Layers },
+        { name: 'Transaction Types', href: '/finance/transaction-types', icon: Settings },
+        { name: 'Tax Tracking', href: '/finance/tax-tracking', icon: Percent },
+        { name: 'Customer/Vendor', href: '/finance/customer-vendor', icon: Users },
+        { name: 'Product Integration', href: '/finance/product-integration', icon: Package }
+      ]
     }
-  }
+  ]
 
-  const handleCreatePL = async () => {
-    try {
-      const newPLEntry: PLEntry = {
-        id: Date.now().toString(),
-        period: plForm.period,
-        revenue: plForm.revenue,
-        expenses: plForm.expenses,
-        notes: plForm.notes,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      }
 
-      setPLEntries([...plEntries, newPLEntry])
-      setShowPLDialog(false)
-      setPLForm({
-        period: '',
-        revenue: { sales: 0, serviceIncome: 0, otherIncome: 0 },
-        expenses: { cogs: 0, operating: 0, admin: 0, marketing: 0, depreciation: 0, interest: 0, tax: 0 },
-        notes: ''
-      })
-    } catch (error) {
-      console.error('Error creating P&L entry:', error)
+  const toggleSection = (sectionTitle: string) => {
+    const newExpanded = new Set(expandedSections)
+    if (newExpanded.has(sectionTitle)) {
+      newExpanded.delete(sectionTitle)
+    } else {
+      newExpanded.add(sectionTitle)
     }
+    setExpandedSections(newExpanded)
   }
 
-  const handleCreateExpense = async () => {
-    try {
-      const newExpense: ExpenseEntry = {
-        id: Date.now().toString(),
-        description: expenseForm.description,
-        amount: expenseForm.amount,
-        category: expenseForm.category,
-        date: expenseForm.date,
-        status: 'pending',
-        employeeId: expenseForm.employeeId,
-        employeeName: expenseForm.employeeName,
-        receiptUrl: expenseForm.receiptUrl
-      }
-
-      setExpenseEntries([...expenseEntries, newExpense])
-      setShowExpenseDialog(false)
-      setExpenseForm({
-        description: '',
-        amount: 0,
-        category: '',
-        date: '',
-        employeeId: '',
-        employeeName: '',
-        receiptUrl: ''
-      })
-    } catch (error) {
-      console.error('Error creating expense entry:', error)
-    }
-  }
-
-  const calculateNetProfit = (entry: PLEntry) => {
-    const totalRevenue = entry.revenue.sales + entry.revenue.serviceIncome + entry.revenue.otherIncome
-    const totalExpenses = entry.expenses.cogs + entry.expenses.operating + entry.expenses.admin + 
-                         entry.expenses.marketing + entry.expenses.depreciation + entry.expenses.interest + entry.expenses.tax
-    return totalRevenue - totalExpenses
-  }
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">Approved</span>
-      case 'pending':
-        return <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">Pending</span>
-      case 'rejected':
-        return <span className="px-2 py-1 text-xs bg-red-100 text-red-800 rounded-full">Rejected</span>
-      default:
-        return <span className="px-2 py-1 text-xs bg-gray-100 text-gray-800 rounded-full">{status}</span>
-    }
-  }
-
-  const handleBack = () => {
-    router.back()
-  }
-
-  const handleRetry = () => {
-    setChunkError(false)
-    setError(null)
-    window.location.reload()
-  }
-
-  const handleRefresh = () => {
-    window.location.reload()
-  }
-
-  const handleModuleClick = (path: string) => {
-    router.push(path)
-  }
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  const toggleSidebar = () => {
-    setSidebarOpen(!sidebarOpen)
-  }
-
-  // Calculate totals
-  const totalRevenue = plEntries.reduce((sum, entry) => 
-    sum + entry.revenue.sales + entry.revenue.serviceIncome + entry.revenue.otherIncome, 0)
-  const totalExpenses = plEntries.reduce((sum, entry) => 
-    sum + entry.expenses.cogs + entry.expenses.operating + entry.expenses.admin + 
-    entry.expenses.marketing + entry.expenses.depreciation + entry.expenses.interest + entry.expenses.tax, 0)
-  const netProfit = totalRevenue - totalExpenses
-
-  // Show error state if chunk loading failed
-  if (chunkError) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center p-8">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertTriangle className="w-8 h-8 text-red-600" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-            Application Load Error
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            Failed to load application resources. This might be due to a network issue or outdated cache.
-          </p>
-          <div className="space-x-4">
-            <Button onClick={handleRetry} className="bg-blue-600 hover:bg-blue-700">
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Retry
-            </Button>
-            <Button onClick={handleRefresh} variant="outline">
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Refresh Page
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
+  const maxRevenue = Math.max(...monthlyData.map(d => d.revenue))
+  const maxExpenses = Math.max(...monthlyData.map(d => d.expenses))
+  const maxValue = Math.max(maxRevenue, maxExpenses)
 
   return (
     <ProtectedComponent requiredPermissions={['view_financial', 'manage_financial']}>
-      <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-gray-50'}`}>
+      <div className={`min-h-screen transition-colors ${isDarkMode ? 'dark bg-gray-900' : 'bg-gray-50'}`}>
         {/* Sidebar */}
-        <div className={`fixed left-0 top-0 h-full w-80 ${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-lg z-50 transform transition-transform duration-300 ease-in-out ${
+        <aside className={`fixed left-0 top-0 h-full w-80 ${isDarkMode ? 'bg-gray-800 border-r border-gray-700' : 'bg-white border-r border-gray-200'} shadow-lg z-50 transform transition-transform duration-300 ease-in-out ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0`}>
-          <div className="p-6">
-            {/* Logo */}
-            <div className="flex items-center space-x-3 mb-8">
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                <DollarSign className="h-5 w-5 text-white" />
+        } lg:translate-x-0 overflow-y-auto`}>
+          <div className="p-4">
+            {/* Logo & Header */}
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center space-x-3">
+                <div className={`w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center`}>
+                  <DollarSign className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h2 className={`text-lg font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>Finance</h2>
+                  <p className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Complete Financial System</p>
+                </div>
               </div>
-              <div>
-                <h2 className={`text-lg font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Finance Microservice</h2>
-                <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>P&L Management, Expense Tracking & Ledger</p>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSidebarOpen(false)}
+                className="lg:hidden"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+
+            {/* Search */}
+            <div className="mb-4">
+              <div className="relative">
+                <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`} />
+                <input
+                  type="text"
+                  placeholder="Search routes..."
+                  className={`w-full pl-10 pr-4 py-2 rounded-lg text-sm ${
+                    isDarkMode 
+                      ? 'bg-gray-700 text-white placeholder-gray-400 border border-gray-600' 
+                      : 'bg-gray-50 text-gray-900 placeholder-gray-500 border border-gray-200'
+                  } focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                />
               </div>
             </div>
 
-            {/* Financial Modules */}
-            <div className="space-y-1 max-h-96 overflow-y-auto">
-              <h3 className={`text-sm font-semibold mb-3 ${darkMode ? 'text-white' : 'text-gray-900'}`}>📊 Core Financial</h3>
-              
-              <button onClick={() => setActiveTab('pl')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
-                activeTab === 'pl' ? (darkMode ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-900') : 
-                (darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900')
-              }`}>
-                <TrendingUp className="h-4 w-4" />
-                <span className="text-sm">P&L Management</span>
-              </button>
+            {/* Navigation Sections */}
+            <nav className="space-y-2">
+              {navigationSections.map((section, sectionIdx) => {
+                const isExpanded = expandedSections.has(section.title)
+                const SectionIcon = section.icon
 
-              <button onClick={() => setActiveTab('expenses')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
-                activeTab === 'expenses' ? (darkMode ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-900') : 
-                (darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900')
-              }`}>
-                <CreditCard className="h-4 w-4" />
-                <span className="text-sm">Expense Tracking</span>
-              </button>
+                return (
+                  <div key={sectionIdx} className="space-y-1">
+                    <button
+                      onClick={() => toggleSection(section.title)}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        isDarkMode
+                          ? 'text-gray-300 hover:bg-gray-700'
+                          : 'text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <SectionIcon className="h-4 w-4" />
+                        <span>{section.title}</span>
+                      </div>
+                      {isExpanded ? (
+                        <ChevronDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" />
+                      )}
+                    </button>
 
-              <button onClick={() => setActiveTab('ledger')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
-                activeTab === 'ledger' ? (darkMode ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-900') : 
-                (darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900')
-              }`}>
-                <FileText className="h-4 w-4" />
-                <span className="text-sm">General Ledger</span>
-              </button>
+                    {isExpanded && (
+                      <div className="ml-4 space-y-1 border-l-2 border-gray-300 dark:border-gray-600 pl-3">
+                        {section.items.map((item, itemIdx) => {
+                          const ItemIcon = item.icon
+                          const isActive = typeof window !== 'undefined' && window.location.pathname === item.href
 
-              <button onClick={() => setActiveTab('tds')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
-                activeTab === 'tds' ? (darkMode ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-900') : 
-                (darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900')
-              }`}>
-                <Percent className="h-4 w-4" />
-                <span className="text-sm">TDS Management</span>
-              </button>
-
-              <button onClick={() => setActiveTab('reports')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
-                activeTab === 'reports' ? (darkMode ? 'bg-blue-600 text-white' : 'bg-blue-100 text-blue-900') : 
-                (darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900')
-              }`}>
-                <FileBarChart className="h-4 w-4" />
-                <span className="text-sm">Financial Reports</span>
-              </button>
-            </div>
+                          return (
+                            <div key={itemIdx}>
+                              <Link href={item.href}>
+                                <div className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                                  isActive
+                                    ? isDarkMode
+                                      ? 'bg-blue-600 text-white'
+                                      : 'bg-blue-50 text-blue-700'
+                                    : isDarkMode
+                                      ? 'text-gray-400 hover:bg-gray-700 hover:text-white'
+                                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                                }`}>
+                                  <ItemIcon className="h-4 w-4" />
+                                  <span className="flex-1">{item.name}</span>
+                                  {item.badge && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      {item.badge}
+                                    </Badge>
+                                  )}
+                                </div>
+                              </Link>
+                              {item.children && (
+                                <div className="ml-4 mt-1 space-y-1 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
+                                  {item.children.map((child, childIdx) => {
+                                    const ChildIcon = child.icon
+                                    return (
+                                      <Link key={childIdx} href={child.href}>
+                                        <div className={`flex items-center space-x-2 px-2 py-1.5 rounded text-xs transition-colors ${
+                                          isDarkMode
+                                            ? 'text-gray-400 hover:bg-gray-700 hover:text-white'
+                                            : 'text-gray-500 hover:bg-gray-50 hover:text-gray-700'
+                                        }`}>
+                                          <ChildIcon className="h-3 w-3" />
+                                          <span>{child.name}</span>
+                                        </div>
+                                      </Link>
+                                    )
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </nav>
           </div>
-        </div>
+        </aside>
 
         {/* Main Content */}
         <div className="lg:ml-80">
           {/* Header */}
-          <header className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
+          <header className={`${isDarkMode ? 'bg-gray-800 border-b border-gray-700' : 'bg-white border-b border-gray-200'} shadow-sm sticky top-0 z-40`}>
             <div className="px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <Button
-                    variant="outline"
-                    onClick={handleBack}
-                    className="flex items-center gap-2"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSidebarOpen(!sidebarOpen)}
+                    className="lg:hidden"
+                  >
+                    <Menu className="h-5 w-5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => window.location.href = 'http://localhost:3000/tenant-admin'}
+                    className="flex items-center gap-2 border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     Back
                   </Button>
                   <div>
-                    <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                    <h1 className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                       Financial Dashboard
                     </h1>
-                    <p className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                      P&L Management, Expense Tracking & Ledger
+                    <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                      Complete overview of your company's financial health
                     </p>
                   </div>
                 </div>
                 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
                   <Button
-                    variant="outline"
-                    onClick={toggleDarkMode}
+                    variant="ghost"
+                    size="sm"
+                    onClick={toggleTheme}
                     className="flex items-center gap-2"
                   >
-                    {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                    {darkMode ? 'Light' : 'Dark'}
+                    {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
                   </Button>
-                  
-                  <Button
-                    variant="outline"
-                    onClick={toggleSidebar}
-                    className="lg:hidden"
-                  >
-                    {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                  <Button variant="ghost" size="sm">
+                    <Bell className="h-5 w-5" />
+                  </Button>
+                  <Button variant="ghost" size="sm">
+                    <User className="h-5 w-5" />
                   </Button>
                 </div>
               </div>
@@ -534,596 +661,246 @@ export default function FinancialDashboard() {
           </header>
 
           {/* Dashboard Content */}
-          <main className="p-6">
-            {/* Error Display */}
-            {error && (
-              <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
-                <div className="flex items-center">
-                  <AlertTriangle className="h-5 w-5 text-red-500 mr-2" />
-                  <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-                  <Button
-                    onClick={() => setError(null)}
-                    variant="outline"
-                    size="sm"
-                    className="ml-auto"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+          <main className="p-6 space-y-6">
+            {/* Financial Metrics Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {financialMetrics.map((metric, idx) => {
+                const MetricIcon = metric.icon
+                return (
+                  <Card key={idx} className={`${metric.bgColor} ${isDarkMode ? 'border-gray-700' : ''} hover:shadow-lg transition-all`}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className={`text-sm font-medium ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                        {metric.title}
+                      </CardTitle>
+                      <MetricIcon className={`h-5 w-5 ${metric.color}`} />
+                    </CardHeader>
+                    <CardContent>
+                      <div className={`text-2xl font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-1`}>
+                        {metric.value}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {metric.trend === 'up' ? (
+                          <ArrowUpRight className={`h-4 w-4 ${metric.color}`} />
+                        ) : (
+                          <ArrowDownRight className={`h-4 w-4 ${metric.color}`} />
+                        )}
+                        <span className={`text-sm font-medium ${metric.color}`}>
+                          {metric.change}
+                        </span>
+                        <span className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                          vs last month
+                        </span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )
+              })}
+            </div>
+
+            {/* Quick Actions */}
+            <Card className={isDarkMode ? 'bg-gray-800 border-gray-700' : ''}>
+              <CardHeader>
+                <CardTitle className={isDarkMode ? 'text-white' : ''}>Quick Actions</CardTitle>
+                <CardDescription className={isDarkMode ? 'text-gray-400' : ''}>
+                  Frequently used financial operations
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4">
+                  {quickActions.map((action, idx) => {
+                    const ActionIcon = action.icon
+                    return (
+                      <Link key={idx} href={action.href}>
+                        <Card className={`${isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50'} hover:shadow-md transition-all cursor-pointer h-full`}>
+                          <CardContent className="p-4 flex flex-col items-center justify-center text-center">
+                            <ActionIcon className={`h-8 w-8 ${action.color} mb-2`} />
+                            <h3 className={`text-sm font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'} mb-1`}>
+                              {action.title}
+                            </h3>
+                            <p className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                              {action.description}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    )
+                  })}
                 </div>
-              </div>
-            )}
+              </CardContent>
+            </Card>
 
-            {/* Financial Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-600">Total Revenue</CardTitle>
+            {/* Charts Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Revenue vs Expenses Chart */}
+              <Card className={isDarkMode ? 'bg-gray-800 border-gray-700' : ''}>
+                <CardHeader>
+                  <CardTitle className={isDarkMode ? 'text-white' : ''}>Revenue vs Expenses</CardTitle>
+                  <CardDescription className={isDarkMode ? 'text-gray-400' : ''}>
+                    Monthly trend analysis
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-green-600">₹{totalRevenue.toLocaleString()}</div>
-                  <p className="text-xs text-gray-600">+12% from last month</p>
-                </CardContent>
-              </Card>
-
-              <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-600">Total Expenses</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-red-600">₹{totalExpenses.toLocaleString()}</div>
-                  <p className="text-xs text-gray-600">+8% from last month</p>
-                </CardContent>
-              </Card>
-
-              <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-600">Net Profit</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className={`text-2xl font-bold ${netProfit >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
-                    ₹{netProfit.toLocaleString()}
+                  <div className="space-y-4">
+                    {monthlyData.map((data, idx) => (
+                      <div key={idx} className="space-y-2">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className={isDarkMode ? 'text-gray-300' : 'text-gray-600 font-medium'}>
+                            {data.month}
+                          </span>
+                          <div className="flex items-center gap-4 text-xs">
+                            <span className={isDarkMode ? 'text-green-400' : 'text-green-600'}>
+                              Rev: ₹{(data.revenue / 1000).toFixed(0)}K
+                            </span>
+                            <span className={isDarkMode ? 'text-red-400' : 'text-red-600'}>
+                              Exp: ₹{(data.expenses / 1000).toFixed(0)}K
+                            </span>
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-20 text-xs ${isDarkMode ? 'text-green-400' : 'text-green-600'}`}>Revenue</div>
+                            <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 overflow-hidden">
+                              <div
+                                className="bg-green-500 h-full rounded-full flex items-center justify-end pr-2"
+                                style={{ width: `${(data.revenue / maxValue) * 100}%` }}
+                              >
+                                <span className="text-[10px] text-white font-bold">
+                                  {((data.revenue / maxValue) * 100).toFixed(0)}%
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className={`w-20 text-xs ${isDarkMode ? 'text-red-400' : 'text-red-600'}`}>Expenses</div>
+                            <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 overflow-hidden">
+                              <div
+                                className="bg-red-500 h-full rounded-full flex items-center justify-end pr-2"
+                                style={{ width: `${(data.expenses / maxValue) * 100}%` }}
+                              >
+                                <span className="text-[10px] text-white font-bold">
+                                  {((data.expenses / maxValue) * 100).toFixed(0)}%
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <p className="text-xs text-gray-600">{netProfit >= 0 ? 'Profitable' : 'Loss'}</p>
                 </CardContent>
               </Card>
 
-              <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-gray-600">Cash Flow</CardTitle>
+              {/* Expense Breakdown */}
+              <Card className={isDarkMode ? 'bg-gray-800 border-gray-700' : ''}>
+                <CardHeader>
+                  <CardTitle className={isDarkMode ? 'text-white' : ''}>Expense Breakdown</CardTitle>
+                  <CardDescription className={isDarkMode ? 'text-gray-400' : ''}>
+                    Category-wise expense distribution
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-purple-600">₹1,25,000</div>
-                  <p className="text-xs text-gray-600">Operating cash flow</p>
+                  <div className="space-y-4">
+                    {expenseBreakdown.map((item, idx) => (
+                      <div key={idx} className="space-y-2">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className={isDarkMode ? 'text-gray-300' : 'text-gray-600 font-medium'}>
+                            {item.category}
+                          </span>
+                          <span className={isDarkMode ? 'text-gray-400' : 'text-gray-600'}>
+                            ₹{(item.amount / 100000).toFixed(1)}L ({item.percentage}%)
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
+                          <div
+                            className={`${item.color} h-full rounded-full flex items-center justify-end pr-2`}
+                            style={{ width: `${item.percentage}%` }}
+                          >
+                            <span className="text-[10px] text-white font-bold">
+                              {item.percentage}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Financial Management Tabs */}
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-5 bg-white/80 backdrop-blur-sm">
-                <TabsTrigger value="pl">P&L Management</TabsTrigger>
-                <TabsTrigger value="expenses">Expense Tracking</TabsTrigger>
-                <TabsTrigger value="ledger">Ledger</TabsTrigger>
-                <TabsTrigger value="tds">TDS</TabsTrigger>
-                <TabsTrigger value="reports">Reports</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="pl" className="mt-6">
-                <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle className="text-green-600 flex items-center gap-2">
-                          <TrendingUp className="w-5 h-5" />
-                          P&L Management
-                        </CardTitle>
-                        <CardDescription>Manage profit and loss statements</CardDescription>
-                      </div>
-                      <Dialog open={showPLDialog} onOpenChange={setShowPLDialog}>
-                        <DialogTrigger asChild>
-                          <Button className="bg-green-600 hover:bg-green-700">
-                            <Plus className="w-4 h-4 mr-2" />
-                            Create P&L
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-                          <DialogHeader>
-                            <DialogTitle>Create P&L Statement</DialogTitle>
-                            <DialogDescription>
-                              Create a new profit and loss statement
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-6">
-                            <div className="grid grid-cols-2 gap-4">
-                              <div>
-                                <Label htmlFor="period">Period</Label>
-                                <Select value={plForm.period} onValueChange={(value) => setPLForm({ ...plForm, period: value })}>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select period" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="2024-01">January 2024</SelectItem>
-                                    <SelectItem value="2024-02">February 2024</SelectItem>
-                                    <SelectItem value="2024-03">March 2024</SelectItem>
-                                    <SelectItem value="2024-Q1">Q1 2024</SelectItem>
-                                    <SelectItem value="2024-Q2">Q2 2024</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            </div>
-
-                            <div className="space-y-4">
-                              <h3 className="text-lg font-semibold">Revenue</h3>
-                              <div className="grid grid-cols-3 gap-4">
-                                <div>
-                                  <Label htmlFor="sales">Sales</Label>
-                                  <Input
-                                    id="sales"
-                                    type="number"
-                                    value={plForm.revenue.sales}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      revenue: { ...plForm.revenue, sales: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="serviceIncome">Service Income</Label>
-                                  <Input
-                                    id="serviceIncome"
-                                    type="number"
-                                    value={plForm.revenue.serviceIncome}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      revenue: { ...plForm.revenue, serviceIncome: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="otherIncome">Other Income</Label>
-                                  <Input
-                                    id="otherIncome"
-                                    type="number"
-                                    value={plForm.revenue.otherIncome}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      revenue: { ...plForm.revenue, otherIncome: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="space-y-4">
-                              <h3 className="text-lg font-semibold">Expenses</h3>
-                              <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                  <Label htmlFor="cogs">COGS</Label>
-                                  <Input
-                                    id="cogs"
-                                    type="number"
-                                    value={plForm.expenses.cogs}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      expenses: { ...plForm.expenses, cogs: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="operating">Operating</Label>
-                                  <Input
-                                    id="operating"
-                                    type="number"
-                                    value={plForm.expenses.operating}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      expenses: { ...plForm.expenses, operating: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="admin">Admin</Label>
-                                  <Input
-                                    id="admin"
-                                    type="number"
-                                    value={plForm.expenses.admin}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      expenses: { ...plForm.expenses, admin: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="marketing">Marketing</Label>
-                                  <Input
-                                    id="marketing"
-                                    type="number"
-                                    value={plForm.expenses.marketing}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      expenses: { ...plForm.expenses, marketing: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="depreciation">Depreciation</Label>
-                                  <Input
-                                    id="depreciation"
-                                    type="number"
-                                    value={plForm.expenses.depreciation}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      expenses: { ...plForm.expenses, depreciation: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="interest">Interest</Label>
-                                  <Input
-                                    id="interest"
-                                    type="number"
-                                    value={plForm.expenses.interest}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      expenses: { ...plForm.expenses, interest: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                                <div>
-                                  <Label htmlFor="tax">Tax</Label>
-                                  <Input
-                                    id="tax"
-                                    type="number"
-                                    value={plForm.expenses.tax}
-                                    onChange={(e) => setPLForm({
-                                      ...plForm,
-                                      expenses: { ...plForm.expenses, tax: Number(e.target.value) }
-                                    })}
-                                    placeholder="0"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-
-                            <div>
-                              <Label htmlFor="notes">Notes</Label>
-                              <Textarea
-                                id="notes"
-                                value={plForm.notes}
-                                onChange={(e) => setPLForm({ ...plForm, notes: e.target.value })}
-                                placeholder="Additional notes about the P&L statement..."
-                                rows={3}
-                              />
-                            </div>
-
-                            <div className="flex justify-end space-x-2">
-                              <Button variant="outline" onClick={() => setShowPLDialog(false)}>
-                                Cancel
-                              </Button>
-                              <Button onClick={handleCreatePL}>
-                                <Save className="w-4 h-4 mr-2" />
-                                Save P&L
-                              </Button>
-                            </div>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {plEntries.map((entry) => (
-                        <div key={entry.id} className="border border-gray-200 bg-gray-50 p-4 rounded-lg">
-                          <div className="flex items-center justify-between mb-4">
-                            <div>
-                              <h3 className="font-medium text-gray-900">Period: {entry.period}</h3>
-                              <p className="text-sm text-gray-600">{entry.notes}</p>
-                            </div>
-                            <div className="text-right">
-                              <div className={`text-lg font-bold ${calculateNetProfit(entry) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                Net Profit: ₹{calculateNetProfit(entry).toLocaleString()}
-                              </div>
-                              <div className="text-sm text-gray-600">
-                                Revenue: ₹{(entry.revenue.sales + entry.revenue.serviceIncome + entry.revenue.otherIncome).toLocaleString()}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <h4 className="font-medium text-gray-900 mb-2">Revenue</h4>
-                              <div className="space-y-1">
-                                <div className="flex justify-between">
-                                  <span>Sales:</span>
-                                  <span>₹{entry.revenue.sales.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Service Income:</span>
-                                  <span>₹{entry.revenue.serviceIncome.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Other Income:</span>
-                                  <span>₹{entry.revenue.otherIncome.toLocaleString()}</span>
-                                </div>
-                              </div>
-                            </div>
-                            <div>
-                              <h4 className="font-medium text-gray-900 mb-2">Expenses</h4>
-                              <div className="space-y-1">
-                                <div className="flex justify-between">
-                                  <span>COGS:</span>
-                                  <span>₹{entry.expenses.cogs.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Operating:</span>
-                                  <span>₹{entry.expenses.operating.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Admin:</span>
-                                  <span>₹{entry.expenses.admin.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Marketing:</span>
-                                  <span>₹{entry.expenses.marketing.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Depreciation:</span>
-                                  <span>₹{entry.expenses.depreciation.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Interest:</span>
-                                  <span>₹{entry.expenses.interest.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Tax:</span>
-                                  <span>₹{entry.expenses.tax.toLocaleString()}</span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 mt-4">
-                            <Button variant="outline" size="sm">
-                              <Eye className="w-4 h-4 mr-2" />
-                              View Details
-                            </Button>
-                            <Button variant="outline" size="sm">
-                              <Download className="w-4 h-4 mr-2" />
-                              Export
-                            </Button>
-                            <Button variant="outline" size="sm">
-                              <Edit className="w-4 h-4 mr-2" />
-                              Edit
-                            </Button>
+            {/* Recent Activity */}
+            <Card className={isDarkMode ? 'bg-gray-800 border-gray-700' : ''}>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className={isDarkMode ? 'text-white' : ''}>Recent Transactions</CardTitle>
+                    <CardDescription className={isDarkMode ? 'text-gray-400' : ''}>
+                      Latest financial activities
+                    </CardDescription>
+                  </div>
+                  <Button variant="outline" size="sm">
+                    <Eye className="h-4 w-4 mr-2" />
+                    View All
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {[
+                    { type: 'income', desc: 'Payment received: Invoice #INV-001', amount: '+₹50,000', time: '2 hours ago', status: 'completed' },
+                    { type: 'expense', desc: 'Office supplies purchase', amount: '-₹5,000', time: '5 hours ago', status: 'completed' },
+                    { type: 'expense', desc: 'Salary payment', amount: '-₹125,000', time: '1 day ago', status: 'completed' },
+                    { type: 'income', desc: 'Service revenue', amount: '+₹25,000', time: '2 days ago', status: 'completed' },
+                    { type: 'expense', desc: 'Tax payment - GST', amount: '-₹15,000', time: '3 days ago', status: 'completed' }
+                  ].map((txn, idx) => (
+                    <div
+                      key={idx}
+                      className={`flex items-center justify-between p-4 rounded-lg ${
+                        isDarkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-50 hover:bg-gray-100'
+                      } transition-colors`}
+                    >
+                      <div className="flex items-center gap-4 flex-1">
+                        <div className={`p-2 rounded-lg ${
+                          txn.type === 'income' 
+                            ? isDarkMode ? 'bg-green-900/30' : 'bg-green-100'
+                            : isDarkMode ? 'bg-red-900/30' : 'bg-red-100'
+                        }`}>
+                          {txn.type === 'income' ? (
+                            <ArrowUpRight className={`h-5 w-5 ${
+                              isDarkMode ? 'text-green-400' : 'text-green-600'
+                            }`} />
+                          ) : (
+                            <ArrowDownRight className={`h-5 w-5 ${
+                              isDarkMode ? 'text-red-400' : 'text-red-600'
+                            }`} />
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <p className={`text-sm font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                            {txn.desc}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Clock className={`h-3 w-3 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`} />
+                            <span className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                              {txn.time}
+                            </span>
+                            <Badge variant="outline" className="text-xs">
+                              {txn.status}
+                            </Badge>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="expenses" className="mt-6">
-                <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle className="text-blue-600 flex items-center gap-2">
-                          <CreditCard className="w-5 h-5" />
-                          Expense Tracking
-                        </CardTitle>
-                        <CardDescription>Track and manage business expenses</CardDescription>
                       </div>
-                      <Dialog open={showExpenseDialog} onOpenChange={setShowExpenseDialog}>
-                        <DialogTrigger asChild>
-                          <Button className="bg-blue-600 hover:bg-blue-700">
-                            <Plus className="w-4 h-4 mr-2" />
-                            Add Expense
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                          <DialogHeader>
-                            <DialogTitle>Add New Expense</DialogTitle>
-                            <DialogDescription>
-                              Add a new business expense entry
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
-                              <div>
-                                <Label htmlFor="description">Description</Label>
-                                <Input
-                                  id="description"
-                                  value={expenseForm.description}
-                                  onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })}
-                                  placeholder="Expense description"
-                                />
-                              </div>
-                              <div>
-                                <Label htmlFor="amount">Amount</Label>
-                                <Input
-                                  id="amount"
-                                  type="number"
-                                  value={expenseForm.amount}
-                                  onChange={(e) => setExpenseForm({ ...expenseForm, amount: Number(e.target.value) })}
-                                  placeholder="0"
-                                />
-                              </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                              <div>
-                                <Label htmlFor="category">Category</Label>
-                                <Select value={expenseForm.category} onValueChange={(value) => setExpenseForm({ ...expenseForm, category: value })}>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select category" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="Office Expenses">Office Expenses</SelectItem>
-                                    <SelectItem value="Travel">Travel</SelectItem>
-                                    <SelectItem value="Entertainment">Entertainment</SelectItem>
-                                    <SelectItem value="Marketing">Marketing</SelectItem>
-                                    <SelectItem value="Utilities">Utilities</SelectItem>
-                                    <SelectItem value="Other">Other</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                              <div>
-                                <Label htmlFor="date">Date</Label>
-                                <Input
-                                  id="date"
-                                  type="date"
-                                  value={expenseForm.date}
-                                  onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })}
-                                />
-                              </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                              <div>
-                                <Label htmlFor="employeeId">Employee ID</Label>
-                                <Input
-                                  id="employeeId"
-                                  value={expenseForm.employeeId}
-                                  onChange={(e) => setExpenseForm({ ...expenseForm, employeeId: e.target.value })}
-                                  placeholder="EMP001"
-                                />
-                              </div>
-                              <div>
-                                <Label htmlFor="employeeName">Employee Name</Label>
-                                <Input
-                                  id="employeeName"
-                                  value={expenseForm.employeeName}
-                                  onChange={(e) => setExpenseForm({ ...expenseForm, employeeName: e.target.value })}
-                                  placeholder="John Doe"
-                                />
-                              </div>
-                            </div>
-                            <div>
-                              <Label htmlFor="receiptUrl">Receipt URL</Label>
-                              <Input
-                                id="receiptUrl"
-                                value={expenseForm.receiptUrl}
-                                onChange={(e) => setExpenseForm({ ...expenseForm, receiptUrl: e.target.value })}
-                                placeholder="receipt.pdf"
-                              />
-                            </div>
-                            <div className="flex justify-end space-x-2">
-                              <Button variant="outline" onClick={() => setShowExpenseDialog(false)}>
-                                Cancel
-                              </Button>
-                              <Button onClick={handleCreateExpense}>
-                                <Save className="w-4 h-4 mr-2" />
-                                Save Expense
-                              </Button>
-                            </div>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
+                      <div className={`text-lg font-semibold ${
+                        txn.type === 'income'
+                          ? isDarkMode ? 'text-green-400' : 'text-green-600'
+                          : isDarkMode ? 'text-red-400' : 'text-red-600'
+                      }`}>
+                        {txn.amount}
+                      </div>
                     </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {expenseEntries.map((expense) => (
-                        <div key={expense.id} className="border border-gray-200 bg-gray-50 p-4 rounded-lg">
-                          <div className="flex items-center justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-4">
-                                <div>
-                                  <div className="font-medium text-gray-900">{expense.description}</div>
-                                  <div className="text-sm text-gray-600">
-                                    {expense.category} • {expense.employeeName} ({expense.employeeId})
-                                  </div>
-                                  <div className="text-sm text-gray-600">
-                                    Date: {expense.date} • Amount: ₹{expense.amount.toLocaleString()}
-                                  </div>
-                                </div>
-                                <div className="text-right">
-                                  {getStatusBadge(expense.status)}
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 ml-4">
-                              <Button variant="outline" size="sm">
-                                <Eye className="w-4 h-4" />
-                              </Button>
-                              <Button variant="outline" size="sm">
-                                <Edit className="w-4 h-4" />
-                              </Button>
-                              {expense.status === 'pending' && (
-                                <Button variant="outline" size="sm" className="text-green-600">
-                                  <CheckCircle className="w-4 h-4 mr-2" />
-                                  Approve
-                                </Button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="ledger" className="mt-6">
-                <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                  <CardHeader>
-                    <CardTitle className="text-purple-600 flex items-center gap-2">
-                      <FileText className="w-5 h-5" />
-                      General Ledger
-                    </CardTitle>
-                    <CardDescription>View and manage general ledger entries</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-center py-8">
-                      <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                      <p className="text-gray-500">General Ledger interface will be implemented here</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="tds" className="mt-6">
-                <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                  <CardHeader>
-                    <CardTitle className="text-orange-600 flex items-center gap-2">
-                      <Percent className="w-5 h-5" />
-                      TDS Management
-                    </CardTitle>
-                    <CardDescription>Manage Tax Deducted at Source</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-center py-8">
-                      <Percent className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                      <p className="text-gray-500">TDS Management interface will be implemented here</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="reports" className="mt-6">
-                <Card className={`${darkMode ? 'bg-gray-800' : 'bg-white'} shadow-sm border ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                  <CardHeader>
-                    <CardTitle className="text-indigo-600 flex items-center gap-2">
-                      <FileBarChart className="w-5 h-5" />
-                      Financial Reports
-                    </CardTitle>
-                    <CardDescription>Generate and view financial reports</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-center py-8">
-                      <FileBarChart className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                      <p className="text-gray-500">Financial Reports interface will be implemented here</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
           </main>
         </div>
       </div>

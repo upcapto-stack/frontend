@@ -1,196 +1,604 @@
 'use client'
 
+import { useState, useEffect, useRef } from 'react'
 import Layout from '@/components/layout/Layout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { useRouter } from 'next/navigation'
-import { Users, Plus, Eye, Edit, Trash2, ArrowLeft, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { HRMS_ENDPOINTS } from '@/lib/api-config'
+import { 
+  Users, 
+  Search, 
+  ZoomIn, 
+  ZoomOut, 
+  Maximize2, 
+  Minimize2,
+  RefreshCw,
+  Download,
+  Filter,
+  User,
+  Building,
+  Mail,
+  Phone,
+  MapPin,
+  Loader2,
+  AlertCircle
+} from 'lucide-react'
+
+interface Employee {
+  id: string
+  employeeId: string
+  fullName: string
+  designation: string
+  department: string
+  email?: string
+  phone?: string
+  reportingManager?: string
+  reportingManagerId?: string
+  status: string
+  workLocation?: {
+    storeName?: string
+    city?: string
+    state?: string
+  }
+  avatar?: string
+}
+
+interface OrgNode extends Employee {
+  children: OrgNode[]
+  level: number
+  directReports: number
+}
 
 export default function OrganizationChartPage() {
-  const router = useRouter()
+  const [employees, setEmployees] = useState<Employee[]>([])
+  const [orgTree, setOrgTree] = useState<OrgNode[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedDepartment, setSelectedDepartment] = useState('All')
+  const [zoomLevel, setZoomLevel] = useState(1)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<OrgNode | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const chartCardRef = useRef<HTMLDivElement>(null)
 
-  const handleBack = () => {
-    router.push('/')
+  // Fetch employees from API
+  useEffect(() => {
+    fetchEmployees()
+  }, [])
+
+  // Build hierarchy tree when employees data changes
+  useEffect(() => {
+    if (employees.length > 0) {
+      buildHierarchy()
+    }
+  }, [employees])
+
+  const fetchEmployees = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      
+      // Try org chart endpoint first, fallback to employees endpoint
+      let response = await safeFetch<Employee[]>(HRMS_ENDPOINTS.orgChart || '/api/employees?limit=1000')
+      
+      if (!response.success) {
+        // Fallback to employees API
+        response = await safeFetch<Employee[]>(HRMS_ENDPOINTS.employees + '?limit=1000')
+      }
+
+      if (response.success && response.data) {
+        // If data is wrapped in pagination, extract it
+        const employeeList = Array.isArray(response.data) 
+          ? response.data 
+          : (response.data as any)?.data || []
+        
+        setEmployees(employeeList.filter((emp: Employee) => emp.status === 'ACTIVE'))
+      } else {
+        setError(response.error || 'Failed to fetch employees')
+      }
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleAdd = () => {
-    console.log('Adding new organization chart...')
+  const buildHierarchy = () => {
+    const employeeMap = new Map<string, OrgNode>()
+    const roots: OrgNode[] = []
+
+    // First pass: create nodes for all employees
+    employees.forEach(emp => {
+      employeeMap.set(emp.id, {
+        ...emp,
+        children: [],
+        level: 0,
+        directReports: 0
+      })
+    })
+
+    // Second pass: build parent-child relationships
+    employees.forEach(emp => {
+      const node = employeeMap.get(emp.id)
+      if (!node) return
+
+      // Find parent by reportingManager or reportingManagerId
+      let parent: OrgNode | undefined
+      
+      if (emp.reportingManagerId) {
+        parent = Array.from(employeeMap.values()).find(
+          e => e.id === emp.reportingManagerId || e.employeeId === emp.reportingManagerId
+        )
+      }
+      
+      if (!parent && emp.reportingManager) {
+        parent = Array.from(employeeMap.values()).find(
+          e => e.fullName === emp.reportingManager
+        )
+      }
+
+      if (parent) {
+        parent.children.push(node)
+        parent.directReports++
+        node.level = parent.level + 1
+      } else {
+        // No manager found, this is a root node
+        roots.push(node)
+      }
+    })
+
+    // Sort children by name
+    const sortChildren = (node: OrgNode) => {
+      node.children.sort((a, b) => a.fullName.localeCompare(b.fullName))
+      node.children.forEach(sortChildren)
+    }
+    
+    roots.forEach(sortChildren)
+    setOrgTree(roots)
   }
 
-  const handleView = (id: string) => {
-    console.log('Viewing organization chart:', id)
+  const filteredTree = orgTree.filter(node => {
+    const matchesSearch = !searchTerm || 
+      node.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      node.designation.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      node.department.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesDepartment = selectedDepartment === 'All' || node.department === selectedDepartment
+    
+    return matchesSearch && matchesDepartment
+  })
+
+  const getDepartments = () => {
+    const depts = new Set(employees.map(emp => emp.department))
+    return ['All', ...Array.from(depts).sort()]
   }
 
-  const handleEdit = (id: string) => {
-    console.log('Editing organization chart:', id)
+  const handleZoomIn = () => {
+    setZoomLevel(prev => Math.min(prev + 0.1, 2))
   }
 
-  const handleDelete = (id: string) => {
-    console.log('Deleting organization chart:', id)
+  const handleZoomOut = () => {
+    setZoomLevel(prev => Math.max(prev - 0.1, 0.5))
+  }
+
+  const handleResetZoom = () => {
+    setZoomLevel(1)
+  }
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await chartCardRef.current?.requestFullscreen()
+        setIsFullscreen(true)
+      } else {
+        await document.exitFullscreen()
+        setIsFullscreen(false)
+      }
+    } catch (err) {
+      console.error('Error toggling fullscreen:', err)
+    }
+  }
+
+  // Listen for fullscreen changes
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement)
+    }
+    
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+    }
+  }, [])
+
+  const handleDownload = () => {
+    // Export org chart as JSON
+    const dataStr = JSON.stringify(orgTree, null, 2)
+    const dataBlob = new Blob([dataStr], { type: 'application/json' })
+    const url = URL.createObjectURL(dataBlob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'org-chart.json'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const renderNode = (node: OrgNode): JSX.Element => {
+    const hasChildren = node.children.length > 0
+    const isSelected = selectedEmployee?.id === node.id
+
+    return (
+      <div key={node.id} className="flex flex-col items-center">
+        {/* Employee Card */}
+        <div
+          className={`relative group cursor-pointer transition-all duration-200 ${
+            isSelected ? 'scale-105' : 'hover:scale-105'
+          }`}
+          onClick={() => setSelectedEmployee(node)}
+        >
+          <Card className={`
+            w-44 sm:w-52 md:w-60 lg:w-64 xl:w-72 
+            border-2 transition-all duration-200
+            ${isSelected 
+              ? 'border-orange-500 dark:border-orange-400 shadow-lg' 
+              : 'border-gray-200 dark:border-gray-700 hover:border-orange-300 dark:hover:border-orange-600'
+            }
+            bg-white dark:bg-gray-800
+            shadow-md hover:shadow-lg
+          `}>
+            <CardContent className="p-4">
+              {/* Avatar/Initials */}
+              <div className="flex items-center justify-center mb-3">
+                <div className={`
+                  w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold
+                  ${isSelected 
+                    ? 'bg-orange-500 text-white' 
+                    : 'bg-orange-100 dark:bg-orange-900 text-orange-600 dark:text-orange-300'
+                  }
+                `}>
+                  {node.fullName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                </div>
+              </div>
+
+              {/* Name */}
+              <h3 className={`
+                font-semibold text-center mb-1 text-sm sm:text-base
+                text-gray-900 dark:text-white
+                line-clamp-2
+              `}>
+                {node.fullName}
+              </h3>
+
+              {/* Designation */}
+              <p className={`
+                text-xs sm:text-sm text-center mb-2
+                text-gray-600 dark:text-gray-300
+                line-clamp-2
+              `}>
+                {node.designation}
+              </p>
+
+              {/* Department */}
+              <div className="flex items-center justify-center mb-2">
+                <Badge 
+                  variant="outline"
+                  className="text-xs bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300"
+                >
+                  <Building className="w-3 h-3 mr-1" />
+                  {node.department}
+                </Badge>
+              </div>
+
+              {/* Direct Reports Count */}
+              {hasChildren && (
+                <div className="text-center text-xs text-gray-500 dark:text-gray-400">
+                  <Users className="w-4 h-4 inline mr-1" />
+                  {node.directReports} {node.directReports === 1 ? 'report' : 'reports'}
+                </div>
+              )}
+
+              {/* Contact Info (on hover/select) */}
+              {(isSelected || selectedEmployee?.id === node.id) && (
+                <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700 space-y-1">
+                  {node.email && (
+                    <div className="flex items-center text-xs text-gray-600 dark:text-gray-400">
+                      <Mail className="w-3 h-3 mr-1" />
+                      <span className="truncate">{node.email}</span>
+                    </div>
+                  )}
+                  {node.phone && (
+                    <div className="flex items-center text-xs text-gray-600 dark:text-gray-400">
+                      <Phone className="w-3 h-3 mr-1" />
+                      <span>{node.phone}</span>
+                    </div>
+                  )}
+                  {node.workLocation?.storeName && (
+                    <div className="flex items-center text-xs text-gray-600 dark:text-gray-400">
+                      <MapPin className="w-3 h-3 mr-1" />
+                      <span className="truncate">{node.workLocation.storeName}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Connection Line */}
+          {hasChildren && (
+            <div className="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-auto mt-2" />
+          )}
+        </div>
+
+        {/* Children */}
+        {hasChildren && (
+          <div className="mt-6 relative">
+            {/* Horizontal Line above children */}
+            {node.children.filter(child => {
+              const matchesSearch = !searchTerm || 
+                child.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                child.designation.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                child.department.toLowerCase().includes(searchTerm.toLowerCase())
+              const matchesDepartment = selectedDepartment === 'All' || child.department === selectedDepartment
+              return matchesSearch && matchesDepartment
+            }).length > 1 && (
+              <div className="absolute top-0 left-0 right-0 h-px bg-gray-300 dark:bg-gray-600" 
+                   style={{ 
+                     left: '50%', 
+                     right: '50%', 
+                     transform: 'translateX(-50%)',
+                     width: 'min(100%, 600px)'
+                   }} 
+              />
+            )}
+            <div className="mt-6 flex flex-wrap justify-center gap-2 sm:gap-4 md:gap-6">
+              {node.children
+                .filter(child => {
+                  const matchesSearch = !searchTerm || 
+                    child.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    child.designation.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    child.department.toLowerCase().includes(searchTerm.toLowerCase())
+                  const matchesDepartment = selectedDepartment === 'All' || child.department === selectedDepartment
+                  return matchesSearch && matchesDepartment
+                })
+                .map(child => (
+                  <div key={child.id} className="flex flex-col items-center">
+                    {renderNode(child)}
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+      </div>
+    )
   }
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 pb-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button 
-              variant="outline" 
-              onClick={handleBack}
-              className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-black dark:text-white">Organization Chart</h1>
-              <p className="text-black dark:text-white">organization chart management and tracking</p>
-            </div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-black dark:text-white">
+              Organization Chart
+            </h1>
+            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1">
+              Visual representation of your organization hierarchy
+            </p>
           </div>
-          <Button 
-            className="bg-orange-400 hover:bg-orange-600 text-white"
-            onClick={handleAdd}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Organization
-          </Button>
+
+          {/* Actions */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={fetchEmployees}
+              disabled={loading}
+              className="border-gray-300 dark:border-gray-600"
+            >
+              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDownload}
+              className="border-gray-300 dark:border-gray-600"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export
+            </Button>
+          </div>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Total Organization</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,234</div>
-              <p className="text-xs text-black dark:text-white">+12% from last month</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-white dark:bg-gray-800">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Total Employees</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+                    {employees.length}
+                  </p>
+                </div>
+                <Users className="w-8 h-8 text-orange-500" />
+              </div>
             </CardContent>
           </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Active</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">856</div>
-              <p className="text-xs text-black dark:text-white">69% of total</p>
+
+          <Card className="bg-white dark:bg-gray-800">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Top Level</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+                    {orgTree.length}
+                  </p>
+                </div>
+                <User className="w-8 h-8 text-orange-500" />
+              </div>
             </CardContent>
           </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Pending</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">89</div>
-              <p className="text-xs text-black dark:text-white">Awaiting processing</p>
+
+          <Card className="bg-white dark:bg-gray-800">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Departments</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+                    {getDepartments().length - 1}
+                  </p>
+                </div>
+                <Building className="w-8 h-8 text-orange-500" />
+              </div>
             </CardContent>
           </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Completed</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,145</div>
-              <p className="text-xs text-black dark:text-white">93% completion rate</p>
+
+          <Card className="bg-white dark:bg-gray-800">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Active</p>
+                  <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
+                    {employees.filter(e => e.status === 'ACTIVE').length}
+                  </p>
+                </div>
+                <Users className="w-8 h-8 text-green-500" />
+              </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Content */}
-        <Card>
+        {/* Filters */}
+        <Card className="bg-white dark:bg-gray-800">
           <CardHeader>
-            <CardTitle className="text-black dark:text-white">Recent Organization Chart</CardTitle>
-            <CardDescription className="text-black dark:text-white">Latest organization chart entries</CardDescription>
+            <CardTitle className="text-lg text-gray-900 dark:text-white flex items-center">
+              <Filter className="w-5 h-5 mr-2" />
+              Filters
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <Users className="w-5 h-5 text-orange-400" />
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <Input
+                    placeholder="Search by name, designation, or department..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                  />
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 1</h3>
-                  <p className="text-sm text-black dark:text-white">Description of the entry</p>
-                  <p className="text-sm text-black dark:text-white">Created 2 hours ago</p>
-                </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('1')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('1')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('1')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">Active</Badge>
               </div>
-              
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <Users className="w-5 h-5 text-orange-400" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 2</h3>
-                  <p className="text-sm text-black dark:text-white">Another description</p>
-                  <p className="text-sm text-black dark:text-white">Created 1 day ago</p>
-                </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('2')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('2')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('2')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Badge variant="outline">Pending</Badge>
+              <div className="w-full sm:w-48">
+                <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                  <SelectTrigger className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white">
+                    <SelectValue placeholder="Department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {getDepartments().map(dept => (
+                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
           </CardContent>
         </Card>
+
+        {/* Org Chart Visualization */}
+        <div ref={chartCardRef}>
+          <Card className="bg-white dark:bg-gray-800">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <CardTitle className="text-lg text-gray-900 dark:text-white">
+              Organization Hierarchy
+            </CardTitle>
+            
+            {/* Zoom Controls */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleZoomOut}
+                disabled={zoomLevel <= 0.5}
+                className="border-gray-300 dark:border-gray-600"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </Button>
+              <span className="text-sm text-gray-600 dark:text-gray-400 min-w-[60px] text-center">
+                {Math.round(zoomLevel * 100)}%
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleZoomIn}
+                disabled={zoomLevel >= 2}
+                className="border-gray-300 dark:border-gray-600"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleResetZoom}
+                className="border-gray-300 dark:border-gray-600"
+              >
+                Reset
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleFullscreen}
+                className="border-gray-300 dark:border-gray-600"
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <Loader2 className="w-8 h-8 animate-spin text-orange-500 mb-4" />
+                <p className="text-gray-600 dark:text-gray-400">Loading organization chart...</p>
+              </div>
+            ) : error ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <AlertCircle className="w-8 h-8 text-red-500 mb-4" />
+                <p className="text-gray-900 dark:text-white mb-2">Error loading data</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+                <Button onClick={fetchEmployees} variant="outline">
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Try Again
+                </Button>
+              </div>
+            ) : filteredTree.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20">
+                <Users className="w-8 h-8 text-gray-400 mb-4" />
+                <p className="text-gray-600 dark:text-gray-400">No employees found matching your filters</p>
+              </div>
+            ) : (
+              <div
+                ref={containerRef}
+                className="overflow-auto p-4 sm:p-6 md:p-8"
+                style={{
+                  transform: `scale(${zoomLevel})`,
+                  transformOrigin: 'top center',
+                  maxHeight: isFullscreen ? '100vh' : 'calc(100vh - 400px)'
+                }}
+              >
+                <div className="flex flex-col items-center min-w-full">
+                  {filteredTree.map(root => renderNode(root))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        </div>
       </div>
     </Layout>
   )

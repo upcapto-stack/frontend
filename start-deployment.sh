@@ -167,3 +167,9 @@ echo -e "${BLUE}Check the guides for next steps:${NC}"
 echo -e "  - QUICK_START_AZURE_DEVOPS.md"
 echo -e "  - PUSH_TO_AZURE_DEVOPS.md"
 
+
+
+
+
+
+

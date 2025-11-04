@@ -47,7 +47,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
       setLoading(true)
       try {
         // Try to fetch from backend API
-        const result = await fetchHRMSApi(\`\${HRMS_ENDPOINTS.attendanceRecord(resolvedParams.id)}\`, {
+        const result = await fetchHRMSApi(`${HRMS_ENDPOINTS.attendanceRecord(resolvedParams.id)}`, {
           headers: {
             'Content-Type': 'application/json'
           }
@@ -111,7 +111,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
   const handleSave = async () => {
     setSaving(true)
     try {
-      const result = await fetchHRMSApi(\`\${HRMS_ENDPOINTS.attendanceRecord(resolvedParams.id)}\`, {
+      const result = await fetchHRMSApi(`${HRMS_ENDPOINTS.attendanceRecord(resolvedParams.id)}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -120,7 +120,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
       })
       
       if (result.success) {
-        router.push(\`/attendance/\${resolvedParams.id}\`)
+        router.push(`/attendance/${resolvedParams.id}`)
       } else {
         alert(result.error || result.message || 'Failed to save attendance')
       }

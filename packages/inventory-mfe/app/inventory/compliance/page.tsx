@@ -249,87 +249,87 @@ export default function InventoryCompliance() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800'
+        return 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
       case 'in_progress':
-        return 'bg-blue-100 text-blue-800'
+        return 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300'
       case 'completed':
-        return 'bg-green-100 text-green-800'
+        return 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
       case 'failed':
-        return 'bg-red-100 text-red-800'
+        return 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
       case 'overdue':
-        return 'bg-red-100 text-red-800'
+        return 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
       case 'cancelled':
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
     }
   }
 
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Clock className="w-4 h-4 text-yellow-500" />
+        return <Clock className="w-4 h-4 text-yellow-500 dark:text-yellow-400" />
       case 'in_progress':
-        return <Activity className="w-4 h-4 text-blue-500" />
+        return <Activity className="w-4 h-4 text-blue-500 dark:text-blue-400" />
       case 'completed':
-        return <CheckCircle className="w-4 h-4 text-green-500" />
+        return <CheckCircle className="w-4 h-4 text-green-500 dark:text-green-400" />
       case 'failed':
-        return <X className="w-4 h-4 text-red-500" />
+        return <X className="w-4 h-4 text-red-500 dark:text-red-400" />
       case 'overdue':
-        return <AlertCircle className="w-4 h-4 text-red-500" />
+        return <AlertCircle className="w-4 h-4 text-red-500 dark:text-red-400" />
       case 'cancelled':
-        return <X className="w-4 h-4 text-gray-500" />
+        return <X className="w-4 h-4 text-gray-500 dark:text-gray-400" />
       default:
-        return <Shield className="w-4 h-4 text-gray-500" />
+        return <Shield className="w-4 h-4 text-gray-500 dark:text-gray-400" />
     }
   }
 
   const getTypeColor = (type: string) => {
     switch (type) {
       case 'safety':
-        return 'bg-red-100 text-red-800'
+        return 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
       case 'quality':
-        return 'bg-blue-100 text-blue-800'
+        return 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300'
       case 'environmental':
-        return 'bg-green-100 text-green-800'
+        return 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
       case 'regulatory':
-        return 'bg-purple-100 text-purple-800'
+        return 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300'
       case 'security':
-        return 'bg-orange-100 text-orange-800'
+        return 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300'
       case 'data_protection':
-        return 'bg-indigo-100 text-indigo-800'
+        return 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-800 dark:text-indigo-300'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
     }
   }
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'low':
-        return 'bg-green-100 text-green-800'
+        return 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
       case 'medium':
-        return 'bg-yellow-100 text-yellow-800'
+        return 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
       case 'high':
-        return 'bg-orange-100 text-orange-800'
+        return 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300'
       case 'critical':
-        return 'bg-red-100 text-red-800'
+        return 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
     }
   }
 
   const getRiskColor = (risk: string) => {
     switch (risk) {
       case 'low':
-        return 'bg-green-100 text-green-800'
+        return 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
       case 'medium':
-        return 'bg-yellow-100 text-yellow-800'
+        return 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
       case 'high':
-        return 'bg-orange-100 text-orange-800'
+        return 'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-300'
       case 'critical':
-        return 'bg-red-100 text-red-800'
+        return 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
     }
   }
 
@@ -361,37 +361,39 @@ export default function InventoryCompliance() {
   const types = ['safety', 'quality', 'environmental', 'regulatory', 'security', 'data_protection']
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/20 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
-                  <span className="text-white text-xl">🛡️</span>
+      <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-b border-gray-200/20 dark:border-gray-700/20 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 py-4 sm:py-0 sm:h-16">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+                  <span className="text-white text-lg sm:text-xl">🛡️</span>
                 </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900">Compliance & Audit</h1>
-                  <p className="text-sm text-gray-600">Compliance management and audit tracking</p>
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white truncate">Compliance & Audit</h1>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 hidden sm:block">Compliance management and audit tracking</p>
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
               <button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base whitespace-nowrap flex-1 sm:flex-none"
               >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                <span className="hidden sm:inline">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+                <span className="sm:hidden">🔄</span>
               </button>
               <button
                 onClick={() => setShowAddForm(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm sm:text-base whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
-                New Record
+                <span className="hidden sm:inline">New Record</span>
+                <span className="sm:hidden">New</span>
               </button>
             </div>
           </div>
@@ -399,115 +401,115 @@ export default function InventoryCompliance() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8 relative z-0">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 rounded-xl p-4 sm:p-6 shadow-lg relative z-0">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Records</p>
-                <p className="text-2xl font-bold text-gray-900">{complianceRecords.length}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Total Records</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{complianceRecords.length}</p>
               </div>
-              <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                <Shield className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 rounded-xl p-4 sm:p-6 shadow-lg relative z-0">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Completed</p>
-                <p className="text-2xl font-bold text-green-600">{complianceRecords.filter(r => r.status === 'completed').length}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Completed</p>
+                <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{complianceRecords.filter(r => r.status === 'completed').length}</p>
               </div>
-              <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                <CheckCircle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 rounded-xl p-4 sm:p-6 shadow-lg relative z-0">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Overdue</p>
-                <p className="text-2xl font-bold text-red-600">{complianceRecords.filter(r => isOverdue(r.dueDate, r.status)).length}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Overdue</p>
+                <p className="text-xl sm:text-2xl font-bold text-red-600 dark:text-red-400">{complianceRecords.filter(r => isOverdue(r.dueDate, r.status)).length}</p>
               </div>
-              <div className="w-12 h-12 bg-red-500 rounded-lg flex items-center justify-center">
-                <AlertCircle className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                <AlertCircle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 rounded-xl p-4 sm:p-6 shadow-lg relative z-0">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Critical</p>
-                <p className="text-2xl font-bold text-orange-600">{complianceRecords.filter(r => r.priority === 'critical').length}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400">Critical</p>
+                <p className="text-xl sm:text-2xl font-bold text-orange-600 dark:text-orange-400">{complianceRecords.filter(r => r.priority === 'critical').length}</p>
               </div>
-              <div className="w-12 h-12 bg-orange-500 rounded-lg flex items-center justify-center">
-                <AlertTriangle className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-orange-500 rounded-lg flex items-center justify-center flex-shrink-0">
+                <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
         </div>
 
         {/* Compliance Records List */}
-        <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg mb-6">
-          <div className="px-6 py-4 border-b border-gray-200/20">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">Compliance Records</h2>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 rounded-xl shadow-lg mb-4 sm:mb-6">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200/20 dark:border-gray-700/20">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-2">
+              <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Compliance Records</h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1 sm:gap-2 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                   <button
                     onClick={() => setViewMode('list')}
-                    className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                    className={`px-2 sm:px-3 py-1 rounded text-xs sm:text-sm transition-colors ${
+                      viewMode === 'list' ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                     }`}
                   >
-                    List View
+                    List
                   </button>
                   <button
                     onClick={() => setViewMode('grid')}
-                    className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'grid' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                    className={`px-2 sm:px-3 py-1 rounded text-xs sm:text-sm transition-colors ${
+                      viewMode === 'grid' ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                     }`}
                   >
-                    Grid View
+                    Grid
                   </button>
                 </div>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
-                  <Filter className="w-4 h-4" />
-                  Filter
+                <button className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-xs sm:text-sm">
+                  <Filter className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">Filter</span>
                 </button>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
-                  <Download className="w-4 h-4" />
-                  Export
+                <button className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-xs sm:text-sm">
+                  <Download className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">Export</span>
                 </button>
               </div>
             </div>
           </div>
           
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {/* Search and Filters */}
-            <div className="mb-6 space-y-4">
-              <div className="flex gap-4">
+            <div className="mb-4 sm:mb-6 space-y-3 sm:space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                 <div className="flex-1">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 w-4 h-4 sm:w-5 sm:h-5" />
                     <input
                       type="text"
                       value={searchTerm}
                       onChange={(e) => handleSearch(e.target.value)}
                       placeholder="Search compliance records..."
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full pl-9 sm:pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     />
                   </div>
                 </div>
-                <div className="w-48">
+                <div className="w-full sm:w-40 lg:w-48">
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   >
                     <option value="all">All Status</option>
                     <option value="pending">Pending</option>
@@ -518,11 +520,11 @@ export default function InventoryCompliance() {
                     <option value="cancelled">Cancelled</option>
                   </select>
                 </div>
-                <div className="w-48">
+                <div className="w-full sm:w-40 lg:w-48">
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   >
                     <option value="all">All Types</option>
                     {types.map(type => (
@@ -536,99 +538,100 @@ export default function InventoryCompliance() {
             {/* Records Display */}
             {viewMode === 'list' ? (
               <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50/50">
+                <table className="w-full min-w-[1000px]">
+                  <thead className="bg-gray-50/50 dark:bg-gray-900/50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                         <input
                           type="checkbox"
                           checked={selectedRecords.length === complianceRecords.length}
                           onChange={handleSelectAll}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-gray-700"
                         />
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Record</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risk</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Record</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden md:table-cell">Type</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Priority</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Risk</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Assigned To</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider hidden lg:table-cell">Due Date</th>
+                      <th className="px-3 sm:px-6 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200/20">
+                  <tbody className="divide-y divide-gray-200/20 dark:divide-gray-700/20">
                     {filteredRecords.map((record) => (
-                      <tr key={record.id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap">
+                      <tr key={record.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                           <input
                             type="checkbox"
                             checked={selectedRecords.includes(record.id)}
                             onChange={() => handleSelectRecord(record.id)}
-                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            className="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:bg-gray-700"
                           />
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{record.recordNumber}</div>
-                            <div className="text-sm text-gray-500">{record.title}</div>
+                            <div className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white">{record.recordNumber}</div>
+                            <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate max-w-xs">{record.title}</div>
                             {isOverdue(record.dueDate, record.status) && (
-                              <span className="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">
+                              <span className="inline-flex items-center px-2 py-0.5 sm:py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 mt-1">
                                 OVERDUE
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap hidden md:table-cell">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getTypeColor(record.type)}`}>
                             {record.type.replace('_', ' ').toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1 sm:gap-2">
                             {getStatusIcon(record.status)}
-                            <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(record.status)}`}>
-                              {record.status.toUpperCase()}
+                            <span className={`inline-flex px-2 py-0.5 sm:py-1 text-xs font-semibold rounded-full ${getStatusColor(record.status)}`}>
+                              <span className="hidden sm:inline">{record.status.toUpperCase()}</span>
+                              <span className="sm:hidden">{record.status === 'pending' ? 'P' : record.status === 'in_progress' ? 'IP' : record.status === 'completed' ? 'C' : record.status === 'failed' ? 'F' : record.status === 'overdue' ? 'O' : 'X'}</span>
                             </span>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap hidden lg:table-cell">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPriorityColor(record.priority)}`}>
                             {record.priority.toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap hidden lg:table-cell">
                           <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRiskColor(record.riskLevel)}`}>
                             {record.riskLevel.toUpperCase()}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{record.assignedTo}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(record.dueDate)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex items-center gap-2">
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900 dark:text-white hidden lg:table-cell truncate max-w-xs">{record.assignedTo}</td>
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-500 dark:text-gray-400 hidden lg:table-cell">{formatDate(record.dueDate)}</td>
+                        <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-medium">
+                          <div className="flex items-center gap-1 sm:gap-2">
                             <button 
                               onClick={() => handleViewDetails(record.id)}
-                              className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50" 
+                              className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/30" 
                               title="View Details"
                             >
-                              <Eye className="w-4 h-4" />
+                              <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
                             </button>
                             <button 
                               onClick={() => handleEditRecord(record)}
-                              className="text-green-600 hover:text-green-900 p-1 rounded hover:bg-green-50" 
+                              className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 p-1 rounded hover:bg-green-50 dark:hover:bg-green-900/30" 
                               title="Edit"
                             >
-                              <Edit className="w-4 h-4" />
+                              <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
                             </button>
-                            <button className="text-purple-600 hover:text-purple-900 p-1 rounded hover:bg-purple-50" title="Download">
-                              <Download className="w-4 h-4" />
+                            <button className="text-purple-600 dark:text-purple-400 hover:text-purple-900 dark:hover:text-purple-300 p-1 rounded hover:bg-purple-50 dark:hover:bg-purple-900/30" title="Download">
+                              <Download className="w-3 h-3 sm:w-4 sm:h-4" />
                             </button>
                             <button 
                               onClick={() => handleDeleteRecord(record.id)}
-                              className="text-red-600 hover:text-red-900 p-1 rounded hover:bg-red-50" 
+                              className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 p-1 rounded hover:bg-red-50 dark:hover:bg-red-900/30" 
                               title="Delete"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
                             </button>
                           </div>
                         </td>
@@ -638,79 +641,80 @@ export default function InventoryCompliance() {
                 </table>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {filteredRecords.map((record) => (
-                  <div key={record.id} className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                  <div key={record.id} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <h3 className="font-semibold text-gray-900">{record.recordNumber}</h3>
-                        <p className="text-sm text-gray-500">{record.title}</p>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold text-gray-900 dark:text-white text-sm sm:text-base truncate">{record.recordNumber}</h3>
+                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">{record.title}</p>
                         {isOverdue(record.dueDate, record.status) && (
-                          <span className="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800 mt-1">
+                          <span className="inline-flex items-center px-2 py-0.5 sm:py-1 text-xs font-semibold rounded-full bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 mt-1">
                             OVERDUE
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-shrink-0">
                         {getStatusIcon(record.status)}
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(record.status)}`}>
-                          {record.status.toUpperCase()}
+                          <span className="hidden sm:inline">{record.status.toUpperCase()}</span>
+                          <span className="sm:hidden">{record.status === 'pending' ? 'P' : record.status === 'in_progress' ? 'IP' : record.status === 'completed' ? 'C' : record.status === 'failed' ? 'F' : record.status === 'overdue' ? 'O' : 'X'}</span>
                         </span>
                       </div>
                     </div>
                     
-                    <div className="space-y-3 mb-4">
+                    <div className="space-y-2 sm:space-y-3 mb-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Type</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Type</span>
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getTypeColor(record.type)}`}>
                           {record.type.replace('_', ' ').toUpperCase()}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Priority</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Priority</span>
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getPriorityColor(record.priority)}`}>
                           {record.priority.toUpperCase()}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Risk Level</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Risk Level</span>
                         <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getRiskColor(record.riskLevel)}`}>
                           {record.riskLevel.toUpperCase()}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Assigned To</span>
-                        <span className="text-sm text-gray-900">{record.assignedTo}</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Assigned To</span>
+                        <span className="text-xs sm:text-sm text-gray-900 dark:text-white truncate max-w-[120px]">{record.assignedTo}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Due Date</span>
-                        <span className="text-sm text-gray-900">{formatDate(record.dueDate)}</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Due Date</span>
+                        <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{formatDate(record.dueDate)}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-600">Standard</span>
-                        <span className="text-sm text-gray-900">{record.complianceStandard}</span>
+                        <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Standard</span>
+                        <span className="text-xs sm:text-sm text-gray-900 dark:text-white truncate max-w-[120px]">{record.complianceStandard}</span>
                       </div>
                     </div>
                     
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-gray-500">{record.regulatoryBody}</span>
-                      <div className="flex items-center gap-2">
+                      <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate max-w-[120px]">{record.regulatoryBody}</span>
+                      <div className="flex items-center gap-1 sm:gap-2">
                         <button 
                           onClick={() => handleViewDetails(record.id)}
-                          className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" 
+                          className="p-1.5 sm:p-2 text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors" 
                           title="View Details"
                         >
-                          <Eye className="w-4 h-4" />
+                          <Eye className="w-3 h-3 sm:w-4 sm:h-4" />
                         </button>
                         <button 
                           onClick={() => handleEditRecord(record)}
-                          className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors" 
+                          className="p-1.5 sm:p-2 text-gray-400 dark:text-gray-500 hover:text-green-600 dark:hover:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition-colors" 
                           title="Edit"
                         >
-                          <Edit className="w-4 h-4" />
+                          <Edit className="w-3 h-3 sm:w-4 sm:h-4" />
                         </button>
-                        <button className="p-2 text-gray-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors" title="Download">
-                          <Download className="w-4 h-4" />
+                        <button className="p-1.5 sm:p-2 text-gray-400 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg transition-colors" title="Download">
+                          <Download className="w-3 h-3 sm:w-4 sm:h-4" />
                         </button>
                       </div>
                     </div>
@@ -721,19 +725,19 @@ export default function InventoryCompliance() {
 
             {/* Bulk Actions */}
             {selectedRecords.length > 0 && (
-              <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                <div className="flex items-center gap-4">
-                  <span className="text-sm font-medium text-blue-900">
+              <div className="mt-4 p-3 sm:p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+                  <span className="text-xs sm:text-sm font-medium text-blue-900 dark:text-blue-300">
                     {selectedRecords.length} records selected
                   </span>
-                  <div className="flex gap-2">
-                    <button className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition-colors">
+                  <div className="flex gap-2 flex-wrap">
+                    <button className="px-2 sm:px-3 py-1 bg-blue-600 text-white rounded text-xs sm:text-sm hover:bg-blue-700 transition-colors">
                       Export
                     </button>
-                    <button className="px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 transition-colors">
+                    <button className="px-2 sm:px-3 py-1 bg-green-600 text-white rounded text-xs sm:text-sm hover:bg-green-700 transition-colors">
                       Mark Complete
                     </button>
-                    <button className="px-3 py-1 bg-yellow-600 text-white rounded text-sm hover:bg-yellow-700 transition-colors">
+                    <button className="px-2 sm:px-3 py-1 bg-yellow-600 text-white rounded text-xs sm:text-sm hover:bg-yellow-700 transition-colors">
                       Send Reminder
                     </button>
                   </div>
@@ -742,18 +746,18 @@ export default function InventoryCompliance() {
             )}
 
             {/* Pagination */}
-            <div className="mt-6 flex items-center justify-between">
-              <div className="text-sm text-gray-700">
+            <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
+              <div className="text-xs sm:text-sm text-gray-700 dark:text-gray-400">
                 Showing 1-{filteredRecords.length} of {complianceRecords.length} records
               </div>
-              <div className="flex items-center gap-2">
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+              <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                <button className="px-2 sm:px-3 py-1 sm:py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm">
                   Previous
                 </button>
-                <button className="px-3 py-2 bg-blue-600 text-white rounded">1</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">2</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">3</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">Next</button>
+                <button className="px-2 sm:px-3 py-1 sm:py-2 bg-blue-600 text-white rounded text-xs sm:text-sm">1</button>
+                <button className="px-2 sm:px-3 py-1 sm:py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 text-xs sm:text-sm">2</button>
+                <button className="px-2 sm:px-3 py-1 sm:py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 text-xs sm:text-sm">3</button>
+                <button className="px-2 sm:px-3 py-1 sm:py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 text-xs sm:text-sm">Next</button>
               </div>
             </div>
           </div>
@@ -761,10 +765,10 @@ export default function InventoryCompliance() {
 
         {/* Add/Edit Record Form */}
         {showAddForm && (
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg">
-            <div className="px-6 py-4 border-b border-gray-200/20">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/20 dark:border-gray-700/20 rounded-xl shadow-lg mt-4 sm:mt-6">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200/20 dark:border-gray-700/20">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
                   {editingRecord ? 'Edit Compliance Record' : 'Add New Compliance Record'}
                 </h2>
                 <button
@@ -772,30 +776,30 @@ export default function InventoryCompliance() {
                     setShowAddForm(false)
                     setEditingRecord(null)
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
                 >
-                  <X className="w-6 h-6" />
+                  <X className="w-5 h-5 sm:w-6 sm:h-6" />
                 </button>
               </div>
             </div>
-            <div className="p-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-4 sm:p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Record Number <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     defaultValue={editingRecord?.recordNumber || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     placeholder="Enter record number"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
                   <select 
                     defaultValue={editingRecord?.type || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   >
                     <option value="">Select Type</option>
                     {types.map(type => (
@@ -804,10 +808,10 @@ export default function InventoryCompliance() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category</label>
                   <select 
                     defaultValue={editingRecord?.category || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   >
                     <option value="">Select Category</option>
                     <option value="audit">Audit</option>
@@ -819,10 +823,10 @@ export default function InventoryCompliance() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
                   <select 
                     defaultValue={editingRecord?.status || 'pending'}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   >
                     <option value="pending">Pending</option>
                     <option value="in_progress">In Progress</option>
@@ -833,10 +837,10 @@ export default function InventoryCompliance() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Priority</label>
                   <select 
                     defaultValue={editingRecord?.priority || 'medium'}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -845,10 +849,10 @@ export default function InventoryCompliance() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Risk Level</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Risk Level</label>
                   <select 
                     defaultValue={editingRecord?.riskLevel || 'medium'}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -857,17 +861,17 @@ export default function InventoryCompliance() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Title</label>
                   <input
                     type="text"
                     defaultValue={editingRecord?.title || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     placeholder="Enter title"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Assigned To</label>
-                  <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Assigned To</label>
+                  <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base">
                     <option value="">Select Person</option>
                     <option value="Safety Manager">Safety Manager</option>
                     <option value="Quality Manager">Quality Manager</option>
@@ -876,69 +880,69 @@ export default function InventoryCompliance() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Due Date</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Due Date</label>
                   <input
                     type="date"
                     defaultValue={editingRecord?.dueDate || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Next Review Date</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Next Review Date</label>
                   <input
                     type="date"
                     defaultValue={editingRecord?.nextReviewDate || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Compliance Standard</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Compliance Standard</label>
                   <input
                     type="text"
                     defaultValue={editingRecord?.complianceStandard || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     placeholder="Enter compliance standard"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Regulatory Body</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Regulatory Body</label>
                   <input
                     type="text"
                     defaultValue={editingRecord?.regulatoryBody || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     placeholder="Enter regulatory body"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description</label>
                   <textarea
                     rows={3}
                     defaultValue={editingRecord?.description || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     placeholder="Enter description"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Notes</label>
                   <textarea
                     rows={3}
                     defaultValue={editingRecord?.notes || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                     placeholder="Enter notes"
                   />
                 </div>
               </div>
-              <div className="mt-6 flex justify-end gap-4">
+              <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row justify-end gap-3 sm:gap-4">
                 <button
                   onClick={() => {
                     setShowAddForm(false)
                     setEditingRecord(null)
                   }}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors text-sm sm:text-base"
                 >
                   Cancel
                 </button>
-                <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm sm:text-base">
                   {editingRecord ? 'Update Record' : 'Add Record'}
                 </button>
               </div>
@@ -948,59 +952,59 @@ export default function InventoryCompliance() {
 
         {/* Details Modal */}
         {showDetails && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-xl shadow-lg max-w-4xl w-full mx-4 max-h-[80vh] overflow-y-auto">
-              <div className="px-6 py-4 border-b border-gray-200">
+          <div className="fixed inset-0 bg-black bg-opacity-50 dark:bg-opacity-70 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto">
+              <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold text-gray-900">Compliance Record Details</h2>
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Compliance Record Details</h2>
                   <button
                     onClick={() => setShowDetails(false)}
-                    className="text-gray-400 hover:text-gray-600"
+                    className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
                   >
-                    <X className="w-6 h-6" />
+                    <X className="w-5 h-5 sm:w-6 sm:h-6" />
                   </button>
                 </div>
               </div>
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 {(() => {
                   const record = complianceRecords.find(r => r.id === selectedRecordId)
                   if (!record) return null
                   
                   return (
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4 sm:space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                         <div>
-                          <h3 className="text-lg font-medium text-gray-900 mb-4">Basic Information</h3>
-                          <div className="space-y-3">
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Record Number:</span>
-                              <span className="text-sm text-gray-900">{record.recordNumber}</span>
+                          <h3 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">Basic Information</h3>
+                          <div className="space-y-2 sm:space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Record Number:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{record.recordNumber}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Title:</span>
-                              <span className="text-sm text-gray-900">{record.title}</span>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Title:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{record.title}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Type:</span>
-                              <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getTypeColor(record.type)}`}>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Type:</span>
+                              <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getTypeColor(record.type)}`}>
                                 {record.type.replace('_', ' ').toUpperCase()}
                               </span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Status:</span>
-                              <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(record.status)}`}>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Status:</span>
+                              <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(record.status)}`}>
                                 {record.status.toUpperCase()}
                               </span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Priority:</span>
-                              <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getPriorityColor(record.priority)}`}>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Priority:</span>
+                              <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getPriorityColor(record.priority)}`}>
                                 {record.priority.toUpperCase()}
                               </span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Risk Level:</span>
-                              <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getRiskColor(record.riskLevel)}`}>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Risk Level:</span>
+                              <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getRiskColor(record.riskLevel)}`}>
                                 {record.riskLevel.toUpperCase()}
                               </span>
                             </div>
@@ -1008,31 +1012,31 @@ export default function InventoryCompliance() {
                         </div>
                         
                         <div>
-                          <h3 className="text-lg font-medium text-gray-900 mb-4">Assignment & Dates</h3>
-                          <div className="space-y-3">
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Assigned To:</span>
-                              <span className="text-sm text-gray-900">{record.assignedTo}</span>
+                          <h3 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">Assignment & Dates</h3>
+                          <div className="space-y-2 sm:space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Assigned To:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{record.assignedTo}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Due Date:</span>
-                              <span className="text-sm text-gray-900">{formatDate(record.dueDate)}</span>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Due Date:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{formatDate(record.dueDate)}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Completion Date:</span>
-                              <span className="text-sm text-gray-900">{record.completionDate ? formatDate(record.completionDate) : 'Not completed'}</span>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Completion Date:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{record.completionDate ? formatDate(record.completionDate) : 'Not completed'}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Next Review:</span>
-                              <span className="text-sm text-gray-900">{formatDate(record.nextReviewDate)}</span>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Next Review:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{formatDate(record.nextReviewDate)}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Standard:</span>
-                              <span className="text-sm text-gray-900">{record.complianceStandard}</span>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Standard:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{record.complianceStandard}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-sm text-gray-600">Regulatory Body:</span>
-                              <span className="text-sm text-gray-900">{record.regulatoryBody}</span>
+                            <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                              <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Regulatory Body:</span>
+                              <span className="text-xs sm:text-sm text-gray-900 dark:text-white">{record.regulatoryBody}</span>
                             </div>
                           </div>
                         </div>
@@ -1040,10 +1044,10 @@ export default function InventoryCompliance() {
                       
                       {record.findings.length > 0 && (
                         <div>
-                          <h3 className="text-lg font-medium text-gray-900 mb-4">Findings</h3>
+                          <h3 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">Findings</h3>
                           <ul className="list-disc list-inside space-y-2">
                             {record.findings.map((finding, index) => (
-                              <li key={index} className="text-sm text-gray-700">{finding}</li>
+                              <li key={index} className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">{finding}</li>
                             ))}
                           </ul>
                         </div>
@@ -1051,10 +1055,10 @@ export default function InventoryCompliance() {
                       
                       {record.correctiveActions.length > 0 && (
                         <div>
-                          <h3 className="text-lg font-medium text-gray-900 mb-4">Corrective Actions</h3>
+                          <h3 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">Corrective Actions</h3>
                           <ul className="list-disc list-inside space-y-2">
                             {record.correctiveActions.map((action, index) => (
-                              <li key={index} className="text-sm text-gray-700">{action}</li>
+                              <li key={index} className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">{action}</li>
                             ))}
                           </ul>
                         </div>
@@ -1062,10 +1066,10 @@ export default function InventoryCompliance() {
                       
                       {record.evidence.length > 0 && (
                         <div>
-                          <h3 className="text-lg font-medium text-gray-900 mb-4">Evidence</h3>
+                          <h3 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">Evidence</h3>
                           <div className="flex flex-wrap gap-2">
                             {record.evidence.map((file, index) => (
-                              <span key={index} className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                              <span key={index} className="px-2 sm:px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded-full text-xs sm:text-sm">
                                 {file}
                               </span>
                             ))}
@@ -1075,8 +1079,8 @@ export default function InventoryCompliance() {
                       
                       {record.notes && (
                         <div>
-                          <h3 className="text-lg font-medium text-gray-900 mb-4">Notes</h3>
-                          <p className="text-sm text-gray-700">{record.notes}</p>
+                          <h3 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">Notes</h3>
+                          <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">{record.notes}</p>
                         </div>
                       )}
                     </div>

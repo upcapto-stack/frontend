@@ -9,6 +9,12 @@ export const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_
 export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10)
 export const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
+// Payroll Service URLs
+export const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || 'http://localhost:3004/api/payroll'
+export const HR_SERVICE_URL = process.env.NEXT_PUBLIC_HR_SERVICE_URL || 'http://localhost:3002/api/hr'
+export const ATTENDANCE_SERVICE_URL = process.env.NEXT_PUBLIC_ATTENDANCE_SERVICE_URL || 'http://localhost:3003/api/attendance'
+export const FINANCIAL_SERVICE_URL = process.env.NEXT_PUBLIC_FINANCIAL_SERVICE_URL || 'http://localhost:3009/api/financial'
+
 /**
  * API Endpoints for HRMS Module
  */
@@ -17,6 +23,8 @@ export const HRMS_ENDPOINTS = {
   employees: `${HRMS_API_URL}/employees`,
   employee: (id: string) => `${HRMS_API_URL}/employees/${id}`,
   employeeProfile: (id: string) => `${HRMS_API_URL}/employees/${id}/profile`,
+  orgChart: `${HRMS_API_URL}/employees/org-chart`,
+  orgChartHierarchy: `${HRMS_API_URL}/employees/hierarchy`,
   
   // Attendance
   attendance: `${HRMS_API_URL}/attendance`,
@@ -34,13 +42,13 @@ export const HRMS_ENDPOINTS = {
   leaveApprove: (id: string) => `${HRMS_API_URL}/leaves/${id}/approve`,
   leaveReject: (id: string) => `${HRMS_API_URL}/leaves/${id}/reject`,
   
-  // Payroll
-  payroll: `${HRMS_API_URL}/payroll`,
-  payrollStats: `${HRMS_API_URL}/payroll/stats`,
-  payrollEmployees: `${HRMS_API_URL}/payroll/employees`,
-  payrollPayslips: `${HRMS_API_URL}/payroll/payslips`,
-  payrollProcess: `${HRMS_API_URL}/payroll/process`,
-  payrollAnalytics: `${HRMS_API_URL}/payroll/analytics`,
+  // Payroll (using dedicated payroll service)
+  payroll: `${PAYROLL_API_URL}`,
+  payrollStats: `${PAYROLL_API_URL}/stats`,
+  payrollEmployees: `${PAYROLL_API_URL}/salary`,
+  payrollPayslips: `${PAYROLL_API_URL}/payslips`,
+  payrollProcess: `${PAYROLL_API_URL}/process`,
+  payrollAnalytics: `${PAYROLL_API_URL}/analytics`,
   
   // Benefits
   benefits: `${HRMS_API_URL}/benefits`,
@@ -65,6 +73,16 @@ export const HRMS_ENDPOINTS = {
   recruitmentJobs: `${HRMS_API_URL}/recruitment/jobs`,
   recruitmentCandidates: `${HRMS_API_URL}/recruitment/candidates`,
   recruitmentApplications: `${HRMS_API_URL}/recruitment/applications`,
+  
+  // Time Tracking
+  timeTracking: `${HRMS_API_URL}/time-tracking`,
+  timeTrackingEntry: (id: string) => `${HRMS_API_URL}/time-tracking/${id}`,
+  timeTrackingStart: `${HRMS_API_URL}/time-tracking/start`,
+  timeTrackingStop: (id: string) => `${HRMS_API_URL}/time-tracking/${id}/stop`,
+  timeTrackingPause: (id: string) => `${HRMS_API_URL}/time-tracking/${id}/pause`,
+  timeTrackingResume: (id: string) => `${HRMS_API_URL}/time-tracking/${id}/resume`,
+  timeTrackingStats: `${HRMS_API_URL}/time-tracking/stats`,
+  timeTrackingReports: `${HRMS_API_URL}/time-tracking/reports`,
   
   // Health Check
   health: `${API_BASE_URL}/api/health`,

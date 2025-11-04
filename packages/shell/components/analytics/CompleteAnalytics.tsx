@@ -1,10 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { BarChart3, TrendingUp, Users, DollarSign, Package, ShoppingCart, Activity, Target, PieChart, LineChart, BarChart, Download, RefreshCw, Filter, Calendar, Eye, ArrowUpRight, ArrowDownRight, User, Eye as EyeIcon, Filter as FilterIcon, Download as DownloadIcon, User as UserIcon, Users as UsersIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, LineChart as LineChartIcon, Activity as ActivityIcon, Calendar as CalendarIcon, Target as TargetIcon, RefreshCw as RefreshIcon } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { BarChart3, TrendingUp, Users, DollarSign, Package, ShoppingCart, Activity, Target, PieChart, LineChart, BarChart, Download, RefreshCw, Filter, Calendar, Eye, ArrowUpRight, ArrowDownRight, ArrowLeft, User, Eye as EyeIcon, Filter as FilterIcon, Download as DownloadIcon, User as UserIcon, Users as UsersIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, LineChart as LineChartIcon, Activity as ActivityIcon, Calendar as CalendarIcon, Target as TargetIcon, RefreshCw as RefreshIcon } from 'lucide-react'
 import { cn } from '../../utils/cn'
+import { Button } from '@/components/ui/button'
 
 export default function CompleteAnalytics() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState('overview')
   const [dateRange, setDateRange] = useState('30d')
 
@@ -102,25 +105,44 @@ export default function CompleteAnalytics() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-white">Analytics Dashboard</h2>
-          <p className="text-gray-200">Comprehensive business intelligence and insights</p>
-        </div>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center space-x-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.push('/tenant-admin')}
+            className="flex items-center space-x-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back</span>
+          </Button>
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Analytics Dashboard</h2>
+            <p className="text-gray-600 dark:text-gray-200">Comprehensive business intelligence and insights</p>
+          </div>
+        </div>
+        <div className="flex items-center space-x-4 w-full sm:w-auto">
           <select
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value)}
-            className="px-3 py-2 border border-white/30 rounded-lg bg-white/20 text-white focus:ring-2 focus:ring-blue-500"
+            className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
           >
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
             <option value="1y">Last year</option>
           </select>
-          <button className="flex items-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
+          <button className="flex items-center space-x-2 px-4 py-2 bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white rounded-lg transition-colors shadow-sm hover:shadow-md">
             <Download className="h-4 w-4" />
             <span>Export</span>
+          </button>
+          <button className="flex items-center space-x-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg transition-colors border border-gray-300 dark:border-gray-600">
+            <Filter className="h-4 w-4" />
+            <span className="hidden sm:inline">Filter</span>
+          </button>
+          <button className="flex items-center space-x-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg transition-colors border border-gray-300 dark:border-gray-600">
+            <RefreshCw className="h-4 w-4" />
+            <span className="hidden sm:inline">Refresh</span>
           </button>
         </div>
       </div>
@@ -130,7 +152,7 @@ export default function CompleteAnalytics() {
         {systemMetrics.map((metric, index) => (
           <div
             key={index}
-            className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6 hover:shadow-xl transition-all duration-300"
+            className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-xl transition-all duration-300"
           >
             <div className="flex items-center justify-between mb-4">
               <div className={`p-3 rounded-lg ${metric.bgColor}`}>
@@ -138,23 +160,23 @@ export default function CompleteAnalytics() {
               </div>
               <div className="flex items-center space-x-1">
                 {metric.changeType === 'positive' ? (
-                  <ArrowUpRight className="h-4 w-4 text-green-400" />
+                  <ArrowUpRight className="h-4 w-4 text-green-500 dark:text-green-400" />
                 ) : (
-                  <ArrowDownRight className="h-4 w-4 text-red-400" />
+                  <ArrowDownRight className="h-4 w-4 text-red-500 dark:text-red-400" />
                 )}
                 <span className={cn(
                   "text-sm font-medium",
-                  metric.changeType === 'positive' ? "text-green-400" : "text-red-400"
+                  metric.changeType === 'positive' ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
                 )}>
                   {metric.change}
                 </span>
               </div>
             </div>
             <div>
-              <h3 className="text-2xl font-bold text-white mb-1">
+              <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
                 {metric.value}
               </h3>
-              <p className="text-sm text-gray-200">
+              <p className="text-sm text-gray-600 dark:text-gray-200">
                 {metric.title}
               </p>
             </div>
@@ -163,7 +185,7 @@ export default function CompleteAnalytics() {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-1 bg-white/10 p-1 rounded-lg w-fit">
+      <div className="flex space-x-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-lg w-fit border border-gray-200 dark:border-gray-700">
         {[
           { id: 'overview', label: 'Overview', icon: BarChart3 },
           { id: 'revenue', label: 'Revenue', icon: DollarSign },
@@ -178,8 +200,8 @@ export default function CompleteAnalytics() {
               className={cn(
                 "flex items-center space-x-2 px-4 py-2 rounded-md transition-all duration-200",
                 activeTab === tab.id
-                  ? "bg-white/10 backdrop-blur-sm shadow-sm text-white"
-                  : "text-gray-200 hover:text-gray-900 dark:hover:text-white"
+                  ? "bg-white dark:bg-gray-700 shadow-sm text-blue-600 dark:text-blue-400 font-medium"
+                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white"
               )}
             >
               <IconComponent className="h-4 w-4" />
@@ -193,22 +215,27 @@ export default function CompleteAnalytics() {
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Revenue Chart */}
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-white">Revenue Trend</h3>
-              <TrendingUp className="h-5 w-5 text-green-400" />
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Revenue Trend</h3>
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-green-500 dark:text-green-400" />
+                <button className="px-3 py-1.5 text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+                  View Details
+                </button>
+              </div>
             </div>
             <div className="space-y-4">
               {revenueData.slice(-6).map((item, index) => (
                 <div key={index} className="flex items-center space-x-4">
-                  <div className="w-16 text-sm text-gray-200">{item.month}</div>
-                  <div className="flex-1 bg-gray-600 rounded-full h-2">
+                  <div className="w-16 text-sm text-gray-600 dark:text-gray-300 font-medium">{item.month}</div>
+                  <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                     <div
                       className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-500"
                       style={{ width: `${(item.revenue / 2400000) * 100}%` }}
                     ></div>
                   </div>
-                  <div className="w-20 text-sm font-medium text-white text-right">
+                  <div className="w-20 text-sm font-medium text-gray-900 dark:text-white text-right">
                     ₹{(item.revenue / 100000).toFixed(1)}L
                   </div>
                 </div>
@@ -217,24 +244,29 @@ export default function CompleteAnalytics() {
           </div>
 
           {/* Module Performance */}
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-white">Module Performance</h3>
-              <Package className="h-5 w-5 text-blue-400" />
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Module Performance</h3>
+              <div className="flex items-center gap-2">
+                <Package className="h-5 w-5 text-blue-500 dark:text-blue-400" />
+                <button className="px-3 py-1.5 text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+                  View All
+                </button>
+              </div>
             </div>
             <div className="space-y-4">
               {modulePerformance.slice(0, 5).map((module, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                   <div className="flex items-center space-x-3">
                     <div className={`w-3 h-3 rounded-full ${module.color}`}></div>
                     <div>
-                      <p className="font-medium text-white">{module.name}</p>
-                      <p className="text-sm text-gray-200">{module.users} users</p>
+                      <p className="font-medium text-gray-900 dark:text-white">{module.name}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">{module.users} users</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-medium text-white">{module.usage}%</p>
-                    <p className="text-xs text-green-400">+{module.growth}%</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{module.usage}%</p>
+                    <p className="text-xs text-green-600 dark:text-green-400">+{module.growth}%</p>
                   </div>
                 </div>
               ))}
@@ -244,19 +276,24 @@ export default function CompleteAnalytics() {
       )}
 
       {activeTab === 'revenue' && (
-        <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-white">Revenue Analytics</h3>
-            <DollarSign className="h-5 w-5 text-green-400" />
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Revenue Analytics</h3>
+            <div className="flex items-center gap-3">
+              <DollarSign className="h-5 w-5 text-green-500 dark:text-green-400" />
+              <button className="px-3 py-1.5 text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors">
+                Export Report
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {revenueData.slice(-6).map((item, index) => (
-              <div key={index} className="p-4 bg-white/5 rounded-lg">
+              <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-white">{item.month}</span>
-                  <span className="text-sm text-gray-200">{item.orders} orders</span>
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">{item.month}</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-300">{item.orders} orders</span>
                 </div>
-                <div className="text-2xl font-bold text-white mb-1">
+                <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
                   ₹{(item.revenue / 100000).toFixed(1)}L
                 </div>
                 <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
@@ -273,31 +310,36 @@ export default function CompleteAnalytics() {
 
       {activeTab === 'modules' && (
         <div className="space-y-6">
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-white">Module Usage Statistics</h3>
-              <BarChart3 className="h-5 w-5 text-blue-400" />
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Module Usage Statistics</h3>
+              <div className="flex items-center gap-3">
+                <BarChart3 className="h-5 w-5 text-blue-500 dark:text-blue-400" />
+                <button className="px-3 py-1.5 text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+                  Compare
+                </button>
+              </div>
             </div>
             <div className="space-y-4">
               {modulePerformance.map((module, index) => (
-                <div key={index} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+                <div key={index} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                   <div className="flex items-center space-x-4">
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${module.color} text-white`}>
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${module.color} text-white shadow-sm`}>
                       <Package className="h-6 w-6" />
                     </div>
                     <div>
-                      <h4 className="font-semibold text-white">{module.name}</h4>
-                      <p className="text-sm text-gray-200">{module.users} users • ₹{(module.revenue / 1000).toFixed(0)}K revenue</p>
+                      <h4 className="font-semibold text-gray-900 dark:text-white">{module.name}</h4>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">{module.users} users • ₹{(module.revenue / 1000).toFixed(0)}K revenue</p>
                     </div>
                   </div>
                   <div className="flex items-center space-x-6">
                     <div className="text-center">
-                      <p className="text-sm font-medium text-white">{module.usage}%</p>
-                      <p className="text-xs text-gray-300 dark:text-gray-300">Usage</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{module.usage}%</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Usage</p>
                     </div>
                     <div className="text-center">
-                      <p className="text-sm font-medium text-white">+{module.growth}%</p>
-                      <p className="text-xs text-gray-300 dark:text-gray-300">Growth</p>
+                      <p className="text-sm font-medium text-green-600 dark:text-green-400">+{module.growth}%</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Growth</p>
                     </div>
                     <div className="w-20 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
                       <div
@@ -305,6 +347,9 @@ export default function CompleteAnalytics() {
                         style={{ width: `${module.usage}%` }}
                       ></div>
                     </div>
+                    <button className="px-3 py-1.5 text-xs font-medium bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-500 transition-colors">
+                      Details
+                    </button>
                   </div>
                 </div>
               ))}
@@ -315,26 +360,31 @@ export default function CompleteAnalytics() {
 
       {activeTab === 'users' && (
         <div className="space-y-6">
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-white">User Activity</h3>
-              <Activity className="h-5 w-5 text-blue-400" />
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">User Activity</h3>
+              <div className="flex items-center gap-3">
+                <Activity className="h-5 w-5 text-blue-500 dark:text-blue-400" />
+                <button className="px-3 py-1.5 text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors">
+                  Export Data
+                </button>
+              </div>
             </div>
             <div className="space-y-4">
               {userActivity.slice(0, 8).map((activity, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                   <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-                    <span className="text-sm font-medium text-white">{activity.hour}</span>
+                    <div className="w-2 h-2 bg-blue-500 dark:bg-blue-400 rounded-full"></div>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">{activity.hour}</span>
                   </div>
                   <div className="flex items-center space-x-4">
                     <div className="text-center">
-                      <p className="text-sm font-medium text-white">{activity.users}</p>
-                      <p className="text-xs text-gray-300 dark:text-gray-300">Users</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{activity.users}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Users</p>
                     </div>
                     <div className="text-center">
-                      <p className="text-sm font-medium text-white">{activity.sessions}</p>
-                      <p className="text-xs text-gray-300 dark:text-gray-300">Sessions</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{activity.sessions}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Sessions</p>
                     </div>
                   </div>
                 </div>
@@ -342,26 +392,36 @@ export default function CompleteAnalytics() {
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-white">Top Features</h3>
-              <Target className="h-5 w-5 text-green-400" />
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Top Features</h3>
+              <div className="flex items-center gap-3">
+                <Target className="h-5 w-5 text-green-500 dark:text-green-400" />
+                <button className="px-3 py-1.5 text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors">
+                  View Report
+                </button>
+              </div>
             </div>
             <div className="space-y-4">
               {topFeatures.map((feature, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                   <div className="flex items-center space-x-3">
-                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
-                      <span className="text-sm font-bold text-blue-400">{index + 1}</span>
+                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center border border-blue-200 dark:border-blue-800">
+                      <span className="text-sm font-bold text-blue-600 dark:text-blue-400">{index + 1}</span>
                     </div>
                     <div>
-                      <p className="font-medium text-white">{feature.name}</p>
-                      <p className="text-sm text-gray-200">{feature.users} users • {feature.satisfaction}/5 rating</p>
+                      <p className="font-medium text-gray-900 dark:text-white">{feature.name}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">{feature.users} users • {feature.satisfaction}/5 rating</p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-white">{feature.usage}%</p>
-                    <p className="text-xs text-gray-300 dark:text-gray-300">Usage</p>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{feature.usage}%</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Usage</p>
+                    </div>
+                    <button className="px-3 py-1.5 text-xs font-medium bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-500 transition-colors">
+                      View
+                    </button>
                   </div>
                 </div>
               ))}

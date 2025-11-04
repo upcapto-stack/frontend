@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
-import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse } from 'lucide-react'
-// import { SimpleGlobalThemeToggle } from '@shared/components/GlobalThemeToggle'
+import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse, Moon, Sun } from 'lucide-react'
+import { useGlobalTheme } from '@shared/hooks/useGlobalTheme'
 
 interface AdminNavbarProps {
   onMenuToggle: () => void
@@ -26,6 +26,7 @@ interface SearchResult {
 export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
   const router = useRouter()
   const { user } = useAuth()
+  const { toggleTheme, resolvedTheme, isMounted } = useGlobalTheme()
   const [searchTerm, setSearchTerm] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showMessages, setShowMessages] = useState(false)
@@ -262,8 +263,8 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
   ]
 
   const messages = [
-    { id: 1, sender: 'John Doe', message: 'Can you review the new module?', time: '5 min ago', unread: true },
-    { id: 2, sender: 'Jane Smith', message: 'Meeting scheduled for tomorrow', time: '1 hour ago', unread: false }
+    { id: 1, sender: 'Rajesh Kumar', message: 'Can you review the new module?', time: '5 min ago', unread: true },
+    { id: 2, sender: 'Priya Sharma', message: 'Meeting scheduled for tomorrow', time: '1 hour ago', unread: false }
   ]
 
   const handleLogout = () => {
@@ -427,14 +428,24 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
           {/* Right side - Actions */}
           <div className="flex items-center space-x-2">
             {/* Global Theme Toggle */}
-            <div className="flex items-center">
-              <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center">
-                <span className="text-xs">T</span>
-              </div>
-              <span className="hidden lg:block ml-2 text-xs text-gray-600 dark:text-gray-300 font-medium">
-                Theme
-              </span>
-            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleTheme}
+              className="h-10 w-10 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all duration-300 hover:scale-110 active:scale-95"
+              aria-label={`Switch to ${resolvedTheme === 'light' ? 'dark' : 'light'} mode`}
+              title={`Switch to ${resolvedTheme === 'light' ? 'dark' : 'light'} mode`}
+            >
+              {isMounted ? (
+                resolvedTheme === 'light' ? (
+                  <Moon className="h-5 w-5 text-gray-700 dark:text-gray-300" />
+                ) : (
+                  <Sun className="h-5 w-5 text-yellow-500 dark:text-yellow-400" />
+                )
+              ) : (
+                <div className="h-5 w-5 animate-pulse bg-gray-300 dark:bg-gray-600 rounded" />
+              )}
+            </Button>
 
             {/* Notifications */}
             <div className="relative">

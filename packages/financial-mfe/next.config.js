@@ -15,6 +15,15 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '2mb',
     },
+    // Turbopack configuration for monorepo
+    turbo: {
+      root: require('path').resolve(__dirname, '../..'),
+    },
+  },
+  
+  // Skip problematic pages from static generation
+  generateBuildId: async () => {
+    return 'build-' + Date.now()
   },
   webpack: (config, { isServer, dev }) => {
     if (!isServer) {

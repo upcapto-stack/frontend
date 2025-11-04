@@ -1,4 +1,6 @@
 // Service Worker for POS Offline Functionality
+// Only run in browser/service worker context
+if (typeof self !== 'undefined') {
 const CACHE_NAME = 'etelios-pos-v1'
 const OFFLINE_URL = '/pos/offline'
 
@@ -139,4 +141,5 @@ function deleteOrder(db, orderId) {
     request.onerror = () => reject(request.error)
     request.onsuccess = () => resolve()
   })
+}
 }

@@ -1,9 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, Settings, Building2, Building, Heart, Target, Activity, FileText, Shield, Crown, Globe, Mail, X, ChevronRight, ChevronDown, User, X as XIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Mail as MailIcon, Shield as ShieldIcon, Crown as CrownIcon, Target as TargetIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, LayoutDashboard as LayoutDashboardIcon, Clock, Calculator, UserPlus, Home, Calendar, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserCheck, BookOpen, Award, TrendingUp, TrendingDown, BarChart, LineChart, Layers, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, UserCircle, UsersRound, ClipboardList, Storefront } from 'lucide-react'
+import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, Settings, Building2, Building, Heart, Target, Activity, FileText, Shield, Crown, Globe, Mail, X, ChevronRight, ChevronDown, User, X as XIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Mail as MailIcon, Shield as ShieldIcon, Crown as CrownIcon, Target as TargetIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, LayoutDashboard as LayoutDashboardIcon, Clock, Calculator, UserPlus, Home, Calendar, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserCheck, BookOpen, Award, TrendingUp, TrendingDown, BarChart, LineChart, Layers, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, UserCircle, UsersRound, ClipboardList, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck, Bell, Monitor, ScanLine, Database, Server } from 'lucide-react'
 import { cn } from '../../utils/cn'
+import { useAuth } from '../../hooks/useAuth'
+import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
 
 interface SimpleSidebarProps {
   isOpen: boolean
@@ -13,7 +15,50 @@ interface SimpleSidebarProps {
 export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const [expandedSections, setExpandedSections] = useState<string[]>(['dashboard', 'hr', 'finance', 'inventory', 'sales', 'crm', 'attendance', 'medical'])
+  const { user } = useAuth()
+  
+  // Auto-detect which section should be expanded based on current pathname
+  const getActiveSectionId = (): string | null => {
+    if (pathname?.startsWith('/hr') || pathname?.startsWith('/attendance') || pathname?.startsWith('/leaves') || pathname?.startsWith('/payroll')) {
+      return 'hr'
+    }
+    if (pathname?.startsWith('/financial') || pathname?.startsWith('/finance')) {
+      return 'finance'
+    }
+    if (pathname?.startsWith('/inventory') || pathname?.startsWith('/purchase')) {
+      return 'inventory'
+    }
+    if (pathname?.startsWith('/sales') || pathname?.startsWith('/pos') || pathname?.startsWith('/orders')) {
+      return 'sales'
+    }
+    if (pathname?.startsWith('/crm') || pathname?.startsWith('/optical') || pathname?.startsWith('/medical')) {
+      return 'crm'
+    }
+    if (pathname?.startsWith('/attendance')) {
+      return 'attendance'
+    }
+    if (pathname?.startsWith('/medical') || pathname?.startsWith('/optical')) {
+      return 'medical'
+    }
+    if (pathname?.startsWith('/tenant-admin') || pathname === '/dashboard' || pathname === '/') {
+      return 'dashboard'
+    }
+    return null
+  }
+
+  // Initialize expanded sections with active section
+  const [expandedSections, setExpandedSections] = useState<string[]>(() => {
+    const activeSection = getActiveSectionId()
+    return activeSection ? [activeSection] : ['dashboard']
+  })
+
+  // Update expanded sections when pathname changes
+  useEffect(() => {
+    const activeSection = getActiveSectionId()
+    if (activeSection) {
+      setExpandedSections([activeSection])
+    }
+  }, [pathname])
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev => 
@@ -31,15 +76,19 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
     const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
     const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-    const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
+    const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
     const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
     const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
 
-    // HRMS routes (port 3002)
+    // HRMS routes (port 3002) - Handle all HR-related paths
     if (path.startsWith('/hr') || 
         path.startsWith('/attendance') || 
         path.startsWith('/leaves') ||
         path.startsWith('/payroll')) {
+      // Special handling: /hr or /hr/dashboard should go to HRMS root
+      if (path === '/hr' || path === '/hr/dashboard') {
+        return `${HRMS_URL}/`
+      }
       return `${HRMS_URL}${path}`
     }
 
@@ -50,6 +99,10 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
     // Inventory routes (port 3003)
     if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
+      // Special handling: Inventory Dashboard should go to /dashboard instead of /inventory/dashboard
+      if (path === '/inventory/dashboard') {
+        return `${INVENTORY_URL}/dashboard`
+      }
       return `${INVENTORY_URL}${path}`
     }
 
@@ -57,17 +110,39 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     if (path.startsWith('/sales') || 
         path.startsWith('/pos') || 
         path.startsWith('/orders') ||
-        path.startsWith('/storefront') ||
-        path.startsWith('/prescriptions') ||
-        path === '/prescriptions') {
+        path.startsWith('/storefront')) {
       return `${SALES_URL}${path}`
     }
 
     // CRM routes (port 3001)
-    if (path.startsWith('/crm') || 
+    if (path.startsWith('/crm')) {
+      // Special handling: /crm should go to CRM root
+      if (path === '/crm') {
+        return `${CRM_URL}/`
+      }
+      // Remove /crm prefix from the path
+      const pathWithoutCrm = path.replace(/^\/crm/, '')
+      return `${CRM_URL}${pathWithoutCrm}`
+    }
+
+    // Medical & Optical routes stay in shell (packages/shell/app)
+    if (path.startsWith('/medical') || 
         path.startsWith('/optical') ||
-        path.startsWith('/medical')) {
-      return `${CRM_URL}${path}`
+        (path.startsWith('/prescriptions') && !path.startsWith('/sales/prescriptions'))) {
+      // Return null to use router.push (stay in shell)
+      return null
+    }
+
+    // Additional shell modules - stay in shell
+    if (path.startsWith('/qsr') ||
+        path.startsWith('/grocery') ||
+        path.startsWith('/catalog') ||
+        path.startsWith('/procurement') ||
+        path.startsWith('/notifications') ||
+        path.startsWith('/monitoring') ||
+        path.startsWith('/storefront')) {
+      // Return null to use router.push (stay in shell)
+      return null
     }
 
     // Admin routes (port 3006)
@@ -75,12 +150,14 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       return `${ADMIN_URL}${path}`
     }
 
-    // Core module redirects
-    if (path === '/hr') return HRMS_URL
-    if (path === '/finance' || path === '/financial') return FINANCE_URL
-    if (path === '/inventory') return INVENTORY_URL
-    if (path === '/sales') return SALES_URL
-    if (path === '/crm') return CRM_URL
+    // Core module redirects - Base paths redirect to microservice root
+    if (path === '/hr') return `${HRMS_URL}/`
+    if (path === '/finance' || path === '/financial') return `${FINANCE_URL}/financial`
+    if (path === '/inventory') return `${INVENTORY_URL}/inventory`
+    if (path === '/sales') return `${SALES_URL}/sales`
+    if (path === '/crm') return `${CRM_URL}/`
+    if (path === '/attendance') return `${HRMS_URL}/attendance`
+    if (path === '/leaves') return `${HRMS_URL}/leaves`
 
     // Shell routes - stay in shell (return null to use router.push)
     return null
@@ -95,7 +172,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-blue-400',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20',
       items: [
-        { name: 'Overview', path: '/dashboard', icon: Home },
+        { name: 'Overview', path: '/company-overview', icon: Home },
         { name: 'Analytics', path: '/analytics', icon: BarChart3 },
         { name: 'Reports', path: '/reports', icon: FileText },
         { name: 'Activity', path: '/activity', icon: Activity }
@@ -116,13 +193,12 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'Time Tracking', path: '/hr/time-tracking', icon: Clock },
         { name: 'Leaves', path: '/leaves', icon: Calendar },
         { name: 'Payroll', path: '/hr/payroll', icon: DollarSign },
-        { name: 'Performance', path: '/hr/performance', icon: TrendingUp },
+        { name: 'Performance', path: '/performance', icon: TrendingUp },
         { name: 'Recruitment', path: '/hr/recruitment', icon: UserPlus },
         { name: 'Training', path: '/hr/training', icon: BookOpen },
         { name: 'Benefits', path: '/hr/benefits', icon: Award },
         { name: 'Onboarding', path: '/hr/onboarding', icon: UserCheck },
-        { name: 'Org Chart', path: '/hr/org-chart', icon: Building },
-        { name: 'Assets', path: '/hr/assets', icon: Package }
+        { name: 'Org Chart', path: '/hr/org-chart', icon: Building }
       ]
     },
     {
@@ -133,7 +209,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-green-400',
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
-        { name: 'Financial Dashboard', path: '/financial/dashboard', icon: LayoutDashboard },
+        { name: 'Financial Dashboard', path: 'http://localhost:3004/financial', icon: LayoutDashboard },
         { name: 'Reports', path: '/financial/reports', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },
@@ -194,7 +270,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'Discounts', path: '/sales/discounts', icon: Percent },
         { name: 'Commissions', path: '/sales/commissions', icon: DollarSign },
         { name: 'Analytics', path: '/sales/analytics', icon: BarChart3 },
-        { name: 'Storefront', path: '/storefront', icon: Storefront },
+        { name: 'Storefront', path: '/storefront', icon: Store },
         { name: 'Territories', path: '/sales/territories', icon: MapPin },
         { name: 'Opportunities', path: '/sales/opportunities', icon: Target }
       ]
@@ -207,17 +283,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-pink-400',
       bgColor: 'bg-pink-50 dark:bg-pink-900/20',
       items: [
-        { name: 'CRM Dashboard', path: '/crm', icon: LayoutDashboard },
-        { name: 'Customers', path: '/crm/customers', icon: Users },
-        { name: 'Families', path: '/crm/families', icon: UsersRound },
-        { name: 'Loyalty Program', path: '/crm/loyalty', icon: Award },
-        { name: 'Appointments', path: '/crm/appointments', icon: Calendar },
-        { name: 'Campaigns', path: '/crm/campaigns', icon: Target },
-        { name: 'Communications', path: '/crm/communications', icon: Mail },
-        { name: 'Tasks', path: '/crm/tasks', icon: ClipboardList },
-        { name: 'Segments', path: '/crm/segments', icon: Filter },
-        { name: 'Wallet', path: '/crm/wallet', icon: Wallet },
-        { name: 'Analytics', path: '/crm/analytics', icon: BarChart3 }
+        { name: 'CRM Dashboard', path: '/crm', icon: LayoutDashboard }
       ]
     },
     {
@@ -243,16 +309,113 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-violet-400',
       bgColor: 'bg-violet-50 dark:bg-violet-900/20',
       items: [
+        { name: 'Medical Dashboard', path: '/medical', icon: LayoutDashboard },
+        { name: 'Doctor Management', path: '/medical/doctors', icon: UserCircle },
+        { name: 'Patient Records', path: '/medical/patients', icon: Users },
         { name: 'Prescription Management', path: '/sales/prescriptions', icon: FileText },
         { name: 'Prescriptions', path: '/prescriptions', icon: FileText },
         { name: 'RX Capture', path: '/optical/rx-capture', icon: Eye },
-        { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
-        { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar },
         { name: 'Optical Dashboard', path: '/optical', icon: Eye },
         { name: 'Lens Wizard', path: '/optical/lens-wizard', icon: Eye },
         { name: 'LIMS Integration', path: '/optical/lims', icon: ActivitySquare },
-        { name: 'Doctor Management', path: '/medical/doctors', icon: UserCircle },
-        { name: 'Patient Records', path: '/medical/patients', icon: Users }
+        { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
+        { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar }
+      ]
+    },
+    {
+      id: 'qsr',
+      title: 'QSR & Restaurant',
+      icon: UtensilsCrossed,
+      path: '/qsr',
+      color: 'text-amber-400',
+      bgColor: 'bg-amber-50 dark:bg-amber-900/20',
+      items: [
+        { name: 'Table Service', path: '/qsr/table-service', icon: Store },
+        { name: 'Kitchen Display', path: '/qsr/kitchen-display', icon: Monitor },
+        { name: 'Combos', path: '/qsr/combos', icon: Package }
+      ]
+    },
+    {
+      id: 'grocery',
+      title: 'Grocery Management',
+      icon: ShoppingBasket,
+      path: '/grocery',
+      color: 'text-lime-400',
+      bgColor: 'bg-lime-50 dark:bg-lime-900/20',
+      items: [
+        { name: 'Batch Expiry', path: '/grocery/batch-expiry', icon: Calendar },
+        { name: 'Weighted Items', path: '/grocery/weighted-items', icon: Package }
+      ]
+    },
+    {
+      id: 'catalog',
+      title: 'Catalog Management',
+      icon: Grid3x3,
+      path: '/catalog',
+      color: 'text-emerald-400',
+      bgColor: 'bg-emerald-50 dark:bg-emerald-900/20',
+      items: [
+        { name: 'Products', path: '/catalog/products', icon: Package }
+      ]
+    },
+    {
+      id: 'procurement',
+      title: 'Procurement',
+      icon: ClipboardCheck,
+      path: '/procurement',
+      color: 'text-teal-400',
+      bgColor: 'bg-teal-50 dark:bg-teal-900/20',
+      items: [
+        { name: 'Purchase Orders', path: '/procurement/purchase-orders', icon: ShoppingBag }
+      ]
+    },
+    {
+      id: 'notifications',
+      title: 'Notifications',
+      icon: Bell,
+      path: '/notifications',
+      color: 'text-yellow-400',
+      bgColor: 'bg-yellow-50 dark:bg-yellow-900/20',
+      items: [
+        { name: 'Notifications', path: '/notifications', icon: Bell },
+        { name: 'History', path: '/notifications/history', icon: FileText },
+        { name: 'Templates', path: '/notifications/templates', icon: FileText },
+        { name: 'Scheduling', path: '/notifications/scheduling', icon: Calendar },
+        { name: 'Settings', path: '/notifications/settings', icon: Settings },
+        { name: 'Analytics', path: '/notifications/analytics', icon: BarChart3 }
+      ]
+    },
+    {
+      id: 'monitoring',
+      title: 'System Monitoring',
+      icon: Monitor,
+      path: '/monitoring',
+      color: 'text-red-400',
+      bgColor: 'bg-red-50 dark:bg-red-900/20',
+      items: [
+        { name: 'Dashboard', path: '/monitoring/dashboard', icon: LayoutDashboard },
+        { name: 'Applications', path: '/monitoring/applications', icon: Activity },
+        { name: 'Database', path: '/monitoring/database', icon: Database },
+        { name: 'Infrastructure', path: '/monitoring/infrastructure', icon: Server },
+        { name: 'Logs', path: '/monitoring/logs', icon: FileText },
+        { name: 'Metrics', path: '/monitoring/metrics', icon: BarChart3 },
+        { name: 'Performance', path: '/monitoring/performance', icon: TrendingUp },
+        { name: 'Alerts', path: '/monitoring/alerts', icon: AlertCircle },
+        { name: 'Reports', path: '/monitoring/reports', icon: FileText },
+        { name: 'Settings', path: '/monitoring/settings', icon: Settings }
+      ]
+    },
+    {
+      id: 'storefront',
+      title: 'Storefront',
+      icon: Store,
+      path: '/storefront',
+      color: 'text-blue-400',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20',
+      items: [
+        { name: 'Storefront', path: '/storefront', icon: Store },
+        { name: 'Products', path: '/storefront/products', icon: Package },
+        { name: 'Cart', path: '/storefront/cart', icon: ShoppingCart }
       ]
     },
     {
@@ -281,19 +444,29 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   ]
 
   const handleNavigation = (path: string) => {
+    // If path is already a full URL (starts with http:// or https://), use it directly
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      window.location.href = path
+      onClose()
+      return
+    }
     const microserviceUrl = getMicroserviceUrl(path)
     if (microserviceUrl) {
       // Store referrer for back navigation (for HRMS specifically)
-      if (microserviceUrl.includes('localhost:3002')) {
+      if (microserviceUrl.includes('localhost:3002') || microserviceUrl.includes('hrms')) {
         sessionStorage.setItem('hrms_referrer', window.location.href)
       }
+      // Use window.location.href for full page navigation to microservice
       window.location.href = microserviceUrl
     } else {
-      // Navigate within shell
+      // Navigate within shell using Next.js router
       router.push(path)
     }
     onClose()
   }
+
+  // Filter menu items based on user role - only show items user has access to
+  const filteredMenuItems = filterMenuItems(menuItems, user?.role || null)
 
   return (
     <>
@@ -331,11 +504,15 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
         {/* Navigation */}
         <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto overflow-x-hidden min-h-0">
-          {menuItems.map((item) => {
+          {filteredMenuItems.map((item) => {
             const IconComponent = item.icon
             const isItemActive = isActive(item.path)
             const hasChildren = item.items && item.items.length > 0
             const isExpanded = expandedSections.includes(item.id)
+            
+            // Check if any child item is active
+            const hasActiveChild = hasChildren && item.items?.some(subItem => isActive(subItem.path))
+            const isSectionActive = isItemActive || hasActiveChild
             
             return (
               <div key={item.id} className="space-y-1">
@@ -349,20 +526,20 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
                   }}
                   className={cn(
                     "w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-left transition-all duration-200 group",
-                    isItemActive
-                      ? `${item.bgColor} ${item.color} shadow-sm border-l-4 border-blue-500`
+                    isSectionActive
+                      ? `${item.bgColor} ${item.color} shadow-sm border-l-4 border-blue-500 dark:border-blue-400 font-semibold`
                       : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                   )}
                 >
                   <div className={cn(
                     "p-2 rounded-lg transition-colors",
-                    isItemActive 
+                    isSectionActive 
                       ? item.bgColor 
                       : "group-hover:bg-gray-100 dark:group-hover:bg-gray-700"
                   )}>
                     <IconComponent className={cn(
                       "h-5 w-5",
-                      isItemActive ? item.color : "text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200"
+                      isSectionActive ? item.color : "text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-200"
                     )} />
                   </div>
                   <div className="flex-1">
@@ -384,7 +561,13 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
                 
                 {hasChildren && isExpanded && (
                   <div className="ml-6 space-y-1 border-l-2 border-gray-200 dark:border-gray-700 pl-4">
-                    {item.items.map((subItem: any, subIndex: number) => {
+                    {item.items
+                      .filter((subItem: any) => {
+                        // Filter sub-items based on user role access
+                        if (!subItem.path) return false
+                        return canAccessRoute(user?.role || null, subItem.path)
+                      })
+                      .map((subItem: any, subIndex: number) => {
                       const SubIcon = subItem.icon || FileText // Fallback to FileText if icon is undefined
                       const isSubActive = isActive(subItem.path)
                       

@@ -26,27 +26,63 @@ export default function BenefitsDashboardPage() {
         setLoading(true)
         
         // Fetch benefits statistics
-        const statsResponse = await fetch('/api/benefits/stats')
-        const statsData = await statsResponse.json()
-        
-        if (statsData.success) {
-          setBenefitsStats(statsData.data)
+        try {
+          const statsResponse = await fetch('/api/benefits/stats')
+          if (statsResponse.ok) {
+            const contentType = statsResponse.headers.get('content-type')
+            if (contentType && contentType.includes('application/json')) {
+              const statsData = await statsResponse.json()
+              if (statsData.success) {
+                setBenefitsStats(statsData.data)
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching benefits stats:', error)
         }
 
-        // Fetch recent activity
-        const activityResponse = await fetch('/api/benefits/activity')
-        const activityData = await activityResponse.json()
-        
-        if (activityData.success) {
-          setRecentActivity(activityData.data)
+        // Fetch recent activity (optional - use mock data if API doesn't exist)
+        try {
+          const activityResponse = await fetch('/api/benefits/activity')
+          if (activityResponse.ok) {
+            const contentType = activityResponse.headers.get('content-type')
+            if (contentType && contentType.includes('application/json')) {
+              const activityData = await activityResponse.json()
+              if (activityData.success) {
+                setRecentActivity(activityData.data)
+              }
+            }
+          }
+        } catch (error) {
+          // Use mock data if API doesn't exist
+          setRecentActivity([
+            { activity: '5 employees enrolled in Health Insurance', time: '2 hours ago', type: 'success' },
+            { activity: 'Benefits cost updated for January 2024', time: '1 day ago', type: 'info' },
+            { activity: 'New benefit "Gym Membership" added', time: '3 days ago', type: 'success' },
+            { activity: 'Benefits utilization report generated', time: '1 week ago', type: 'info' }
+          ])
         }
 
-        // Fetch pending tasks
-        const tasksResponse = await fetch('/api/benefits/pending-tasks')
-        const tasksData = await tasksResponse.json()
-        
-        if (tasksData.success) {
-          setPendingTasks(tasksData.data)
+        // Fetch pending tasks (optional - use mock data if API doesn't exist)
+        try {
+          const tasksResponse = await fetch('/api/benefits/pending-tasks')
+          if (tasksResponse.ok) {
+            const contentType = tasksResponse.headers.get('content-type')
+            if (contentType && contentType.includes('application/json')) {
+              const tasksData = await tasksResponse.json()
+              if (tasksData.success) {
+                setPendingTasks(tasksData.data)
+              }
+            }
+          }
+        } catch (error) {
+          // Use mock data if API doesn't exist
+          setPendingTasks([
+            { task: '12 employees pending benefits enrollment', priority: 'high', action: 'Review' },
+            { task: '3 benefits expiring in 30 days', priority: 'medium', action: 'Renew' },
+            { task: '5 benefit claims pending approval', priority: 'high', action: 'Approve' },
+            { task: 'Benefits cost review due for Q1 2024', priority: 'medium', action: 'Start' }
+          ])
         }
       } catch (error) {
         console.error('Error fetching benefits data:', error)
@@ -82,16 +118,16 @@ export default function BenefitsDashboardPage() {
             <div className="flex items-center space-x-2 sm:space-x-3">
               <Gift className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">🎁 Benefits Management Center</span>
-                <span className="sm:hidden">🎁 Benefits</span>
+                <span className="hidden sm:inline">Benefits Management Center</span>
+                <span className="sm:hidden">Benefits</span>
               </h1>
             </div>
             <div className="flex space-x-2">
-              <Link href="/benefits/add">
+              <Link href="/benefits/list">
                 <Button className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2">
                   <Plus className="w-4 h-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">Add Benefit</span>
-                  <span className="sm:hidden">Add</span>
+                  <span className="hidden sm:inline">Manage Benefits</span>
+                  <span className="sm:hidden">Manage</span>
                 </Button>
               </Link>
             </div>
@@ -118,7 +154,7 @@ export default function BenefitsDashboardPage() {
                   <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
                   <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{benefitsStats.totalEmployees}</h3>
                   <p className="text-sm text-blue-700 dark:text-blue-300">Total Employees</p>
-                  <Link href="/benefits/employees">
+                  <Link href="/employees">
                     <Button variant="outline" size="sm" className="mt-2 text-blue-600 hover:text-blue-700 border-blue-300 hover:border-blue-400">
                       View All
                     </Button>
@@ -144,7 +180,7 @@ export default function BenefitsDashboardPage() {
                   <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
                   <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(benefitsStats.totalCost)}</h3>
                   <p className="text-sm text-purple-700 dark:text-purple-300">Total Cost</p>
-                  <Link href="/benefits/cost-analysis">
+                  <Link href="/benefits/analytics">
                     <Button variant="outline" size="sm" className="mt-2 text-purple-600 hover:text-purple-700 border-purple-300 hover:border-purple-400">
                       View Cost
                     </Button>
@@ -180,15 +216,15 @@ export default function BenefitsDashboardPage() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-              <Link href="/benefits/add">
+              <Link href="/benefits/list">
                 <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
                   <CardContent className="p-4 text-center">
                     <Plus className="w-6 h-6 text-green-600 mx-auto mb-2" />
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
-                      Add Benefit
+                      Manage Benefits
                     </h3>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
-                      Create new benefit
+                      View and manage all benefits
                     </p>
                   </CardContent>
                 </Card>
@@ -208,7 +244,7 @@ export default function BenefitsDashboardPage() {
                 </Card>
               </Link>
 
-              <Link href="/benefits/reports">
+              <Link href="/benefits/analytics">
                 <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
                   <CardContent className="p-4 text-center">
                     <BarChart3 className="w-6 h-6 text-purple-600 mx-auto mb-2" />
@@ -222,21 +258,21 @@ export default function BenefitsDashboardPage() {
                 </Card>
               </Link>
 
-              <Link href="/benefits/settings">
+              <Link href="/benefits/self-service">
                 <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
                   <CardContent className="p-4 text-center">
-                    <Settings className="w-6 h-6 text-gray-600 mx-auto mb-2" />
+                    <Gift className="w-6 h-6 text-gray-600 mx-auto mb-2" />
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
-                      Settings
+                      Self Service
                     </h3>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
-                      Benefits settings
+                      Employee self-service portal
                     </p>
                   </CardContent>
                 </Card>
               </Link>
 
-              <Link href="/benefits/search">
+              <Link href="/benefits/list">
                 <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
                   <CardContent className="p-4 text-center">
                     <Search className="w-6 h-6 text-orange-600 mx-auto mb-2" />
@@ -244,21 +280,21 @@ export default function BenefitsDashboardPage() {
                       Search Benefits
                     </h3>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
-                      Find benefits
+                      Find and search benefits
                     </p>
                   </CardContent>
                 </Card>
               </Link>
 
-              <Link href="/benefits/notifications">
+              <Link href="/benefits/enroll">
                 <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
                   <CardContent className="p-4 text-center">
                     <Bell className="w-6 h-6 text-teal-600 mx-auto mb-2" />
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-1">
-                      Send Notifications
+                      Enrollments
                     </h3>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
-                      Notify employees
+                      Manage enrollments
                     </p>
                   </CardContent>
                 </Card>
@@ -278,7 +314,7 @@ export default function BenefitsDashboardPage() {
                 </Card>
               </Link>
 
-              <Link href="/benefits/cost-analysis">
+              <Link href="/benefits/analytics">
                 <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
                   <CardContent className="p-4 text-center">
                     <DollarSign className="w-6 h-6 text-red-600 mx-auto mb-2" />
@@ -286,7 +322,7 @@ export default function BenefitsDashboardPage() {
                       Cost Analysis
                     </h3>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
-                      Cost tracking
+                      Cost tracking & analysis
                     </p>
                   </CardContent>
                 </Card>
@@ -307,12 +343,12 @@ export default function BenefitsDashboardPage() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="space-y-3">
-              {[
+              {(recentActivity.length > 0 ? recentActivity : [
                 { activity: '5 employees enrolled in Health Insurance', time: '2 hours ago', type: 'success' },
                 { activity: 'Benefits cost updated for January 2024', time: '1 day ago', type: 'info' },
                 { activity: 'New benefit "Gym Membership" added', time: '3 days ago', type: 'success' },
                 { activity: 'Benefits utilization report generated', time: '1 week ago', type: 'info' }
-              ].map((item, index) => (
+              ]).map((item: any, index: number) => (
                 <div key={index} className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                   <div className={`w-2 h-2 rounded-full ${
                     item.type === 'success' ? 'bg-green-500' : 
@@ -340,12 +376,12 @@ export default function BenefitsDashboardPage() {
           </CardHeader>
           <CardContent className="pt-0">
             <div className="space-y-3">
-              {[
+              {(pendingTasks.length > 0 ? pendingTasks : [
                 { task: '12 employees pending benefits enrollment', priority: 'high', action: 'Review' },
                 { task: '3 benefits expiring in 30 days', priority: 'medium', action: 'Renew' },
                 { task: '5 benefit claims pending approval', priority: 'high', action: 'Approve' },
                 { task: 'Benefits cost review due for Q1 2024', priority: 'medium', action: 'Start' }
-              ].map((item, index) => (
+              ]).map((item: any, index: number) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                   <div className="flex items-center space-x-3">
                     <AlertTriangle className={`w-5 h-5 ${

@@ -2,27 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(request: NextRequest) {
   try {
-    // Mock training statistics data
+    // Mock training statistics data for Trainer Dashboard
     const stats = {
-      totalPrograms: 25,
-      activePrograms: 15,
-      completedPrograms: 8,
-      pendingPrograms: 2,
-      totalParticipants: 1250,
-      inProgress: 450,
-      completed: 650,
-      overdue: 150,
-      averageProgress: 68.5,
-      completionRate: 52.0,
-      passRate: 85.2,
-      averageScore: 78.5
+      assignedLessons: 125,
+      activeTrainees: 450,
+      avgCompletionRate: 68,
+      certificatesIssued: 325
     }
 
-    return NextResponse.json({
-      success: true,
-      data: stats,
-      message: 'Training statistics retrieved successfully'
-    })
+    return NextResponse.json(stats)
   } catch (error) {
     console.error('Error fetching training statistics:', error)
     return NextResponse.json(

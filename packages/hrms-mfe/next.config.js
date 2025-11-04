@@ -3,13 +3,15 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  // Only use standalone output in production builds
+  ...(process.env.NODE_ENV === 'production' ? { output: 'standalone' } : {}),
   eslint: {
     ignoreDuringBuilds: true,
   },
   typescript: {
     ignoreBuildErrors: true,
   },
+  // Test pages are excluded via middleware.ts in production
   images: {
     domains: ['via.placeholder.com', 'images.unsplash.com'],
   },
@@ -17,6 +19,10 @@ const nextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb',
+    },
+    // Turbopack configuration for monorepo
+    turbo: {
+      root: require('path').resolve(__dirname, '../..'),
     },
   },
   webpack: (config, { isServer }) => {

@@ -2,4449 +2,534 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
   ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
+  User,
+  Phone,
   Mail,
-  Share2,
-  Target
+  MapPin,
+  Calendar,
+  Save,
+  X,
+  UserPlus,
 } from 'lucide-react'
 
-export default function NewCustomers() {
+export default function NewCustomerPage() {
   const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  // Form Data
+  const [formData, setFormData] = useState({
+    // Basic Information
+    firstName: '',
+    lastName: '',
+    phoneNumber: '',
+    emailAddress: '',
+    dateOfBirth: '',
+    gender: '',
+    
+    // Address Information
+    addressLine1: '',
+    addressLine2: '',
+    city: '',
+    state: '',
+    pincode: '',
+    
+    // Business Information
+    customerSegment: '',
+    customerType: '',
+    preferredStore: '',
+    gstin: ''
+  })
+
+  const genders = [
+    'Male',
+    'Female',
+    'Other'
+  ]
+
+  const states = [
+    'Maharashtra',
+    'Delhi',
+    'Karnataka',
+    'Tamil Nadu',
+    'West Bengal',
+    'Gujarat',
+    'Rajasthan',
+    'Uttar Pradesh',
+    'Madhya Pradesh',
+    'Punjab',
+    'Bihar',
+    'Andhra Pradesh',
+    'Telangana',
+    'Haryana',
+    'Kerala'
+  ]
+
+  const customerSegments = [
+    'Premium',
+    'Standard',
+    'Basic',
+    'VIP'
+  ]
+
+  const customerTypes = [
+    'Individual',
+    'Business',
+    'Family',
+    'Corporate'
+  ]
+
+  const stores = [
+    'Store A - Mumbai',
+    'Store B - Delhi',
+    'Store C - Bangalore',
+    'Store D - Chennai',
+    'Store E - Kolkata'
+  ]
+
+  const handleInputChange = (field: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }))
+    // Clear error when user starts typing
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }))
+    }
+  }
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {}
+    
+    if (!formData.firstName.trim()) {
+      newErrors.firstName = 'First name is required'
+    }
+    if (!formData.lastName.trim()) {
+      newErrors.lastName = 'Last name is required'
+    }
+    if (!formData.phoneNumber.trim()) {
+      newErrors.phoneNumber = 'Phone number is required'
+    } else if (!/^[0-9]{10}$/.test(formData.phoneNumber.replace(/\D/g, ''))) {
+      newErrors.phoneNumber = 'Please enter a valid 10-digit phone number'
+    }
+    if (formData.emailAddress && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.emailAddress)) {
+      newErrors.emailAddress = 'Please enter a valid email address'
+    }
+    if (!formData.city.trim()) {
+      newErrors.city = 'City is required'
+    }
+    if (!formData.state.trim()) {
+      newErrors.state = 'State is required'
+    }
+    if (!formData.pincode.trim()) {
+      newErrors.pincode = 'Pincode is required'
+    } else if (!/^[0-9]{6}$/.test(formData.pincode)) {
+      newErrors.pincode = 'Please enter a valid 6-digit pincode'
+    }
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSaveCustomer = async () => {
+    if (!validateForm()) {
+      return
+    }
+
+    setIsSaving(true)
+    try {
+      // TODO: Replace with actual API call
+      // const response = await fetch('/api/customers', {
+      //   method: 'POST',
+      //   headers: { 'Content-Type': 'application/json' },
+      //   body: JSON.stringify(formData)
+      // })
+      
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      
+      console.log('Customer data:', formData)
+      console.log('Customer saved successfully')
+      
+      // Redirect to customers list after successful save
+      router.push('/crm/customers')
+    } catch (error) {
+      console.error('Failed to save customer:', error)
+      setErrors({ submit: 'Failed to save customer. Please try again.' })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleCancel = () => {
+    // Go back to the previous page in browser history
+    // This will navigate to wherever the user came from
+    router.back()
+  }
 
   useEffect(() => {
-    setMounted(true)
+    const timer = setTimeout(() => {
+      setIsLoading(false)
+    }, 500)
+    return () => clearTimeout(timer)
   }, [])
 
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
+  if (isLoading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-slate-600 dark:text-slate-400">Loading Customer Form...</p>
+          </div>
+        </div>
+      </AdminLayout>
+    )
   }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
 
   return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Buttonvariant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300" onClick={handleViewDetails}>
-                  View Details
+    <AdminLayout>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-6">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={handleCancel}
+                  className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Back to Customers</span>
                 </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
+                <div className="w-12 h-12 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                  <UserPlus className="h-6 w-6 text-white" />
                 </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Create New Customer</h1>
+                  <p className="text-gray-600 dark:text-gray-300">Register new customer information</p>
                 </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
               </div>
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+          {/* Basic Information */}
+          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 dark:border-gray-700/20">
             <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
+              <CardTitle className="text-gray-900 dark:text-white">Basic Information</CardTitle>
+              <CardDescription>Customer personal details and contact information</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    First Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    type="text"
+                    value={formData.firstName}
+                    onChange={(e) => handleInputChange('firstName', e.target.value)}
+                    placeholder="Enter first name"
+                    className={`mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500 ${
+                      errors.firstName ? 'border-red-500' : ''
+                    }`}
+                  />
+                  {errors.firstName && (
+                    <p className="text-xs text-red-500 mt-1">{errors.firstName}</p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Last Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    type="text"
+                    value={formData.lastName}
+                    onChange={(e) => handleInputChange('lastName', e.target.value)}
+                    placeholder="Enter last name"
+                    className={`mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500 ${
+                      errors.lastName ? 'border-red-500' : ''
+                    }`}
+                  />
+                  {errors.lastName && (
+                    <p className="text-xs text-red-500 mt-1">{errors.lastName}</p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Phone Number <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    type="tel"
+                    value={formData.phoneNumber}
+                    onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                    placeholder="Enter 10-digit phone number"
+                    className={`mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500 ${
+                      errors.phoneNumber ? 'border-red-500' : ''
+                    }`}
+                  />
+                  {errors.phoneNumber && (
+                    <p className="text-xs text-red-500 mt-1">{errors.phoneNumber}</p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Email Address
+                  </Label>
+                  <Input
+                    type="email"
+                    value={formData.emailAddress}
+                    onChange={(e) => handleInputChange('emailAddress', e.target.value)}
+                    placeholder="Enter email address"
+                    className={`mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500 ${
+                      errors.emailAddress ? 'border-red-500' : ''
+                    }`}
+                  />
+                  {errors.emailAddress && (
+                    <p className="text-xs text-red-500 mt-1">{errors.emailAddress}</p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Date of Birth</Label>
+                  <Input
+                    type="date"
+                    value={formData.dateOfBirth}
+                    onChange={(e) => handleInputChange('dateOfBirth', e.target.value)}
+                    className="mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Gender</Label>
+                  <select
+                    value={formData.gender}
+                    onChange={(e) => handleInputChange('gender', e.target.value)}
+                    className="w-full mt-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  >
+                    <option value="">Select gender</option>
+                    {genders.map((gender) => (
+                      <option key={gender} value={gender}>
+                        {gender}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+          {/* Address Information */}
+          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 dark:border-gray-700/20">
             <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
+              <CardTitle className="text-gray-900 dark:text-white">Address Information</CardTitle>
+              <CardDescription>Customer address and location details</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-6">
               <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Address Line 1</Label>
+                  <Input
+                    type="text"
+                    value={formData.addressLine1}
+                    onChange={(e) => handleInputChange('addressLine1', e.target.value)}
+                    placeholder="Enter address line 1"
+                    className="mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Address Line 2</Label>
+                  <Input
+                    type="text"
+                    value={formData.addressLine2}
+                    onChange={(e) => handleInputChange('addressLine2', e.target.value)}
+                    placeholder="Enter address line 2 (optional)"
+                    className="mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      City <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      type="text"
+                      value={formData.city}
+                      onChange={(e) => handleInputChange('city', e.target.value)}
+                      placeholder="Enter city"
+                      className={`mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500 ${
+                        errors.city ? 'border-red-500' : ''
+                      }`}
+                    />
+                    {errors.city && (
+                      <p className="text-xs text-red-500 mt-1">{errors.city}</p>
+                    )}
                   </div>
-                ))}
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      State <span className="text-red-500">*</span>
+                    </Label>
+                    <select
+                      value={formData.state}
+                      onChange={(e) => handleInputChange('state', e.target.value)}
+                      className={`w-full mt-1 px-3 py-2 border rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500 ${
+                        errors.state ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'
+                      }`}
+                    >
+                      <option value="">Select state</option>
+                      {states.map((state) => (
+                        <option key={state} value={state}>
+                          {state}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.state && (
+                      <p className="text-xs text-red-500 mt-1">{errors.state}</p>
+                    )}
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Pincode <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      type="text"
+                      value={formData.pincode}
+                      onChange={(e) => handleInputChange('pincode', e.target.value)}
+                      placeholder="Enter 6-digit pincode"
+                      maxLength={6}
+                      className={`mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500 ${
+                        errors.pincode ? 'border-red-500' : ''
+                      }`}
+                    />
+                    {errors.pincode && (
+                      <p className="text-xs text-red-500 mt-1">{errors.pincode}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Business Information */}
+          <Card className="mb-8 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 dark:border-gray-700/20">
+            <CardHeader>
+              <CardTitle className="text-gray-900 dark:text-white">Business Information</CardTitle>
+              <CardDescription>Customer business details and preferences</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Customer Segment</Label>
+                  <select
+                    value={formData.customerSegment}
+                    onChange={(e) => handleInputChange('customerSegment', e.target.value)}
+                    className="w-full mt-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  >
+                    <option value="">Select segment</option>
+                    {customerSegments.map((segment) => (
+                      <option key={segment} value={segment}>
+                        {segment}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Customer Type</Label>
+                  <select
+                    value={formData.customerType}
+                    onChange={(e) => handleInputChange('customerType', e.target.value)}
+                    className="w-full mt-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  >
+                    <option value="">Select type</option>
+                    {customerTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Preferred Store</Label>
+                  <select
+                    value={formData.preferredStore}
+                    onChange={(e) => handleInputChange('preferredStore', e.target.value)}
+                    className="w-full mt-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  >
+                    <option value="">Select store</option>
+                    {stores.map((store) => (
+                      <option key={store} value={store}>
+                        {store}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">GSTIN (Optional)</Label>
+                  <Input
+                    type="text"
+                    value={formData.gstin}
+                    onChange={(e) => handleInputChange('gstin', e.target.value)}
+                    placeholder="Enter GSTIN (if applicable)"
+                    className="mt-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Error Message */}
+          {errors.submit && (
+            <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+              <p className="text-sm text-red-600 dark:text-red-400">{errors.submit}</p>
+            </div>
+          )}
+
+          {/* Form Actions */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 dark:border-gray-700/20">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                  Fields marked with <span className="text-red-500">*</span> are required
+                </div>
+                <div className="flex items-center space-x-4">
+                  <Button
+                    onClick={handleCancel}
+                    variant="outline"
+                    className="flex items-center space-x-2"
+                  >
+                    <X className="h-4 w-4" />
+                    <span>Cancel</span>
+                  </Button>
+                  <Button
+                    onClick={handleSaveCustomer}
+                    disabled={isSaving}
+                    className="bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                  >
+                    {isSaving ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                        <span>Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4" />
+                        <span>Save Customer</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
         </div>
       </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Buttonvariant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Buttonvariant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewAnalysis = () => {
-    console.log('View Analysis clicked');
-    // TODO: Implement View Analysis functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Buttonvariant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300" onClick={handleViewAnalysis}>
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewSources = () => {
-    console.log('View Sources clicked');
-    // TODO: Implement View Sources functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Buttonvariant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300" onClick={handleViewSources}>
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewProgress = () => {
-    console.log('View Progress clicked');
-    // TODO: Implement View Progress functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Buttonvariant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300" onClick={handleViewProgress}>
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Buttonvariant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Buttonvariant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleEyeclassNameh3w3 = () => {
-    console.log('<Eye className="h-3 w-3" /> clicked');
-    // TODO: Implement <Eye className="h-3 w-3" /> functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Buttonvariant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`} onClick={handleEyeclassNameh3w3}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-                        'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleEditclassNameh3w3 = () => {
-    console.log('<Edit className="h-3 w-3" /> clicked');
-    // TODO: Implement <Edit className="h-3 w-3" /> functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Buttonvariant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`} onClick={handleEditclassNameh3w3}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleEyeclassNameh3w3 = () => {
-    console.log('<Eye className="h-3 w-3" /> clicked');
-    // TODO: Implement <Eye className="h-3 w-3" /> functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Buttonvariant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`} onClick={handleEyeclassNameh3w3}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-                        'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleEditclassNameh3w3 = () => {
-    console.log('<Edit className="h-3 w-3" /> clicked');
-    // TODO: Implement <Edit className="h-3 w-3" /> functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Buttonvariant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`} onClick={handleEditclassNameh3w3}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-                        'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  UserPlus,
-  TrendingUp,
-  CheckCircle,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  Globe,
-  Mail,
-  Share2,
-  Target
-} from 'lucide-react'
-
-export default function NewCustomers() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const newCustomerStats = {
-    newThisWeek: 12,
-    newThisMonth: 45,
-    newThisYear: 180,
-    conversionRate: 78,
-    sourceWebsite: 60,
-    sourceReferral: 25,
-    sourceSocial: 10,
-    sourceEmail: 5,
-    onboardingComplete: 85,
-    firstPurchase: 65,
-    retention: 80
-  }
-
-  const newCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', source: 'Website', date: '2024-01-15', status: 'New' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', source: 'Referral', date: '2024-01-14', status: 'New' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', source: 'Social', date: '2024-01-13', status: 'New' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', source: 'Website', date: '2024-01-12', status: 'New' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', source: 'Email', date: '2024-01-11', status: 'New' }
-  ]
-
-  const onboardingSteps = [
-    { step: 'Step 1', description: 'Welcome Email', status: 'Complete', completion: 100 },
-    { step: 'Step 2', description: 'Profile Setup', status: 'Complete', completion: 95 },
-    { step: 'Step 3', description: 'First Purchase', status: 'Pending', completion: 65 },
-    { step: 'Step 4', description: 'Feedback', status: 'Not Started', completion: 0 }
-  ]
-
-  
-  const handleTrash2classNameh3w3 = () => {
-    console.log('<Trash2 className="h-3 w-3" /> clicked');
-    // TODO: Implement <Trash2 className="h-3 w-3" /> functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                👥 New Customers
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                New customer onboarding and conversion tracking
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* New Customer Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>New This Week</h3>
-                  <UserPlus className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>{newCustomerStats.newThisWeek} Customers</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>New This Month</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{newCustomerStats.newThisMonth} Customers</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>New This Year</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>{newCustomerStats.newThisYear} Customers</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-yellow-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-yellow-900'}`}>Conversion Rate</h3>
-                  <Target className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-yellow-900'}`}>{newCustomerStats.conversionRate}%</div>
-                <Button variant="link" className="p-0 text-yellow-600 dark:text-yellow-400 hover:text-yellow-500 dark:hover:text-yellow-300">
-                  View Analysis
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Source Analysis</h3>
-                  <BarChart3 className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>Website: {newCustomerStats.sourceWebsite}%</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Sources
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Onboarding</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{newCustomerStats.onboardingComplete}% Complete</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Progress
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>First Purchase</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{newCustomerStats.firstPurchase}%</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Retention</h3>
-                  <Users className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{newCustomerStats.retention}%</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* New Customer List */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>New Customer List</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Recently registered customers
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {newCustomers.map((customer) => (
-                  <div key={customer.id} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
-                        <Users className="h-5 w-5 text-white" />
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.name}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {customer.email} • {customer.source}
-                        </p>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
-                          Registered: {customer.date}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline">
-                        {customer.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Onboarding Workflow */}
-          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-            <CardHeader>
-              <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Onboarding Workflow</CardTitle>
-              <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Customer onboarding progress
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {onboardingSteps.map((step, index) => (
-                  <div key={index} className={`flex items-center justify-between p-4 rounded-lg border ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex items-center space-x-4">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.status === 'Complete' ? 'bg-green-500' :
-                        step.status === 'Pending' ? 'bg-yellow-500' :
-                        'bg-gray-500'
-                      }`}>
-                        {step.status === 'Complete' ? <CheckCircle className="h-4 w-4 text-white" /> :
-                         step.status === 'Pending' ? <Clock className="h-4 w-4 text-white" /> :
-                         <div className="w-2 h-2 bg-white rounded-full" />}
-                      </div>
-                      <div>
-                        <h3 className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{step.step}</h3>
-                        <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>{step.description}</p>
-                        <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2 mt-2">
-                          <div 
-                            className={`h-2 rounded-full ${
-                              step.status === 'Complete' ? 'bg-green-500' :
-                              step.status === 'Pending' ? 'bg-yellow-500' :
-                              'bg-gray-400'
-                            }`}
-                            style={{ width: `${step.completion}%` }}
-                          ></div>
-                        </div>
-                        <p className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>{step.completion}% Complete</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Badge variant={step.status === 'Complete' ? 'default' : step.status === 'Pending' ? 'secondary' : 'outline'}>
-                        {step.status}
-                      </Badge>
-                      <div className="flex items-center space-x-2">
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Eye className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}>
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Buttonvariant="outline" size="sm" className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`} onClick={handleTrash2classNameh3w3}>
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  )
-}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+    </AdminLayout>
   )
 }

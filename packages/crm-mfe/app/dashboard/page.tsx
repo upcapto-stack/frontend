@@ -157,7 +157,7 @@ export default function CRMDashboard() {
     switch (trend) {
       case 'up': return <ArrowUpRight className="h-3 w-3 text-green-500" />
       case 'down': return <ArrowDownRight className="h-3 w-3 text-red-500" />
-      default: return <div className="h-3 w-3 bg-gray-400 rounded-full" />
+      default: return null
     }
   }
 

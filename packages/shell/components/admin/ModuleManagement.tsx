@@ -396,6 +396,7 @@ export default function ModuleManagement() {
           </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

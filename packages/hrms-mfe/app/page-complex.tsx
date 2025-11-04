@@ -133,7 +133,7 @@ export default function HRDashboard() {
       bgColor: 'bg-cyan-100 dark:bg-cyan-900',
       action: 'View All',
       actionColor: 'text-cyan-600 hover:text-cyan-700',
-      route: '/hr/performance',
+      route: '/performance',
       change: 'Require attention'
     },
     {
@@ -155,7 +155,7 @@ export default function HRDashboard() {
       bgColor: 'bg-pink-100 dark:bg-pink-900',
       action: 'View All',
       actionColor: 'text-pink-600 hover:text-pink-700',
-      route: '/hr/performance',
+      route: '/performance',
       change: 'Due this quarter'
     }
   ]
@@ -209,31 +209,31 @@ export default function HRDashboard() {
   const recentActivities = [
     {
       time: 'Today, 10:30 AM',
-      action: 'New employee John Doe added by Jane Smith',
+      action: 'New employee Rajesh Kumar added by Priya Sharma',
       type: 'success',
       icon: UserPlus
     },
     {
       time: 'Today, 09:15 AM',
-      action: 'Transfer request approved for Alice M.',
+      action: 'Transfer request approved for Anjali Patel',
       type: 'success',
       icon: CheckCircle
     },
     {
       time: 'Today, 08:45 AM',
-      action: 'Performance review completed for Bob Wilson',
+      action: 'Performance review completed for Vikram Singh',
       type: 'info',
       icon: Star
     },
     {
       time: 'Yesterday, 16:20 PM',
-      action: 'Training assigned to Mike R.',
+      action: 'Training assigned to Amit Kumar',
       type: 'info',
       icon: Clock
     },
     {
       time: 'Yesterday, 14:30 PM',
-      action: 'Leave application submitted by Sarah K.',
+      action: 'Leave application submitted by Sneha Reddy',
       type: 'warning',
       icon: Calendar
     }
@@ -273,7 +273,7 @@ export default function HRDashboard() {
       description: 'Reviews, goals, and performance tracking',
       icon: Target,
       color: 'bg-purple-500',
-      href: '/hr/performance',
+      href: '/performance',
       stats: { rating: 4.3, reviews: 89 }
     },
     {
@@ -503,7 +503,7 @@ export default function HRDashboard() {
                   Performance & Development
                 </h3>
                 <div className="space-y-2">
-                  <Link href="/hr/performance">
+                  <Link href="/performance">
                     <Button variant="outline" className="w-full justify-start text-left h-12 bg-yellow-50 hover:bg-yellow-100 dark:bg-yellow-900/20 dark:hover:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95">
                       <Star className="h-4 w-4 mr-3" />
                       <div className="flex-1 text-left">

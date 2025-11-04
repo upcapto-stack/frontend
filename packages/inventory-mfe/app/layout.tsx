@@ -218,7 +218,7 @@ export default function InventoryLayout({
       <body className={`${inter.className} ${darkMode ? 'dark:bg-gray-900' : 'bg-gray-50'}`} suppressHydrationWarning>
         <div className="min-h-screen flex">
           {/* Sidebar */}
-          <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-50 w-80 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}>
+          <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-[60] w-64 sm:w-80 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:relative lg:z-[55]`}>
             <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 dark:border-gray-700">
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">📦 Inventory</h1>
               <button
@@ -364,8 +364,9 @@ export default function InventoryLayout({
         {/* Mobile sidebar overlay */}
         {sidebarOpen && (
           <div
-            className="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"
+            className="fixed inset-0 z-[55] bg-gray-900 bg-opacity-50 dark:bg-gray-900 dark:bg-opacity-75 lg:hidden transition-opacity duration-300"
             onClick={() => setSidebarOpen(false)}
+            aria-label="Close sidebar"
           />
         )}
       </body>

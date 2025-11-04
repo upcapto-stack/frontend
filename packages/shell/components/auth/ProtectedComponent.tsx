@@ -7,7 +7,7 @@ import { Shield, Lock, ArrowLeft } from 'lucide-react'
 
 interface ProtectedComponentProps {
   children: ReactNode
-  requiredPermissions: string[]
+  requiredPermissions?: string[]
   userRole?: string
   userPermissions?: string[]
   fallback?: ReactNode
@@ -26,6 +26,9 @@ export default function ProtectedComponent({
 
   // Check if user has required permissions
   const hasPermission = (permissions: string[], role?: string, userPerms?: string[]) => {
+    // If no permissions required, allow access
+    if (!permissions || permissions.length === 0) return true
+    
     // SuperAdmin has all permissions
     if (role === 'SuperAdmin') return true
     
@@ -33,8 +36,10 @@ export default function ProtectedComponent({
     return permissions.some(permission => userPerms?.includes(permission))
   }
 
-  // Check if user has permission
-  const isAuthorized = hasPermission(requiredPermissions, userRole, userPermissions)
+  // Check if user has permission - default to true if no permissions required
+  const isAuthorized = !requiredPermissions || requiredPermissions.length === 0 
+    ? true 
+    : hasPermission(requiredPermissions, userRole, userPermissions)
 
   if (!isAuthorized) {
     if (fallback) {

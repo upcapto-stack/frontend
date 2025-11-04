@@ -25,6 +25,7 @@ function LoadingFallback({ message = 'Loading module...' }: { message?: string }
           </p>
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }
@@ -70,9 +71,10 @@ class MFEErrorBoundary extends React.Component<
               </Button>
             </CardContent>
           </Card>
-        </div>
-      )
-    }
+      </div>
+    </div>
+  )
+}
 
     return this.props.children
   }

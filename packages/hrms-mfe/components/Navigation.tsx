@@ -15,30 +15,30 @@ export default function Navigation({
   className = ""
 }: NavigationProps) {
   const router = useRouter()
-  const [dashboardUrl, setDashboardUrl] = useState('http://localhost:3000')
+  const [dashboardUrl, setDashboardUrl] = useState('http://localhost:3000/tenant-admin')
 
   useEffect(() => {
     // Get user role from localStorage or session
     const role = localStorage.getItem('userRole') || 'super-admin'
     
     // Set appropriate shell dashboard URL based on role
-    // These are the main shell dashboard routes, not the HRMS routes
+    // Default to tenant-admin dashboard
     switch (role) {
       case 'super-admin':
-        setDashboardUrl('http://localhost:3000')
+        setDashboardUrl('http://localhost:3000/tenant-admin')
         break
       case 'admin':
-        setDashboardUrl('http://localhost:3000')
+        setDashboardUrl('http://localhost:3000/tenant-admin')
         break
       case 'hr-manager':
       case 'hr':
-        setDashboardUrl('http://localhost:3000')
+        setDashboardUrl('http://localhost:3000/tenant-admin')
         break
       case 'employee':
-        setDashboardUrl('http://localhost:3000')
+        setDashboardUrl('http://localhost:3000/tenant-admin')
         break
       default:
-        setDashboardUrl('http://localhost:3000')
+        setDashboardUrl('http://localhost:3000/tenant-admin')
     }
   }, [])
 
@@ -65,8 +65,8 @@ export default function Navigation({
       return
     }
     
-    // Third priority: Direct navigation to shell dashboard
-    console.log('✅ Navigating to shell dashboard:', dashboardUrl)
+    // Third priority: Direct navigation to tenant-admin dashboard
+    console.log('✅ Navigating to tenant-admin dashboard:', dashboardUrl)
     window.location.href = dashboardUrl
   }
 

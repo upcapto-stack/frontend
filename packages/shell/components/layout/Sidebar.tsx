@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, CheckCircle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
+import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
 
 interface SidebarProps {
   isOpen: boolean
@@ -23,6 +25,7 @@ interface MenuItem {
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
+  const { user } = useAuth()
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
 
   // Close sidebar when clicking outside
@@ -263,9 +266,24 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   }
 
   const renderMenuItem = (item: MenuItem, level = 0) => {
+    // Check if user has access to this item
+    if (item.href && !canAccessRoute(user?.role || null, item.href)) {
+      return null
+    }
+    
     const hasChildren = item.children && item.children.length > 0
     const isExpanded = expandedItems.includes(item.id)
     const isActiveItem = item.href ? isActive(item.href) : false
+
+    // Filter children based on access
+    const accessibleChildren = hasChildren 
+      ? item.children?.filter(child => !child.href || canAccessRoute(user?.role || null, child.href))
+      : []
+
+    // Don't render if no accessible children and no direct access
+    if (hasChildren && accessibleChildren?.length === 0 && !item.href) {
+      return null
+    }
 
     return (
       <div key={item.id}>
@@ -278,7 +296,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white hover:shadow-md'
           }`}
           onClick={() => {
-            if (hasChildren) {
+            if (hasChildren && accessibleChildren && accessibleChildren.length > 0) {
               toggleExpanded(item.id)
             } else if (item.href) {
               // Check if it's a microservice URL (contains localhost:300)
@@ -304,7 +322,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               </span>
             )}
           </div>
-          {hasChildren && (
+          {hasChildren && accessibleChildren && accessibleChildren.length > 0 && (
             <div className="flex items-center">
               {isExpanded ? (
                 <ChevronDown className="h-4 w-4" />
@@ -316,9 +334,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         </div>
 
         {/* Children */}
-        {hasChildren && isExpanded && (
+        {hasChildren && isExpanded && accessibleChildren && accessibleChildren.length > 0 && (
           <div className="ml-4 space-y-1">
-            {item.children?.map(child => renderMenuItem(child, level + 1))}
+            {accessibleChildren.map(child => renderMenuItem(child, level + 1))}
           </div>
         )}
       </div>

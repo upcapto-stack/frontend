@@ -117,7 +117,7 @@ export default function FinanceHeadDashboard() {
             </div>
           </div>
         </div>
-      </header>
+        </header>
 
       <div className="flex">
         {/* Sidebar */}

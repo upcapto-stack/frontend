@@ -242,7 +242,7 @@ export default function StockMovementTracking() {
       case 'return':
         return <ArrowDown className="w-4 h-4 text-purple-500" />
       default:
-        return <Package className="w-4 h-4 text-gray-500" />
+        return <Package className="w-4 h-4 text-gray-500 dark:text-gray-400" />
     }
   }
 
@@ -259,7 +259,7 @@ export default function StockMovementTracking() {
       case 'return':
         return 'bg-purple-100 text-purple-800'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800'
     }
   }
 
@@ -272,7 +272,7 @@ export default function StockMovementTracking() {
       case 'cancelled':
         return 'bg-red-100 text-red-800'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 dark:bg-gray-700 text-gray-800'
     }
   }
 
@@ -285,7 +285,7 @@ export default function StockMovementTracking() {
       case 'cancelled':
         return <X className="w-4 h-4 text-red-500" />
       default:
-        return <Package className="w-4 h-4 text-gray-500" />
+        return <Package className="w-4 h-4 text-gray-500 dark:text-gray-400" />
     }
   }
 
@@ -322,37 +322,37 @@ export default function StockMovementTracking() {
   const types = ['in', 'out', 'transfer', 'adjustment', 'return']
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-700/50 dark:bg-gray-900 transition-colors">
         {/* Header */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/20 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
-                  <span className="text-white text-xl">📦</span>
+      <div className="bg-white dark:bg-gray-800 backdrop-blur-sm border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 py-4 sm:py-0 sm:h-16">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+                  <span className="text-white text-lg sm:text-xl">📦</span>
                 </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900">Stock Movement Tracking</h1>
-                  <p className="text-sm text-gray-600">Track all inventory movements and transfers</p>
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white dark:text-white truncate">Stock Movement Tracking</h1>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 dark:text-gray-400 hidden sm:block">Track all inventory movements and transfers</p>
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
               >
                 <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                <span className="hidden sm:inline">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
               </button>
               <button
                 onClick={() => setShowAddForm(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-green-600 dark:bg-green-500 text-white rounded-lg hover:bg-green-700 dark:hover:bg-green-600 transition-colors text-sm sm:text-base"
               >
                 <Plus className="w-4 h-4" />
-                Add Movement
+                <span className="hidden sm:inline">Add Movement</span>
               </button>
             </div>
           </div>
@@ -360,53 +360,53 @@ export default function StockMovementTracking() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Movements</p>
-                <p className="text-2xl font-bold text-gray-900">{summary.totalMovements}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">Total Movements</p>
+                <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white dark:text-white">{summary.totalMovements}</p>
               </div>
-              <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                <BarChart3 className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 dark:bg-blue-600 rounded-lg flex items-center justify-center">
+                <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">In Movements</p>
-                <p className="text-2xl font-bold text-green-600">{summary.inMovements}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">In Movements</p>
+                <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{summary.inMovements}</p>
               </div>
-              <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-500 dark:bg-green-600 rounded-lg flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Out Movements</p>
-                <p className="text-2xl font-bold text-red-600">{summary.outMovements}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">Out Movements</p>
+                <p className="text-xl sm:text-2xl font-bold text-red-600 dark:text-red-400">{summary.outMovements}</p>
               </div>
-              <div className="w-12 h-12 bg-red-500 rounded-lg flex items-center justify-center">
-                <TrendingDown className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-red-500 dark:bg-red-600 rounded-lg flex items-center justify-center">
+                <TrendingDown className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
         <div className="flex items-center justify-between">
           <div>
-                <p className="text-sm font-medium text-gray-600">Total Value</p>
-                <p className="text-2xl font-bold text-purple-600">{formatCurrency(summary.totalValue)}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 dark:text-gray-400">Total Value</p>
+                <p className="text-xl sm:text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(summary.totalValue)}</p>
               </div>
-              <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
-                <Package className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-500 dark:bg-purple-600 rounded-lg flex items-center justify-center">
+                <Package className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
               </div>
             </div>
           </div>
@@ -414,61 +414,61 @@ export default function StockMovementTracking() {
 
         {/* Movement Types Summary */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-4 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-lg">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
                 <ArrowDown className="w-4 h-4 text-green-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">In</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">In</p>
                 <p className="text-lg font-bold text-green-600">{summary.inMovements}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-4 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-lg">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
                 <ArrowUp className="w-4 h-4 text-red-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Out</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Out</p>
                 <p className="text-lg font-bold text-red-600">{summary.outMovements}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-4 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-lg">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
                 <ArrowRight className="w-4 h-4 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Transfer</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Transfer</p>
                 <p className="text-lg font-bold text-blue-600">{summary.transferMovements}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-4 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-lg">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center">
                 <Package className="w-4 h-4 text-yellow-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Adjustment</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Adjustment</p>
                 <p className="text-lg font-bold text-yellow-600">{summary.adjustmentMovements}</p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-4 shadow-lg">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 shadow-lg">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
                 <ArrowDown className="w-4 h-4 text-purple-600" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-600">Return</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Return</p>
                 <p className="text-lg font-bold text-purple-600">1</p>
               </div>
             </div>
@@ -476,16 +476,16 @@ export default function StockMovementTracking() {
         </div>
 
         {/* Movements List */}
-        <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg mb-6">
-          <div className="px-6 py-4 border-b border-gray-200/20">
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg mb-6">
+          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">Stock Movements</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Stock Movements</h2>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+                <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
                   <button
                     onClick={() => setViewMode('list')}
                     className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      viewMode === 'list' ? 'bg-white text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white'
                     }`}
                   >
                     List View
@@ -493,17 +493,17 @@ export default function StockMovementTracking() {
                   <button
                     onClick={() => setViewMode('timeline')}
                     className={`px-3 py-1 rounded text-sm transition-colors ${
-                      viewMode === 'timeline' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      viewMode === 'timeline' ? 'bg-white text-gray-900 dark:text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:text-white'
                     }`}
                   >
                     Timeline
                   </button>
                 </div>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 transition-colors">
                   <Filter className="w-4 h-4" />
                   Filter
                 </button>
-                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                <button className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 transition-colors">
                   <Download className="w-4 h-4" />
                   Export
                 </button>
@@ -523,7 +523,7 @@ export default function StockMovementTracking() {
                       value={searchTerm}
                       onChange={(e) => handleSearch(e.target.value)}
                       placeholder="Search movements..."
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -531,7 +531,7 @@ export default function StockMovementTracking() {
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="all">All Types</option>
                     {types.map(type => (
@@ -543,7 +543,7 @@ export default function StockMovementTracking() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="all">All Status</option>
                     <option value="completed">Completed</option>
@@ -555,7 +555,7 @@ export default function StockMovementTracking() {
                   <select
                     value={dateFilter}
                     onChange={(e) => setDateFilter(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="all">All Dates</option>
                     <option value="today">Today</option>
@@ -570,9 +570,9 @@ export default function StockMovementTracking() {
             {viewMode === 'list' ? (
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-gray-50/50">
+                  <thead className="bg-gray-50 dark:bg-gray-700/50 dark:bg-gray-900/50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                         <input
                           type="checkbox"
                           checked={selectedMovements.length === movements.length}
@@ -580,20 +580,20 @@ export default function StockMovementTracking() {
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
                       </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Item</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">From/To</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reference</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Item</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Quantity</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">From/To</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Reference</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">User</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Value</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200/20">
                     {filteredMovements.map((movement) => (
-                      <tr key={movement.id} className="hover:bg-gray-50/50 transition-colors">
+                      <tr key={movement.id} className="hover:bg-gray-50 dark:bg-gray-700/50 dark:bg-gray-900/50 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <input
                             type="checkbox"
@@ -612,8 +612,8 @@ export default function StockMovementTracking() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div>
-                            <div className="text-sm font-medium text-gray-900">{movement.itemName}</div>
-                            <div className="text-sm text-gray-500">{movement.itemCode}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-white">{movement.itemName}</div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">{movement.itemCode}</div>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -622,7 +622,7 @@ export default function StockMovementTracking() {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">
+                          <div className="text-sm text-gray-900 dark:text-white">
                             {movement.fromWarehouse && (
                               <div className="text-red-600">From: {movement.fromWarehouse}</div>
                             )}
@@ -632,12 +632,12 @@ export default function StockMovementTracking() {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{movement.reference}</div>
-                          <div className="text-sm text-gray-500">{movement.reason}</div>
+                          <div className="text-sm text-gray-900 dark:text-white">{movement.reference}</div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">{movement.reason}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{movement.userName}</div>
-                          <div className="text-sm text-gray-500">{formatDate(movement.timestamp)}</div>
+                          <div className="text-sm text-gray-900 dark:text-white">{movement.userName}</div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">{formatDate(movement.timestamp)}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center gap-2">
@@ -647,7 +647,7 @@ export default function StockMovementTracking() {
                             </span>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                           {formatCurrency(movement.totalValue)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -679,15 +679,15 @@ export default function StockMovementTracking() {
             ) : (
               <div className="space-y-4">
                 {filteredMovements.map((movement) => (
-                  <div key={movement.id} className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                  <div key={movement.id} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                        <div className="w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
                           {getTypeIcon(movement.type)}
                         </div>
                         <div>
-                          <h3 className="font-semibold text-gray-900">{movement.itemName}</h3>
-                          <p className="text-sm text-gray-500">{movement.itemCode}</p>
+                          <h3 className="font-semibold text-gray-900 dark:text-white">{movement.itemName}</h3>
+                          <p className="text-sm text-gray-500 dark:text-gray-400">{movement.itemCode}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -700,27 +700,27 @@ export default function StockMovementTracking() {
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       <div>
-                        <div className="text-sm text-gray-600 mb-1">Quantity</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">Quantity</div>
                         <div className={`text-lg font-semibold ${movement.quantity > 0 ? 'text-green-600' : 'text-red-600'}`}>
                           {movement.quantity > 0 ? '+' : ''}{movement.quantity}
                         </div>
                       </div>
                       <div>
-                        <div className="text-sm text-gray-600 mb-1">Value</div>
-                        <div className="text-lg font-semibold text-gray-900">{formatCurrency(movement.totalValue)}</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">Value</div>
+                        <div className="text-lg font-semibold text-gray-900 dark:text-white">{formatCurrency(movement.totalValue)}</div>
                       </div>
                       <div>
-                        <div className="text-sm text-gray-600 mb-1">Reference</div>
-                        <div className="text-sm text-gray-900">{movement.reference}</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">Reference</div>
+                        <div className="text-sm text-gray-900 dark:text-white">{movement.reference}</div>
                       </div>
                       <div>
-                        <div className="text-sm text-gray-600 mb-1">User</div>
-                        <div className="text-sm text-gray-900">{movement.userName}</div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">User</div>
+                        <div className="text-sm text-gray-900 dark:text-white">{movement.userName}</div>
                       </div>
                     </div>
                     
                     <div className="flex items-center justify-between">
-                      <div className="text-sm text-gray-500">{formatDate(movement.timestamp)}</div>
+                      <div className="text-sm text-gray-500 dark:text-gray-400">{formatDate(movement.timestamp)}</div>
                       <div className="flex items-center gap-2">
                         <button className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="View">
                           <Eye className="w-4 h-4" />
@@ -770,17 +770,17 @@ export default function StockMovementTracking() {
 
             {/* Pagination */}
             <div className="mt-6 flex items-center justify-between">
-              <div className="text-sm text-gray-700">
+              <div className="text-sm text-gray-700 dark:text-gray-300">
                 Showing 1-{filteredMovements.length} of {movements.length} movements
               </div>
               <div className="flex items-center gap-2">
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">
                   Previous
                 </button>
                 <button className="px-3 py-2 bg-blue-600 text-white rounded">1</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">2</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">3</button>
-                <button className="px-3 py-2 text-gray-500 hover:text-gray-700">Next</button>
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300">2</button>
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300">3</button>
+                <button className="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300">Next</button>
               </div>
             </div>
           </div>
@@ -788,10 +788,10 @@ export default function StockMovementTracking() {
               
         {/* Add/Edit Movement Form */}
         {showAddForm && (
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg">
-            <div className="px-6 py-4 border-b border-gray-200/20">
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg">
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                   {editingMovement ? 'Edit Movement' : 'Add New Movement'}
                 </h2>
                 <button
@@ -799,7 +799,7 @@ export default function StockMovementTracking() {
                     setShowAddForm(false)
                     setEditingMovement(null)
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:text-gray-400"
                 >
                   <X className="w-6 h-6" />
                 </button>
@@ -808,12 +808,12 @@ export default function StockMovementTracking() {
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Movement Type <span className="text-red-500">*</span>
                   </label>
                   <select 
                     defaultValue={editingMovement?.type || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="">Select Type</option>
                     {types.map(type => (
@@ -822,10 +822,10 @@ export default function StockMovementTracking() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Item <span className="text-red-500">*</span>
                   </label>
-                  <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                  <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">Select Item</option>
                     <option value="ITEM001">Laptop Dell XPS 13</option>
                     <option value="ITEM002">Office Chair</option>
@@ -833,19 +833,19 @@ export default function StockMovementTracking() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Quantity <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"
                     defaultValue={editingMovement?.quantity || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter quantity"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">From Warehouse</label>
-                  <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">From Warehouse</label>
+                  <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">Select Warehouse</option>
                     <option value="WH001">Main Warehouse</option>
                     <option value="WH002">Branch Warehouse - Delhi</option>
@@ -853,8 +853,8 @@ export default function StockMovementTracking() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">To Warehouse</label>
-                  <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">To Warehouse</label>
+                  <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                     <option value="">Select Warehouse</option>
                     <option value="WH001">Main Warehouse</option>
                     <option value="WH002">Branch Warehouse - Delhi</option>
@@ -862,28 +862,28 @@ export default function StockMovementTracking() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Reference</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Reference</label>
                   <input
                     type="text"
                     defaultValue={editingMovement?.reference || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter reference"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Reason</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Reason</label>
                   <input
                     type="text"
                     defaultValue={editingMovement?.reason || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter reason"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
                   <select 
                     defaultValue={editingMovement?.status || 'pending'}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
                     <option value="pending">Pending</option>
                     <option value="completed">Completed</option>
@@ -891,11 +891,11 @@ export default function StockMovementTracking() {
                   </select>
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Notes</label>
                   <textarea
                     rows={3}
                     defaultValue={editingMovement?.notes || ''}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Enter notes"
                   />
                 </div>
@@ -906,7 +906,7 @@ export default function StockMovementTracking() {
                     setShowAddForm(false)
                     setEditingMovement(null)
                   }}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 transition-colors"
                 >
                   Cancel
                 </button>

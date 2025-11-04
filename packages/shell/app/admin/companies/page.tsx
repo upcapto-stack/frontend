@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Building2, Plus, Users, Store, TrendingUp, MoreHorizontal, Edit, Trash2, Eye, AlertCircle } from 'lucide-react'
+import { Building2, Plus, Users, Store, TrendingUp, MoreHorizontal, Edit, Trash2, Eye, AlertCircle, FileText } from 'lucide-react'
 import ProtectedComponent from '@/components/auth/ProtectedComponent'
 
 interface Company {

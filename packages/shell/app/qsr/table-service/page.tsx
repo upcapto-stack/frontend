@@ -9,8 +9,8 @@ import { Users, Clock, DollarSign, Plus, Check, X, User, X as XIcon, Plus as Plu
 
 export default function TableServicePage() {
   const [selectedTable, setSelectedTable] = useState<number | null>(null)
-
-  const tables = [
+  
+  const initialTables = [
     { id: 1, seats: 2, status: 'available', customer: null, orderValue: 0, duration: 0 },
     { id: 2, seats: 4, status: 'occupied', customer: 'Rajesh Kumar', orderValue: 1234, duration: 25 },
     { id: 3, seats: 6, status: 'occupied', customer: 'Sharma Family', orderValue: 3456, duration: 45 },
@@ -24,14 +24,16 @@ export default function TableServicePage() {
     { id: 11, seats: 4, status: 'available', customer: null, orderValue: 0, duration: 0 },
     { id: 12, seats: 2, status: 'available', customer: null, orderValue: 0, duration: 0 }
   ]
+  
+  const [tablesState, setTablesState] = useState(initialTables)
 
   const stats = {
-    total: tables.length,
-    occupied: tables.filter(t => t.status === 'occupied').length,
-    available: tables.filter(t => t.status === 'available').length,
-    reserved: tables.filter(t => t.status === 'reserved').length,
+    total: tablesState.length,
+    occupied: tablesState.filter(t => t.status === 'occupied').length,
+    available: tablesState.filter(t => t.status === 'available').length,
+    reserved: tablesState.filter(t => t.status === 'reserved').length,
     avgDuration: 38,
-    totalRevenue: tables.reduce((sum, t) => sum + t.orderValue, 0)
+    totalRevenue: tablesState.reduce((sum, t) => sum + t.orderValue, 0)
   }
 
   const getStatusColor = (status: string) => {
@@ -108,7 +110,7 @@ export default function TableServicePage() {
 
         {/* Table Layout */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {tables.map((table) => {
+          {tablesState.map((table) => {
             const elapsed = table.duration
             const isOvertime = elapsed > 60
 
@@ -148,21 +150,57 @@ export default function TableServicePage() {
                           <span>₹{table.orderValue}</span>
                         </div>
                       </div>
-                      <Button size="sm" className="w-full bg-white/20 hover:bg-white/30 border-white/30">
+                      <Button 
+                        size="sm" 
+                        className="w-full bg-white/20 hover:bg-white/30 border-white/30"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          alert(`Viewing order for Table #${table.id}\nCustomer: ${table.customer}\nOrder Value: ₹${table.orderValue}`)
+                        }}
+                      >
                         View Order
                       </Button>
                     </>
                   )}
 
                   {table.status === 'available' && (
-                    <Button size="sm" className="w-full bg-white/20 hover:bg-white/30 border-white/30">
+                    <Button 
+                      size="sm" 
+                      className="w-full bg-white/20 hover:bg-white/30 border-white/30"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        const customerName = prompt('Enter customer name:')
+                        if (customerName) {
+                          setTablesState(tablesState.map(t => 
+                            t.id === table.id 
+                              ? { ...t, status: 'occupied', customer: customerName, orderValue: 0, duration: 0 }
+                              : t
+                          ))
+                          alert(`Table #${table.id} assigned to ${customerName}`)
+                        }
+                      }}
+                    >
                       <Plus className="h-4 w-4 mr-2" />
                       Assign Table
                     </Button>
                   )}
 
                   {table.status === 'billing' && (
-                    <Button size="sm" className="w-full bg-white/20 hover:bg-white/30 border-white/30">
+                    <Button 
+                      size="sm" 
+                      className="w-full bg-white/20 hover:bg-white/30 border-white/30"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        if (confirm(`Complete payment for Table #${table.id}?\nAmount: ₹${table.orderValue}`)) {
+                          setTablesState(tablesState.map(t => 
+                            t.id === table.id 
+                              ? { ...t, status: 'available', customer: null, orderValue: 0, duration: 0 }
+                              : t
+                          ))
+                          alert(`Payment completed for Table #${table.id}`)
+                        }
+                      }}
+                    >
                       Complete Payment
                     </Button>
                   )}

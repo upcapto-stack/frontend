@@ -1,1551 +1,357 @@
 'use client'
 
-import { useState } from 'react'
-import Link from 'next/link'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, UserPlus, Users, FileText, Settings, CheckCircle, Clock, AlertCircle } from 'lucide-react'
+import { 
+  UserPlus, 
+  Briefcase, 
+  FileText, 
+  Shield, 
+  CheckCircle2,
+  ArrowLeft,
+  ArrowRight,
+  Save,
+  User,
+  Building,
+  MapPin,
+  Phone,
+  Mail,
+  Calendar,
+  CreditCard,
+  Upload
+} from 'lucide-react'
+import Link from 'next/link'
+
+interface Step {
+  id: number
+  name: string
+  description: string
+  icon: React.ElementType
+  completed: boolean
+}
 
 export default function EmployeeOnboardingPage() {
+  const router = useRouter()
   const [currentStep, setCurrentStep] = useState(1)
-  const [onboardingData, setOnboardingData] = useState({
+  const [onboardingData, setOnboardingData] = useState<any>({
     basicInfo: {},
     workDetails: {},
+    statutoryInfo: {},
     documents: {},
-    systemAccess: {},
-    finalReview: {}
+    systemAccess: {}
+  })
+  const [progress, setProgress] = useState({
+    step1: 0,
+    step2: 0,
+    step3: 0,
+    step4: 0,
+    step5: 0
   })
 
-  const steps = [
-    { id: 1, name: 'Basic Information', description: 'Personal details and contact information', icon: UserPlus, completed: true },
-    { id: 2, name: 'Work Details', description: 'Job information and department assignment', icon: Users, completed: true },
-    { id: 3, name: 'Documents', description: 'Required documents and file uploads', icon: FileText, completed: true },
-    { id: 4, name: 'System Access', description: 'User account and permissions setup', icon: Settings, completed: true },
-    { id: 5, name: 'Final Review', description: 'Review and complete onboarding process', icon: CheckCircle, completed: false }
+  const steps: Step[] = [
+    { 
+      id: 1, 
+      name: 'Basic Info', 
+      description: 'Personal details and contact information', 
+      icon: User,
+      completed: progress.step1 > 0
+    },
+    { 
+      id: 2, 
+      name: 'Work Details', 
+      description: 'Job information and department assignment', 
+      icon: Briefcase,
+      completed: progress.step2 > 0
+    },
+    { 
+      id: 3, 
+      name: 'Statutory Info', 
+      description: 'UAN, ESI, PAN, Bank details', 
+      icon: Shield,
+      completed: progress.step3 > 0
+    },
+    { 
+      id: 4, 
+      name: 'Documents', 
+      description: 'Required documents and file uploads', 
+      icon: FileText,
+      completed: progress.step4 > 0
+    },
+    { 
+      id: 5, 
+      name: 'Review & Submit', 
+      description: 'Review and complete onboarding process', 
+      icon: CheckCircle2,
+      completed: progress.step5 > 0
+    }
   ]
 
-  const getStepStatus = (stepId: number) => {
-    if (stepId < currentStep) return 'completed'
-    if (stepId === currentStep) return 'current'
-    return 'pending'
+  useEffect(() => {
+    // Load saved data from localStorage
+    const savedData = localStorage.getItem('onboarding-data')
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData)
+        setOnboardingData(data)
+        
+        // Calculate progress
+        const step1Progress = calculateStepProgress(data.basicInfo || {})
+        const step2Progress = calculateStepProgress(data.workDetails || {})
+        const step3Progress = calculateStepProgress(data.statutoryInfo || {})
+        const step4Progress = calculateStepProgress(data.documents || {})
+        const step5Progress = calculateStepProgress(data.systemAccess || {})
+        
+        setProgress({
+          step1: step1Progress,
+          step2: step2Progress,
+          step3: step3Progress,
+          step4: step4Progress,
+          step5: step5Progress
+        })
+      } catch (e) {
+        console.error('Error loading saved data:', e)
+      }
+    }
+  }, [])
+
+  const calculateStepProgress = (stepData: any): number => {
+    if (!stepData || Object.keys(stepData).length === 0) return 0
+    
+    const requiredFields: { [key: number]: string[] } = {
+      1: ['name', 'email', 'phone', 'date_of_birth', 'current_address'],
+      2: ['designation', 'department', 'role_family', 'joining_date', 'store_id', 'reporting_manager_id'],
+      3: ['bank_account'],
+      4: ['documents'],
+      5: ['system_access']
+    }
+    
+    const fields = requiredFields[currentStep] || []
+    if (fields.length === 0) return 0
+    
+    const filledFields = fields.filter(field => {
+      if (field === 'current_address') {
+        return stepData[field]?.address_line_1 && stepData[field]?.city && stepData[field]?.state && stepData[field]?.pincode
+      }
+      if (field === 'bank_account') {
+        return stepData[field]?.account_number && stepData[field]?.ifsc_code && stepData[field]?.bank_name
+      }
+      return stepData[field] !== undefined && stepData[field] !== '' && stepData[field] !== null
+    })
+    
+    return Math.round((filledFields.length / fields.length) * 100)
   }
 
-  const getStepIcon = (stepId: number) => {
-    const status = getStepStatus(stepId)
-    if (status === 'completed') return <CheckCircle className="w-5 h-5 text-green-600" />
-    if (status === 'current') return <Clock className="w-5 h-5 text-blue-600" />
-    return <AlertCircle className="w-5 h-5 text-gray-400" />
+  const handleStepClick = (stepId: number) => {
+    if (stepId <= currentStep || (stepId === currentStep + 1 && progress[`step${currentStep}` as keyof typeof progress] === 100)) {
+      setCurrentStep(stepId)
+      router.push(`/employees/onboarding/step${stepId}`)
+    }
   }
 
-  const progressPercentage = ((currentStep - 1) / steps.length) * 100
+  const overallProgress = Math.round(
+    (progress.step1 + progress.step2 + progress.step3 + progress.step4 + progress.step5) / 5
+  )
 
   return (
     <AppLayout>
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees">
-              'use client'
-
-import { useState } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, UserPlus, Users, FileText, Settings, CheckCircle, Clock, AlertCircle } from 'lucide-react'
-
-export default function EmployeeOnboardingPage() {
-  const [currentStep, setCurrentStep] = useState(1)
-  const [onboardingData, setOnboardingData] = useState({
-    basicInfo: {},
-    workDetails: {},
-    documents: {},
-    systemAccess: {},
-    finalReview: {}
-  })
-
-  const steps = [
-    { id: 1, name: 'Basic Information', description: 'Personal details and contact information', icon: UserPlus, completed: true },
-    { id: 2, name: 'Work Details', description: 'Job information and department assignment', icon: Users, completed: true },
-    { id: 3, name: 'Documents', description: 'Required documents and file uploads', icon: FileText, completed: true },
-    { id: 4, name: 'System Access', description: 'User account and permissions setup', icon: Settings, completed: true },
-    { id: 5, name: 'Final Review', description: 'Review and complete onboarding process', icon: CheckCircle, completed: false }
-  ]
-
-  const getStepStatus = (stepId: number) => {
-    if (stepId < currentStep) return 'completed'
-    if (stepId === currentStep) return 'current'
-    return 'pending'
-  }
-
-  const getStepIcon = (stepId: number) => {
-    const status = getStepStatus(stepId)
-    if (status === 'completed') return <CheckCircle className="w-5 h-5 text-green-600" />
-    if (status === 'current') return <Clock className="w-5 h-5 text-blue-600" />
-    return <AlertCircle className="w-5 h-5 text-gray-400" />
-  }
-
-  const progressPercentage = ((currentStep - 1) / steps.length) * 100
-
-  
-  const handleArrowLeftclassNamew4h4spanBacktoEmployeesspan = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span>Back to Employees</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span>Back to Employees</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees">
-              <Buttonvariant="outline" className="flex items-center space-x-2" onClick={handleArrowLeftclassNamew4h4spanBacktoEmployeesspan}>
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Employees</span>
+      <div className="min-h-screen bg-[#F9FAFB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+          {/* Header */}
+          <div className="mb-6 lg:mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+              <div className="flex items-center gap-3">
+                <Link href="/employees">
+                  <Button variant="outline" size="sm" className="flex items-center gap-2">
+                    <ArrowLeft className="w-4 h-4" />
+                    <span className="hidden sm:inline">Back</span>
+                  </Button>
+                </Link>
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] flex items-center gap-2">
+                    <UserPlus className="w-6 h-6 sm:w-8 sm:h-8 text-[#2563EB]" />
+                    Employee Onboarding
+                  </h1>
+                  <p className="text-sm sm:text-base text-[#6B7280] mt-1">
+                    Complete the onboarding process for new employees
+                  </p>
+                </div>
+              </div>
+              <Button 
+                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                onClick={() => router.push('/employees/onboarding/step1')}
+              >
+                <UserPlus className="w-4 h-4 mr-2" />
+                Add New Employee
               </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              👤 Employee Onboarding
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
-          </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Complete employee onboarding process with step-by-step guidance
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="text-xl font-bold text-gray-900 dark:text-white">
-              📊 Onboarding Progress
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-300">
-              Track your progress through the onboarding process
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Overall Progress
-                </span>
-                <span className="text-sm font-bold text-blue-600">
-                  {Math.round(progressPercentage)}%
-                </span>
-              </div>
-              <Progress value={progressPercentage} className="h-3" />
-              
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-6">
-                {steps.map((step) => (
-                  <div key={step.id} className="flex flex-col items-center space-y-2">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {step.name}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Link href="/employees/onboarding/step1">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <UserPlus className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Add New Employee
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Start individual onboarding process
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/employees/onboarding/bulk">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <Users className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Bulk Upload
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Upload multiple employees at once
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Templates feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <FileText className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Templates
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Manage onboarding templates
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Settings feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <Settings className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Settings
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Configure onboarding process
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Onboarding Steps */}
-        <div className="space-y-6">
-          {steps.map((step) => (
-            <Card key={step.id} className={`bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg transition-all duration-300 ${
-              getStepStatus(step.id) === 'current' ? 'ring-2 ring-blue-500' : ''
-            }`}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                        Step {step.id}: {step.name}
-                      </CardTitle>
-                      <CardDescription className="text-gray-600 dark:text-gray-300">
-                        {step.description}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    {getStepStatus(step.id) === 'completed' && (
-                      <Button variant="outline" size="sm" className="text-green-600 hover:text-green-700">
-                        <CheckCircle className="w-4 h-4 mr-1" />
-                        Completed
-                      </Button>
-                    )}
-                    {getStepStatus(step.id) === 'current' && (
-                      <Link href={`/employees/onboarding/step${step.id}`}>
-                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-                          Continue
-                        </Button>
-                      </Link>
-                    )}
-                    {getStepStatus(step.id) === 'pending' && (
-                      <Button variant="outline" size="sm" disabled>
-                        Pending
-                      </Button>
-                    )}
-                  </div>
+            {/* Progress Indicator */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardContent className="p-4 sm:p-6">
+                <div className="space-y-3 sm:space-y-4">
+                  {steps.map((step, index) => {
+                    const stepProgress = progress[`step${step.id}` as keyof typeof progress] || 0
+                    const isCompleted = stepProgress === 100
+                    const isCurrent = currentStep === step.id
+                    const StepIcon = step.icon
+                    
+                    return (
+                      <div key={step.id} className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <div className={`flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center ${
+                              isCompleted 
+                                ? 'bg-[#10B981] text-white' 
+                                : isCurrent 
+                                ? 'bg-[#2563EB] text-white' 
+                                : 'bg-[#E5E7EB] text-[#6B7280]'
+                            }`}>
+                              {isCompleted ? (
+                                <CheckCircle2 className="w-5 h-5" />
+                              ) : (
+                                <StepIcon className="w-5 h-5" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm sm:text-base font-semibold text-[#111827]">
+                                  Step {step.id}: {step.name}
+                                </span>
+                                {isCompleted && (
+                                  <CheckCircle2 className="w-4 h-4 text-[#10B981] flex-shrink-0" />
+                                )}
+                              </div>
+                              <p className="text-xs sm:text-sm text-[#6B7280] truncate">{step.description}</p>
+                            </div>
+                          </div>
+                          <div className="text-right flex-shrink-0 ml-4">
+                            <span className="text-sm font-medium text-[#111827]">{stepProgress}%</span>
+                          </div>
+                        </div>
+                        <div className="h-2 bg-[#E5E7EB] rounded-full overflow-hidden ml-11 sm:ml-14">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              isCompleted 
+                                ? 'bg-[#10B981]' 
+                                : isCurrent 
+                                ? 'bg-[#2563EB]' 
+                                : 'bg-[#E5E7EB]'
+                            }`}
+                            style={{ width: `${stepProgress}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-              </CardHeader>
-              <CardContent>
-                {getStepStatus(step.id) === 'completed' && (
-                  <div className="text-green-600 text-sm">
-                    ✅ This step has been completed successfully
+                
+                {/* Overall Progress */}
+                <div className="mt-6 pt-6 border-t border-[#E5E7EB]">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium text-[#111827]">Overall Progress</span>
+                    <span className="text-sm font-semibold text-[#2563EB]">{overallProgress}%</span>
                   </div>
-                )}
-                {getStepStatus(step.id) === 'current' && (
-                  <div className="text-blue-600 text-sm">
-                    🔄 This step is currently in progress
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'pending' && (
-                  <div className="text-gray-500 text-sm">
-                    ⏳ This step is pending completion of previous steps
-                  </div>
-                )}
+                  <Progress value={overallProgress} className="h-2" />
+                </div>
               </CardContent>
             </Card>
-          ))}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-4 mt-8">
-          <Button variant="outline" className="px-6 py-3" onClick={() => alert('Draft saved successfully!')}>
-            Save Draft
-          </Button>
-          <Link href="/employees/onboarding/step1">
-            <Button className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-              Start Onboarding
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              👤 Employee Onboarding
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
           </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Complete employee onboarding process with step-by-step guidance
-          </p>
-        </div>
 
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="text-xl font-bold text-gray-900 dark:text-white">
-              📊 Onboarding Progress
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-300">
-              Track your progress through the onboarding process
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Overall Progress
-                </span>
-                <span className="text-sm font-bold text-blue-600">
-                  {Math.round(progressPercentage)}%
-                </span>
-              </div>
-              <Progress value={progressPercentage} className="h-3" />
+          {/* Step Navigation Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {steps.map((step) => {
+              const stepProgress = progress[`step${step.id}` as keyof typeof progress] || 0
+              const isCompleted = stepProgress === 100
+              const isCurrent = currentStep === step.id
+              const StepIcon = step.icon
+              const canNavigate = step.id <= currentStep || (step.id === currentStep + 1 && progress[`step${currentStep}` as keyof typeof progress] === 100)
               
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-6">
-                {steps.map((step) => (
-                  <div key={step.id} className="flex flex-col items-center space-y-2">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
+              return (
+                <Card
+                  key={step.id}
+                  className={`cursor-pointer transition-all hover:shadow-md ${
+                    isCurrent 
+                      ? 'border-[#2563EB] border-2 shadow-md' 
+                      : isCompleted 
+                      ? 'border-[#10B981] border-2' 
+                      : 'border-[#E5E7EB]'
+                  } ${!canNavigate ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  onClick={() => canNavigate && handleStepClick(step.id)}
+                >
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex flex-col items-center text-center space-y-3">
+                      <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex items-center justify-center ${
+                        isCompleted 
+                          ? 'bg-[#10B981]' 
+                          : isCurrent 
+                          ? 'bg-[#2563EB]' 
+                          : 'bg-[#E5E7EB]'
+                      }`}>
+                        <StepIcon className={`w-6 h-6 sm:w-7 sm:h-7 ${
+                          isCompleted || isCurrent ? 'text-white' : 'text-[#6B7280]'
+                        }`} />
+                      </div>
+                      <div>
+                        <h3 className={`text-sm sm:text-base font-semibold mb-1 ${
+                          isCurrent ? 'text-[#2563EB]' : isCompleted ? 'text-[#10B981]' : 'text-[#111827]'
+                        }`}>
+                          {step.name}
+                        </h3>
+                        <p className="text-xs text-[#6B7280] hidden sm:block">{step.description}</p>
+                        <div className="mt-2">
+                          <div className="h-1.5 bg-[#E5E7EB] rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                isCompleted ? 'bg-[#10B981]' : isCurrent ? 'bg-[#2563EB]' : 'bg-transparent'
+                              }`}
+                              style={{ width: `${stepProgress}%` }}
+                            />
+                          </div>
+                          <span className="text-xs text-[#6B7280] mt-1 block">{stepProgress}%</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-center">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {step.name}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Link href="/employees/onboarding/step1">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <UserPlus className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Add New Employee
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Start individual onboarding process
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/employees/onboarding/bulk">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <Users className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Bulk Upload
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Upload multiple employees at once
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Templates feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <FileText className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Templates
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Manage onboarding templates
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Settings feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <Settings className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Settings
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Configure onboarding process
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Onboarding Steps */}
-        <div className="space-y-6">
-          {steps.map((step) => (
-            <Card key={step.id} className={`bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg transition-all duration-300 ${
-              getStepStatus(step.id) === 'current' ? 'ring-2 ring-blue-500' : ''
-            }`}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                        Step {step.id}: {step.name}
-                      </CardTitle>
-                      <CardDescription className="text-gray-600 dark:text-gray-300">
-                        {step.description}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    {getStepStatus(step.id) === 'completed' && (
-                      'use client'
-
-import { useState } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, UserPlus, Users, FileText, Settings, CheckCircle, Clock, AlertCircle } from 'lucide-react'
-
-export default function EmployeeOnboardingPage() {
-  const [currentStep, setCurrentStep] = useState(1)
-  const [onboardingData, setOnboardingData] = useState({
-    basicInfo: {},
-    workDetails: {},
-    documents: {},
-    systemAccess: {},
-    finalReview: {}
-  })
-
-  const steps = [
-    { id: 1, name: 'Basic Information', description: 'Personal details and contact information', icon: UserPlus, completed: true },
-    { id: 2, name: 'Work Details', description: 'Job information and department assignment', icon: Users, completed: true },
-    { id: 3, name: 'Documents', description: 'Required documents and file uploads', icon: FileText, completed: true },
-    { id: 4, name: 'System Access', description: 'User account and permissions setup', icon: Settings, completed: true },
-    { id: 5, name: 'Final Review', description: 'Review and complete onboarding process', icon: CheckCircle, completed: false }
-  ]
-
-  const getStepStatus = (stepId: number) => {
-    if (stepId < currentStep) return 'completed'
-    if (stepId === currentStep) return 'current'
-    return 'pending'
-  }
-
-  const getStepIcon = (stepId: number) => {
-    const status = getStepStatus(stepId)
-    if (status === 'completed') return <CheckCircle className="w-5 h-5 text-green-600" />
-    if (status === 'current') return <Clock className="w-5 h-5 text-blue-600" />
-    return <AlertCircle className="w-5 h-5 text-gray-400" />
-  }
-
-  const progressPercentage = ((currentStep - 1) / steps.length) * 100
-
-  
-  const handleCheckCircleclassNamew4h4mr1Completed = () => {
-    console.log('<CheckCircle className="w-4 h-4 mr-1" />
-                        Completed clicked');
-    // TODO: Implement <CheckCircle className="w-4 h-4 mr-1" />
-                        Completed functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees">
-              <Button variant="outline" className="flex items-center space-x-2">
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Employees</span>
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              👤 Employee Onboarding
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
+                  </CardContent>
+                </Card>
+              )
+            })}
           </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Complete employee onboarding process with step-by-step guidance
-          </p>
-        </div>
 
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="text-xl font-bold text-gray-900 dark:text-white">
-              📊 Onboarding Progress
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-300">
-              Track your progress through the onboarding process
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Overall Progress
-                </span>
-                <span className="text-sm font-bold text-blue-600">
-                  {Math.round(progressPercentage)}%
-                </span>
+          {/* Quick Start Section */}
+          <Card className="mt-6 border-[#E5E7EB] shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-lg sm:text-xl text-[#111827]">Get Started</CardTitle>
+              <CardDescription className="text-[#6B7280]">
+                Click on Step 1 to begin the onboarding process or continue from where you left off.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  onClick={() => handleStepClick(1)}
+                  className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                  size="lg"
+                >
+                  Start Step 1: Basic Information
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    localStorage.removeItem('onboarding-data')
+                    router.push('/employees/onboarding/step1')
+                  }}
+                  size="lg"
+                >
+                  Start Fresh
+                </Button>
               </div>
-              <Progress value={progressPercentage} className="h-3" />
-              
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-6">
-                {steps.map((step) => (
-                  <div key={step.id} className="flex flex-col items-center space-y-2">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {step.name}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Link href="/employees/onboarding/step1">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <UserPlus className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Add New Employee
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Start individual onboarding process
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/employees/onboarding/bulk">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <Users className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Bulk Upload
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Upload multiple employees at once
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Templates feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <FileText className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Templates
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Manage onboarding templates
-              </p>
             </CardContent>
           </Card>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Settings feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <Settings className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Settings
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Configure onboarding process
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Onboarding Steps */}
-        <div className="space-y-6">
-          {steps.map((step) => (
-            <Card key={step.id} className={`bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg transition-all duration-300 ${
-              getStepStatus(step.id) === 'current' ? 'ring-2 ring-blue-500' : ''
-            }`}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                        Step {step.id}: {step.name}
-                      </CardTitle>
-                      <CardDescription className="text-gray-600 dark:text-gray-300">
-                        {step.description}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    {getStepStatus(step.id) === 'completed' && (
-                      <Buttonvariant="outline" size="sm" className="text-green-600 hover:text-green-700" onClick={handleCheckCircleclassNamew4h4mr1Completed}>
-                        <CheckCircle className="w-4 h-4 mr-1" />
-                        Completed
-                      </Button>
-                    )}
-                    {getStepStatus(step.id) === 'current' && (
-                      <Link href={`/employees/onboarding/step${step.id}`}>
-                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-                          Continue
-                        </Button>
-                      </Link>
-                    )}
-                    {getStepStatus(step.id) === 'pending' && (
-                      <Button variant="outline" size="sm" disabled>
-                        Pending
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {getStepStatus(step.id) === 'completed' && (
-                  <div className="text-green-600 text-sm">
-                    ✅ This step has been completed successfully
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'current' && (
-                  <div className="text-blue-600 text-sm">
-                    🔄 This step is currently in progress
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'pending' && (
-                  <div className="text-gray-500 text-sm">
-                    ⏳ This step is pending completion of previous steps
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-4 mt-8">
-          <Button variant="outline" className="px-6 py-3" onClick={() => alert('Draft saved successfully!')}>
-            Save Draft
-          </Button>
-          <Link href="/employees/onboarding/step1">
-            <Button className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-              Start Onboarding
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-                    )}
-                    {getStepStatus(step.id) === 'current' && (
-                      <Link href={`/employees/onboarding/step${step.id}`}>
-                        'use client'
-
-import { useState } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, UserPlus, Users, FileText, Settings, CheckCircle, Clock, AlertCircle } from 'lucide-react'
-
-export default function EmployeeOnboardingPage() {
-  const [currentStep, setCurrentStep] = useState(1)
-  const [onboardingData, setOnboardingData] = useState({
-    basicInfo: {},
-    workDetails: {},
-    documents: {},
-    systemAccess: {},
-    finalReview: {}
-  })
-
-  const steps = [
-    { id: 1, name: 'Basic Information', description: 'Personal details and contact information', icon: UserPlus, completed: true },
-    { id: 2, name: 'Work Details', description: 'Job information and department assignment', icon: Users, completed: true },
-    { id: 3, name: 'Documents', description: 'Required documents and file uploads', icon: FileText, completed: true },
-    { id: 4, name: 'System Access', description: 'User account and permissions setup', icon: Settings, completed: true },
-    { id: 5, name: 'Final Review', description: 'Review and complete onboarding process', icon: CheckCircle, completed: false }
-  ]
-
-  const getStepStatus = (stepId: number) => {
-    if (stepId < currentStep) return 'completed'
-    if (stepId === currentStep) return 'current'
-    return 'pending'
-  }
-
-  const getStepIcon = (stepId: number) => {
-    const status = getStepStatus(stepId)
-    if (status === 'completed') return <CheckCircle className="w-5 h-5 text-green-600" />
-    if (status === 'current') return <Clock className="w-5 h-5 text-blue-600" />
-    return <AlertCircle className="w-5 h-5 text-gray-400" />
-  }
-
-  const progressPercentage = ((currentStep - 1) / steps.length) * 100
-
-  
-  const handleContinue = () => {
-    console.log('Continue clicked');
-    // TODO: Implement Continue functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees">
-              <Button variant="outline" className="flex items-center space-x-2">
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Employees</span>
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              👤 Employee Onboarding
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
-          </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Complete employee onboarding process with step-by-step guidance
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="text-xl font-bold text-gray-900 dark:text-white">
-              📊 Onboarding Progress
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-300">
-              Track your progress through the onboarding process
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Overall Progress
-                </span>
-                <span className="text-sm font-bold text-blue-600">
-                  {Math.round(progressPercentage)}%
-                </span>
-              </div>
-              <Progress value={progressPercentage} className="h-3" />
-              
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-6">
-                {steps.map((step) => (
-                  <div key={step.id} className="flex flex-col items-center space-y-2">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {step.name}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Link href="/employees/onboarding/step1">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <UserPlus className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Add New Employee
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Start individual onboarding process
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/employees/onboarding/bulk">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <Users className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Bulk Upload
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Upload multiple employees at once
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Templates feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <FileText className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Templates
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Manage onboarding templates
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Settings feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <Settings className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Settings
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Configure onboarding process
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Onboarding Steps */}
-        <div className="space-y-6">
-          {steps.map((step) => (
-            <Card key={step.id} className={`bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg transition-all duration-300 ${
-              getStepStatus(step.id) === 'current' ? 'ring-2 ring-blue-500' : ''
-            }`}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                        Step {step.id}: {step.name}
-                      </CardTitle>
-                      <CardDescription className="text-gray-600 dark:text-gray-300">
-                        {step.description}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    {getStepStatus(step.id) === 'completed' && (
-                      <Button variant="outline" size="sm" className="text-green-600 hover:text-green-700">
-                        <CheckCircle className="w-4 h-4 mr-1" />
-                        Completed
-                      </Button>
-                    )}
-                    {getStepStatus(step.id) === 'current' && (
-                      <Link href={`/employees/onboarding/step${step.id}`}>
-                        <Buttonsize="sm" className="bg-blue-600 hover:bg-blue-700" onClick={handleContinue}>
-                          Continue
-                        </Button>
-                      </Link>
-                    )}
-                    {getStepStatus(step.id) === 'pending' && (
-                      <Button variant="outline" size="sm" disabled>
-                        Pending
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {getStepStatus(step.id) === 'completed' && (
-                  <div className="text-green-600 text-sm">
-                    ✅ This step has been completed successfully
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'current' && (
-                  <div className="text-blue-600 text-sm">
-                    🔄 This step is currently in progress
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'pending' && (
-                  <div className="text-gray-500 text-sm">
-                    ⏳ This step is pending completion of previous steps
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-4 mt-8">
-          <Button variant="outline" className="px-6 py-3" onClick={() => alert('Draft saved successfully!')}>
-            Save Draft
-          </Button>
-          <Link href="/employees/onboarding/step1">
-            <Button className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-              Start Onboarding
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-                      </Link>
-                    )}
-                    {getStepStatus(step.id) === 'pending' && (
-                      'use client'
-
-import { useState } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, UserPlus, Users, FileText, Settings, CheckCircle, Clock, AlertCircle } from 'lucide-react'
-
-export default function EmployeeOnboardingPage() {
-  const [currentStep, setCurrentStep] = useState(1)
-  const [onboardingData, setOnboardingData] = useState({
-    basicInfo: {},
-    workDetails: {},
-    documents: {},
-    systemAccess: {},
-    finalReview: {}
-  })
-
-  const steps = [
-    { id: 1, name: 'Basic Information', description: 'Personal details and contact information', icon: UserPlus, completed: true },
-    { id: 2, name: 'Work Details', description: 'Job information and department assignment', icon: Users, completed: true },
-    { id: 3, name: 'Documents', description: 'Required documents and file uploads', icon: FileText, completed: true },
-    { id: 4, name: 'System Access', description: 'User account and permissions setup', icon: Settings, completed: true },
-    { id: 5, name: 'Final Review', description: 'Review and complete onboarding process', icon: CheckCircle, completed: false }
-  ]
-
-  const getStepStatus = (stepId: number) => {
-    if (stepId < currentStep) return 'completed'
-    if (stepId === currentStep) return 'current'
-    return 'pending'
-  }
-
-  const getStepIcon = (stepId: number) => {
-    const status = getStepStatus(stepId)
-    if (status === 'completed') return <CheckCircle className="w-5 h-5 text-green-600" />
-    if (status === 'current') return <Clock className="w-5 h-5 text-blue-600" />
-    return <AlertCircle className="w-5 h-5 text-gray-400" />
-  }
-
-  const progressPercentage = ((currentStep - 1) / steps.length) * 100
-
-  
-  const handlePending = () => {
-    console.log('Pending clicked');
-    // TODO: Implement Pending functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees">
-              <Button variant="outline" className="flex items-center space-x-2">
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Employees</span>
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              👤 Employee Onboarding
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
-          </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Complete employee onboarding process with step-by-step guidance
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="text-xl font-bold text-gray-900 dark:text-white">
-              📊 Onboarding Progress
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-300">
-              Track your progress through the onboarding process
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Overall Progress
-                </span>
-                <span className="text-sm font-bold text-blue-600">
-                  {Math.round(progressPercentage)}%
-                </span>
-              </div>
-              <Progress value={progressPercentage} className="h-3" />
-              
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-6">
-                {steps.map((step) => (
-                  <div key={step.id} className="flex flex-col items-center space-y-2">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {step.name}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Link href="/employees/onboarding/step1">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <UserPlus className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Add New Employee
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Start individual onboarding process
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/employees/onboarding/bulk">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <Users className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Bulk Upload
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Upload multiple employees at once
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Templates feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <FileText className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Templates
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Manage onboarding templates
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Settings feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <Settings className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Settings
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Configure onboarding process
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Onboarding Steps */}
-        <div className="space-y-6">
-          {steps.map((step) => (
-            <Card key={step.id} className={`bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg transition-all duration-300 ${
-              getStepStatus(step.id) === 'current' ? 'ring-2 ring-blue-500' : ''
-            }`}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                        Step {step.id}: {step.name}
-                      </CardTitle>
-                      <CardDescription className="text-gray-600 dark:text-gray-300">
-                        {step.description}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    {getStepStatus(step.id) === 'completed' && (
-                      <Button variant="outline" size="sm" className="text-green-600 hover:text-green-700">
-                        <CheckCircle className="w-4 h-4 mr-1" />
-                        Completed
-                      </Button>
-                    )}
-                    {getStepStatus(step.id) === 'current' && (
-                      <Link href={`/employees/onboarding/step${step.id}`}>
-                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-                          Continue
-                        </Button>
-                      </Link>
-                    )}
-                    {getStepStatus(step.id) === 'pending' && (
-                      <Buttonvariant="outline" size="sm" disabled onClick={handlePending}>
-                        Pending
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {getStepStatus(step.id) === 'completed' && (
-                  <div className="text-green-600 text-sm">
-                    ✅ This step has been completed successfully
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'current' && (
-                  <div className="text-blue-600 text-sm">
-                    🔄 This step is currently in progress
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'pending' && (
-                  <div className="text-gray-500 text-sm">
-                    ⏳ This step is pending completion of previous steps
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-4 mt-8">
-          <Button variant="outline" className="px-6 py-3" onClick={() => alert('Draft saved successfully!')}>
-            Save Draft
-          </Button>
-          <Link href="/employees/onboarding/step1">
-            <Button className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-              Start Onboarding
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {getStepStatus(step.id) === 'completed' && (
-                  <div className="text-green-600 text-sm">
-                    ✅ This step has been completed successfully
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'current' && (
-                  <div className="text-blue-600 text-sm">
-                    🔄 This step is currently in progress
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'pending' && (
-                  <div className="text-gray-500 text-sm">
-                    ⏳ This step is pending completion of previous steps
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-4 mt-8">
-          <Button variant="outline" className="px-6 py-3" onClick={() => alert('Draft saved successfully!')}>
-            Save Draft
-          </Button>
-          <Link href="/employees/onboarding/step1">
-            'use client'
-
-import { useState } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, UserPlus, Users, FileText, Settings, CheckCircle, Clock, AlertCircle } from 'lucide-react'
-
-export default function EmployeeOnboardingPage() {
-  const [currentStep, setCurrentStep] = useState(1)
-  const [onboardingData, setOnboardingData] = useState({
-    basicInfo: {},
-    workDetails: {},
-    documents: {},
-    systemAccess: {},
-    finalReview: {}
-  })
-
-  const steps = [
-    { id: 1, name: 'Basic Information', description: 'Personal details and contact information', icon: UserPlus, completed: true },
-    { id: 2, name: 'Work Details', description: 'Job information and department assignment', icon: Users, completed: true },
-    { id: 3, name: 'Documents', description: 'Required documents and file uploads', icon: FileText, completed: true },
-    { id: 4, name: 'System Access', description: 'User account and permissions setup', icon: Settings, completed: true },
-    { id: 5, name: 'Final Review', description: 'Review and complete onboarding process', icon: CheckCircle, completed: false }
-  ]
-
-  const getStepStatus = (stepId: number) => {
-    if (stepId < currentStep) return 'completed'
-    if (stepId === currentStep) return 'current'
-    return 'pending'
-  }
-
-  const getStepIcon = (stepId: number) => {
-    const status = getStepStatus(stepId)
-    if (status === 'completed') return <CheckCircle className="w-5 h-5 text-green-600" />
-    if (status === 'current') return <Clock className="w-5 h-5 text-blue-600" />
-    return <AlertCircle className="w-5 h-5 text-gray-400" />
-  }
-
-  const progressPercentage = ((currentStep - 1) / steps.length) * 100
-
-  
-  const handleStartOnboarding = () => {
-    console.log('Start Onboarding clicked');
-    // TODO: Implement Start Onboarding functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees">
-              <Button variant="outline" className="flex items-center space-x-2">
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Employees</span>
-              </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              👤 Employee Onboarding
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
-          </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Complete employee onboarding process with step-by-step guidance
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="text-xl font-bold text-gray-900 dark:text-white">
-              📊 Onboarding Progress
-            </CardTitle>
-            <CardDescription className="text-gray-600 dark:text-gray-300">
-              Track your progress through the onboarding process
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Overall Progress
-                </span>
-                <span className="text-sm font-bold text-blue-600">
-                  {Math.round(progressPercentage)}%
-                </span>
-              </div>
-              <Progress value={progressPercentage} className="h-3" />
-              
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mt-6">
-                {steps.map((step) => (
-                  <div key={step.id} className="flex flex-col items-center space-y-2">
-                    <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {step.name}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {step.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Link href="/employees/onboarding/step1">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <UserPlus className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Add New Employee
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Start individual onboarding process
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/employees/onboarding/bulk">
-            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer">
-              <CardContent className="p-6 text-center">
-                <Users className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                  Bulk Upload
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Upload multiple employees at once
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Templates feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <FileText className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Templates
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Manage onboarding templates
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card 
-            className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer"
-            onClick={() => alert('Settings feature coming soon!')}
-          >
-            <CardContent className="p-6 text-center">
-              <Settings className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-                Settings
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Configure onboarding process
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Onboarding Steps */}
-        <div className="space-y-6">
-          {steps.map((step) => (
-            <Card key={step.id} className={`bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg transition-all duration-300 ${
-              getStepStatus(step.id) === 'current' ? 'ring-2 ring-blue-500' : ''
-            }`}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                      getStepStatus(step.id) === 'completed' ? 'bg-green-100 dark:bg-green-900/20' :
-                      getStepStatus(step.id) === 'current' ? 'bg-blue-100 dark:bg-blue-900/20' :
-                      'bg-gray-100 dark:bg-gray-700'
-                    }`}>
-                      {getStepIcon(step.id)}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg font-bold text-gray-900 dark:text-white">
-                        Step {step.id}: {step.name}
-                      </CardTitle>
-                      <CardDescription className="text-gray-600 dark:text-gray-300">
-                        {step.description}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    {getStepStatus(step.id) === 'completed' && (
-                      <Button variant="outline" size="sm" className="text-green-600 hover:text-green-700">
-                        <CheckCircle className="w-4 h-4 mr-1" />
-                        Completed
-                      </Button>
-                    )}
-                    {getStepStatus(step.id) === 'current' && (
-                      <Link href={`/employees/onboarding/step${step.id}`}>
-                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
-                          Continue
-                        </Button>
-                      </Link>
-                    )}
-                    {getStepStatus(step.id) === 'pending' && (
-                      <Button variant="outline" size="sm" disabled>
-                        Pending
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {getStepStatus(step.id) === 'completed' && (
-                  <div className="text-green-600 text-sm">
-                    ✅ This step has been completed successfully
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'current' && (
-                  <div className="text-blue-600 text-sm">
-                    🔄 This step is currently in progress
-                  </div>
-                )}
-                {getStepStatus(step.id) === 'pending' && (
-                  <div className="text-gray-500 text-sm">
-                    ⏳ This step is pending completion of previous steps
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex justify-center space-x-4 mt-8">
-          <Button variant="outline" className="px-6 py-3" onClick={() => alert('Draft saved successfully!')}>
-            Save Draft
-          </Button>
-          <Link href="/employees/onboarding/step1">
-            <ButtonclassName="bg-blue-600 hover:bg-blue-700 px-6 py-3" onClick={handleStartOnboarding}>
-              Start Onboarding
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-          </Link>
         </div>
       </div>
     </AppLayout>

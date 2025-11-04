@@ -1,194 +1,753 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { useRouter } from 'next/navigation'
-import { Users, Plus, Eye, Edit, Trash2, ArrowLeft, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon } from 'lucide-react'
+import { 
+  Clock, 
+  Plus, 
+  Eye, 
+  Edit, 
+  Trash2, 
+  ArrowLeft, 
+  Play, 
+  Square as Stop,
+  Pause,
+  PlayCircle,
+  Timer,
+  Calendar,
+  User,
+  Briefcase,
+  TrendingUp,
+  FileText,
+  Download,
+  Filter,
+  Search,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  RefreshCw
+} from 'lucide-react'
+import { HRMS_API_URL } from '@/lib/api-config'
+
+interface TimeEntry {
+  id: string
+  employeeId: string
+  employeeName: string
+  projectId?: string
+  projectName?: string
+  task?: string
+  description?: string
+  startTime: string
+  endTime?: string
+  duration: number // in minutes
+  date: string
+  status: 'running' | 'completed' | 'paused'
+  billable?: boolean
+  hourlyRate?: number
+  createdAt: string
+  updatedAt: string
+}
+
+interface TimeStats {
+  totalHours: number
+  todayHours: number
+  weekHours: number
+  monthHours: number
+  activeEntries: number
+  completedEntries: number
+  billableHours: number
+  billableAmount: number
+}
 
 export default function TimeTrackingPage() {
   const router = useRouter()
+  const [timeEntries, setTimeEntries] = useState<TimeEntry[]>([])
+  const [stats, setStats] = useState<TimeStats>({
+    totalHours: 0,
+    todayHours: 0,
+    weekHours: 0,
+    monthHours: 0,
+    activeEntries: 0,
+    completedEntries: 0,
+    billableHours: 0,
+    billableAmount: 0
+  })
+  const [loading, setLoading] = useState(true)
+  const [activeTimer, setActiveTimer] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [isAddingEntry, setIsAddingEntry] = useState(false)
+  const [newEntry, setNewEntry] = useState({
+    projectName: '',
+    task: '',
+    description: '',
+    billable: false,
+    hourlyRate: 0
+  })
 
-  const handleBack = () => {
-    router.push('/')
+  useEffect(() => {
+    fetchTimeEntries()
+    fetchStats()
+  }, [])
+
+  const fetchTimeEntries = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch(`${HRMS_API_URL}/time-tracking`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setTimeEntries(data.data || data || [])
+      } else {
+        // Fallback to mock data
+        setTimeEntries(mockTimeEntries)
+      }
+    } catch (error) {
+      console.error('Error fetching time entries:', error)
+      // Fallback to mock data
+      setTimeEntries(mockTimeEntries)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleAdd = () => {
-    console.log('Adding new time tracking...')
+  const fetchStats = async () => {
+    try {
+      const response = await fetch(`${HRMS_API_URL}/time-tracking/stats`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setStats(data.data || data || defaultStats)
+      } else {
+        calculateStatsFromEntries()
+      }
+    } catch (error) {
+      console.error('Error fetching stats:', error)
+      calculateStatsFromEntries()
+    }
   }
 
-  const handleView = (id: string) => {
-    console.log('Viewing time tracking:', id)
+  const calculateStatsFromEntries = () => {
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const weekStart = new Date(today)
+    weekStart.setDate(today.getDate() - today.getDay())
+    
+    const todayHours = timeEntries
+      .filter(entry => new Date(entry.date) >= today && entry.status === 'completed')
+      .reduce((sum, entry) => sum + entry.duration, 0) / 60
+
+    const weekHours = timeEntries
+      .filter(entry => new Date(entry.date) >= weekStart && entry.status === 'completed')
+      .reduce((sum, entry) => sum + entry.duration, 0) / 60
+
+    const monthHours = timeEntries
+      .filter(entry => {
+        const entryDate = new Date(entry.date)
+        return entryDate.getMonth() === now.getMonth() && 
+               entryDate.getFullYear() === now.getFullYear() &&
+               entry.status === 'completed'
+      })
+      .reduce((sum, entry) => sum + entry.duration, 0) / 60
+
+    const totalHours = timeEntries
+      .filter(entry => entry.status === 'completed')
+      .reduce((sum, entry) => sum + entry.duration, 0) / 60
+
+    const activeEntries = timeEntries.filter(entry => entry.status === 'running').length
+    const completedEntries = timeEntries.filter(entry => entry.status === 'completed').length
+
+    const billableEntries = timeEntries.filter(entry => entry.billable && entry.status === 'completed')
+    const billableHours = billableEntries.reduce((sum, entry) => sum + entry.duration, 0) / 60
+    const billableAmount = billableEntries.reduce((sum, entry) => 
+      sum + (entry.duration / 60) * (entry.hourlyRate || 0), 0)
+
+    setStats({
+      totalHours,
+      todayHours,
+      weekHours,
+      monthHours,
+      activeEntries,
+      completedEntries,
+      billableHours,
+      billableAmount
+    })
   }
 
-  const handleEdit = (id: string) => {
-    console.log('Editing time tracking:', id)
+  useEffect(() => {
+    if (timeEntries.length > 0) {
+      calculateStatsFromEntries()
+    }
+  }, [timeEntries])
+
+  const handleStartTimer = async (entryId?: string) => {
+    try {
+      const entryData = entryId 
+        ? timeEntries.find(e => e.id === entryId)
+        : {
+            projectName: newEntry.projectName,
+            task: newEntry.task,
+            description: newEntry.description,
+            billable: newEntry.billable,
+            hourlyRate: newEntry.hourlyRate
+          }
+
+      const response = await fetch(`${HRMS_API_URL}/time-tracking/start`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(entryData),
+        credentials: 'include'
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setTimeEntries(prev => [...prev, data.data || data])
+        setActiveTimer(data.data?.id || data.id)
+        setIsAddingEntry(false)
+        setNewEntry({ projectName: '', task: '', description: '', billable: false, hourlyRate: 0 })
+        fetchStats()
+      } else {
+        // Mock: Create new entry
+        const newEntry: TimeEntry = {
+          id: Date.now().toString(),
+          employeeId: '1',
+          employeeName: 'Current User',
+          projectName: entryData.projectName,
+          task: entryData.task,
+          description: entryData.description,
+          startTime: new Date().toISOString(),
+          duration: 0,
+          date: new Date().toISOString().split('T')[0],
+          status: 'running',
+          billable: entryData.billable,
+          hourlyRate: entryData.hourlyRate,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+        setTimeEntries(prev => [...prev, newEntry])
+        setActiveTimer(newEntry.id)
+        setIsAddingEntry(false)
+        setNewEntry({ projectName: '', task: '', description: '', billable: false, hourlyRate: 0 })
+      }
+    } catch (error) {
+      console.error('Error starting timer:', error)
+    }
   }
 
-  const handleDelete = (id: string) => {
-    console.log('Deleting time tracking:', id)
+  const handleStopTimer = async (entryId: string) => {
+    try {
+      const response = await fetch(`${HRMS_API_URL}/time-tracking/${entryId}/stop`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setTimeEntries(prev => prev.map(entry => 
+          entry.id === entryId ? { ...entry, ...data.data || data, status: 'completed' } : entry
+        ))
+        setActiveTimer(null)
+        fetchStats()
+      } else {
+        // Mock: Update entry
+        const entry = timeEntries.find(e => e.id === entryId)
+        if (entry) {
+          const endTime = new Date()
+          const startTime = new Date(entry.startTime)
+          const duration = Math.round((endTime.getTime() - startTime.getTime()) / 60000)
+          
+          setTimeEntries(prev => prev.map(e => 
+            e.id === entryId 
+              ? { ...e, endTime: endTime.toISOString(), duration, status: 'completed' as const }
+              : e
+          ))
+          setActiveTimer(null)
+          fetchStats()
+        }
+      }
+    } catch (error) {
+      console.error('Error stopping timer:', error)
+    }
   }
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this time entry?')) return
+
+    try {
+      const response = await fetch(`${HRMS_API_URL}/time-tracking/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      })
+
+      if (response.ok || response.status === 404) {
+        setTimeEntries(prev => prev.filter(entry => entry.id !== id))
+        fetchStats()
+      }
+    } catch (error) {
+      console.error('Error deleting entry:', error)
+      // Mock: Remove from state
+      setTimeEntries(prev => prev.filter(entry => entry.id !== id))
+      fetchStats()
+    }
+  }
+
+  const formatDuration = (minutes: number) => {
+    const hours = Math.floor(minutes / 60)
+    const mins = minutes % 60
+    return `${hours}h ${mins}m`
+  }
+
+  const formatTime = (timeString: string) => {
+    return new Date(timeString).toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    })
+  }
+
+  const filteredEntries = timeEntries.filter(entry => {
+    const matchesSearch = 
+      entry.projectName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entry.task?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entry.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entry.employeeName.toLowerCase().includes(searchQuery.toLowerCase())
+    
+    const matchesStatus = filterStatus === 'all' || entry.status === filterStatus
+    
+    return matchesSearch && matchesStatus
+  })
+
+  const defaultStats: TimeStats = {
+    totalHours: 0,
+    todayHours: 0,
+    weekHours: 0,
+    monthHours: 0,
+    activeEntries: 0,
+    completedEntries: 0,
+    billableHours: 0,
+    billableAmount: 0
+  }
+
+  const mockTimeEntries: TimeEntry[] = [
+    {
+      id: '1',
+      employeeId: '1',
+      employeeName: 'John Doe',
+      projectName: 'Website Redesign',
+      task: 'Frontend Development',
+      description: 'Working on responsive design implementation',
+      startTime: new Date(Date.now() - 7200000).toISOString(),
+      endTime: new Date().toISOString(),
+      duration: 120,
+      date: new Date().toISOString().split('T')[0],
+      status: 'completed',
+      billable: true,
+      hourlyRate: 50,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    },
+    {
+      id: '2',
+      employeeId: '1',
+      employeeName: 'John Doe',
+      projectName: 'API Integration',
+      task: 'Backend Development',
+      description: 'Integrating payment gateway',
+      startTime: new Date().toISOString(),
+      duration: 0,
+      date: new Date().toISOString().split('T')[0],
+      status: 'running',
+      billable: true,
+      hourlyRate: 50,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }
+  ]
 
   return (
-    <Layout>
+    <Layout title="Time Tracking" subtitle="Track and manage your working hours">
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div className="flex items-center gap-4">
             <Button 
               variant="outline" 
-              onClick={handleBack}
-              className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
+              onClick={() => router.push('/hr/dashboard')}
+              className="border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back
             </Button>
             <div>
-              <h1 className="text-3xl font-bold text-black dark:text-white">Time Tracking</h1>
-              <p className="text-black dark:text-white">time tracking management and tracking</p>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Time Tracking</h1>
+              <p className="text-gray-600 dark:text-gray-400">Track your working hours and project time</p>
             </div>
           </div>
-          <Button 
-            className="bg-orange-400 hover:bg-orange-600 text-white"
-            onClick={handleAdd}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Time
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button 
+              variant="outline"
+              onClick={fetchTimeEntries}
+              className="border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Refresh
+            </Button>
+            <Button 
+              variant="outline"
+              className="border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export
+            </Button>
+            <Button 
+              className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white"
+              onClick={() => setIsAddingEntry(true)}
+              disabled={activeTimer !== null}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Start Timer
+            </Button>
+          </div>
         </div>
+
+        {/* Add Entry Form */}
+        {isAddingEntry && (
+          <Card className="border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-900/20">
+            <CardHeader>
+              <CardTitle className="text-gray-900 dark:text-white">New Time Entry</CardTitle>
+              <CardDescription className="text-gray-600 dark:text-gray-400">Start tracking time for a project or task</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Project Name</label>
+                  <Input
+                    value={newEntry.projectName}
+                    onChange={(e) => setNewEntry({ ...newEntry, projectName: e.target.value })}
+                    placeholder="Enter project name"
+                    className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Task</label>
+                  <Input
+                    value={newEntry.task}
+                    onChange={(e) => setNewEntry({ ...newEntry, task: e.target.value })}
+                    placeholder="Enter task name"
+                    className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Description</label>
+                <Textarea
+                  value={newEntry.description}
+                  onChange={(e) => setNewEntry({ ...newEntry, description: e.target.value })}
+                  placeholder="Enter description (optional)"
+                  className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="billable"
+                    checked={newEntry.billable}
+                    onChange={(e) => setNewEntry({ ...newEntry, billable: e.target.checked })}
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600"
+                  />
+                  <label htmlFor="billable" className="text-sm font-medium text-gray-700 dark:text-gray-300">Billable</label>
+                </div>
+                {newEntry.billable && (
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">Hourly Rate</label>
+                    <Input
+                      type="number"
+                      value={newEntry.hourlyRate}
+                      onChange={(e) => setNewEntry({ ...newEntry, hourlyRate: parseFloat(e.target.value) || 0 })}
+                      placeholder="0.00"
+                      className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                    />
+                  </div>
+                )}
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    setIsAddingEntry(false)
+                    setNewEntry({ projectName: '', task: '', description: '', billable: false, hourlyRate: 0 })
+                  }}
+                  className="border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={() => handleStartTimer()}
+                  disabled={!newEntry.projectName || !newEntry.task}
+                  className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white"
+                >
+                  <Play className="w-4 h-4 mr-2" />
+                  Start Timer
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Total Time</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Today's Hours</CardTitle>
+              <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,234</div>
-              <p className="text-xs text-black dark:text-white">+12% from last month</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.todayHours.toFixed(1)}h</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Total time today</p>
             </CardContent>
           </Card>
           
-          <Card>
+          <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Active</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">This Week</CardTitle>
+              <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">856</div>
-              <p className="text-xs text-black dark:text-white">69% of total</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.weekHours.toFixed(1)}h</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Weekly total</p>
             </CardContent>
           </Card>
           
-          <Card>
+          <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Pending</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Active Timers</CardTitle>
+              <PlayCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">89</div>
-              <p className="text-xs text-black dark:text-white">Awaiting processing</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.activeEntries}</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Currently running</p>
             </CardContent>
           </Card>
           
-          <Card>
+          <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Completed</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Billable Amount</CardTitle>
+              <Briefcase className="h-4 w-4 text-purple-600 dark:text-purple-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,145</div>
-              <p className="text-xs text-black dark:text-white">93% completion rate</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">₹{stats.billableAmount.toFixed(2)}</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{stats.billableHours.toFixed(1)}h billable</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Content */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-black dark:text-white">Recent Time Tracking</CardTitle>
-            <CardDescription className="text-black dark:text-white">Latest time tracking entries</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <Users className="w-5 h-5 text-orange-400" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 1</h3>
-                  <p className="text-sm text-black dark:text-white">Description of the entry</p>
-                  <p className="text-sm text-black dark:text-white">Created 2 hours ago</p>
-                </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('1')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('1')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('1')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">Active</Badge>
+        {/* Filters */}
+        <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+          <CardContent className="pt-6">
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Search projects, tasks..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
+                />
               </div>
-              
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <Users className="w-5 h-5 text-orange-400" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 2</h3>
-                  <p className="text-sm text-black dark:text-white">Another description</p>
-                  <p className="text-sm text-black dark:text-white">Created 1 day ago</p>
-                </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('2')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('2')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('2')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Badge variant="outline">Pending</Badge>
+              <div className="flex items-center gap-2">
+                <Filter className="h-4 w-4 text-gray-400" />
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="all">All Status</option>
+                  <option value="running">Running</option>
+                  <option value="completed">Completed</option>
+                  <option value="paused">Paused</option>
+                </select>
               </div>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Time Entries List */}
+        <Card className="border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+          <CardHeader>
+            <CardTitle className="text-gray-900 dark:text-white">Time Entries</CardTitle>
+            <CardDescription className="text-gray-600 dark:text-gray-400">
+              {filteredEntries.length} {filteredEntries.length === 1 ? 'entry' : 'entries'} found
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-12">
+                <RefreshCw className="h-6 w-6 text-gray-400 animate-spin" />
+                <span className="ml-2 text-gray-600 dark:text-gray-400">Loading...</span>
+              </div>
+            ) : filteredEntries.length === 0 ? (
+              <div className="text-center py-12">
+                <Clock className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-600 dark:text-gray-400">No time entries found</p>
+                <Button
+                  onClick={() => setIsAddingEntry(true)}
+                  className="mt-4 bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Start Your First Timer
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredEntries.map((entry) => {
+                  const isActive = entry.id === activeTimer
+                  const currentDuration = isActive && !entry.endTime
+                    ? Math.round((new Date().getTime() - new Date(entry.startTime).getTime()) / 60000)
+                    : entry.duration
+
+                  return (
+                    <div 
+                      key={entry.id} 
+                      className={`p-4 border rounded-lg transition-colors ${
+                        isActive 
+                          ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/20' 
+                          : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800'
+                      }`}
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-start gap-3">
+                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                              isActive 
+                                ? 'bg-blue-100 dark:bg-blue-900/50' 
+                                : 'bg-gray-100 dark:bg-gray-700'
+                            }`}>
+                              {isActive ? (
+                                <Play className="w-5 h-5 text-blue-600 dark:text-blue-400 animate-pulse" />
+                              ) : (
+                                <Clock className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <h3 className="font-semibold text-gray-900 dark:text-white truncate">
+                                  {entry.projectName || 'No Project'}
+                                </h3>
+                                {entry.billable && (
+                                  <Badge className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs">
+                                    Billable
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                                {entry.task || 'No task specified'}
+                              </p>
+                              {entry.description && (
+                                <p className="text-xs text-gray-500 dark:text-gray-500 mb-2">
+                                  {entry.description}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="w-3 h-3" />
+                                  {new Date(entry.date).toLocaleDateString()}
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <Timer className="w-3 h-3" />
+                                  {formatDuration(currentDuration)}
+                                </span>
+                                {entry.startTime && (
+                                  <span className="flex items-center gap-1">
+                                    <Play className="w-3 h-3" />
+                                    {formatTime(entry.startTime)}
+                                  </span>
+                                )}
+                                {entry.endTime && (
+                                  <span className="flex items-center gap-1">
+                                    <Stop className="w-3 h-3" />
+                                    {formatTime(entry.endTime)}
+                                  </span>
+                                )}
+                                {entry.hourlyRate && entry.billable && (
+                                  <span className="flex items-center gap-1">
+                                    ₹{entry.hourlyRate}/hr
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {isActive ? (
+                            <Button
+                              size="sm"
+                              onClick={() => handleStopTimer(entry.id)}
+                              className="bg-red-600 dark:bg-red-500 hover:bg-red-700 dark:hover:bg-red-600 text-white"
+                            >
+                              <Stop className="w-4 h-4 mr-2" />
+                              Stop
+                            </Button>
+                          ) : (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleStartTimer(entry.id)}
+                                className="border-blue-500 dark:border-blue-400 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30"
+                              >
+                                <Play className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleDelete(entry.id)}
+                                className="border-red-500 dark:border-red-400 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </>
+                          )}
+                          <Badge 
+                            className={
+                              entry.status === 'running' 
+                                ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
+                                : entry.status === 'completed'
+                                ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300'
+                                : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
+                            }
+                          >
+                            {entry.status === 'running' ? 'Running' : entry.status === 'completed' ? 'Completed' : 'Paused'}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

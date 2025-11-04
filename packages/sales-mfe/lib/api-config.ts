@@ -32,6 +32,28 @@ export const SALES_ENDPOINTS = {
   posTransactions: `${SALES_API_URL}/pos/transactions`,
   posStats: `${SALES_API_URL}/pos/stats`,
   
+  // Payments
+  payments: `${SALES_API_URL}/payments`,
+  payment: (id: string) => `${SALES_API_URL}/payments/${id}`,
+  paymentStats: `${SALES_API_URL}/payments/stats`,
+  
+  // Leads
+  leads: `${SALES_API_URL}/leads`,
+  lead: (id: string) => `${SALES_API_URL}/leads/${id}`,
+  leadStats: `${SALES_API_URL}/leads/stats`,
+  hotLeads: `${SALES_API_URL}/leads/hot`,
+  convertLead: (id: string) => `${SALES_API_URL}/leads/${id}/convert`,
+  
+  // Contracts
+  contracts: `${SALES_API_URL}/contracts`,
+  contract: (id: string) => `${SALES_API_URL}/contracts/${id}`,
+  contractStats: `${SALES_API_URL}/contracts/stats`,
+  
+  // Territories
+  territories: `${SALES_API_URL}/territories`,
+  territory: (id: string) => `${SALES_API_URL}/territories/${id}`,
+  territoryStats: `${SALES_API_URL}/territories/stats`,
+  
   // Health Check
   health: `${API_BASE_URL}/api/health`,
 }
@@ -50,4 +72,5 @@ export function getApiUrl(endpoint: string): string {
   }
   return `${API_BASE_URL}/${endpoint}`
 }
+
 

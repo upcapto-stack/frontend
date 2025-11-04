@@ -157,30 +157,196 @@ export default function QuoteDetailPage() {
   }
 
   const handleDelete = () => {
-    if (confirm('Are you sure you want to delete this quote?')) {
+    if (window.confirm('Are you sure you want to delete this quote? This action cannot be undone.')) {
+      // In real app, call API to delete
+      console.log('Deleting quote:', quoteId)
       router.push('/sales/quotes')
     }
   }
 
   const handlePrint = () => {
-    window.print()
+    const printContent = document.querySelector('.print-content') as HTMLElement
+    if (printContent) {
+      printContent.style.display = 'block'
+    }
+    setTimeout(() => {
+      window.print()
+      if (printContent) {
+        printContent.style.display = 'none'
+      }
+    }, 100)
   }
 
   const handleDownload = () => {
-    // Implement PDF download functionality
-    console.log('Downloading quote PDF...')
+    // Create PDF content
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) return
+
+    const content = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Quote ${quote.quoteNumber}</title>
+          <style>
+            @media print {
+              body { margin: 0; padding: 20px; font-family: Arial, sans-serif; }
+              .no-print { display: none !important; }
+            }
+            body { font-family: Arial, sans-serif; padding: 20px; }
+            .header { border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px; }
+            .company-info { margin-bottom: 30px; }
+            .quote-info { margin-bottom: 30px; }
+            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+            th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+            th { background-color: #f5f5f5; font-weight: bold; }
+            .total-section { margin-top: 20px; text-align: right; }
+            .total-row { padding: 10px 0; }
+            .grand-total { font-size: 1.5em; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>QUOTE</h1>
+            <div class="quote-info">
+              <p><strong>Quote Number:</strong> ${quote.quoteNumber}</p>
+              <p><strong>Date:</strong> ${quote.createdAt}</p>
+              <p><strong>Valid Until:</strong> ${quote.validUntil}</p>
+            </div>
+          </div>
+          
+          <div class="company-info">
+            <h3>To:</h3>
+            <p><strong>${quote.customerName}</strong></p>
+            <p>${quote.customerEmail}</p>
+            <p>${quote.customerPhone}</p>
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${quote.items.map((item: any) => `
+                <tr>
+                  <td>${item.name}</td>
+                  <td>${item.quantity}</td>
+                  <td>₹${item.price.toLocaleString()}</td>
+                  <td>₹${item.total.toLocaleString()}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          
+          <div class="total-section">
+            <div class="total-row">
+              <strong>Subtotal:</strong> ₹${quote.subtotal.toLocaleString()}
+            </div>
+            <div class="total-row">
+              <strong>Discount:</strong> -₹${quote.discount.toLocaleString()}
+            </div>
+            <div class="total-row">
+              <strong>Tax (GST):</strong> ₹${quote.tax.toLocaleString()}
+            </div>
+            <div class="total-row grand-total">
+              <strong>Grand Total:</strong> ₹${quote.grandTotal.toLocaleString()}
+            </div>
+          </div>
+          
+          ${quote.notes ? `<div style="margin-top: 30px;"><strong>Notes:</strong><p>${quote.notes}</p></div>` : ''}
+        </body>
+      </html>
+    `
+    
+    printWindow.document.write(content)
+    printWindow.document.close()
+    setTimeout(() => {
+      printWindow.print()
+    }, 250)
   }
 
   const handleSendEmail = () => {
-    // Implement email sending functionality
-    console.log('Sending quote via email...')
+    if (quote.customerEmail) {
+      const subject = encodeURIComponent(`Quote ${quote.quoteNumber} - ${quote.customerName}`)
+      const body = encodeURIComponent(`Dear ${quote.customerName},\n\nPlease find attached the quote ${quote.quoteNumber}.\n\nTotal Amount: ₹${quote.grandTotal.toLocaleString()}\nValid Until: ${quote.validUntil}\n\nThank you for your business!`)
+      window.location.href = `mailto:${quote.customerEmail}?subject=${subject}&body=${body}`
+    } else {
+      alert('Customer email not available')
+    }
   }
 
   return (
-    <Layout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
+    <>
+      <style jsx global>{`
+        @media print {
+          @page {
+            margin: 20mm;
+          }
+          body * {
+            visibility: hidden;
+          }
+          .print-content,
+          .print-content * {
+            visibility: visible;
+          }
+          .print-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            padding: 0;
+            margin: 0;
+            background: white;
+            color: black;
+            font-size: 12pt;
+            line-height: 1.5;
+          }
+          .no-print,
+          .no-print * {
+            display: none !important;
+            visibility: hidden !important;
+          }
+          .print-header {
+            border-bottom: 2px solid #000;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+          }
+          .print-section {
+            margin-bottom: 30px;
+          }
+          .print-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+          }
+          .print-table th,
+          .print-table td {
+            border: 1px solid #000;
+            padding: 10px;
+            text-align: left;
+          }
+          .print-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+          }
+          .print-total {
+            margin-top: 20px;
+            text-align: right;
+          }
+        }
+        .print-content {
+          display: none;
+        }
+      `}</style>
+      
+      <Layout>
+        <div className="space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between no-print">
           <div className="flex items-center space-x-4">
             <Button 
               variant="outline" 
@@ -242,11 +408,72 @@ export default function QuoteDetailPage() {
           </div>
         </div>
 
+        {/* Print Content */}
+        <div className="print-content" style={{ display: 'none' }}>
+          <div className="print-header">
+            <h1 style={{ fontSize: '28px', fontWeight: 'bold', marginBottom: '10px' }}>QUOTE</h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div>
+                <p><strong>Quote Number:</strong> {quote.quoteNumber}</p>
+                <p><strong>Date:</strong> {quote.createdAt}</p>
+                <p><strong>Valid Until:</strong> {quote.validUntil}</p>
+              </div>
+              <div>
+                <p><strong>Status:</strong> {quote.status.charAt(0).toUpperCase() + quote.status.slice(1)}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="print-section">
+            <h3 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '10px' }}>Bill To:</h3>
+            <p><strong>{quote.customerName}</strong></p>
+            <p>{quote.customerEmail}</p>
+            <p>{quote.customerPhone}</p>
+          </div>
+
+          <table className="print-table">
+            <thead>
+              <tr>
+                <th>Item Description</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {quote.items.map((item: any) => (
+                <tr key={item.id}>
+                  <td>{item.name}</td>
+                  <td>{item.quantity}</td>
+                  <td>₹{item.price.toLocaleString()}</td>
+                  <td>₹{item.total.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="print-total">
+            <p><strong>Subtotal:</strong> ₹{quote.subtotal.toLocaleString()}</p>
+            <p><strong>Discount:</strong> -₹{quote.discount.toLocaleString()}</p>
+            <p><strong>Tax (GST):</strong> ₹{quote.tax.toLocaleString()}</p>
+            <p style={{ fontSize: '20px', fontWeight: 'bold', marginTop: '10px', borderTop: '2px solid #000', paddingTop: '10px' }}>
+              <strong>Grand Total: ₹{quote.grandTotal.toLocaleString()}</strong>
+            </p>
+          </div>
+
+          {quote.notes && (
+            <div className="print-section" style={{ marginTop: '30px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '10px' }}>Notes:</h3>
+              <p>{quote.notes}</p>
+            </div>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             {/* Customer Information */}
-            <Card>
+            <Card className="no-print">
               <CardHeader>
                 <CardTitle className="text-black dark:text-white">Customer Information</CardTitle>
               </CardHeader>
@@ -278,7 +505,7 @@ export default function QuoteDetailPage() {
             </Card>
 
             {/* Quote Items */}
-            <Card>
+            <Card className="no-print">
               <CardHeader>
                 <CardTitle className="text-black dark:text-white">Quote Items</CardTitle>
               </CardHeader>
@@ -306,7 +533,7 @@ export default function QuoteDetailPage() {
 
             {/* Notes */}
             {quote.notes && (
-              <Card>
+              <Card className="no-print">
                 <CardHeader>
                   <CardTitle className="text-black dark:text-white">Notes</CardTitle>
                 </CardHeader>
@@ -320,7 +547,7 @@ export default function QuoteDetailPage() {
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             {/* Quote Summary */}
-            <Card>
+            <Card className="no-print">
               <CardHeader>
                 <CardTitle className="text-black dark:text-white">Quote Summary</CardTitle>
               </CardHeader>
@@ -363,7 +590,7 @@ export default function QuoteDetailPage() {
             </Card>
 
             {/* Quick Actions */}
-            <Card>
+            <Card className="no-print">
               <CardHeader>
                 <CardTitle className="text-black dark:text-white">Quick Actions</CardTitle>
               </CardHeader>
@@ -388,6 +615,8 @@ export default function QuoteDetailPage() {
         </div>
       </div>
     </Layout>
+    </>
   )
 }
+
 

@@ -255,3 +255,9 @@ echo ""
 echo -e "${GREEN}✅ Azure resources setup completed!${NC}"
 echo -e "${BLUE}📄 Follow the instructions above to complete Azure DevOps setup${NC}"
 
+
+
+
+
+
+

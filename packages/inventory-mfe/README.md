@@ -1,8 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Inventory Management Micro Frontend
 
-## Getting Started
+This is a [Next.js](https://nextjs.org) Inventory Management System with automatic API/mock data fallback.
 
-First, run the development server:
+## 🚀 Quick Start
+
+### 1. Install Dependencies
+
+```bash
+npm install
+# or
+yarn install
+# or
+pnpm install
+```
+
+### 2. Configure API (Optional)
+
+Create a `.env.local` file in the root directory:
+
+```bash
+# For Real API (when backend is ready)
+NEXT_PUBLIC_INVENTORY_API_URL=http://your-api-url.com/inventory
+
+# API Timeout (optional, default: 30000ms)
+NEXT_PUBLIC_API_TIMEOUT=30000
+```
+
+**Important:**
+- अगर `NEXT_PUBLIC_INVENTORY_API_URL` set नहीं है, तो **automatically mock data** use होगा
+- API live होने पर बस env variable update करो और restart करो
+- कोड में कहीं भी change करने की जरूरत नहीं
+
+### 3. Run Development Server
 
 ```bash
 npm run dev
@@ -10,15 +39,55 @@ npm run dev
 yarn dev
 # or
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3003](http://localhost:3003) with your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 📋 Features
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+✅ **Automatic API/Mock Fallback** - Real API try करता है, fail होने पर mock data  
+✅ **Centralized Configuration** - सिर्फ env file में URL update करो  
+✅ **Type-Safe Services** - Full TypeScript support  
+✅ **Zero Code Changes** - API live होने पर सिर्फ env update
+
+## 🔧 API Configuration
+
+### Mock Data Mode (Default)
+जब `NEXT_PUBLIC_INVENTORY_API_URL` set नहीं होता:
+- Automatically mock data use होता है
+- UI में indicator दिखता है "Using Mock Data"
+- सभी features work करते हैं mock data के साथ
+
+### Real API Mode
+जब `NEXT_PUBLIC_INVENTORY_API_URL` set होता है:
+- Real API calls होते हैं
+- API fail होने पर automatically mock data fallback
+- Seamless transition
+
+### Example .env.local
+
+```env
+# Production API
+NEXT_PUBLIC_INVENTORY_API_URL=https://api.production.com/inventory
+
+# Or Local Development API
+NEXT_PUBLIC_INVENTORY_API_URL=http://localhost:8000/api/inventory
+
+# Optional: Timeout
+NEXT_PUBLIC_API_TIMEOUT=30000
+```
+
+## 📁 Project Structure
+
+```
+lib/
+  config/
+    api-config.ts          # Centralized API configuration
+  services/
+    analytics-service.ts   # Analytics API service (with auto fallback)
+  api/
+    api-client.ts         # HTTP client wrapper
+```
 
 ## Learn More
 

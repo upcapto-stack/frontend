@@ -180,6 +180,7 @@ export default function SuperAdminDashboard() {
               </Button>
             </div>
           </div>
+          </div>
         </header>
 
         <div className="flex">

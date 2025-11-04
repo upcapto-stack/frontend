@@ -4,8 +4,8 @@ services:
   # Shell Application (Host)
   shell:
     build:
-      context: ./packages/shell
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./packages/shell/Dockerfile
     container_name: etelios-shell
     ports:
       - "3000:3000"
@@ -31,8 +31,8 @@ services:
   # CRM Micro Frontend
   crm:
     build:
-      context: ./packages/crm-mfe
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./packages/crm-mfe/Dockerfile
     container_name: etelios-crm
     ports:
       - "3001:3001"
@@ -46,8 +46,8 @@ services:
   # HRMS Micro Frontend
   hrms:
     build:
-      context: ./packages/hrms-mfe
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./packages/hrms-mfe/Dockerfile
     container_name: etelios-hrms
     ports:
       - "3002:3002"
@@ -61,8 +61,8 @@ services:
   # Inventory Micro Frontend
   inventory:
     build:
-      context: ./packages/inventory-mfe
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./packages/inventory-mfe/Dockerfile
     container_name: etelios-inventory
     ports:
       - "3003:3003"
@@ -76,8 +76,8 @@ services:
   # Financial Micro Frontend
   financial:
     build:
-      context: ./packages/financial-mfe
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./packages/financial-mfe/Dockerfile
     container_name: etelios-financial
     ports:
       - "3004:3004"
@@ -91,8 +91,8 @@ services:
   # Sales Micro Frontend
   sales:
     build:
-      context: ./packages/sales-mfe
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./packages/sales-mfe/Dockerfile
     container_name: etelios-sales
     ports:
       - "3005:3005"
@@ -106,8 +106,8 @@ services:
   # Admin Micro Frontend
   admin:
     build:
-      context: ./packages/admin-mfe
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./packages/admin-mfe/Dockerfile
     container_name: etelios-admin
     ports:
       - "3006:3006"

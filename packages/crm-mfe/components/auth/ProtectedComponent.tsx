@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactNode } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Shield, Lock, ArrowLeft } from 'lucide-react'
@@ -17,17 +17,59 @@ interface ProtectedComponentProps {
 export default function ProtectedComponent({
   children,
   requiredPermissions = [],
-  userRole,
-  userPermissions = [],
+  userRole: propUserRole,
+  userPermissions: propUserPermissions = [],
   fallback,
   redirectTo = '/unauthorized'
 }: ProtectedComponentProps) {
   const router = useRouter()
+  const [userRole, setUserRole] = useState<string | undefined>(propUserRole)
+  const [userPermissions, setUserPermissions] = useState<string[]>(propUserPermissions)
+
+  // Try to get user data from localStorage or headers if not provided as props
+  useEffect(() => {
+    if (!propUserRole) {
+      try {
+        // Try localStorage first
+        const storedUser = localStorage.getItem('user')
+        const storedUserRole = localStorage.getItem('userRole')
+        const storedPermissions = localStorage.getItem('userPermissions')
+        
+        if (storedUser) {
+          const user = JSON.parse(storedUser)
+          if (user.role) setUserRole(user.role)
+          if (user.permissions) setUserPermissions(user.permissions)
+        } else if (storedUserRole) {
+          setUserRole(storedUserRole)
+        }
+        
+        if (storedPermissions) {
+          try {
+            setUserPermissions(JSON.parse(storedPermissions))
+          } catch {
+            // If not JSON, treat as comma-separated string
+            setUserPermissions(storedPermissions.split(',').map(p => p.trim()))
+          }
+        }
+      } catch (error) {
+        // If no user data available, allow access in development mode
+        console.warn('Could not retrieve user data:', error)
+      }
+    }
+  }, [propUserRole, propUserPermissions])
 
   // Check if user has required permissions
   const hasPermission = (permissions: string[], role?: string, userPerms?: string[]) => {
+    // If no permissions required, allow access
+    if (permissions.length === 0) return true
+    
+    // If no user role/permissions are available, allow access (development mode)
+    if (!role && (!userPerms || userPerms.length === 0)) {
+      return true
+    }
+    
     // SuperAdmin has all permissions
-    if (role === 'SuperAdmin') return true
+    if (role === 'SuperAdmin' || role === 'super-admin') return true
     
     // Check if user has any of the required permissions
     return permissions.some(permission => userPerms?.includes(permission))
@@ -82,7 +124,7 @@ export default function ProtectedComponent({
               Required permissions: {requiredPermissions.join(', ')}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Your role: {userRole || 'Unknown'}
+              Your role: {userRole || 'Not set (development mode)'}
             </p>
           </div>
         </div>

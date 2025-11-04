@@ -1,260 +1,380 @@
 'use client'
 
-import { useAuth } from '../../hooks/useAuth'
-import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Users, DollarSign, Package, ShoppingCart, BarChart3, TrendingUp, Activity, Clock, CheckCircle, AlertTriangle, User, Check, User as UserIcon, Users as UsersIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Check as CheckIcon } from 'lucide-react'
-import { MockLoginButton } from '@/components/MockLoginButton'
+import { 
+  BarChart3,
+  Users,
+  DollarSign,
+  ShoppingCart,
+  TrendingUp,
+  TrendingDown,
+  Eye,
+  ArrowUpRight,
+  ArrowDownRight,
+  Calendar,
+  Clock,
+  AlertTriangle,
+  CheckCircle,
+  Activity,
+  PieChart,
+  LineChart,
+  Target,
+  Zap,
+  Star,
+  MessageSquare,
+  Bell,
+  Settings,
+  Plus,
+  Download,
+  Loader2,
+  Shield,
+  Building2,
+  Package
+} from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
+import Link from 'next/link'
 
 export default function DashboardPage() {
   const { user, isAuthenticated, loading } = useAuth()
   const router = useRouter()
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true)
+  const [selectedTimeRange, setSelectedTimeRange] = useState('7 days')
+  const [isExporting, setIsExporting] = useState(false)
+  const [redirecting, setRedirecting] = useState(false)
 
+  // Redirect to role-based dashboard if authenticated
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsCheckingAuth(false)
-      if (!isAuthenticated) {
-        router.push('/auth/login')
-      }
-    }, 1000)
+    if (!loading && isAuthenticated && user?.role) {
+      const role = user.role.toLowerCase()
+      let redirectPath = '/dashboard-overview' // default fallback
 
-    return () => clearTimeout(timer)
-  }, [isAuthenticated, router])
-
-  // Route to appropriate dashboard based on user role
-  useEffect(() => {
-    if (user?.role && isAuthenticated) {
-      switch (user.role.toLowerCase()) {
+      switch (role) {
         case 'super-admin':
         case 'superadmin':
-          router.push('/admin/super-admin')
+          redirectPath = '/dashboard/superadmin'
           break
         case 'admin':
         case 'tenant-admin':
-          router.push('/tenant-admin')
+          redirectPath = '/dashboard/admin'
           break
         case 'hr':
         case 'hr_manager':
-          // Store referrer for back button navigation
-          console.log('Dashboard - Setting hrms_referrer to:', window.location.href)
-          sessionStorage.setItem('hrms_referrer', window.location.href)
-          router.push('http://localhost:3002')
+        case 'hr-manager':
+          redirectPath = '/dashboard/hr'
           break
-        case 'accountant':
-          router.push('http://localhost:3004')
+        case 'finance':
+        case 'finance-manager':
+          redirectPath = '/dashboard/finance'
           break
         case 'manager':
-          router.push('/dashboard')
+          redirectPath = '/dashboard/manager'
           break
         case 'employee':
-        case 'user':
-        default:
-          router.push('/dashboard')
+          redirectPath = '/dashboard/employee'
           break
+        default:
+          redirectPath = '/dashboard-overview'
       }
-    }
-  }, [user?.role, isAuthenticated, router])
 
-  if (isCheckingAuth || loading) {
+      setRedirecting(true)
+      router.push(redirectPath)
+    } else if (!loading && !isAuthenticated) {
+      // Redirect to login if not authenticated
+      router.push('/auth/login')
+    }
+  }, [user, isAuthenticated, loading, router])
+
+  // Show loading state while checking auth or redirecting
+  if (loading || redirecting) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
-          <p className="text-gray-200">Loading dashboard...</p>
+          <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-blue-600" />
+          <p className="text-gray-600 dark:text-gray-400">Loading dashboard...</p>
         </div>
       </div>
     )
   }
 
+  // If not authenticated, show a general dashboard preview
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
-          <p className="text-gray-200 mb-4">Redirecting to login...</p>
-          <MockLoginButton role="manager" variant="default" size="default" />
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+              Dashboard
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Please login to access your dashboard
+            </p>
+          </div>
+          <div className="flex justify-center">
+            <Button onClick={() => router.push('/auth/login')}>
+              Login to Continue
+            </Button>
+          </div>
         </div>
       </div>
     )
   }
+
+  // Default dashboard view (shouldn't reach here due to redirect, but just in case)
+  const stats = [
+    {
+      title: 'Total Revenue',
+      value: '$125,430',
+      change: '+12.5%',
+      changeType: 'positive',
+      icon: DollarSign,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50 dark:bg-green-900/20'
+    },
+    {
+      title: 'Total Orders',
+      value: '2,847',
+      change: '+8.2%',
+      changeType: 'positive',
+      icon: ShoppingCart,
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20'
+    },
+    {
+      title: 'Active Users',
+      value: '1,234',
+      change: '+15.3%',
+      changeType: 'positive',
+      icon: Users,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50 dark:bg-purple-900/20'
+    },
+    {
+      title: 'Conversion Rate',
+      value: '3.2%',
+      change: '-2.1%',
+      changeType: 'negative',
+      icon: Target,
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-50 dark:bg-orange-900/20'
+    }
+  ]
+
+  const quickActions = [
+    {
+      title: 'View All Dashboards',
+      description: 'Access dashboard overview',
+      icon: BarChart3,
+      href: '/dashboard-overview',
+      color: 'bg-blue-600 hover:bg-blue-700'
+    },
+    {
+      title: 'CRM Module',
+      description: 'Customer relationship management',
+      icon: Users,
+      href: '/crm',
+      color: 'bg-green-600 hover:bg-green-700'
+    },
+    {
+      title: 'Finance Module',
+      description: 'Financial management',
+      icon: DollarSign,
+      href: '/finance',
+      color: 'bg-purple-600 hover:bg-purple-700'
+    },
+    {
+      title: 'Inventory',
+      description: 'Inventory management',
+      icon: Package,
+      href: '/inventory',
+      color: 'bg-orange-600 hover:bg-orange-700'
+    }
+  ]
+
+  const recentActivities = [
+    {
+      icon: CheckCircle,
+      title: 'System operational',
+      time: 'Just now',
+      color: 'text-green-600',
+      bgColor: 'bg-green-50 dark:bg-green-900/20'
+    },
+    {
+      icon: Users,
+      title: 'Welcome to Etelios ERP',
+      time: 'Just now',
+      color: 'text-blue-600',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20'
+    },
+    {
+      icon: Activity,
+      title: 'Dashboard ready',
+      time: 'Just now',
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50 dark:bg-purple-900/20'
+    }
+  ]
 
   return (
     <Layout>
-      <div className="responsive-p">
-        {/* Welcome Section */}
-        <div className="mb-8">
-          <h1 className="responsive-text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Welcome to Etelios ERP
-          </h1>
-          <p className="responsive-text-base text-gray-600 dark:text-gray-400">
-            Complete enterprise resource planning system with 87+ modules and 600+ pages
-          </p>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+            <p className="text-gray-600 dark:text-gray-400">Welcome back! Here's what's happening today.</p>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="outline" 
+              onClick={() => router.push('/dashboard-overview')}
+            >
+              <Eye className="h-4 w-4 mr-2" />
+              View All Dashboards
+            </Button>
+          </div>
         </div>
 
-        {/* Quick Stats */}
-        <div className="responsive-grid-4 mb-8">
-          <Card className="card-responsive">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-white">Total Modules</CardTitle>
-              <Package className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">87+</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Complete ERP modules
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="card-responsive">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-white">Total Pages</CardTitle>
-              <BarChart3 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">600+</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Responsive pages
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="card-responsive">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-white">API Endpoints</CardTitle>
-              <Activity className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">330+</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                RESTful APIs
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="card-responsive">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-900 dark:text-white">Multi-Tenant</CardTitle>
-              <Users className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">∞</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Unlimited tenants
-              </p>
-            </CardContent>
-          </Card>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {stats.map((stat, index) => {
+            const Icon = stat.icon
+            return (
+              <Card key={index} className="hover:shadow-lg transition-all duration-200 border-0 shadow-sm">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className={`p-3 rounded-full ${stat.bgColor}`}>
+                        <Icon className={`h-6 w-6 ${stat.color}`} />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{stat.title}</p>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className={`text-xs font-medium flex items-center ${
+                        stat.changeType === 'positive' ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {stat.changeType === 'positive' ? (
+                          <ArrowUpRight className="h-3 w-3 mr-1" />
+                        ) : (
+                          <ArrowDownRight className="h-3 w-3 mr-1" />
+                        )}
+                        {stat.change}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
 
-        {/* Quick Access */}
-        <div className="responsive-grid-2 gap-8">
-          <Card className="card-responsive">
-            <CardHeader>
-              <CardTitle className="text-gray-900 dark:text-white">Quick Access</CardTitle>
-              <CardDescription className="text-gray-600 dark:text-gray-400">Navigate to main modules</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="responsive-grid-2 gap-4">
-                <Button 
-                  variant="outline" 
-                  className="h-20 flex flex-col space-y-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-gray-200 dark:border-gray-700"
-                  onClick={() => router.push('/crm')}
-                >
-                  <Users className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">CRM</span>
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="h-20 flex flex-col space-y-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-gray-200 dark:border-gray-700"
-                  onClick={() => router.push('/finance')}
-                >
-                  <DollarSign className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Financial</span>
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="h-20 flex flex-col space-y-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-gray-200 dark:border-gray-700"
-                  onClick={() => router.push('/inventory')}
-                >
-                  <Package className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Inventory</span>
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="h-20 flex flex-col space-y-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-gray-200 dark:border-gray-700"
-                  onClick={() => router.push('/sales')}
-                >
-                  <ShoppingCart className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Sales</span>
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="h-20 flex flex-col space-y-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-gray-200 dark:border-gray-700"
-                  onClick={() => {
-                    // Set referrer for back navigation
-                    sessionStorage.setItem('hrms_referrer', window.location.href)
-                    window.location.href = 'http://localhost:3002'
-                  }}
-                >
-                  <Users className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">HRMS</span>
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="h-20 flex flex-col space-y-2 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors border-gray-200 dark:border-gray-700"
-                  onClick={() => router.push('/analytics/dashboard')}
-                >
-                  <BarChart3 className="w-6 h-6 text-gray-700 dark:text-gray-300" />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">Analytics</span>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+        {/* Quick Actions */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Zap className="h-5 w-5 mr-2" />
+              Quick Actions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {quickActions.map((action, index) => {
+                const Icon = action.icon
+                return (
+                  <Link key={index} href={action.href}>
+                    <Button className={`w-full ${action.color} text-white`}>
+                      <Icon className="h-4 w-4 mr-2" />
+                      {action.title}
+                    </Button>
+                  </Link>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Revenue Chart */}
           <Card>
             <CardHeader>
-              <CardTitle>System Status</CardTitle>
-              <CardDescription>Current system health and performance</CardDescription>
+              <CardTitle className="flex items-center">
+                <LineChart className="h-5 w-5 mr-2" />
+                Revenue Trend
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <CheckCircle className="w-4 h-4 text-green-400" />
-                    <span className="text-sm">All Systems Operational</span>
-                  </div>
-                  <span className="text-sm text-green-400 font-medium">100%</span>
+              <div className="h-64 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg flex items-center justify-center">
+                <div className="text-center">
+                  <LineChart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500 dark:text-gray-400">Revenue trend chart</p>
+                  <p className="text-sm text-gray-400 dark:text-gray-500">Integration with analytics service required</p>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Activity className="w-4 h-4 text-blue-400" />
-                    <span className="text-sm">API Response Time</span>
-                  </div>
-                  <span className="text-sm text-blue-400 font-medium">&lt; 200ms</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <TrendingUp className="w-4 h-4 text-purple-500" />
-                    <span className="text-sm">Performance Score</span>
-                  </div>
-                  <span className="text-sm text-purple-400 font-medium">95+</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2">
-                    <Clock className="w-4 h-4 text-orange-500" />
-                    <span className="text-sm">Uptime</span>
-                  </div>
-                  <span className="text-sm text-orange-400 font-medium">99.9%</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Sales Distribution */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <PieChart className="h-5 w-5 mr-2" />
+                Sales Distribution
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64 bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-lg flex items-center justify-center">
+                <div className="text-center">
+                  <PieChart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-500 dark:text-gray-400">Sales distribution chart</p>
+                  <p className="text-sm text-gray-400 dark:text-gray-500">Integration with analytics service required</p>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
+
+        {/* Recent Activities */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Activity className="h-5 w-5 mr-2" />
+              Recent Activities
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {recentActivities.map((activity, index) => {
+                const Icon = activity.icon
+                return (
+                  <div key={index} className={`flex items-center space-x-3 p-3 rounded-lg ${activity.bgColor} hover:opacity-80 transition-opacity`}>
+                    <Icon className={`h-5 w-5 ${activity.color}`} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">
+                        {activity.title}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {activity.time}
+                      </p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </Layout>
   )
 }
+
+
+
+
+
+

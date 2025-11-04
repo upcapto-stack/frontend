@@ -23,6 +23,11 @@ import {
   Users,
   CreditCard
 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 
 interface GeneralSettings {
   defaultCurrency: string;
@@ -77,8 +82,6 @@ const FinanceSettings = () => {
     emailNotifications: true
   });
 
-  const [activeTab, setActiveTab] = useState('general');
-
   const handleGeneralSettingsChange = (field: string, value: string | number) => {
     setGeneralSettings(prev => ({
       ...prev,
@@ -104,1070 +107,292 @@ const FinanceSettings = () => {
     console.log('Saving settings:', { generalSettings, taxSettings, approvalSettings });
     // Handle save settings logic here
   };
-
-  const tabs = [
-    { id: 'general', name: 'General Settings', icon: <Settings className="h-4 w-4" /> },
-    { id: 'tax', name: 'Tax Settings', icon: <Building2 className="h-4 w-4" /> },
-    { id: 'approval', name: 'Approval Settings', icon: <CheckCircle className="h-4 w-4" /> }
-  ];
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center space-x-4 mb-4">
-          'use client';
-
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { 
-  ArrowLeft,
-  Save,
-  RefreshCw,
-  Settings,
-  DollarSign,
-  Building2,
-  TrendingUp,
-  TrendingDown,
-  CheckCircle,
-  Clock,
-  XCircle,
-  Bell,
-  Shield,
-  FileText,
-  BarChart3,
-  Users,
-  CreditCard
-} from 'lucide-react';
-
-interface GeneralSettings {
-  defaultCurrency: string;
-  financialYear: string;
-  decimalPlaces: number;
-}
-
-interface TaxSettings {
-  cgstRate: number;
-  sgstRate: number;
-  igstRate: number;
-  tdsRate: number;
-  taxCalculationMethod: string;
-  autoTaxCalculation: boolean;
-  applyTaxOnAllTransactions: boolean;
-}
-
-interface ApprovalSettings {
-  salesApprovalLimit: number;
-  expenseApprovalLimit: number;
-  paymentApprovalLimit: number;
-  journalEntryApprovalLimit: number;
-  requireApprovalForHighValue: boolean;
-  multiLevelApproval: boolean;
-  emailNotifications: boolean;
-}
-
-const FinanceSettings = () => {
-  const [generalSettings, setGeneralSettings] = useState<GeneralSettings>({
-    defaultCurrency: 'INR',
-    financialYear: '2024-25',
-    decimalPlaces: 2
-  });
-
-  const [taxSettings, setTaxSettings] = useState<TaxSettings>({
-    cgstRate: 9,
-    sgstRate: 9,
-    igstRate: 18,
-    tdsRate: 2,
-    taxCalculationMethod: 'Inclusive',
-    autoTaxCalculation: true,
-    applyTaxOnAllTransactions: true
-  });
-
-  const [approvalSettings, setApprovalSettings] = useState<ApprovalSettings>({
-    salesApprovalLimit: 100000,
-    expenseApprovalLimit: 50000,
-    paymentApprovalLimit: 200000,
-    journalEntryApprovalLimit: 500000,
-    requireApprovalForHighValue: true,
-    multiLevelApproval: true,
-    emailNotifications: true
-  });
-
-  const [activeTab, setActiveTab] = useState('general');
-
-  const handleGeneralSettingsChange = (field: string, value: string | number) => {
-    setGeneralSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleTaxSettingsChange = (field: string, value: string | number | boolean) => {
-    setTaxSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleApprovalSettingsChange = (field: string, value: string | number | boolean) => {
-    setApprovalSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleSaveSettings = () => {
-    console.log('Saving settings:', { generalSettings, taxSettings, approvalSettings });
-    // Handle save settings logic here
-  };
-
-  const tabs = [
-    { id: 'general', name: 'General Settings', icon: <Settings className="h-4 w-4" /> },
-    { id: 'tax', name: 'Tax Settings', icon: <Building2 className="h-4 w-4" /> },
-    { id: 'approval', name: 'Approval Settings', icon: <CheckCircle className="h-4 w-4" /> }
-  ];
-
-  
-  const handleArrowLeftclassNameh4w4mr2Back = () => {
-    console.log('<ArrowLeft className="h-4 w-4 mr-2" />
-            Back clicked');
-    // TODO: Implement <ArrowLeft className="h-4 w-4 mr-2" />
-            Back functionality
-  };
-return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center space-x-4 mb-4">
-          <Buttonvariant="outline" size="sm" onClick={handleArrowLeftclassNameh4w4mr2Back}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-4">
+            <Button variant="ghost" size="icon">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Finance Settings</h1>
+              <p className="text-gray-600 mt-1">Configure financial system settings</p>
+            </div>
+          </div>
+          <Button onClick={handleSaveSettings} className="flex items-center gap-2">
+            <Save className="h-4 w-4" />
+            Save Settings
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">⚙️ Finance Settings</h1>
-            <p className="text-gray-600 mt-2">Configure financial system settings and preferences</p>
-          </div>
         </div>
       </div>
 
       {/* Settings Tabs */}
-      <Card className="mb-8 bg-white shadow-sm border border-gray-200">
-        <CardContent className="p-6">
-          <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-white text-blue-600 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.name}</span>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="general" className="space-y-6">
+        <TabsList className="grid w-full max-w-md grid-cols-3">
+          <TabsTrigger value="general" className="flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            General
+          </TabsTrigger>
+          <TabsTrigger value="tax" className="flex items-center gap-2">
+            <Building2 className="h-4 w-4" />
+            Tax
+          </TabsTrigger>
+          <TabsTrigger value="approval" className="flex items-center gap-2">
+            <CheckCircle className="h-4 w-4" />
+            Approval
+          </TabsTrigger>
+        </TabsList>
 
-      {/* General Settings */}
-      {activeTab === 'general' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">🔧 General Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Default Currency</label>
-              <select
-                value={generalSettings.defaultCurrency}
-                onChange={(e) => handleGeneralSettingsChange('defaultCurrency', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="INR">INR (Indian Rupee)</option>
-                <option value="USD">USD (US Dollar)</option>
-                <option value="EUR">EUR (Euro)</option>
-                <option value="GBP">GBP (British Pound)</option>
-              </select>
-            </div>
+        {/* General Settings */}
+        <TabsContent value="general" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>General Settings</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="defaultCurrency">Default Currency</Label>
+                  <Select
+                    value={generalSettings.defaultCurrency}
+                    onValueChange={(value) => handleGeneralSettingsChange('defaultCurrency', value)}
+                  >
+                    <SelectTrigger id="defaultCurrency">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="INR">INR (₹)</SelectItem>
+                      <SelectItem value="USD">USD ($)</SelectItem>
+                      <SelectItem value="EUR">EUR (€)</SelectItem>
+                      <SelectItem value="GBP">GBP (£)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Financial Year</label>
-              <select
-                value={generalSettings.financialYear}
-                onChange={(e) => handleGeneralSettingsChange('financialYear', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="2024-25">2024-25</option>
-                <option value="2023-24">2023-24</option>
-                <option value="2022-23">2022-23</option>
-                <option value="2021-22">2021-22</option>
-              </select>
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="financialYear">Financial Year</Label>
+                  <Select
+                    value={generalSettings.financialYear}
+                    onValueChange={(value) => handleGeneralSettingsChange('financialYear', value)}
+                  >
+                    <SelectTrigger id="financialYear">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2024-25">2024-25</SelectItem>
+                      <SelectItem value="2023-24">2023-24</SelectItem>
+                      <SelectItem value="2025-26">2025-26</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Decimal Places</label>
-              <select
-                value={generalSettings.decimalPlaces}
-                onChange={(e) => handleGeneralSettingsChange('decimalPlaces', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value={2}>2 (e.g., ₹100.00)</option>
-                <option value={3}>3 (e.g., ₹100.000)</option>
-                <option value={4}>4 (e.g., ₹100.0000)</option>
-              </select>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Tax Settings */}
-      {activeTab === 'tax' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">🏛️ Tax Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Default Tax Rates</h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">CGST Rate (%)</label>
-                  <input
+                <div className="space-y-2">
+                  <Label htmlFor="decimalPlaces">Decimal Places</Label>
+                  <Input
+                    id="decimalPlaces"
                     type="number"
+                    min="0"
+                    max="4"
+                    value={generalSettings.decimalPlaces}
+                    onChange={(e) => handleGeneralSettingsChange('decimalPlaces', parseInt(e.target.value) || 0)}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Tax Settings */}
+        <TabsContent value="tax" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Tax Settings</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="cgstRate">CGST Rate (%)</Label>
+                  <Input
+                    id="cgstRate"
+                    type="number"
+                    step="0.01"
                     value={taxSettings.cgstRate}
-                    onChange={(e) => handleTaxSettingsChange('cgstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleTaxSettingsChange('cgstRate', parseFloat(e.target.value) || 0)}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">SGST Rate (%)</label>
-                  <input
+
+                <div className="space-y-2">
+                  <Label htmlFor="sgstRate">SGST Rate (%)</Label>
+                  <Input
+                    id="sgstRate"
                     type="number"
+                    step="0.01"
                     value={taxSettings.sgstRate}
-                    onChange={(e) => handleTaxSettingsChange('sgstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleTaxSettingsChange('sgstRate', parseFloat(e.target.value) || 0)}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">IGST Rate (%)</label>
-                  <input
+
+                <div className="space-y-2">
+                  <Label htmlFor="igstRate">IGST Rate (%)</Label>
+                  <Input
+                    id="igstRate"
                     type="number"
+                    step="0.01"
                     value={taxSettings.igstRate}
-                    onChange={(e) => handleTaxSettingsChange('igstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleTaxSettingsChange('igstRate', parseFloat(e.target.value) || 0)}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">TDS Rate (%)</label>
-                  <input
+
+                <div className="space-y-2">
+                  <Label htmlFor="tdsRate">TDS Rate (%)</Label>
+                  <Input
+                    id="tdsRate"
                     type="number"
+                    step="0.01"
                     value={taxSettings.tdsRate}
-                    onChange={(e) => handleTaxSettingsChange('tdsRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleTaxSettingsChange('tdsRate', parseFloat(e.target.value) || 0)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="taxCalculationMethod">Tax Calculation Method</Label>
+                  <Select
+                    value={taxSettings.taxCalculationMethod}
+                    onValueChange={(value) => handleTaxSettingsChange('taxCalculationMethod', value)}
+                  >
+                    <SelectTrigger id="taxCalculationMethod">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Inclusive">Inclusive</SelectItem>
+                      <SelectItem value="Exclusive">Exclusive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="autoTaxCalculation">Auto Tax Calculation</Label>
+                    <p className="text-sm text-gray-500">Automatically calculate tax on transactions</p>
+                  </div>
+                  <Switch
+                    id="autoTaxCalculation"
+                    checked={taxSettings.autoTaxCalculation}
+                    onCheckedChange={(checked) => handleTaxSettingsChange('autoTaxCalculation', checked)}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="applyTaxOnAllTransactions">Apply Tax on All Transactions</Label>
+                    <p className="text-sm text-gray-500">Apply tax by default on all financial transactions</p>
+                  </div>
+                  <Switch
+                    id="applyTaxOnAllTransactions"
+                    checked={taxSettings.applyTaxOnAllTransactions}
+                    onCheckedChange={(checked) => handleTaxSettingsChange('applyTaxOnAllTransactions', checked)}
                   />
                 </div>
               </div>
-            </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Tax Calculation Method</label>
-              <select
-                value={taxSettings.taxCalculationMethod}
-                onChange={(e) => handleTaxSettingsChange('taxCalculationMethod', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="Inclusive">Inclusive (Tax included in price)</option>
-                <option value="Exclusive">Exclusive (Tax added to price)</option>
-                <option value="Mixed">Mixed (Both methods)</option>
-              </select>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={taxSettings.autoTaxCalculation}
-                  onChange={(e) => handleTaxSettingsChange('autoTaxCalculation', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <label className="text-sm text-gray-700">Enable automatic tax calculation</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={taxSettings.applyTaxOnAllTransactions}
-                  onChange={(e) => handleTaxSettingsChange('applyTaxOnAllTransactions', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <label className="text-sm text-gray-700">Apply tax on all transactions</label>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Approval Settings */}
-      {activeTab === 'approval' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">✅ Approval Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Transaction Approval Limits</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Sales Approval Limit (₹)</label>
-                  <input
+        {/* Approval Settings */}
+        <TabsContent value="approval" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Approval Settings</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="salesApprovalLimit">Sales Approval Limit (₹)</Label>
+                  <Input
+                    id="salesApprovalLimit"
                     type="number"
                     value={approvalSettings.salesApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('salesApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleApprovalSettingsChange('salesApprovalLimit', parseFloat(e.target.value) || 0)}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Expense Approval Limit (₹)</label>
-                  <input
+
+                <div className="space-y-2">
+                  <Label htmlFor="expenseApprovalLimit">Expense Approval Limit (₹)</Label>
+                  <Input
+                    id="expenseApprovalLimit"
                     type="number"
                     value={approvalSettings.expenseApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('expenseApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleApprovalSettingsChange('expenseApprovalLimit', parseFloat(e.target.value) || 0)}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Approval Limit (₹)</label>
-                  <input
+
+                <div className="space-y-2">
+                  <Label htmlFor="paymentApprovalLimit">Payment Approval Limit (₹)</Label>
+                  <Input
+                    id="paymentApprovalLimit"
                     type="number"
                     value={approvalSettings.paymentApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('paymentApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleApprovalSettingsChange('paymentApprovalLimit', parseFloat(e.target.value) || 0)}
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Journal Entry Approval Limit (₹)</label>
-                  <input
+
+                <div className="space-y-2">
+                  <Label htmlFor="journalEntryApprovalLimit">Journal Entry Approval Limit (₹)</Label>
+                  <Input
+                    id="journalEntryApprovalLimit"
                     type="number"
                     value={approvalSettings.journalEntryApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('journalEntryApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onChange={(e) => handleApprovalSettingsChange('journalEntryApprovalLimit', parseFloat(e.target.value) || 0)}
                   />
                 </div>
               </div>
-            </div>
 
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Approval Workflow</h4>
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
+              <div className="space-y-4 pt-4 border-t">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="requireApprovalForHighValue">Require Approval for High Value Transactions</Label>
+                    <p className="text-sm text-gray-500">Transactions exceeding limits require approval</p>
+                  </div>
+                  <Switch
+                    id="requireApprovalForHighValue"
                     checked={approvalSettings.requireApprovalForHighValue}
-                    onChange={(e) => handleApprovalSettingsChange('requireApprovalForHighValue', e.target.checked)}
-                    className="rounded border-gray-300"
+                    onCheckedChange={(checked) => handleApprovalSettingsChange('requireApprovalForHighValue', checked)}
                   />
-                  <label className="text-sm text-gray-700">Require approval for high-value transactions</label>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="multiLevelApproval">Multi-Level Approval</Label>
+                    <p className="text-sm text-gray-500">Enable multi-level approval workflow</p>
+                  </div>
+                  <Switch
+                    id="multiLevelApproval"
                     checked={approvalSettings.multiLevelApproval}
-                    onChange={(e) => handleApprovalSettingsChange('multiLevelApproval', e.target.checked)}
-                    className="rounded border-gray-300"
+                    onCheckedChange={(checked) => handleApprovalSettingsChange('multiLevelApproval', checked)}
                   />
-                  <label className="text-sm text-gray-700">Multi-level approval for critical transactions</label>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
+
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="emailNotifications">Email Notifications</Label>
+                    <p className="text-sm text-gray-500">Send email notifications for approval requests</p>
+                  </div>
+                  <Switch
+                    id="emailNotifications"
                     checked={approvalSettings.emailNotifications}
-                    onChange={(e) => handleApprovalSettingsChange('emailNotifications', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label className="text-sm text-gray-700">Email notifications for pending approvals</label>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Save Settings */}
-      <div className="flex justify-end space-x-3 mt-8">
-        <Button variant="outline">
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Reset to Defaults
-        </Button>
-        <Button onClick={handleSaveSettings} className="bg-blue-600 hover:bg-blue-700">
-          <Save className="h-4 w-4 mr-2" />
-          Save Settings
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-export default FinanceSettings;
-
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">⚙️ Finance Settings</h1>
-            <p className="text-gray-600 mt-2">Configure financial system settings and preferences</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Settings Tabs */}
-      <Card className="mb-8 bg-white shadow-sm border border-gray-200">
-        <CardContent className="p-6">
-          <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-white text-blue-600 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.name}</span>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* General Settings */}
-      {activeTab === 'general' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">🔧 General Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Default Currency</label>
-              <select
-                value={generalSettings.defaultCurrency}
-                onChange={(e) => handleGeneralSettingsChange('defaultCurrency', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="INR">INR (Indian Rupee)</option>
-                <option value="USD">USD (US Dollar)</option>
-                <option value="EUR">EUR (Euro)</option>
-                <option value="GBP">GBP (British Pound)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Financial Year</label>
-              <select
-                value={generalSettings.financialYear}
-                onChange={(e) => handleGeneralSettingsChange('financialYear', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="2024-25">2024-25</option>
-                <option value="2023-24">2023-24</option>
-                <option value="2022-23">2022-23</option>
-                <option value="2021-22">2021-22</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Decimal Places</label>
-              <select
-                value={generalSettings.decimalPlaces}
-                onChange={(e) => handleGeneralSettingsChange('decimalPlaces', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value={2}>2 (e.g., ₹100.00)</option>
-                <option value={3}>3 (e.g., ₹100.000)</option>
-                <option value={4}>4 (e.g., ₹100.0000)</option>
-              </select>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Tax Settings */}
-      {activeTab === 'tax' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">🏛️ Tax Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Default Tax Rates</h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">CGST Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.cgstRate}
-                    onChange={(e) => handleTaxSettingsChange('cgstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">SGST Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.sgstRate}
-                    onChange={(e) => handleTaxSettingsChange('sgstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">IGST Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.igstRate}
-                    onChange={(e) => handleTaxSettingsChange('igstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">TDS Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.tdsRate}
-                    onChange={(e) => handleTaxSettingsChange('tdsRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    onCheckedChange={(checked) => handleApprovalSettingsChange('emailNotifications', checked)}
                   />
                 </div>
               </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Tax Calculation Method</label>
-              <select
-                value={taxSettings.taxCalculationMethod}
-                onChange={(e) => handleTaxSettingsChange('taxCalculationMethod', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="Inclusive">Inclusive (Tax included in price)</option>
-                <option value="Exclusive">Exclusive (Tax added to price)</option>
-                <option value="Mixed">Mixed (Both methods)</option>
-              </select>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={taxSettings.autoTaxCalculation}
-                  onChange={(e) => handleTaxSettingsChange('autoTaxCalculation', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <label className="text-sm text-gray-700">Enable automatic tax calculation</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={taxSettings.applyTaxOnAllTransactions}
-                  onChange={(e) => handleTaxSettingsChange('applyTaxOnAllTransactions', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <label className="text-sm text-gray-700">Apply tax on all transactions</label>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Approval Settings */}
-      {activeTab === 'approval' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">✅ Approval Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Transaction Approval Limits</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Sales Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.salesApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('salesApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Expense Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.expenseApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('expenseApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.paymentApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('paymentApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Journal Entry Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.journalEntryApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('journalEntryApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Approval Workflow</h4>
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={approvalSettings.requireApprovalForHighValue}
-                    onChange={(e) => handleApprovalSettingsChange('requireApprovalForHighValue', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label className="text-sm text-gray-700">Require approval for high-value transactions</label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={approvalSettings.multiLevelApproval}
-                    onChange={(e) => handleApprovalSettingsChange('multiLevelApproval', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label className="text-sm text-gray-700">Multi-level approval for critical transactions</label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={approvalSettings.emailNotifications}
-                    onChange={(e) => handleApprovalSettingsChange('emailNotifications', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label className="text-sm text-gray-700">Email notifications for pending approvals</label>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Save Settings */}
-      <div className="flex justify-end space-x-3 mt-8">
-        'use client';
-
-import React, { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { 
-  ArrowLeft,
-  Save,
-  RefreshCw,
-  Settings,
-  DollarSign,
-  Building2,
-  TrendingUp,
-  TrendingDown,
-  CheckCircle,
-  Clock,
-  XCircle,
-  Bell,
-  Shield,
-  FileText,
-  BarChart3,
-  Users,
-  CreditCard
-} from 'lucide-react';
-
-interface GeneralSettings {
-  defaultCurrency: string;
-  financialYear: string;
-  decimalPlaces: number;
-}
-
-interface TaxSettings {
-  cgstRate: number;
-  sgstRate: number;
-  igstRate: number;
-  tdsRate: number;
-  taxCalculationMethod: string;
-  autoTaxCalculation: boolean;
-  applyTaxOnAllTransactions: boolean;
-}
-
-interface ApprovalSettings {
-  salesApprovalLimit: number;
-  expenseApprovalLimit: number;
-  paymentApprovalLimit: number;
-  journalEntryApprovalLimit: number;
-  requireApprovalForHighValue: boolean;
-  multiLevelApproval: boolean;
-  emailNotifications: boolean;
-}
-
-const FinanceSettings = () => {
-  const [generalSettings, setGeneralSettings] = useState<GeneralSettings>({
-    defaultCurrency: 'INR',
-    financialYear: '2024-25',
-    decimalPlaces: 2
-  });
-
-  const [taxSettings, setTaxSettings] = useState<TaxSettings>({
-    cgstRate: 9,
-    sgstRate: 9,
-    igstRate: 18,
-    tdsRate: 2,
-    taxCalculationMethod: 'Inclusive',
-    autoTaxCalculation: true,
-    applyTaxOnAllTransactions: true
-  });
-
-  const [approvalSettings, setApprovalSettings] = useState<ApprovalSettings>({
-    salesApprovalLimit: 100000,
-    expenseApprovalLimit: 50000,
-    paymentApprovalLimit: 200000,
-    journalEntryApprovalLimit: 500000,
-    requireApprovalForHighValue: true,
-    multiLevelApproval: true,
-    emailNotifications: true
-  });
-
-  const [activeTab, setActiveTab] = useState('general');
-
-  const handleGeneralSettingsChange = (field: string, value: string | number) => {
-    setGeneralSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleTaxSettingsChange = (field: string, value: string | number | boolean) => {
-    setTaxSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleApprovalSettingsChange = (field: string, value: string | number | boolean) => {
-    setApprovalSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleSaveSettings = () => {
-    console.log('Saving settings:', { generalSettings, taxSettings, approvalSettings });
-    // Handle save settings logic here
-  };
-
-  const tabs = [
-    { id: 'general', name: 'General Settings', icon: <Settings className="h-4 w-4" /> },
-    { id: 'tax', name: 'Tax Settings', icon: <Building2 className="h-4 w-4" /> },
-    { id: 'approval', name: 'Approval Settings', icon: <CheckCircle className="h-4 w-4" /> }
-  ];
-
-  
-  const handleRefreshCwclassNameh4w4mr2ResettoDefaults = () => {
-    console.log('<RefreshCw className="h-4 w-4 mr-2" />
-          Reset to Defaults clicked');
-    // TODO: Implement <RefreshCw className="h-4 w-4 mr-2" />
-          Reset to Defaults functionality
-  };
-return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center space-x-4 mb-4">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">⚙️ Finance Settings</h1>
-            <p className="text-gray-600 mt-2">Configure financial system settings and preferences</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Settings Tabs */}
-      <Card className="mb-8 bg-white shadow-sm border border-gray-200">
-        <CardContent className="p-6">
-          <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-white text-blue-600 shadow-sm'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.name}</span>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* General Settings */}
-      {activeTab === 'general' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">🔧 General Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Default Currency</label>
-              <select
-                value={generalSettings.defaultCurrency}
-                onChange={(e) => handleGeneralSettingsChange('defaultCurrency', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="INR">INR (Indian Rupee)</option>
-                <option value="USD">USD (US Dollar)</option>
-                <option value="EUR">EUR (Euro)</option>
-                <option value="GBP">GBP (British Pound)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Financial Year</label>
-              <select
-                value={generalSettings.financialYear}
-                onChange={(e) => handleGeneralSettingsChange('financialYear', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="2024-25">2024-25</option>
-                <option value="2023-24">2023-24</option>
-                <option value="2022-23">2022-23</option>
-                <option value="2021-22">2021-22</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Decimal Places</label>
-              <select
-                value={generalSettings.decimalPlaces}
-                onChange={(e) => handleGeneralSettingsChange('decimalPlaces', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value={2}>2 (e.g., ₹100.00)</option>
-                <option value={3}>3 (e.g., ₹100.000)</option>
-                <option value={4}>4 (e.g., ₹100.0000)</option>
-              </select>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Tax Settings */}
-      {activeTab === 'tax' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">🏛️ Tax Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Default Tax Rates</h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">CGST Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.cgstRate}
-                    onChange={(e) => handleTaxSettingsChange('cgstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">SGST Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.sgstRate}
-                    onChange={(e) => handleTaxSettingsChange('sgstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">IGST Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.igstRate}
-                    onChange={(e) => handleTaxSettingsChange('igstRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">TDS Rate (%)</label>
-                  <input
-                    type="number"
-                    value={taxSettings.tdsRate}
-                    onChange={(e) => handleTaxSettingsChange('tdsRate', parseFloat(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Tax Calculation Method</label>
-              <select
-                value={taxSettings.taxCalculationMethod}
-                onChange={(e) => handleTaxSettingsChange('taxCalculationMethod', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="Inclusive">Inclusive (Tax included in price)</option>
-                <option value="Exclusive">Exclusive (Tax added to price)</option>
-                <option value="Mixed">Mixed (Both methods)</option>
-              </select>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={taxSettings.autoTaxCalculation}
-                  onChange={(e) => handleTaxSettingsChange('autoTaxCalculation', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <label className="text-sm text-gray-700">Enable automatic tax calculation</label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={taxSettings.applyTaxOnAllTransactions}
-                  onChange={(e) => handleTaxSettingsChange('applyTaxOnAllTransactions', e.target.checked)}
-                  className="rounded border-gray-300"
-                />
-                <label className="text-sm text-gray-700">Apply tax on all transactions</label>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Approval Settings */}
-      {activeTab === 'approval' && (
-        <Card className="bg-white shadow-sm border border-gray-200">
-          <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900">✅ Approval Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Transaction Approval Limits</h4>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Sales Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.salesApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('salesApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Expense Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.expenseApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('expenseApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Payment Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.paymentApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('paymentApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Journal Entry Approval Limit (₹)</label>
-                  <input
-                    type="number"
-                    value={approvalSettings.journalEntryApprovalLimit}
-                    onChange={(e) => handleApprovalSettingsChange('journalEntryApprovalLimit', parseInt(e.target.value))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-md font-semibold text-gray-900 mb-3">Approval Workflow</h4>
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={approvalSettings.requireApprovalForHighValue}
-                    onChange={(e) => handleApprovalSettingsChange('requireApprovalForHighValue', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label className="text-sm text-gray-700">Require approval for high-value transactions</label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={approvalSettings.multiLevelApproval}
-                    onChange={(e) => handleApprovalSettingsChange('multiLevelApproval', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label className="text-sm text-gray-700">Multi-level approval for critical transactions</label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    checked={approvalSettings.emailNotifications}
-                    onChange={(e) => handleApprovalSettingsChange('emailNotifications', e.target.checked)}
-                    className="rounded border-gray-300"
-                  />
-                  <label className="text-sm text-gray-700">Email notifications for pending approvals</label>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Save Settings */}
-      <div className="flex justify-end space-x-3 mt-8">
-        <Buttonvariant="outline" onClick={handleRefreshCwclassNameh4w4mr2ResettoDefaults}>
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Reset to Defaults
-        </Button>
-        <Button onClick={handleSaveSettings} className="bg-blue-600 hover:bg-blue-700">
-          <Save className="h-4 w-4 mr-2" />
-          Save Settings
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-export default FinanceSettings;
-
-        <Button onClick={handleSaveSettings} className="bg-blue-600 hover:bg-blue-700">
-          <Save className="h-4 w-4 mr-2" />
-          Save Settings
-        </Button>
-      </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

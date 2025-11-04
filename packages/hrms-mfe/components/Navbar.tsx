@@ -20,7 +20,7 @@ import {
   Heart,
   BarChart3
 } from 'lucide-react'
-import { useTheme } from './ThemeProvider'
+import { useGlobalTheme } from './GlobalThemeProvider'
 
 interface NavbarProps {
   onMenuToggle: () => void
@@ -30,7 +30,7 @@ interface NavbarProps {
 export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const { theme, toggleTheme } = useTheme()
+  const { resolvedTheme, toggleTheme } = useGlobalTheme()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
 
@@ -50,7 +50,7 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
   }
 
   return (
-    <nav className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
+    <nav className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-[60]">
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Left side */}
@@ -112,9 +112,9 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
             <button
               onClick={toggleTheme}
               className="p-2 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-              title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+              title={`Switch to ${resolvedTheme === 'light' ? 'dark' : 'light'} mode`}
             >
-              {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+              {resolvedTheme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
             </button>
 
             {/* Notifications */}
@@ -131,7 +131,7 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
 
               {/* Notifications dropdown */}
               {isNotificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-[70]">
                   <div className="p-4 border-b border-gray-200 dark:border-gray-700">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Notifications</h3>
                   </div>
@@ -167,7 +167,7 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
 
               {/* Profile dropdown */}
               {isProfileOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-50">
+                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-[70]">
                   <div className="p-4 border-b border-gray-200 dark:border-gray-700">
                     <p className="text-sm font-medium text-gray-900 dark:text-white">Admin User</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">admin@company.com</p>

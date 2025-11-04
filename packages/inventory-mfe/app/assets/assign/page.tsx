@@ -194,7 +194,7 @@ export default function AssetAssignPage() {
               }`}
             >
               <option value="">Select Asset</option>
-              {assets.map((asset) => (
+              {(assets || []).map((asset) => (
                 <option key={asset.id} value={asset.id}>
                   {asset.name} ({asset.assetId}) - {asset.category}
                 </option>

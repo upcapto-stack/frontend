@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -32,6 +32,21 @@ import {
   Edit,
   LayoutDashboard
 } from 'lucide-react'
+import {
+  LineChart as ReLineChart,
+  Line,
+  BarChart as ReBarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  ComposedChart
+} from 'recharts'
 
 interface SalesData {
   todaySales: number
@@ -102,16 +117,44 @@ export default function SalesDashboard() {
     { name: 'Card', percentage: 20, color: 'bg-purple-500' }
   ]
 
-  // Daily sales data for chart (last 7 days)
-  const dailySalesData = [
-    { day: 'Mon', sales: 35000 },
-    { day: 'Tue', sales: 42000 },
-    { day: 'Wed', sales: 38000 },
-    { day: 'Thu', sales: 45000 },
-    { day: 'Fri', sales: 50000 },
-    { day: 'Sat', sales: 48000 },
-    { day: 'Sun', sales: 45230 }
-  ]
+  // Generate daily sales data for chart (last 14 days with realistic mock data)
+  const dailySalesData = useMemo(() => {
+    const data: { day: string; sales: number; date: string }[] = []
+    const today = new Date()
+    const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    
+    // Generate last 14 days of sales data
+    for (let i = 13; i >= 0; i--) {
+      const date = new Date(today)
+      date.setDate(date.getDate() - i)
+      const dayOfWeek = date.getDay()
+      const dayName = daysOfWeek[dayOfWeek]
+      
+      // Base sales with variation
+      let baseSales = 40000 + Math.random() * 20000
+      
+      // Weekend factors (lower sales on weekends)
+      if (dayOfWeek === 0 || dayOfWeek === 6) {
+        baseSales = baseSales * 0.75
+      }
+      
+      // Add some trend (slightly increasing over time)
+      const trendFactor = 1 + (13 - i) * 0.02
+      baseSales = baseSales * trendFactor
+      
+      // Add daily variation
+      const variation = 0.8 + Math.random() * 0.4
+      const sales = Math.round(baseSales * variation)
+      
+      data.push({
+        day: dayName,
+        sales: sales,
+        date: date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
+      })
+    }
+    
+    return data
+  }, [])
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -119,6 +162,15 @@ export default function SalesDashboard() {
       currency: 'INR',
       maximumFractionDigits: 0
     }).format(amount)
+  }
+
+  const formatCurrencyShort = (amount: number) => {
+    if (amount >= 100000) {
+      return `₹${(amount / 100000).toFixed(1)}L`
+    } else if (amount >= 1000) {
+      return `₹${(amount / 1000).toFixed(1)}K`
+    }
+    return `₹${amount}`
   }
 
   const getActivityIcon = (type: string) => {
@@ -170,8 +222,6 @@ export default function SalesDashboard() {
     }
   ]
 
-  const maxSales = Math.max(...dailySalesData.map(d => d.sales))
-
   return (
     <AdminLayout>
       <div className="min-h-full bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900">
@@ -184,7 +234,7 @@ export default function SalesDashboard() {
                 <BarChart3 className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">📊 Sales Dashboard</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Sales Dashboard</h1>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Complete sales overview and analytics</p>
               </div>
             </div>
@@ -258,23 +308,57 @@ export default function SalesDashboard() {
               </CardHeader>
               <CardContent className="p-6">
                 <div className="h-64">
-                  {/* Simple Bar Chart Representation */}
-                  <div className="h-full flex items-end justify-between gap-2">
-                    {dailySalesData.map((item, index) => (
-                      <div key={index} className="flex-1 flex flex-col items-center">
-                        <div
-                          className="w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg hover:from-blue-700 hover:to-blue-500 transition-all cursor-pointer group relative"
-                          style={{ height: `${(item.sales / maxSales) * 100}%` }}
-                          title={`${item.day}: ${formatCurrency(item.sales)}`}
-                        >
-                          <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap">
-                            {formatCurrency(item.sales)}
-                          </div>
-                        </div>
-                        <span className="text-xs text-gray-600 dark:text-gray-400 mt-2">{item.day}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart data={dailySalesData}>
+                      <defs>
+                        <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4}/>
+                          <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                      <XAxis 
+                        dataKey="date" 
+                        stroke="#6b7280"
+                        tick={{ fontSize: 11 }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={60}
+                      />
+                      <YAxis 
+                        stroke="#6b7280"
+                        tick={{ fontSize: 11 }}
+                        tickFormatter={(value) => formatCurrencyShort(value)}
+                      />
+                      <Tooltip 
+                        formatter={(value: number) => formatCurrency(value)}
+                        contentStyle={{ 
+                          backgroundColor: '#fff', 
+                          border: '1px solid #e5e7eb', 
+                          borderRadius: '8px',
+                          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                        }}
+                        labelStyle={{ color: '#374151', fontWeight: 'bold' }}
+                      />
+                      <Legend />
+                      <Area
+                        type="monotone"
+                        dataKey="sales"
+                        fill="url(#colorSales)"
+                        fillOpacity={0.3}
+                        stroke="none"
+                        name="Daily Sales"
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="sales"
+                        stroke="#3b82f6"
+                        strokeWidth={3}
+                        dot={{ r: 4, fill: '#3b82f6' }}
+                        activeDot={{ r: 6 }}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
                 </div>
               </CardContent>
             </Card>

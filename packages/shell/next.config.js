@@ -30,7 +30,7 @@ const nextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            value: 'camera=(self), microphone=(self), geolocation=(self)',
           },
         ],
       },
@@ -81,6 +81,10 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '2mb',
     },
+    // Turbopack configuration for monorepo - point to package directory
+    turbo: {
+      root: require('path').resolve(__dirname),
+    },
   },
 
   // Ensure proper transpilation for packages
@@ -94,6 +98,23 @@ const nextConfig = {
 
   // Webpack configuration
   webpack: (config, { isServer, dev }) => {
+    // Set up path aliases
+    config.resolve.alias = config.resolve.alias || {};
+    const sharedPath = require('path').resolve(__dirname, '../shared/src');
+    config.resolve.alias['@shared'] = sharedPath;
+    
+    // Also add for subpath patterns (for @shared/hooks/... imports)
+    if (!config.resolve.alias['@shared/hooks']) {
+      config.resolve.alias['@shared/hooks'] = require('path').resolve(__dirname, '../shared/src/hooks');
+    }
+    
+    // Fix for "self is not defined" in Next.js internal dependencies
+    if (isServer) {
+      // Ignore Next.js internal OpenTelemetry browser code during SSR
+      config.resolve.alias['@opentelemetry/api/build/esm/platform/browser'] = 
+        '@opentelemetry/api/build/esm/platform/node';
+    }
+
     // Client-side configuration
     if (!isServer) {
       // Resolve fallbacks
@@ -114,9 +135,9 @@ const nextConfig = {
       };
     }
 
-    // Fix for ChunkLoadError - only apply splitChunks in production
-    // In development, let Next.js handle chunking automatically
-    if (!dev) {
+    // Fix for ChunkLoadError - only apply splitChunks on client-side in production
+    // Exclude vendors chunk from server-side builds to avoid "self is not defined" errors
+    if (!dev && !isServer) {
       config.optimization = {
         ...config.optimization,
         splitChunks: {

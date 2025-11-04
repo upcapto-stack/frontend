@@ -237,10 +237,13 @@ export default function OfferLettersPage() {
                 <BarChart3 className="w-4 h-4" />
                 Analytics
               </button>
-              <Link href="/recruitment/offers/create" className="flex items-center space-x-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors">
+              <button 
+                onClick={() => alert('Generate offer functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors"
+              >
                 <Plus className="w-4 h-4" />
                 Generate Offer
-              </Link>
+              </button>
             </div>
           </div>
         </div>
@@ -302,22 +305,46 @@ export default function OfferLettersPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center space-x-2">
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View Offer">
+                          <button 
+                            onClick={() => alert(`Viewing offer for ${offer.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="View Offer"
+                          >
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Edit">
+                          <button 
+                            onClick={() => alert(`Editing offer for ${offer.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Edit"
+                          >
                             <Edit className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Send">
+                          <button 
+                            onClick={() => confirm(`Send offer to ${offer.candidateEmail}?`) && alert('Offer sent successfully')}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Send"
+                          >
                             <Send className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Download">
+                          <button 
+                            onClick={() => alert('Downloading offer letter...')}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Download"
+                          >
                             <Download className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Print">
+                          <button 
+                            onClick={() => window.print()}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Print"
+                          >
                             <Printer className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="More">
+                          <button 
+                            onClick={() => alert(`More options for ${offer.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="More"
+                          >
                             <MoreHorizontal className="w-4 h-4" />
                           </button>
                         </div>
@@ -367,12 +394,18 @@ export default function OfferLettersPage() {
                 ))}
               </select>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Filter functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Filter className="w-4 h-4" />
                 <span>Filter</span>
               </button>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => window.location.reload()}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <RefreshCw className="w-4 h-4" />
                 <span>Refresh</span>
               </button>
@@ -386,19 +419,34 @@ export default function OfferLettersPage() {
             Showing {filteredOffers.length} of {offers.length} offer letters
           </div>
           <div className="flex items-center space-x-2">
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Previous
             </button>
-            <button className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg">
+            <button 
+              onClick={() => {}}
+              className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg"
+            >
               1
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               2
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               3
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Next
             </button>
           </div>

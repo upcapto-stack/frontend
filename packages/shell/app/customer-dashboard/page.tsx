@@ -40,7 +40,8 @@ import {
   Users,
   Building2,
   Truck,
-  CheckCircle
+  CheckCircle,
+  DollarSign
 } from 'lucide-react'
 
 export default function CustomerDashboard() {
@@ -135,7 +136,7 @@ export default function CustomerDashboard() {
             </div>
           </div>
         </div>
-      </header>
+        </header>
 
       <div className="flex">
         {/* Sidebar */}

@@ -3126,14 +3126,17 @@ export default function ChartOfAccounts() {
                       <SelectValue placeholder="Select account type" />
                     </SelectTrigger>
                     <SelectContent>
-                      {Object.entries(ACCOUNT_TYPES).map(([key, type]) => (
-                        <SelectItem key={key} value={key}>
-                          <div className="flex items-center gap-2">
-                            <type.icon className="h-4 w-4" />
-                            {type.name}
-                          </div>
-                        </SelectItem>
-                      ))}
+                      {Object.entries(ACCOUNT_TYPES).map(([key, type]) => {
+                        const Icon = type.icon
+                        return (
+                          <SelectItem key={key} value={key}>
+                            <div className="flex items-center gap-2">
+                              <Icon className="h-4 w-4" />
+                              {type.name}
+                            </div>
+                          </SelectItem>
+                        )
+                      })}
                     </SelectContent>
                   </Select>
                 </div>

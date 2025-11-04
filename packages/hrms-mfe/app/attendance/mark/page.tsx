@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
@@ -10,55 +10,219 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { ArrowLeft, Clock, MapPin, UserCheck, UserX } from 'lucide-react'
+import { ArrowLeft, Clock, MapPin, UserCheck, UserX, Loader2, AlertTriangle, CheckCircle } from 'lucide-react'
+
+interface Employee {
+  id: string
+  employeeId: string
+  fullName: string
+  department: string
+  workLocation?: {
+    storeName?: string
+    storeId?: string
+  }
+}
 
 export default function MarkAttendancePage() {
   const router = useRouter()
   const [selectedEmployee, setSelectedEmployee] = useState('')
   const [attendanceType, setAttendanceType] = useState('')
-  const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }))
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0])
+  const [checkInTime, setCheckInTime] = useState('')
+  const [checkOutTime, setCheckOutTime] = useState('')
+  const [breakStartTime, setBreakStartTime] = useState('')
+  const [breakEndTime, setBreakEndTime] = useState('')
   const [location, setLocation] = useState('')
   const [notes, setNotes] = useState('')
+  const [employees, setEmployees] = useState<Employee[]>([])
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
+  const [errorMessage, setErrorMessage] = useState('')
 
-  const employees = [
-    { id: '1', name: 'John Doe', employeeId: 'EMP001', department: 'Sales', store: 'Store A - Mumbai' },
-    { id: '2', name: 'Jane Smith', employeeId: 'EMP002', department: 'HR', store: 'Store B - Delhi' },
-    { id: '3', name: 'Bob Wilson', employeeId: 'EMP003', department: 'Finance', store: 'Store C - Bangalore' },
-    { id: '4', name: 'Alice M.', employeeId: 'EMP004', department: 'IT', store: 'Store D - Chennai' },
-    { id: '5', name: 'Mike R.', employeeId: 'EMP005', department: 'Marketing', store: 'Store E - Kolkata' }
-  ]
+  // Fetch employees from API
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        setLoading(true)
+        const response = await fetch('/api/employees?limit=100&status=ACTIVE')
+        const data = await response.json()
+        
+        if (data.success && data.data) {
+          setEmployees(data.data)
+        }
+      } catch (error) {
+        console.error('Error fetching employees:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchEmployees()
+  }, [])
 
   const attendanceTypes = [
-    { value: 'check-in', label: 'Check In', icon: <UserCheck className="w-4 h-4" /> },
-    { value: 'check-out', label: 'Check Out', icon: <UserX className="w-4 h-4" /> },
-    { value: 'break-start', label: 'Break Start', icon: <Clock className="w-4 h-4" /> },
-    { value: 'break-end', label: 'Break End', icon: <Clock className="w-4 h-4" /> }
+    { value: 'check-in', label: 'Check In', icon: UserCheck },
+    { value: 'check-out', label: 'Check Out', icon: UserX },
+    { value: 'full-day', label: 'Full Day', icon: UserCheck }
   ]
 
-  const handleMarkAttendance = () => {
-    if (!selectedEmployee || !attendanceType) {
-      alert('Please select employee and attendance type')
-      return
+  const handleSetCurrentTime = (field: 'checkIn' | 'checkOut' | 'breakStart' | 'breakEnd') => {
+    const now = new Date()
+    const timeString = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    
+    switch (field) {
+      case 'checkIn':
+        setCheckInTime(timeString)
+        break
+      case 'checkOut':
+        setCheckOutTime(timeString)
+        break
+      case 'breakStart':
+        setBreakStartTime(timeString)
+        break
+      case 'breakEnd':
+        setBreakEndTime(timeString)
+        break
     }
-    alert(`Marking ${attendanceType} for ${selectedEmployee}`)
-  }
-
-  const handleSetCurrentTime = () => {
-    setCurrentTime(new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }))
   }
 
   const handleGetLocation = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          setLocation(`Lat: ${position.coords.latitude}, Lng: ${position.coords.longitude}`)
+          setLocation(`${position.coords.latitude}, ${position.coords.longitude}`)
         },
         (error) => {
-          alert('Unable to get location: ' + error.message)
+          setErrorMessage('Unable to get location: ' + error.message)
+          setTimeout(() => setErrorMessage(''), 5000)
         }
       )
     } else {
-      alert('Geolocation is not supported by this browser')
+      setErrorMessage('Geolocation is not supported by this browser')
+      setTimeout(() => setErrorMessage(''), 5000)
+    }
+  }
+
+  const handleMarkAttendance = async () => {
+    if (!selectedEmployee) {
+      setErrorMessage('Please select an employee')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+
+    if (!date) {
+      setErrorMessage('Please select a date')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+
+    const employee = employees.find(emp => emp.id === selectedEmployee || emp.employeeId === selectedEmployee)
+    if (!employee) {
+      setErrorMessage('Employee not found')
+      setTimeout(() => setErrorMessage(''), 3000)
+      return
+    }
+
+    try {
+      setSubmitting(true)
+      setErrorMessage('')
+      setSuccessMessage('')
+
+      // Determine status based on attendance type
+      let status = 'Present'
+      let checkIn = checkInTime || null
+      let checkOut = checkOutTime || null
+      let breakStart = breakStartTime || null
+      let breakEnd = breakEndTime || null
+
+      if (attendanceType === 'check-in') {
+        if (!checkIn) {
+          setErrorMessage('Please set check-in time')
+          setTimeout(() => setErrorMessage(''), 3000)
+          setSubmitting(false)
+          return
+        }
+        checkOut = null
+      } else if (attendanceType === 'check-out') {
+        if (!checkOut) {
+          setErrorMessage('Please set check-out time')
+          setTimeout(() => setErrorMessage(''), 3000)
+          setSubmitting(false)
+          return
+        }
+        checkIn = null
+      } else if (attendanceType === 'full-day') {
+        if (!checkIn || !checkOut) {
+          setErrorMessage('Please set both check-in and check-out times')
+          setTimeout(() => setErrorMessage(''), 3000)
+          setSubmitting(false)
+          return
+        }
+      }
+
+      // Calculate total break time if break times are provided
+      let totalBreakTime = 0
+      if (breakStart && breakEnd) {
+        const [startHours, startMinutes] = breakStart.split(':').map(Number)
+        const [endHours, endMinutes] = breakEnd.split(':').map(Number)
+        const startTotal = startHours * 60 + startMinutes
+        const endTotal = endHours * 60 + endMinutes
+        totalBreakTime = (endTotal - startTotal) / 60 // Convert to hours
+      }
+
+      const requestBody = {
+        employeeId: employee.employeeId || employee.id,
+        employeeName: employee.fullName,
+        department: employee.department || '',
+        store: employee.workLocation?.storeName || employee.workLocation?.storeId || '',
+        date: date,
+        checkIn: checkIn,
+        checkOut: checkOut,
+        status: status,
+        location: location || '',
+        overtime: 0,
+        breakStart: breakStart,
+        breakEnd: breakEnd,
+        totalBreakTime: totalBreakTime,
+        hrComments: notes || ''
+      }
+
+      const response = await fetch('/api/attendance', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setSuccessMessage('Attendance marked successfully!')
+        // Reset form
+        setSelectedEmployee('')
+        setAttendanceType('')
+        setCheckInTime('')
+        setCheckOutTime('')
+        setBreakStartTime('')
+        setBreakEndTime('')
+        setLocation('')
+        setNotes('')
+        setTimeout(() => {
+          setSuccessMessage('')
+          router.push('/attendance')
+        }, 2000)
+      } else {
+        setErrorMessage(data.error || data.message || 'Failed to mark attendance')
+        setTimeout(() => setErrorMessage(''), 5000)
+      }
+    } catch (error) {
+      console.error('Error marking attendance:', error)
+      setErrorMessage('An error occurred while marking attendance')
+      setTimeout(() => setErrorMessage(''), 5000)
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -66,208 +230,353 @@ export default function MarkAttendancePage() {
     router.push('/attendance')
   }
 
+  const selectedEmployeeData = employees.find(emp => emp.id === selectedEmployee || emp.employeeId === selectedEmployee)
+
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-4xl mx-auto px-3 sm:px-4 md:px-6">
         {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
+        <div className="mb-4 sm:mb-6 lg:mb-8 pt-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/attendance">
-              <Button variant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Attendance Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <UserCheck className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📝 Mark Attendance</span>
-                <span className="sm:hidden">📝 Mark</span>
-              </h1>
+            <div className="flex items-center gap-3">
+              <Link href="/attendance">
+                <Button variant="ghost" size="sm" className="p-2">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              </Link>
+              <div className="flex items-center space-x-2 sm:space-x-3">
+                <UserCheck className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
+                  Mark Attendance
+                </h1>
+              </div>
             </div>
-            <div className="hidden sm:block w-32"></div> {/* Spacer for centering */}
           </div>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
             Mark attendance for employees with complete HR control
           </p>
         </div>
 
+        {/* Messages */}
+        {successMessage && (
+          <Card className="mb-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 text-green-800 dark:text-green-200">
+                <CheckCircle className="h-5 w-5" />
+                <p>{successMessage}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {errorMessage && (
+          <Card className="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 text-red-800 dark:text-red-200">
+                <AlertTriangle className="h-5 w-5" />
+                <p>{errorMessage}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="space-y-4 sm:space-y-6 lg:space-y-8">
           {/* Employee Selection */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                👤 Employee Selection
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+                Employee Selection
               </CardTitle>
               <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
                 Select employee for attendance marking
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4 sm:space-y-6">
+            <CardContent>
+              <div className="space-y-4">
                 <div>
                   <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Select Employee</Label>
-                  <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Choose employee..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {employees.map((employee) => (
-                        <SelectItem key={employee.id} value={employee.id}>
-                          <div className="flex items-center space-x-2">
-                            <span>{employee.name}</span>
-                            <span className="text-xs text-gray-500">({employee.employeeId})</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {loading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                      <span className="ml-2 text-gray-600 dark:text-gray-300">Loading employees...</span>
+                    </div>
+                  ) : (
+                    <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
+                      <SelectTrigger className="mt-1 h-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600">
+                        <SelectValue placeholder="Choose employee..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {employees.map((employee) => (
+                          <SelectItem key={employee.id} value={employee.id}>
+                            <div className="flex items-center space-x-2">
+                              <span>{employee.fullName}</span>
+                              <span className="text-xs text-gray-500">({employee.employeeId})</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
 
-                {selectedEmployee && (
-                  <div className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
-                    {(() => {
-                      const employee = employees.find(emp => emp.id === selectedEmployee)
-                      return employee ? (
-                        <div>
-                          <h3 className="font-semibold text-gray-900 dark:text-white mb-2">{employee.name}</h3>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-                            <div className="flex items-center space-x-2">
-                              <span className="text-gray-500 dark:text-gray-400">Employee ID:</span>
-                              <span className="font-medium text-gray-900 dark:text-white">{employee.employeeId}</span>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-gray-500 dark:text-gray-400">Department:</span>
-                              <span className="font-medium text-gray-900 dark:text-white">{employee.department}</span>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <span className="text-gray-500 dark:text-gray-400">Store:</span>
-                              <span className="font-medium text-gray-900 dark:text-white">{employee.store}</span>
-                            </div>
-                          </div>
+                {selectedEmployeeData && (
+                  <div className="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+                    <div>
+                      <h3 className="font-semibold text-gray-900 dark:text-white mb-2">{selectedEmployeeData.fullName}</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-gray-500 dark:text-gray-400">Employee ID:</span>
+                          <span className="font-medium text-gray-900 dark:text-white">{selectedEmployeeData.employeeId}</span>
                         </div>
-                      ) : null
-                    })()}
+                        <div className="flex items-center space-x-2">
+                          <span className="text-gray-500 dark:text-gray-400">Department:</span>
+                          <span className="font-medium text-gray-900 dark:text-white">{selectedEmployeeData.department}</span>
+                        </div>
+                        {selectedEmployeeData.workLocation && (
+                          <div className="flex items-center space-x-2">
+                            <span className="text-gray-500 dark:text-gray-400">Store:</span>
+                            <span className="font-medium text-gray-900 dark:text-white">
+                              {selectedEmployeeData.workLocation.storeName || selectedEmployeeData.workLocation.storeId}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
             </CardContent>
           </Card>
 
+          {/* Date Selection */}
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+                Date
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Select the date for attendance
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Date</Label>
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="mt-1 h-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Attendance Type */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📅 Attendance Type
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+                Attendance Type
               </CardTitle>
               <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
                 Select the type of attendance to mark
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {attendanceTypes.map((type) => (
-                  <Button
-                    key={type.value}
-                    variant={attendanceType === type.value ? "default" : "outline"}
-                    onClick={() => setAttendanceType(type.value)}
-                    className={`h-16 flex flex-col items-center justify-center space-y-2 ${
-                      attendanceType === type.value 
-                        ? 'bg-blue-600 hover:bg-blue-700 text-white' 
-                        : 'hover:bg-blue-50 dark:hover:bg-blue-900/20'
-                    } shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95`}
-                  >
-                    {type.icon}
-                    <span className="text-xs font-medium">{type.label}</span>
-                  </Button>
-                ))}
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {attendanceTypes.map((type) => {
+                  const Icon = type.icon
+                  return (
+                    <Button
+                      key={type.value}
+                      variant={attendanceType === type.value ? "default" : "outline"}
+                      onClick={() => setAttendanceType(type.value)}
+                      className={`h-16 flex flex-col items-center justify-center space-y-2 ${
+                        attendanceType === type.value 
+                          ? 'bg-blue-600 hover:bg-blue-700 text-white' 
+                          : 'hover:bg-blue-50 dark:hover:bg-blue-900/20'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span className="text-xs font-medium">{type.label}</span>
+                    </Button>
+                  )
+                })}
               </div>
             </CardContent>
           </Card>
 
           {/* Time & Location */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                ⏰ Time & Location
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+                Time & Location
               </CardTitle>
               <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
                 Set time and location for attendance marking
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0 space-y-4 sm:space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 lg:gap-4">
+            <CardContent className="space-y-4">
+              {/* Check In Time */}
+              {(attendanceType === 'check-in' || attendanceType === 'full-day') && (
                 <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Time</Label>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Check In Time</Label>
                   <div className="flex space-x-2 mt-1">
                     <Input
                       type="time"
-                      value={currentTime}
-                      onChange={(e) => setCurrentTime(e.target.value)}
-                      className="h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                      value={checkInTime}
+                      onChange={(e) => setCheckInTime(e.target.value)}
+                      className="h-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
                     />
                     <Button 
-                      onClick={handleSetCurrentTime}
+                      onClick={() => handleSetCurrentTime('checkIn')}
                       variant="outline" 
                       size="sm" 
-                      className="h-10 sm:h-12 px-3"
+                      className="h-10 px-3"
                     >
                       <Clock className="w-4 h-4" />
                     </Button>
                   </div>
                 </div>
+              )}
+
+              {/* Check Out Time */}
+              {(attendanceType === 'check-out' || attendanceType === 'full-day') && (
                 <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Location</Label>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Check Out Time</Label>
                   <div className="flex space-x-2 mt-1">
                     <Input
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      placeholder="Enter location or get GPS..."
-                      className="h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                      type="time"
+                      value={checkOutTime}
+                      onChange={(e) => setCheckOutTime(e.target.value)}
+                      className="h-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
                     />
                     <Button 
-                      onClick={handleGetLocation}
+                      onClick={() => handleSetCurrentTime('checkOut')}
                       variant="outline" 
                       size="sm" 
-                      className="h-10 sm:h-12 px-3"
+                      className="h-10 px-3"
                     >
-                      <MapPin className="w-4 h-4" />
+                      <Clock className="w-4 h-4" />
                     </Button>
                   </div>
+                </div>
+              )}
+
+              {/* Break Times */}
+              {attendanceType === 'full-day' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Break Start Time</Label>
+                    <div className="flex space-x-2 mt-1">
+                      <Input
+                        type="time"
+                        value={breakStartTime}
+                        onChange={(e) => setBreakStartTime(e.target.value)}
+                        className="h-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                      />
+                      <Button 
+                        onClick={() => handleSetCurrentTime('breakStart')}
+                        variant="outline" 
+                        size="sm" 
+                        className="h-10 px-3"
+                      >
+                        <Clock className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Break End Time</Label>
+                    <div className="flex space-x-2 mt-1">
+                      <Input
+                        type="time"
+                        value={breakEndTime}
+                        onChange={(e) => setBreakEndTime(e.target.value)}
+                        className="h-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                      />
+                      <Button 
+                        onClick={() => handleSetCurrentTime('breakEnd')}
+                        variant="outline" 
+                        size="sm" 
+                        className="h-10 px-3"
+                      >
+                        <Clock className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Location */}
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Location</Label>
+                <div className="flex space-x-2 mt-1">
+                  <Input
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="Enter location or get GPS..."
+                    className="h-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                  />
+                  <Button 
+                    onClick={handleGetLocation}
+                    variant="outline" 
+                    size="sm" 
+                    className="h-10 px-3"
+                  >
+                    <MapPin className="w-4 h-4" />
+                  </Button>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Notes */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📝 Notes
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+                Notes
               </CardTitle>
               <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Add any additional notes or comments
+                Add any additional notes or comments (HR Comments)
               </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0">
+            <CardContent>
               <Textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Enter any notes or comments..."
-                className="text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
                 rows={4}
               />
             </CardContent>
           </Card>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg rounded-lg p-3 sm:p-4 lg:p-6">
-            <Button onClick={handleMarkAttendance} className="w-full sm:w-auto bg-green-600 hover:bg-green-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
-              <UserCheck className="w-4 h-4 mr-2" />
-              Mark Attendance
+          <div className="flex flex-col sm:flex-row justify-center gap-3">
+            <Button 
+              onClick={handleMarkAttendance} 
+              disabled={submitting || !selectedEmployee || !attendanceType}
+              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white"
+              size="lg"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Marking...
+                </>
+              ) : (
+                <>
+                  <UserCheck className="w-4 h-4 mr-2" />
+                  Mark Attendance
+                </>
+              )}
             </Button>
-            <Button onClick={handleCancel} variant="outline" className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
+            <Button 
+              onClick={handleCancel} 
+              variant="outline" 
+              disabled={submitting}
+              className="w-full sm:w-auto border-gray-300 dark:border-gray-600"
+              size="lg"
+            >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Cancel
             </Button>

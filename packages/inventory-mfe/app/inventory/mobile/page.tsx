@@ -278,32 +278,33 @@ export default function MobileInventory() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-      {/* Mobile Header */}
-      <div className="bg-white/90 backdrop-blur-sm border-b border-gray-200/20 sticky top-0 z-50">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
-              >
-                <Menu className="w-6 h-6 text-gray-700" />
-              </button>
-              <div>
-                <h1 className="text-lg font-bold text-gray-900">Inventory Mobile</h1>
-                <p className="text-xs text-gray-600">Stock Management</p>
-              </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
+      {/* Page Header - Mobile View */}
+      <div className="mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              <Menu className="w-6 h-6 text-gray-700 dark:text-gray-300" />
+            </button>
+            <div className="w-10 h-10 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center shadow-lg">
+              <Package className="w-6 h-6 text-white" />
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                className="p-2 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
-              >
-                <RefreshCw className={`w-5 h-5 text-gray-700 ${isRefreshing ? 'animate-spin' : ''}`} />
-              </button>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Inventory Mobile</h1>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Stock Management</p>
             </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="p-2 rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-5 h-5 text-gray-700 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
           </div>
         </div>
       </div>
@@ -381,14 +382,14 @@ export default function MobileInventory() {
             value={searchTerm}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search inventory..."
-            className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white/80 backdrop-blur-sm"
+            className="w-full pl-9 sm:pl-10 pr-4 py-2.5 sm:py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm sm:text-base"
           />
         </div>
 
         {/* Mobile Cards */}
         <div className="grid grid-cols-2 gap-4">
           {mobileCards.map((card) => (
-            <div key={card.id} className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-4 shadow-lg">
+            <div key={card.id} className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3 sm:p-4 shadow-sm">
               <div className="flex items-center justify-between mb-3">
                 <div className={`w-10 h-10 ${card.color} rounded-lg flex items-center justify-center`}>
                   <span className="text-white text-lg">{card.icon}</span>

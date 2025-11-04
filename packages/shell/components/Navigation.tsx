@@ -57,8 +57,6 @@ export default function Navigation() {
               <span>Admin</span>
             </Link>
           </div>
-        </div>
-      </div>
-    </header>
+        </header>
   )
 }

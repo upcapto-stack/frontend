@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { ThemeProvider } from '@/components/ThemeProvider'
+import { GlobalThemeProvider } from '@/components/GlobalThemeProvider'
 
 export const metadata: Metadata = {
   title: 'HRMS - Human Resource Management System',
@@ -15,9 +16,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <ThemeProvider>
-          {children}
-        </ThemeProvider>
+        <GlobalThemeProvider>
+          <ThemeProvider>
+            {children}
+          </ThemeProvider>
+        </GlobalThemeProvider>
       </body>
     </html>
   )

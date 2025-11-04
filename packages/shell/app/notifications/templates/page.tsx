@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
@@ -396,7 +398,7 @@ export default function NotificationTemplates() {
                     onChange={(e) => setNewTemplate({ ...newTemplate, variables: e.target.value })}
                     placeholder="Add variables like {{name}}, {{date}}, {{company}}"
                   />
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Use {{variable}} syntax for dynamic content</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Use {'{{'}variable{'}}'} syntax for dynamic content</p>
                 </div>
 
                 <Button
@@ -439,7 +441,7 @@ export default function NotificationTemplates() {
                         <div>
                           <h3 className="font-semibold text-gray-900 dark:text-white">{template.name}</h3>
                           <p className="text-sm text-gray-500 dark:text-gray-400">{template.type.toUpperCase()} • {template.subject}</p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500">Variables: {template.variables.join(', ')}</p>
+                          <p className="text-xs text-gray-400 dark:text-gray-500">Variables: {Array.isArray(template.variables) ? template.variables.join(', ') : 'None'}</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-6">

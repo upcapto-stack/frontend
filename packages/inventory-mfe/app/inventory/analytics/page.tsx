@@ -106,112 +106,111 @@ export default function InventoryAnalytics() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
-      {/* Header */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/20 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center shadow-lg">
-                  <span className="text-white text-xl">📈</span>
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900">Inventory Analytics</h1>
-                  <p className="text-sm text-gray-600">Comprehensive inventory insights and trends</p>
-                </div>
-              </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
+      {/* Page Header - No duplicate header as layout already has one */}
+      <div className="px-4 sm:px-6 py-4 sm:py-6 mb-4 sm:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-600 dark:bg-indigo-500 rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+              <BarChart3 className="w-4 h-4 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div className="flex items-center gap-3">
-              <select
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="last-7-days">Last 7 Days</option>
-                <option value="last-30-days">Last 30 Days</option>
-                <option value="last-90-days">Last 90 Days</option>
-                <option value="last-year">Last Year</option>
-              </select>
-              <button
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh'}
-              </button>
-              <button className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
-                <Download className="w-4 h-4" />
-                Export
-              </button>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white truncate">Inventory Analytics</h1>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 hidden sm:block">Comprehensive inventory insights and trends</p>
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+              className="px-2 sm:px-3 py-2 text-sm sm:text-base border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent w-full sm:w-auto"
+            >
+              <option value="last-7-days">Last 7 Days</option>
+              <option value="last-30-days">Last 30 Days</option>
+              <option value="last-90-days">Last 90 Days</option>
+              <option value="last-year">Last Year</option>
+            </select>
+            <button
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+            <button className="flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-2 bg-green-600 dark:bg-green-500 text-white rounded-lg hover:bg-green-700 dark:hover:bg-green-600 transition-colors text-sm sm:text-base">
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-6">
+      <div className="px-4 sm:px-6 pb-4 sm:pb-6 space-y-4 sm:space-y-6">
         {/* Analytics Tabs */}
-        <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg mb-6">
-          <div className="px-6 py-4 border-b border-gray-200/20">
-            <div className="flex space-x-1">
+        <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm overflow-x-auto">
+          <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex space-x-1 min-w-max">
               <button
                 onClick={() => setActiveTab('overview')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   activeTab === 'overview' 
-                    ? 'bg-blue-600 text-white' 
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-blue-600 dark:bg-blue-500 text-white' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
                 Overview
               </button>
               <button
                 onClick={() => setActiveTab('stock-levels')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   activeTab === 'stock-levels' 
-                    ? 'bg-blue-600 text-white' 
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-blue-600 dark:bg-blue-500 text-white' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
-                Stock Levels
+                <span className="hidden sm:inline">Stock Levels</span>
+                <span className="sm:hidden">Stock</span>
               </button>
               <button
                 onClick={() => setActiveTab('movement-trends')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   activeTab === 'movement-trends' 
-                    ? 'bg-blue-600 text-white' 
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-blue-600 dark:bg-blue-500 text-white' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
-                Movement Trends
+                <span className="hidden sm:inline">Movement Trends</span>
+                <span className="sm:hidden">Movement</span>
               </button>
               <button
                 onClick={() => setActiveTab('value-analysis')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   activeTab === 'value-analysis' 
-                    ? 'bg-blue-600 text-white' 
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-blue-600 dark:bg-blue-500 text-white' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
-                Value Analysis
+                <span className="hidden sm:inline">Value Analysis</span>
+                <span className="sm:hidden">Value</span>
               </button>
               <button
                 onClick={() => setActiveTab('location')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   activeTab === 'location' 
-                    ? 'bg-blue-600 text-white' 
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-blue-600 dark:bg-blue-500 text-white' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
                 Location
               </button>
               <button
                 onClick={() => setActiveTab('suppliers')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   activeTab === 'suppliers' 
-                    ? 'bg-blue-600 text-white' 
-                    : 'text-gray-600 hover:bg-gray-100'
+                    ? 'bg-blue-600 dark:bg-blue-500 text-white' 
+                    : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
                 Suppliers
@@ -224,101 +223,101 @@ export default function InventoryAnalytics() {
         {activeTab === 'overview' && (
           <div className="space-y-6">
             {/* Key Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Total Items</p>
-                    <p className="text-2xl font-bold text-gray-900">{formatNumber(analyticsData.stockLevels.total)}</p>
+                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Items</p>
+                    <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{formatNumber(analyticsData.stockLevels.total)}</p>
                   </div>
-                  <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
-                    <Package className="w-6 h-6 text-white" />
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500 dark:bg-blue-600 rounded-lg flex items-center justify-center">
+                    <Package className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Total Value</p>
-                    <p className="text-2xl font-bold text-green-600">{formatCurrency(analyticsData.valueAnalysis.totalValue)}</p>
+                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Value</p>
+                    <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(analyticsData.valueAnalysis.totalValue)}</p>
                   </div>
-                  <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
-                    <DollarSign className="w-6 h-6 text-white" />
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-green-500 dark:bg-green-600 rounded-lg flex items-center justify-center">
+                    <DollarSign className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Low Stock Items</p>
-                    <p className="text-2xl font-bold text-yellow-600">{analyticsData.stockLevels.lowStock}</p>
+                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Low Stock Items</p>
+                    <p className="text-xl sm:text-2xl font-bold text-yellow-600 dark:text-yellow-400">{analyticsData.stockLevels.lowStock}</p>
                   </div>
-                  <div className="w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center">
-                    <AlertTriangle className="w-6 h-6 text-white" />
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-yellow-500 dark:bg-yellow-600 rounded-lg flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg">
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Value Growth</p>
-                    <p className="text-2xl font-bold text-purple-600">+{analyticsData.valueAnalysis.valueGrowth}%</p>
+                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Value Growth</p>
+                    <p className="text-xl sm:text-2xl font-bold text-purple-600 dark:text-purple-400">+{analyticsData.valueAnalysis.valueGrowth}%</p>
                   </div>
-                  <div className="w-12 h-12 bg-purple-500 rounded-lg flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-white" />
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-500 dark:bg-purple-600 rounded-lg flex items-center justify-center">
+                    <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Stock Level Analysis */}
-            <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Stock Level Analysis</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Stock Level Analysis</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
                 <div className="text-center">
-                  <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle className="w-12 h-12 text-green-600" />
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <CheckCircle className="w-10 h-10 sm:w-12 sm:h-12 text-green-600 dark:text-green-400" />
                   </div>
-                  <h4 className="text-lg font-semibold text-gray-900">In Stock</h4>
-                  <p className="text-2xl font-bold text-green-600">{analyticsData.stockLevels.inStock}</p>
-                  <p className="text-sm text-gray-600">{(analyticsData.stockLevels.inStock / analyticsData.stockLevels.total * 100).toFixed(1)}%</p>
+                  <h4 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">In Stock</h4>
+                  <p className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{analyticsData.stockLevels.inStock}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{(analyticsData.stockLevels.inStock / analyticsData.stockLevels.total * 100).toFixed(1)}%</p>
                 </div>
                 <div className="text-center">
-                  <div className="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <AlertTriangle className="w-12 h-12 text-yellow-600" />
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-yellow-100 dark:bg-yellow-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <AlertTriangle className="w-10 h-10 sm:w-12 sm:h-12 text-yellow-600 dark:text-yellow-400" />
                   </div>
-                  <h4 className="text-lg font-semibold text-gray-900">Low Stock</h4>
-                  <p className="text-2xl font-bold text-yellow-600">{analyticsData.stockLevels.lowStock}</p>
-                  <p className="text-sm text-gray-600">{(analyticsData.stockLevels.lowStock / analyticsData.stockLevels.total * 100).toFixed(1)}%</p>
+                  <h4 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Low Stock</h4>
+                  <p className="text-xl sm:text-2xl font-bold text-yellow-600 dark:text-yellow-400">{analyticsData.stockLevels.lowStock}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{(analyticsData.stockLevels.lowStock / analyticsData.stockLevels.total * 100).toFixed(1)}%</p>
                 </div>
                 <div className="text-center">
-                  <div className="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <AlertTriangle className="w-12 h-12 text-red-600" />
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <AlertTriangle className="w-10 h-10 sm:w-12 sm:h-12 text-red-600 dark:text-red-400" />
                   </div>
-                  <h4 className="text-lg font-semibold text-gray-900">Out of Stock</h4>
-                  <p className="text-2xl font-bold text-red-600">{analyticsData.stockLevels.outOfStock}</p>
-                  <p className="text-sm text-gray-600">{(analyticsData.stockLevels.outOfStock / analyticsData.stockLevels.total * 100).toFixed(1)}%</p>
+                  <h4 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Out of Stock</h4>
+                  <p className="text-xl sm:text-2xl font-bold text-red-600 dark:text-red-400">{analyticsData.stockLevels.outOfStock}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{(analyticsData.stockLevels.outOfStock / analyticsData.stockLevels.total * 100).toFixed(1)}%</p>
                 </div>
               </div>
             </div>
 
             {/* Category Distribution */}
-            <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Category Distribution</h3>
-              <div className="space-y-4">
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Category Distribution</h3>
+              <div className="space-y-3 sm:space-y-4">
                 {analyticsData.categoryDistribution.map((category, index) => (
-                  <div key={index} className="flex items-center justify-between">
+                  <div key={index} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      <div className="w-4 h-4 bg-blue-500 rounded-full"></div>
-                      <span className="text-sm font-medium text-gray-900">{category.category}</span>
+                      <div className="w-4 h-4 bg-blue-500 dark:bg-blue-400 rounded-full"></div>
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">{category.category}</span>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <span className="text-sm text-gray-600">{category.count} items</span>
-                      <span className="text-sm text-gray-600">{category.percentage}%</span>
-                      <span className="text-sm font-medium text-gray-900">{formatCurrency(category.value)}</span>
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-4 ml-7 sm:ml-0">
+                      <span className="text-sm text-gray-600 dark:text-gray-400">{category.count} items</span>
+                      <span className="text-sm text-gray-600 dark:text-gray-400">{category.percentage}%</span>
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(category.value)}</span>
                     </div>
                   </div>
                 ))}
@@ -330,12 +329,12 @@ export default function InventoryAnalytics() {
         {/* Stock Levels Tab */}
         {activeTab === 'stock-levels' && (
           <div className="space-y-6">
-            <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Stock Level Chart</h3>
-              <div className="h-64 bg-gray-50 rounded-lg flex items-center justify-center">
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Stock Level Chart</h3>
+              <div className="h-64 bg-gray-50 dark:bg-gray-900/50 rounded-lg flex items-center justify-center">
                 <div className="text-center">
-                  <BarChart3 className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600">Stock level chart would be displayed here</p>
+                  <BarChart3 className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-600 dark:text-gray-400">Stock level chart would be displayed here</p>
                 </div>
               </div>
             </div>
@@ -345,12 +344,12 @@ export default function InventoryAnalytics() {
         {/* Movement Trends Tab */}
         {activeTab === 'movement-trends' && (
           <div className="space-y-6">
-            <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Movement Trends</h3>
-              <div className="h-64 bg-gray-50 rounded-lg flex items-center justify-center">
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Movement Trends</h3>
+              <div className="h-64 bg-gray-50 dark:bg-gray-900/50 rounded-lg flex items-center justify-center">
                 <div className="text-center">
-                  <LineChart className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600">Movement trends chart would be displayed here</p>
+                  <LineChart className="w-16 h-16 text-gray-400 dark:text-gray-600 mx-auto mb-4" />
+                  <p className="text-gray-600 dark:text-gray-400">Movement trends chart would be displayed here</p>
                 </div>
               </div>
             </div>
@@ -360,35 +359,35 @@ export default function InventoryAnalytics() {
         {/* Value Analysis Tab */}
         {activeTab === 'value-analysis' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Value Analysis</h3>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Value Analysis</h3>
                 <div className="space-y-4">
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Total Value</span>
-                    <span className="text-sm font-medium text-gray-900">{formatCurrency(analyticsData.valueAnalysis.totalValue)}</span>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Total Value</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(analyticsData.valueAnalysis.totalValue)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Average Value</span>
-                    <span className="text-sm font-medium text-gray-900">{formatCurrency(analyticsData.valueAnalysis.averageValue)}</span>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Average Value</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(analyticsData.valueAnalysis.averageValue)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Top Value Items</span>
-                    <span className="text-sm font-medium text-gray-900">{analyticsData.valueAnalysis.topValueItems}</span>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Top Value Items</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">{analyticsData.valueAnalysis.topValueItems}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Value Growth</span>
-                    <span className="text-sm font-medium text-green-600">+{analyticsData.valueAnalysis.valueGrowth}%</span>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Value Growth</span>
+                    <span className="text-sm font-medium text-green-600 dark:text-green-400">+{analyticsData.valueAnalysis.valueGrowth}%</span>
                   </div>
                 </div>
               </div>
               
-              <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Value Distribution</h3>
-                <div className="h-48 bg-gray-50 rounded-lg flex items-center justify-center">
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Value Distribution</h3>
+                <div className="h-48 bg-gray-50 dark:bg-gray-900/50 rounded-lg flex items-center justify-center">
                   <div className="text-center">
-                    <PieChart className="w-12 h-12 text-gray-400 mx-auto mb-2" />
-                    <p className="text-gray-600 text-sm">Value distribution chart</p>
+                    <PieChart className="w-12 h-12 text-gray-400 dark:text-gray-600 mx-auto mb-2" />
+                    <p className="text-gray-600 dark:text-gray-400 text-sm">Value distribution chart</p>
                   </div>
                 </div>
               </div>
@@ -399,29 +398,33 @@ export default function InventoryAnalytics() {
         {/* Location Tab */}
         {activeTab === 'location' && (
           <div className="space-y-6">
-            <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Location Analysis</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50/50">
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 sm:p-6 overflow-x-auto">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Location Analysis</h3>
+              <div className="overflow-x-auto -mx-4 sm:mx-0">
+                <div className="inline-block min-w-full align-middle px-4 sm:px-0">
+                  <div className="overflow-hidden">
+                    <table className="w-full min-w-[640px] divide-y divide-gray-200 dark:divide-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-900/50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Utilization</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Location</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Items</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Value</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Utilization</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200/20">
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                     {analyticsData.locationAnalysis.map((location, index) => (
-                      <tr key={index} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{location.location}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{location.items}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatCurrency(location.value)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{location.utilization}%</td>
+                      <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">{location.location}</td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{location.items}</td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{formatCurrency(location.value)}</td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{location.utilization}%</td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -430,36 +433,40 @@ export default function InventoryAnalytics() {
         {/* Suppliers Tab */}
         {activeTab === 'suppliers' && (
           <div className="space-y-6">
-            <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Supplier Performance</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50/50">
+            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm p-4 sm:p-6 overflow-x-auto">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Supplier Performance</h3>
+              <div className="overflow-x-auto -mx-4 sm:mx-0">
+                <div className="inline-block min-w-full align-middle px-4 sm:px-0">
+                  <div className="overflow-hidden">
+                    <table className="w-full min-w-[640px] divide-y divide-gray-200 dark:divide-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-900/50">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Supplier</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Value</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rating</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Delivery</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Supplier</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Items</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Value</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rating</th>
+                      <th className="px-4 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Last Delivery</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200/20">
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                     {analyticsData.supplierPerformance.map((supplier, index) => (
-                      <tr key={index} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{supplier.supplier}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{supplier.items}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{formatCurrency(supplier.value)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">{supplier.supplier}</td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{supplier.items}</td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{formatCurrency(supplier.value)}</td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                           <div className="flex items-center gap-1">
-                            <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                            <Star className="w-4 h-4 text-yellow-400 dark:text-yellow-500 fill-current" />
                             <span>{supplier.rating}</span>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{supplier.lastDelivery}</td>
+                        <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{supplier.lastDelivery}</td>
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                    </table>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

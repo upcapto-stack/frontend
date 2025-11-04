@@ -1,40 +1,27 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
+import { 
+  Download, 
+  Settings, 
+  BarChart3,
+  TrendingUp,
+  DollarSign,
+  CheckCircle,
+  AlertTriangle,
+  Eye
+} from 'lucide-react'
 
 export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
+  const [month, setMonth] = useState('January')
+  const [year, setYear] = useState('2024')
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -44,2951 +31,425 @@ export default function PayrollAnalyticsPage() {
     }).format(amount)
   }
 
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
+  const performanceDistribution = {
+    excellent: { count: 12, percentage: 27, threshold: '≥100%' },
+    good: { count: 18, percentage: 40, threshold: '90-99%' },
+    average: { count: 10, percentage: 22, threshold: '75-89%' },
+    belowAverage: { count: 3, percentage: 7, threshold: '50-74%' },
+    poor: { count: 2, percentage: 4, threshold: '<50%' }
   }
 
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
+  const costData = [
+    { month: 'Jul', value: 4200000 },
+    { month: 'Aug', value: 4350000 },
+    { month: 'Sep', value: 4450000 },
+    { month: 'Oct', value: 4480000 },
+    { month: 'Nov', value: 4500000 },
+    { month: 'Dec', value: 4520000 }
+  ]
 
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
+  const maxCost = Math.max(...costData.map(d => d.value))
+
+  const complianceMetrics = {
+    epf: { percentage: 100, status: 'complete', employees: 'All employees covered' },
+    esic: { percentage: 45, status: 'partial', employees: '67 employees eligible' },
+    pt: { percentage: 100, status: 'complete', employees: 'All employees covered' },
+    tds: { percentage: 85, status: 'warning', employees: 'Pending for 23 employees' }
   }
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6">
         {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              <Buttonvariant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base" onClick={handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan}>
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
+        <div className="mb-6 pt-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+                Payroll Analytics
               </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                Comprehensive payroll analytics and insights
+              </p>
             </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Link href="/payroll/analytics/export">
+                <Button variant="outline" className="w-full sm:w-auto border-gray-300 dark:border-gray-700">
+                  <Download className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Export</span>
+                </Button>
+              </Link>
+              <Link href="/payroll/analytics/settings">
+                <Button variant="outline" className="w-full sm:w-auto border-gray-300 dark:border-gray-700">
+                  <Settings className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Settings</span>
+                </Button>
+              </Link>
             </div>
           </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
         </div>
 
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
+        {/* Analytics Period Selection */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-blue-600" />
+              Analytics Period
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <div className="flex items-center gap-4">
+                <div>
+                  <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">Month:</label>
+                  <Select value={month} onValueChange={setMonth}>
+                    <SelectTrigger className="w-[140px] border-gray-300 dark:border-gray-700">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m) => (
+                        <SelectItem key={m} value={m}>{m}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="text-sm text-gray-600 dark:text-gray-400 mb-1 block">Year:</label>
+                  <Select value={year} onValueChange={setYear}>
+                    <SelectTrigger className="w-[100px] border-gray-300 dark:border-gray-700">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['2024', '2023', '2022', '2021'].map((y) => (
+                        <SelectItem key={y} value={y}>{y}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex gap-2 mt-4 sm:mt-0">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  <BarChart3 className="h-4 w-4 mr-2" />
+                  View Analytics
+                </Button>
+                <Link href="/payroll/analytics/compare">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    Compare Periods
+                  </Button>
+                </Link>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
+        {/* Performance Analytics (Sales Staff) */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-blue-600" />
+              Sales Performance Analytics
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg space-y-4">
+              <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+                Performance Distribution:
+              </p>
+              
               <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-600">🟢</span>
+                      <span className="text-sm text-gray-700 dark:text-gray-300">
+                        Excellent ({performanceDistribution.excellent.threshold}): {performanceDistribution.excellent.count} employees ({performanceDistribution.excellent.percentage}%)
+                      </span>
                     </div>
                   </div>
-                ))}
+                  <Progress value={performanceDistribution.excellent.percentage} className="h-2 bg-gray-200 dark:bg-gray-700" />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-yellow-600">🟡</span>
+                      <span className="text-sm text-gray-700 dark:text-gray-300">
+                        Good ({performanceDistribution.good.threshold}): {performanceDistribution.good.count} employees ({performanceDistribution.good.percentage}%)
+                      </span>
+                    </div>
+                  </div>
+                  <Progress value={performanceDistribution.good.percentage} className="h-2 bg-gray-200 dark:bg-gray-700" />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-yellow-600">🟡</span>
+                      <span className="text-sm text-gray-700 dark:text-gray-300">
+                        Average ({performanceDistribution.average.threshold}): {performanceDistribution.average.count} employees ({performanceDistribution.average.percentage}%)
+                      </span>
+                    </div>
+                  </div>
+                  <Progress value={performanceDistribution.average.percentage} className="h-2 bg-gray-200 dark:bg-gray-700" />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-red-600">🔴</span>
+                      <span className="text-sm text-gray-700 dark:text-gray-300">
+                        Below Average ({performanceDistribution.belowAverage.threshold}): {performanceDistribution.belowAverage.count} employees ({performanceDistribution.belowAverage.percentage}%)
+                      </span>
+                    </div>
+                  </div>
+                  <Progress value={performanceDistribution.belowAverage.percentage} className="h-2 bg-gray-200 dark:bg-gray-700" />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-red-600">🔴</span>
+                      <span className="text-sm text-gray-700 dark:text-gray-300">
+                        Poor ({performanceDistribution.poor.threshold}): {performanceDistribution.poor.count} employees ({performanceDistribution.poor.percentage}%)
+                      </span>
+                    </div>
+                  </div>
+                  <Progress value={performanceDistribution.poor.percentage} className="h-2 bg-gray-200 dark:bg-gray-700" />
+                </div>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
+              <div className="pt-4 border-t border-gray-200 dark:border-gray-700 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Average Achievement:</p>
+                  <p className="text-lg font-bold text-blue-600 dark:text-blue-400">92%</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Total Incentive Paid:</p>
+                  <p className="text-lg font-bold text-green-600 dark:text-green-400">
+                    {formatCurrency(245000)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Total Deductions:</p>
+                  <p className="text-lg font-bold text-red-600 dark:text-red-400">
+                    {formatCurrency(85000)}
+                  </p>
+                </div>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleFilterclassNamew4h4mr2FilterData = () => {
-    console.log('<Filter className="w-4 h-4 mr-2" />
-                  Filter Data clicked');
-    // TODO: Implement <Filter className="w-4 h-4 mr-2" />
-                  Filter Data functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              <Buttonvariant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base" onClick={handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan}>
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
+              <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <Link href="/payroll/analytics/performance">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Eye className="h-4 w-4 mr-2" />
+                    View Detailed Performance
+                  </Button>
+                </Link>
+                <Link href="/payroll/analytics/performance/export">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Download className="h-4 w-4 mr-2" />
+                    Export Performance Report
+                  </Button>
+                </Link>
+              </div>
             </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
+          </CardContent>
+        </Card>
 
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
+        {/* Cost Analysis */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-blue-600" />
+              Cost Analysis
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg space-y-4">
+              <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+                Payroll Cost Trend (Last 6 Months):
+              </p>
+              
+              {/* Simple Bar Chart Representation */}
+              <div className="space-y-2">
+                {costData.map((data, index) => {
+                  const barWidth = (data.value / maxCost) * 100
+                  return (
+                    <div key={index} className="flex items-center gap-3">
+                      <div className="w-12 text-xs text-gray-600 dark:text-gray-400">
+                        {data.month}
+                      </div>
+                      <div className="flex-1 relative">
+                        <div className="flex items-center">
+                          <div 
+                            className="bg-blue-600 h-6 rounded flex items-center justify-end pr-2"
+                            style={{ width: `${barWidth}%`, minWidth: '20px' }}
+                          >
+                            {barWidth > 15 && (
+                              <span className="text-xs text-white font-medium">
+                                {formatCurrency(data.value)}
+                              </span>
+                            )}
+                          </div>
+                          {barWidth <= 15 && (
+                            <span className="ml-2 text-xs text-gray-600 dark:text-gray-400">
+                              {formatCurrency(data.value)}
+                            </span>
+                          )}
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
                     </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+                  Cost Breakdown:
+                </p>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">• Gross Salary:</span>
+                    <span className="ml-2 font-semibold text-gray-900 dark:text-white">83%</span>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">• Employer Contributions:</span>
+                    <span className="ml-2 font-semibold text-gray-900 dark:text-white">17%</span>
                   </div>
-                ))}
+                </div>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
+              <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                <Link href="/payroll/analytics/cost">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Eye className="h-4 w-4 mr-2" />
+                    View Detailed Cost Analysis
+                  </Button>
+                </Link>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                <Buttonvariant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95" onClick={handleFilterclassNamew4h4mr2FilterData}>
-                  <Filter className="w-4 h-4 mr-2" />
-                  Filter Data
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
             </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
+          </CardContent>
+        </Card>
+
+        {/* Compliance Metrics */}
+        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <CheckCircle className="h-5 w-5 text-blue-600" />
+              Compliance Metrics
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex items-start justify-between p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      {complianceMetrics.epf.status === 'complete' ? (
+                        <CheckCircle className="h-5 w-5 text-green-600" />
+                      ) : (
+                        <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                      )}
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">
+                        EPF Compliance: {complianceMetrics.epf.percentage}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 ml-7">
+                      ({complianceMetrics.epf.employees})
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start justify-between p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      {complianceMetrics.esic.status === 'complete' ? (
+                        <CheckCircle className="h-5 w-5 text-green-600" />
+                      ) : (
+                        <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                      )}
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">
+                        ESIC Compliance: {complianceMetrics.esic.percentage}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 ml-7">
+                      ({complianceMetrics.esic.employees})
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start justify-between p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      {complianceMetrics.pt.status === 'complete' ? (
+                        <CheckCircle className="h-5 w-5 text-green-600" />
+                      ) : (
+                        <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                      )}
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">
+                        PT Compliance: {complianceMetrics.pt.percentage}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 ml-7">
+                      ({complianceMetrics.pt.employees})
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start justify-between p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      {complianceMetrics.tds.status === 'warning' ? (
+                        <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                      ) : (
+                        <CheckCircle className="h-5 w-5 text-green-600" />
+                      )}
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">
+                        TDS Compliance: {complianceMetrics.tds.percentage}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 ml-7">
+                      ({complianceMetrics.tds.employees})
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+                  Compliance Alerts:
+                </p>
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600 mt-0.5" />
+                    <span className="text-gray-700 dark:text-gray-300">
+                      • 23 employees need TDS calculation
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600 mt-0.5" />
+                    <span className="text-gray-700 dark:text-gray-300">
+                      • 5 employees need PAN verification
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <Link href="/payroll/analytics/compliance">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Eye className="h-4 w-4 mr-2" />
+                    View Compliance Details
+                  </Button>
+                </Link>
+                <Link href="/payroll/analytics/compliance/fix">
+                  <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <AlertTriangle className="h-4 w-4 mr-2" />
+                    Fix Issues
+                  </Button>
+                </Link>
+              </div>
             </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
-
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleFilterclassNamew4h4mr2FilterData = () => {
-    console.log('<Filter className="w-4 h-4 mr-2" />
-                  Filter Data clicked');
-    // TODO: Implement <Filter className="w-4 h-4 mr-2" />
-                  Filter Data functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              <Button variant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
-
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                <Buttonvariant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95" onClick={handleFilterclassNamew4h4mr2FilterData}>
-                  <Filter className="w-4 h-4 mr-2" />
-                  Filter Data
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
-
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleFilterclassNamew4h4mr2FilterData = () => {
-    console.log('<Filter className="w-4 h-4 mr-2" />
-                  Filter Data clicked');
-    // TODO: Implement <Filter className="w-4 h-4 mr-2" />
-                  Filter Data functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              <Buttonvariant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base" onClick={handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan}>
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
-
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                <Button 
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Filter className="w-4 h-4 mr-2" />
-                  Filter Data
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
-
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, BarChart3, TrendingUp, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter } from 'lucide-react'
-
-export default function PayrollAnalyticsPage() {
-  const [analyticsData, setAnalyticsData] = useState({
-    totalPayroll: 4950000,
-    averageSalary: 33000,
-    highestSalary: 75000,
-    lowestSalary: 18000,
-    departmentBreakdown: [
-      { department: 'Sales', employees: 45, totalPayroll: 1800000, averageSalary: 40000, percentage: 36.4 },
-      { department: 'Optometry', employees: 25, totalPayroll: 1250000, averageSalary: 50000, percentage: 25.3 },
-      { department: 'Management', employees: 15, totalPayroll: 900000, averageSalary: 60000, percentage: 18.2 },
-      { department: 'Lab', employees: 20, totalPayroll: 600000, averageSalary: 30000, percentage: 12.1 },
-      { department: 'Support', employees: 45, totalPayroll: 400000, averageSalary: 22000, percentage: 8.1 }
-    ],
-    salaryTrends: [
-      { month: 'Jan 2024', totalPayroll: 4950000, change: 2.5, averageSalary: 33000, changeAmount: 500 },
-      { month: 'Dec 2023', totalPayroll: 4825000, change: 1.2, averageSalary: 32500, changeAmount: 200 },
-      { month: 'Nov 2023', totalPayroll: 4770000, change: 0.8, averageSalary: 32300, changeAmount: 100 },
-      { month: 'Oct 2023', totalPayroll: 4730000, change: 0.5, averageSalary: 32200, changeAmount: 50 }
-    ],
-    performanceImpact: {
-      highPerformers: { count: 30, averageSalary: 45000, percentage: 20 },
-      averagePerformers: { count: 90, averageSalary: 38000, percentage: 60 },
-      lowPerformers: { count: 30, averageSalary: 32000, percentage: 20 },
-      performanceBonuses: 250000,
-      variablePay: 500000
-    }
-  })
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const handleExportReport = () => {
-    setLoading(true)
-    alert('Exporting payroll analytics report...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleEmailReport = () => {
-    alert('Emailing payroll analytics report...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing detailed analytics...')
-  }
-
-  
-  const handleFilterclassNamew4h4mr2FilterData = () => {
-    console.log('<Filter className="w-4 h-4 mr-2" />
-                  Filter Data clicked');
-    // TODO: Implement <Filter className="w-4 h-4 mr-2" />
-                  Filter Data functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              <Buttonvariant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base" onClick={handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan}>
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
-
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                <Buttonvariant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95" onClick={handleFilterclassNamew4h4mr2FilterData}>
-                  <Filter className="w-4 h-4 mr-2" />
-                  Filter Data
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📊 Payroll Analytics Dashboard</span>
-                <span className="sm:hidden">📊 Analytics</span>
-              </h1>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleExportReport}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Download className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Exporting...' : 'Export Report'}
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Comprehensive payroll analytics and insights
-          </p>
-        </div>
-
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Key Metrics */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Key Metrics
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Essential payroll performance indicators
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(analyticsData.totalPayroll)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{formatCurrency(analyticsData.averageSalary)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.highestSalary)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Highest Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.lowestSalary)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Lowest Salary</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Department Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🏢 Department Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payroll distribution across departments
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {analyticsData.departmentBreakdown.map((dept, index) => (
-                  <div key={index} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
-                          <Building className="w-5 h-5 text-blue-600 dark:text-blue-300" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white">{dept.department}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{dept.employees} employees</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(dept.totalPayroll)}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{dept.percentage}% of total</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600 dark:text-gray-400">Average Salary: {formatCurrency(dept.averageSalary)}</span>
-                      <div className="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                        <div 
-                          className="bg-blue-600 h-2 rounded-full" 
-                          style={{ width: `${dept.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Salary Trends */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Salary Trends
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Monthly payroll trends and changes
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-3">
-                {analyticsData.salaryTrends.map((trend, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                        <Calendar className="w-5 h-5 text-green-600 dark:text-green-300" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{trend.month}</h4>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Average: {formatCurrency(trend.averageSalary)}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{formatCurrency(trend.totalPayroll)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Total Payroll</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{trend.change}%</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Change</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">+{formatCurrency(trend.changeAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Amount</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Performance Impact */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Performance Impact
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                How performance affects compensation
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{analyticsData.performanceImpact.highPerformers.count}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">High Performers</p>
-                    <p className="text-xs text-green-600 dark:text-green-400">{formatCurrency(analyticsData.performanceImpact.highPerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{analyticsData.performanceImpact.averagePerformers.count}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Average Performers</p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">{formatCurrency(analyticsData.performanceImpact.averagePerformers.averageSalary)} avg</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(analyticsData.performanceImpact.performanceBonuses)}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Performance Bonuses</p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400">Distributed</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{formatCurrency(analyticsData.performanceImpact.variablePay)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Variable Pay</p>
-                    <p className="text-xs text-purple-600 dark:text-purple-400">Distributed</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Analytics Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Analytics Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Generate reports and detailed analytics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleExportReport}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {loading ? 'Exporting...' : 'Export Report'}
-                </Button>
-                <Button 
-                  onClick={handleEmailReport}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Mail className="w-4 h-4 mr-2" />
-                  Email Report
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-                <Buttonvariant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95" onClick={handleFilterclassNamew4h4mr2FilterData}>
-                  <Filter className="w-4 h-4 mr-2" />
-                  Filter Data
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </AppLayout>
   )

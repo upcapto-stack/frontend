@@ -5,46 +5,183 @@ import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Calculator, Users, CheckCircle, Clock, AlertTriangle, Play, Pause, RotateCcw, Eye, BarChart3, DollarSign, TrendingUp, Building, UserCheck, Calendar, Target } from 'lucide-react'
+import { Label } from '@/components/ui/label'
+import { 
+  ArrowLeft, 
+  Save, 
+  Calendar, 
+  CheckCircle, 
+  Clock, 
+  AlertTriangle,
+  Eye,
+  RotateCcw,
+  Download,
+  BarChart3,
+  Users,
+  DollarSign,
+  Play,
+  Pause,
+  Search,
+  X
+} from 'lucide-react'
 
-export default function PayrollProcessingPage() {
-  const [processingData, setProcessingData] = useState({
-    month: 'January',
-    year: '2024',
-    payrollDate: '2024-01-31',
-    status: 'Ready to Process',
-    totalEmployees: 150,
-    salesStaff: 45,
-    backendStaff: 105,
+interface Employee {
+  id: string
+  employeeId: string
+  name: string
+  department: string
+}
+
+export default function MonthlyPayrollProcessingPage() {
+  const [month, setMonth] = useState('January')
+  const [monthNum, setMonthNum] = useState(1)
+  const [year, setYear] = useState('2024')
+  const [yearNum, setYearNum] = useState(2024)
+  const [payrollDate, setPayrollDate] = useState('2024-01-31')
+  
+  // Update month number when month name changes
+  useEffect(() => {
+    const monthMap: { [key: string]: number } = {
+      'January': 1, 'February': 2, 'March': 3, 'April': 4, 'May': 5, 'June': 6,
+      'July': 7, 'August': 8, 'September': 9, 'October': 10, 'November': 11, 'December': 12
+    }
+    setMonthNum(monthMap[month] || 1)
+  }, [month])
+  
+  useEffect(() => {
+    setYearNum(parseInt(year) || new Date().getFullYear())
+  }, [year])
+  const [processingType, setProcessingType] = useState('all')
+  const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
+  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('')
+  const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false)
+  
+  // Sample employee data
+  const employees: Employee[] = [
+    { id: '1', employeeId: 'EMP001', name: 'Rajesh Kumar', department: 'Sales' },
+    { id: '2', employeeId: 'EMP002', name: 'Priya Sharma', department: 'Medical' },
+    { id: '3', employeeId: 'EMP003', name: 'Vikram Singh', department: 'Technical' },
+    { id: '4', employeeId: 'EMP004', name: 'Anjali Patel', department: 'Sales' },
+    { id: '5', employeeId: 'EMP005', name: 'Meera Reddy', department: 'HR' },
+    { id: '6', employeeId: 'EMP006', name: 'Amit Kumar', department: 'IT' },
+    { id: '7', employeeId: 'EMP007', name: 'Sneha Desai', department: 'Finance' },
+    { id: '8', employeeId: 'EMP008', name: 'Rohit Sharma', department: 'Sales' },
+    { id: '9', employeeId: 'EMP009', name: 'Kavita Joshi', department: 'Medical' },
+    { id: '10', employeeId: 'EMP010', name: 'Neha Gupta', department: 'Technical' },
+  ]
+  const [employeeBreakdown, setEmployeeBreakdown] = useState({
+    total: 150,
+    sales: 45,
+    backend: 105,
     newJoiners: 5,
-    salaryRevisions: 8,
-    totalGrossSalary: 4500000,
-    totalDeductions: 350000,
-    netPayroll: 4150000,
-    employerContributions: 450000,
-    totalCTC: 4950000
+    salaryRevisions: 8
   })
-  const [processingSteps, setProcessingSteps] = useState([
-    { step: 1, name: 'Attendance Data Imported', status: 'completed', progress: 100, duration: '2 minutes', records: '150/150 employees' },
-    { step: 2, name: 'Salary Components Calculated', status: 'completed', progress: 100, duration: '5 minutes', records: '150/150 employees' },
-    { step: 3, name: 'Performance Adjustments Applied', status: 'completed', progress: 100, duration: '3 minutes', records: '45/45 sales staff' },
-    { step: 4, name: 'Statutory Deductions Calculated', status: 'completed', progress: 100, duration: '4 minutes', records: '150/150 employees' },
-    { step: 5, name: 'Net Salary Calculation', status: 'in-progress', progress: 80, duration: '2 minutes', records: '120/150 employees' },
-    { step: 6, name: 'Payslip Generation', status: 'pending', progress: 0, duration: '5 minutes', records: '0/150 employees' },
-    { step: 7, name: 'Financial Integration', status: 'pending', progress: 0, duration: '3 minutes', records: '0/150 employees' },
-    { step: 8, name: 'Email Distribution', status: 'pending', progress: 0, duration: '2 minutes', records: '0/150 employees' }
+  const [steps, setSteps] = useState([
+    {
+      id: 1,
+      name: 'Attendance Data Import',
+      status: 'completed',
+      employees: '150/150',
+      details: {
+        totalDays: 31,
+        avgPresentDays: 28.5,
+        leavesApplied: 150
+      }
+    },
+    {
+      id: 2,
+      name: 'Salary Components Calculation',
+      status: 'completed',
+      employees: '150/150',
+      details: {
+        basicCalculated: true,
+        hraCalculated: true,
+        specialAllowanceCalculated: true,
+        adjustedGrossCalculated: true
+      }
+    },
+    {
+      id: 3,
+      name: 'Performance Adjustments (Sales Staff)',
+      status: 'completed',
+      employees: '45/45',
+      details: {
+        salesDataImported: true,
+        performanceStatusCalculated: true,
+        deductionsIncentivesApplied: true,
+        distribution: {
+          excellent: { count: 12, percentage: 27 },
+          good: { count: 18, percentage: 40 },
+          average: { count: 10, percentage: 22 },
+          belowAverage: { count: 3, percentage: 7 },
+          poor: { count: 2, percentage: 4 }
+        }
+      }
+    },
+    {
+      id: 4,
+      name: 'Statutory Deductions Calculation',
+      status: 'completed',
+      employees: '150/150',
+      details: {
+        epfCalculated: true,
+        esicCalculated: true,
+        professionalTaxCalculated: true,
+        tdsCalculated: true,
+        gratuityCalculated: true
+      }
+    },
+    {
+      id: 5,
+      name: 'Net Salary Calculation',
+      status: 'in-progress',
+      employees: '120/150',
+      progress: 80,
+      details: {
+        netTakeHomeCalculated: true,
+        ctcCalculationsInProgress: true
+      }
+    },
+    {
+      id: 6,
+      name: 'Payslip Generation',
+      status: 'pending',
+      employees: '0/150',
+      details: {
+        waitingForStep5: true
+      }
+    },
+    {
+      id: 7,
+      name: 'Financial Integration',
+      status: 'pending',
+      employees: '0/150',
+      details: {
+        journalEntriesCreation: true,
+        accountingIntegration: true
+      }
+    }
   ])
-  const [errors, setErrors] = useState([
-    '3 employees have missing attendance data',
-    '2 employees have salary revision pending approval',
-    '1 employee has invalid bank account details'
-  ])
-  const [loading, setLoading] = useState(false)
+  const [payrollSummary, setPayrollSummary] = useState({
+    totalGrossSalary: 4520000,
+    totalNetPay: 3850000,
+    totalEmployeeDeductions: 670000,
+    totalEmployerContributions: 875000,
+    totalMonthlyCTC: 5445000,
+    breakdown: {
+      epfEmployee: 180000,
+      epfEmployer: 180000,
+      esicEmployee: 33900,
+      esicEmployer: 147100,
+      professionalTax: 30000,
+      tds: 425000,
+      gratuity: 363000
+    }
+  })
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -54,807 +191,695 @@ export default function PayrollProcessingPage() {
     }).format(amount)
   }
 
-  const getStepStatus = (status: string) => {
+  const getStepIcon = (status: string) => {
     switch (status) {
       case 'completed':
-        return <CheckCircle className="w-5 h-5 text-green-500" />
+        return <CheckCircle className="h-5 w-5 text-green-600" />
       case 'in-progress':
-        return <Clock className="w-5 h-5 text-blue-500" />
+        return <Clock className="h-5 w-5 text-blue-600 animate-pulse" />
       case 'pending':
-        return <AlertTriangle className="w-5 h-5 text-gray-400" />
+        return <AlertTriangle className="h-5 w-5 text-gray-400" />
       default:
-        return <AlertTriangle className="w-5 h-5 text-gray-400" />
+        return <AlertTriangle className="h-5 w-5 text-gray-400" />
     }
   }
 
-  const getStepBadge = (status: string) => {
+  const getStepStatusBadge = (status: string) => {
     switch (status) {
       case 'completed':
-        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Completed</Badge>
+        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">✅ Completed</Badge>
       case 'in-progress':
-        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">In Progress</Badge>
+        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">⏳ In Progress</Badge>
       case 'pending':
-        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">Pending</Badge>
+        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">⏳ Pending</Badge>
       default:
         return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{status}</Badge>
     }
   }
 
-  const handleStartProcessing = () => {
-    setLoading(true)
-    alert('Starting payroll processing...')
-    setTimeout(() => setLoading(false), 2000)
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const years = ['2024', '2023', '2022', '2021', '2020']
+
+  // Filter employees based on search term
+  const filteredEmployees = employees.filter(employee => {
+    if (!employeeSearchTerm) return true
+    const searchLower = employeeSearchTerm.toLowerCase()
+    return (
+      employee.name.toLowerCase().includes(searchLower) ||
+      employee.employeeId.toLowerCase().includes(searchLower) ||
+      employee.department.toLowerCase().includes(searchLower)
+    )
+  })
+
+  // Filter out already selected employees from dropdown
+  const availableEmployees = filteredEmployees.filter(
+    emp => !selectedEmployees.includes(emp.id)
+  )
+
+  const handleAddEmployee = (employeeId: string) => {
+    if (!selectedEmployees.includes(employeeId)) {
+      setSelectedEmployees([...selectedEmployees, employeeId])
+      setEmployeeSearchTerm('')
+      setShowEmployeeDropdown(false)
+    }
   }
 
-  const handlePauseProcessing = () => {
-    alert('Pausing payroll processing...')
-  }
-
-  const handleRetryFailed = () => {
-    alert('Retrying failed steps...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing processing details...')
+  const handleRemoveEmployee = (employeeId: string) => {
+    setSelectedEmployees(selectedEmployees.filter(id => id !== employeeId))
   }
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6">
         {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Calculator, Users, CheckCircle, Clock, AlertTriangle, Play, Pause, RotateCcw, Eye, BarChart3, DollarSign, TrendingUp, Building, UserCheck, Calendar, Target } from 'lucide-react'
-
-export default function PayrollProcessingPage() {
-  const [processingData, setProcessingData] = useState({
-    month: 'January',
-    year: '2024',
-    payrollDate: '2024-01-31',
-    status: 'Ready to Process',
-    totalEmployees: 150,
-    salesStaff: 45,
-    backendStaff: 105,
-    newJoiners: 5,
-    salaryRevisions: 8,
-    totalGrossSalary: 4500000,
-    totalDeductions: 350000,
-    netPayroll: 4150000,
-    employerContributions: 450000,
-    totalCTC: 4950000
-  })
-  const [processingSteps, setProcessingSteps] = useState([
-    { step: 1, name: 'Attendance Data Imported', status: 'completed', progress: 100, duration: '2 minutes', records: '150/150 employees' },
-    { step: 2, name: 'Salary Components Calculated', status: 'completed', progress: 100, duration: '5 minutes', records: '150/150 employees' },
-    { step: 3, name: 'Performance Adjustments Applied', status: 'completed', progress: 100, duration: '3 minutes', records: '45/45 sales staff' },
-    { step: 4, name: 'Statutory Deductions Calculated', status: 'completed', progress: 100, duration: '4 minutes', records: '150/150 employees' },
-    { step: 5, name: 'Net Salary Calculation', status: 'in-progress', progress: 80, duration: '2 minutes', records: '120/150 employees' },
-    { step: 6, name: 'Payslip Generation', status: 'pending', progress: 0, duration: '5 minutes', records: '0/150 employees' },
-    { step: 7, name: 'Financial Integration', status: 'pending', progress: 0, duration: '3 minutes', records: '0/150 employees' },
-    { step: 8, name: 'Email Distribution', status: 'pending', progress: 0, duration: '2 minutes', records: '0/150 employees' }
-  ])
-  const [errors, setErrors] = useState([
-    '3 employees have missing attendance data',
-    '2 employees have salary revision pending approval',
-    '1 employee has invalid bank account details'
-  ])
-  const [loading, setLoading] = useState(false)
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
-
-  const getStepStatus = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return <CheckCircle className="w-5 h-5 text-green-500" />
-      case 'in-progress':
-        return <Clock className="w-5 h-5 text-blue-500" />
-      case 'pending':
-        return <AlertTriangle className="w-5 h-5 text-gray-400" />
-      default:
-        return <AlertTriangle className="w-5 h-5 text-gray-400" />
-    }
-  }
-
-  const getStepBadge = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Completed</Badge>
-      case 'in-progress':
-        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">In Progress</Badge>
-      case 'pending':
-        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">Pending</Badge>
-      default:
-        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{status}</Badge>
-    }
-  }
-
-  const handleStartProcessing = () => {
-    setLoading(true)
-    alert('Starting payroll processing...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handlePauseProcessing = () => {
-    alert('Pausing payroll processing...')
-  }
-
-  const handleRetryFailed = () => {
-    alert('Retrying failed steps...')
-  }
-
-  const handleViewDetails = () => {
-    alert('Viewing processing details...')
-  }
-
-  
-  const handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              <Buttonvariant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base" onClick={handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan}>
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <Calculator className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">💰 Payroll Processing Dashboard</span>
-                <span className="sm:hidden">💰 Processing</span>
-              </h1>
+        <div className="mb-6 pt-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+            <div className="flex items-center gap-3">
+              <Link href="/payroll">
+                <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+                  Process Payroll
+                </h1>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  Monthly payroll processing and calculation
+                </p>
+              </div>
             </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleStartProcessing}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Play className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Processing...' : 'Start Processing'}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto border-gray-300 dark:border-gray-700">
+                <Save className="h-4 w-4 mr-2" />
+                Save Draft
               </Button>
             </div>
           </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Process monthly payroll with automated calculations
-          </p>
         </div>
 
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Payroll Period Selection */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📅 Payroll Period Selection
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure payroll period and processing settings
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Month</Label>
-                  <Select value={processingData.month} onValueChange={(value) => setProcessingData(prev => ({ ...prev, month: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((month) => (
-                        <SelectItem key={month} value={month}>
-                          {month}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Year</Label>
-                  <Select value={processingData.year} onValueChange={(value) => setProcessingData(prev => ({ ...prev, year: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select year" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['2024', '2023', '2022'].map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Payroll Date</Label>
-                  <Input
-                    type="date"
-                    value={processingData.payrollDate}
-                    onChange={(e) => setProcessingData(prev => ({ ...prev, payrollDate: e.target.value }))}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Processing Status</Label>
-                  <Select value={processingData.status} onValueChange={(value) => setProcessingData(prev => ({ ...prev, status: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['Ready to Process', 'In Progress', 'Completed', 'Failed'].map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {status}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+        {/* Payroll Period Selection */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <Calendar className="h-5 w-5 text-blue-600" />
+              Payroll Period
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Month
+                </Label>
+                <Select value={month} onValueChange={setMonth}>
+                  <SelectTrigger className="w-full border-gray-300 dark:border-gray-700">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((m) => (
+                      <SelectItem key={m} value={m}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Employee Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📊 Employee Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Employee distribution and processing statistics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{processingData.totalEmployees}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Total Employees</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{processingData.salesStaff}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Sales Staff (30%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <Building className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{processingData.backendStaff}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Backend Staff (70%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <UserCheck className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{processingData.newJoiners}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">New Joiners</p>
-                  </CardContent>
-                </Card>
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Year
+                </Label>
+                <Select value={year} onValueChange={setYear}>
+                  <SelectTrigger className="w-full border-gray-300 dark:border-gray-700">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map((y) => (
+                      <SelectItem key={y} value={y}>{y}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 border border-teal-200 dark:border-teal-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-teal-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-teal-900 dark:text-teal-100">{processingData.salaryRevisions}</h3>
-                    <p className="text-sm text-teal-700 dark:text-teal-300">Salary Revisions</p>
-                  </CardContent>
-                </Card>
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Payroll Date
+                </Label>
+                <Input
+                  type="date"
+                  value={payrollDate}
+                  onChange={(e) => setPayrollDate(e.target.value)}
+                  className="w-full border-gray-300 dark:border-gray-700"
+                />
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Processing Steps */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Processing Steps
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Automated payroll processing workflow
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {processingSteps.map((step, index) => (
-                  <div key={step.step} className="flex items-center space-x-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex-shrink-0">
-                      {getStepStatus(step.status)}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-                          Step {step.step}: {step.name}
-                        </h4>
-                        {getStepBadge(step.status)}
-                      </div>
-                      <div className="flex items-center space-x-4 text-xs text-gray-600 dark:text-gray-400">
-                        <span>Duration: {step.duration}</span>
-                        <span>Records: {step.records}</span>
-                      </div>
-                      <div className="mt-2">
-                        <Progress value={step.progress} className="h-2" />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Payroll Summary */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Payroll Summary
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Financial overview of the payroll processing
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-green-900 dark:text-green-100">{formatCurrency(processingData.totalGrossSalary)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Gross Salary</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 border border-red-200 dark:border-red-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-red-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-red-900 dark:text-red-100">{formatCurrency(processingData.totalDeductions)}</h3>
-                    <p className="text-sm text-red-700 dark:text-red-300">Total Deductions</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-blue-900 dark:text-blue-100">{formatCurrency(processingData.netPayroll)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Net Payroll</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <Building className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-purple-900 dark:text-purple-100">{formatCurrency(processingData.totalCTC)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Total CTC</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Errors & Warnings */}
-          {errors.length > 0 && (
-            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-              <CardHeader className="pb-3 sm:pb-4">
-                <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                  ⚠️ Errors & Warnings
-                </CardTitle>
-                <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                  Issues that need attention before processing
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="space-y-2">
-                  {errors.map((error, index) => (
-                    <div key={index} className="flex items-center space-x-2 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-                      <AlertTriangle className="w-5 h-5 text-yellow-500" />
-                      <span className="text-sm text-yellow-700 dark:text-yellow-300">{error}</span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Processing Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Processing Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Control payroll processing operations
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleStartProcessing}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Play className="w-4 h-4 mr-2" />
-                  {loading ? 'Processing...' : 'Start Processing'}
-                </Button>
-                <Button 
-                  onClick={handlePauseProcessing}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Pause className="w-4 h-4 mr-2" />
-                  Pause
-                </Button>
-                <Button 
-                  onClick={handleRetryFailed}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <RotateCcw className="w-4 h-4 mr-2" />
-                  Retry Failed
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <Calculator className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">💰 Payroll Processing Dashboard</span>
-                <span className="sm:hidden">💰 Processing</span>
-              </h1>
             </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleStartProcessing}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
+
+            <div>
+              <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">
+                Processing Type
+              </Label>
+              <div className="flex gap-6">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    id="all"
+                    name="processingType"
+                    value="all"
+                    checked={processingType === 'all'}
+                    onChange={(e) => {
+                      setProcessingType(e.target.value)
+                      setSelectedEmployees([])
+                      setShowEmployeeDropdown(false)
+                    }}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="all" className="cursor-pointer">● All Employees</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    id="selected"
+                    name="processingType"
+                    value="selected"
+                    checked={processingType === 'selected'}
+                    onChange={(e) => {
+                      setProcessingType(e.target.value)
+                      setSelectedEmployees([])
+                      setShowEmployeeDropdown(false)
+                    }}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="selected" className="cursor-pointer">○ Selected Employees</Label>
+                </div>
+              </div>
+              
+              {/* Employee Selection Dropdown - shown when selected employees option is chosen */}
+              {processingType === 'selected' && (
+                <div className="ml-6 mt-3 space-y-3">
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                    Select Employees:
+                  </Label>
+                  
+                  {/* Search Input */}
+                  <div className="relative">
+                    <Input
+                      type="text"
+                      placeholder="Search by name or employee ID..."
+                      value={employeeSearchTerm}
+                      onChange={(e) => {
+                        setEmployeeSearchTerm(e.target.value)
+                        setShowEmployeeDropdown(true)
+                      }}
+                      onFocus={() => setShowEmployeeDropdown(true)}
+                      className="w-full border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 pr-10"
+                    />
+                    <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    
+                    {/* Dropdown */}
+                    {showEmployeeDropdown && availableEmployees.length > 0 && (
+                      <div className="absolute z-[60] w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                        {availableEmployees.map((employee) => (
+                          <div
+                            key={employee.id}
+                            onClick={() => handleAddEmployee(employee.id)}
+                            className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <div className="font-medium text-gray-900 dark:text-white">
+                                  {employee.name}
+                                </div>
+                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                  {employee.employeeId} • {employee.department}
+                                </div>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 w-6 p-0"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleAddEmployee(employee.id)
+                                }}
+                              >
+                                <CheckCircle className="h-4 w-4 text-blue-600" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Selected Employees List */}
+                  {selectedEmployees.length > 0 && (
+                    <div className="space-y-2">
+                      <Label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                        Selected Employees ({selectedEmployees.length}):
+                      </Label>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedEmployees.map((empId) => {
+                          const emp = employees.find(e => e.id === empId)
+                          if (!emp) return null
+                          return (
+                            <Badge
+                              key={empId}
+                              className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 px-3 py-1 flex items-center gap-2"
+                            >
+                              <span>{emp.name} ({emp.employeeId})</span>
+                              <button
+                                onClick={() => handleRemoveEmployee(empId)}
+                                className="hover:bg-blue-200 dark:hover:bg-blue-800 rounded-full p-0.5"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Show message if no employees found */}
+                  {showEmployeeDropdown && availableEmployees.length === 0 && employeeSearchTerm && (
+                    <div className="absolute z-[60] w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-lg p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                      No employees found matching "{employeeSearchTerm}"
+                    </div>
+                  )}
+                  
+                  {/* Close dropdown when clicking outside */}
+                  {showEmployeeDropdown && (
+                    <div
+                      className="fixed inset-0 z-[50]"
+                      onClick={() => {
+                        setShowEmployeeDropdown(false)
+                        setEmployeeSearchTerm('')
+                      }}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-4">
+              <Button
+                onClick={async () => {
+                  const params = new URLSearchParams({
+                    month: monthNum.toString(),
+                    year: yearNum.toString(),
+                    payrollDate: payrollDate
+                  })
+                  
+                  if (processingType === 'selected' && selectedEmployees.length > 0) {
+                    // Pass selected employee IDs
+                    const selectedEmps = employees.filter(e => selectedEmployees.includes(e.id))
+                    selectedEmps.forEach((emp, idx) => {
+                      params.append(`employee${idx}`, emp.employeeId)
+                    })
+                    params.append('employeeIds', selectedEmployees.join(','))
+                  }
+                  
+                  window.location.href = `/payroll/process/preview?${params.toString()}`
+                }}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
               >
-                <Play className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Processing...' : 'Start Processing'}
+                <Play className="h-4 w-4 mr-2" />
+                Process Payroll
+              </Button>
+              <Button
+                onClick={async () => {
+                  const params = new URLSearchParams({
+                    month: monthNum.toString(),
+                    year: yearNum.toString(),
+                    payrollDate: payrollDate
+                  })
+                  
+                  if (processingType === 'selected' && selectedEmployees.length > 0) {
+                    const selectedEmps = employees.filter(e => selectedEmployees.includes(e.id))
+                    selectedEmps.forEach((emp, idx) => {
+                      params.append(`employee${idx}`, emp.employeeId)
+                    })
+                    params.append('employeeIds', selectedEmployees.join(','))
+                  }
+                  
+                  window.location.href = `/payroll/process/preview?${params.toString()}`
+                }}
+                variant="outline"
+                className="border-gray-300 dark:border-gray-700"
+              >
+                <Eye className="h-4 w-4 mr-2" />
+                Preview Calculation
               </Button>
             </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Process monthly payroll with automated calculations
-          </p>
-        </div>
+          </CardContent>
+        </Card>
 
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Payroll Period Selection */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📅 Payroll Period Selection
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure payroll period and processing settings
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Month</Label>
-                  <Select value={processingData.month} onValueChange={(value) => setProcessingData(prev => ({ ...prev, month: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((month) => (
-                        <SelectItem key={month} value={month}>
-                          {month}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Year</Label>
-                  <Select value={processingData.year} onValueChange={(value) => setProcessingData(prev => ({ ...prev, year: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select year" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['2024', '2023', '2022'].map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Payroll Date</Label>
-                  <Input
-                    type="date"
-                    value={processingData.payrollDate}
-                    onChange={(e) => setProcessingData(prev => ({ ...prev, payrollDate: e.target.value }))}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Processing Status</Label>
-                  <Select value={processingData.status} onValueChange={(value) => setProcessingData(prev => ({ ...prev, status: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['Ready to Process', 'In Progress', 'Completed', 'Failed'].map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {status}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+        {/* Employee Breakdown Summary */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-blue-600" />
+              Employee Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+              <div className="text-center p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                  {employeeBreakdown.total}
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Total</p>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Employee Breakdown */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📊 Employee Breakdown
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Employee distribution and processing statistics
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{processingData.totalEmployees}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Total Employees</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <Target className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{processingData.salesStaff}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Sales Staff (30%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <Building className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{processingData.backendStaff}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Backend Staff (70%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <UserCheck className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{processingData.newJoiners}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">New Joiners</p>
-                  </CardContent>
-                </Card>
+              <div className="text-center p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                  {employeeBreakdown.sales}
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Sales Staff</p>
+                <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">(30%)</p>
               </div>
-
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 border border-teal-200 dark:border-teal-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-teal-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-teal-900 dark:text-teal-100">{processingData.salaryRevisions}</h3>
-                    <p className="text-sm text-teal-700 dark:text-teal-300">Salary Revisions</p>
-                  </CardContent>
-                </Card>
+              <div className="text-center p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                  {employeeBreakdown.backend}
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Backend Staff</p>
+                <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">(70%)</p>
               </div>
-            </CardContent>
-          </Card>
+              <div className="text-center p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                  {employeeBreakdown.newJoiners}
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">New Joiners</p>
+              </div>
+              <div className="text-center p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg">
+                <p className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
+                  {employeeBreakdown.salaryRevisions}
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Salary Revisions</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Processing Steps */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🎯 Processing Steps
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Automated payroll processing workflow
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                {processingSteps.map((step, index) => (
-                  <div key={step.step} className="flex items-center space-x-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                    <div className="flex-shrink-0">
-                      {getStepStatus(step.status)}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-                          Step {step.step}: {step.name}
-                        </h4>
-                        {getStepBadge(step.status)}
-                      </div>
-                      <div className="flex items-center space-x-4 text-xs text-gray-600 dark:text-gray-400">
-                        <span>Duration: {step.duration}</span>
-                        <span>Records: {step.records}</span>
-                      </div>
-                      <div className="mt-2">
-                        <Progress value={step.progress} className="h-2" />
+        {/* Processing Steps */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+              Processing Steps
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {steps.map((step) => (
+                <div key={step.id} className="border-l-4 border-blue-200 dark:border-blue-800 pl-4 pb-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      {getStepIcon(step.status)}
+                      <div>
+                        <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                          Step {step.id}: {step.name}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-1">
+                          {getStepStatusBadge(step.status)}
+                          <span className="text-sm text-gray-600 dark:text-gray-400">
+                            ({step.employees} employees)
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Payroll Summary */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📈 Payroll Summary
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Financial overview of the payroll processing
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <DollarSign className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-green-900 dark:text-green-100">{formatCurrency(processingData.totalGrossSalary)}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Total Gross Salary</p>
-                  </CardContent>
-                </Card>
+                  <div className="ml-8 bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg space-y-3">
+                    {step.status === 'in-progress' && (
+                      <div className="mb-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-gray-600 dark:text-gray-400">Progress:</span>
+                          <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                            {step.progress}%
+                          </span>
+                        </div>
+                        <Progress value={step.progress} className="h-2" />
+                      </div>
+                    )}
 
-                <Card className="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 border border-red-200 dark:border-red-700">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="w-8 h-8 text-red-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-red-900 dark:text-red-100">{formatCurrency(processingData.totalDeductions)}</h3>
-                    <p className="text-sm text-red-700 dark:text-red-300">Total Deductions</p>
-                  </CardContent>
-                </Card>
+                    {step.id === 1 && (
+                      <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <p>• Total Days: {step.details.totalDays}</p>
+                        <p>• Average Present Days: {step.details.avgPresentDays}</p>
+                        <p>• Leaves Applied: {step.details.leavesApplied}</p>
+                      </div>
+                    )}
 
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <BarChart3 className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-blue-900 dark:text-blue-100">{formatCurrency(processingData.netPayroll)}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">Net Payroll</p>
-                  </CardContent>
-                </Card>
+                    {step.id === 2 && (
+                      <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <p>• Basic Salary calculated</p>
+                        <p>• HRA calculated</p>
+                        <p>• Special Allowance calculated</p>
+                        <p>• Adjusted gross calculated based on attendance</p>
+                      </div>
+                    )}
 
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <Building className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-lg font-bold text-purple-900 dark:text-purple-100">{formatCurrency(processingData.totalCTC)}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Total CTC</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
+                    {step.id === 3 && (
+                      <div className="space-y-3">
+                        <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                          <p>• Sales data imported</p>
+                          <p>• Performance status calculated</p>
+                          <p>• Deductions/Incentives applied</p>
+                        </div>
+                        <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
+                          <p className="text-sm font-medium text-gray-900 dark:text-white mb-2">
+                            Performance Distribution:
+                          </p>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex items-center gap-2">
+                              <span className="text-green-600">🟢</span>
+                              <span>Excellent: {step.details.distribution.excellent.count} ({step.details.distribution.excellent.percentage}%)</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-yellow-600">🟡</span>
+                              <span>Good: {step.details.distribution.good.count} ({step.details.distribution.good.percentage}%)</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-yellow-600">🟡</span>
+                              <span>Average: {step.details.distribution.average.count} ({step.details.distribution.average.percentage}%)</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-red-600">🔴</span>
+                              <span>Below Average: {step.details.distribution.belowAverage.count} ({step.details.distribution.belowAverage.percentage}%)</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-red-600">🔴</span>
+                              <span>Poor: {step.details.distribution.poor.count} ({step.details.distribution.poor.percentage}%)</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
-          {/* Errors & Warnings */}
-          {errors.length > 0 && (
-            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-              <CardHeader className="pb-3 sm:pb-4">
-                <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                  ⚠️ Errors & Warnings
-                </CardTitle>
-                <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                  Issues that need attention before processing
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="space-y-2">
-                  {errors.map((error, index) => (
-                    <div key={index} className="flex items-center space-x-2 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-                      <AlertTriangle className="w-5 h-5 text-yellow-500" />
-                      <span className="text-sm text-yellow-700 dark:text-yellow-300">{error}</span>
+                    {step.id === 4 && (
+                      <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <p>• EPF calculated (Employee & Employer)</p>
+                        <p>• ESIC calculated (Employee & Employer)</p>
+                        <p>• Professional Tax calculated</p>
+                        <p>• TDS calculated</p>
+                        <p>• Gratuity calculated</p>
+                      </div>
+                    )}
+
+                    {step.id === 5 && (
+                      <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <p>• Net take home calculated</p>
+                        <p>• CTC calculations in progress</p>
+                      </div>
+                    )}
+
+                    {step.id === 6 && (
+                      <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <p>• Waiting for Step 5 completion</p>
+                      </div>
+                    )}
+
+                    {step.id === 7 && (
+                      <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                        <p>• Journal entries creation</p>
+                        <p>• Accounting integration</p>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-2 mt-4">
+                      <Link href={`/payroll/process/step/${step.id}`}>
+                        <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                          <Eye className="h-3 w-3 mr-1" />
+                          View Details
+                        </Button>
+                      </Link>
+                      {step.status === 'completed' && (
+                        <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                          <RotateCcw className="h-3 w-3 mr-1" />
+                          {step.id === 1 ? 'Re-import' : 'Recalculate'}
+                        </Button>
+                      )}
+                      {step.status === 'in-progress' && (
+                        <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                          <Pause className="h-3 w-3 mr-1" />
+                          Pause
+                        </Button>
+                      )}
+                      {step.status === 'pending' && (
+                        <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                          Skip
+                        </Button>
+                      )}
                     </div>
-                  ))}
+                  </div>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Processing Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Processing Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Control payroll processing operations
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleStartProcessing}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Play className="w-4 h-4 mr-2" />
-                  {loading ? 'Processing...' : 'Start Processing'}
-                </Button>
-                <Button 
-                  onClick={handlePauseProcessing}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Pause className="w-4 h-4 mr-2" />
-                  Pause
-                </Button>
-                <Button 
-                  onClick={handleRetryFailed}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <RotateCcw className="w-4 h-4 mr-2" />
-                  Retry Failed
-                </Button>
-                <Button 
-                  onClick={handleViewDetails}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
+        {/* Payroll Summary Preview */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <DollarSign className="h-5 w-5 text-blue-600" />
+              Payroll Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Total Gross Salary:</span>
+                    <span className="text-base font-semibold text-gray-900 dark:text-white">
+                      {formatCurrency(payrollSummary.totalGrossSalary)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Total Net Pay:</span>
+                    <span className="text-base font-semibold text-green-600 dark:text-green-400">
+                      {formatCurrency(payrollSummary.totalNetPay)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Total Employee Deductions:</span>
+                    <span className="text-base font-semibold text-red-600 dark:text-red-400">
+                      {formatCurrency(payrollSummary.totalEmployeeDeductions)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Total Employer Contributions:</span>
+                    <span className="text-base font-semibold text-orange-600 dark:text-orange-400">
+                      {formatCurrency(payrollSummary.totalEmployerContributions)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-gray-200 dark:border-gray-700">
+                    <span className="text-base font-semibold text-gray-900 dark:text-white">Total Monthly CTC:</span>
+                    <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                      {formatCurrency(payrollSummary.totalMonthlyCTC)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white mb-2">Breakdown:</p>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">• EPF Employee:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {formatCurrency(payrollSummary.breakdown.epfEmployee)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">• EPF Employer:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {formatCurrency(payrollSummary.breakdown.epfEmployer)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">• ESIC Employee:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {formatCurrency(payrollSummary.breakdown.esicEmployee)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">• ESIC Employer:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {formatCurrency(payrollSummary.breakdown.esicEmployer)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">• Professional Tax:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {formatCurrency(payrollSummary.breakdown.professionalTax)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">• TDS:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {formatCurrency(payrollSummary.breakdown.tds)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">• Gratuity:</span>
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {formatCurrency(payrollSummary.breakdown.gratuity)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-        </div>
+
+              <div className="flex flex-wrap gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <Link href="/payroll/process/summary">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Eye className="h-4 w-4 mr-2" />
+                    View Detailed Summary
+                  </Button>
+                </Link>
+                <Link href="/payroll/process/export">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Download className="h-4 w-4 mr-2" />
+                    Export Summary
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardContent className="pt-6">
+            <div className="flex flex-wrap gap-3">
+              <Link href="/payroll">
+                <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Previous
+                </Button>
+              </Link>
+              <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                <Save className="h-4 w-4 mr-2" />
+                Save Draft
+              </Button>
+              <Link href="/payroll/process/preview">
+                <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview All
+                </Button>
+              </Link>
+              <Link href="/payroll/review">
+                <Button className="bg-green-600 hover:bg-green-700 text-white">
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Submit for Approval
+                </Button>
+              </Link>
+              <Link href="/payroll">
+                <Button variant="outline" className="border-red-300 dark:border-red-700 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20">
+                  ❌ Cancel
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </AppLayout>
   )

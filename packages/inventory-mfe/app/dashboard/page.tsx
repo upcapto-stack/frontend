@@ -18,7 +18,8 @@ import {
   Warehouse,
   Filter,
   Download,
-  RefreshCw
+  RefreshCw,
+  ArrowLeft
 } from 'lucide-react';
 
 interface InventoryStats {
@@ -214,9 +215,20 @@ export default function InventoryDashboard() {
     <div className="min-h-screen bg-gray-50 p-6">
       {/* Header */}
       <div className="mb-8">
+        <div className="mb-4">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => window.location.href = 'http://localhost:3000/tenant-admin'}
+            className="mb-4"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Tenant Admin
+          </Button>
+        </div>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">📊 Inventory Management</h1>
+            <h1 className="text-3xl font-bold text-gray-900">Inventory Management</h1>
             <p className="text-gray-600 mt-2">Manage your inventory, track stock levels, and monitor product performance</p>
           </div>
           <div className="flex items-center space-x-4">

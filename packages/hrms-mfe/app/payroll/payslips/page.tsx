@@ -1,910 +1,886 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Receipt, Send, Download, Printer, Mail, MessageSquare, FileText, CheckCircle, Clock, AlertTriangle, Eye, Settings, Users, Calendar, Bell, Smartphone, Laptop } from 'lucide-react'
+import { Progress } from '@/components/ui/progress'
+import { Label } from '@/components/ui/label'
+import { 
+  ArrowLeft, 
+  FileText, 
+  Send, 
+  Download, 
+  Printer, 
+  Eye,
+  Settings,
+  CheckCircle,
+  XCircle,
+  Clock,
+  AlertTriangle,
+  Pause,
+  X,
+  Search,
+  XCircle as RemoveIcon
+} from 'lucide-react'
+
+interface GeneratedPayslip {
+  id: string
+  employee: string
+  period: string
+  status: 'ready' | 'failed'
+  size: string
+  generated: string
+}
+
+interface Employee {
+  id: string
+  employeeId: string
+  name: string
+  department: string
+}
 
 export default function PayslipGenerationPage() {
-  const [payslipData, setPayslipData] = useState({
-    month: 'January',
-    year: '2024',
-    payrollDate: '2024-01-31',
-    totalEmployees: 150,
-    generated: 150,
-    status: 'Ready for Distribution',
-    distribution: 'Pending'
-  })
-  const [generationStatus, setGenerationStatus] = useState({
-    generated: 150,
-    pdfCreated: 150,
-    emailReady: 150,
-    emailSent: 0,
-    smsSent: 0
-  })
-  const [distributionOptions, setDistributionOptions] = useState({
-    email: true,
-    sms: true,
-    whatsapp: true,
-    pdfDownload: true,
-    print: true
-  })
+  const [payrollPeriod, setPayrollPeriod] = useState('January 2024')
+  const [generationType, setGenerationType] = useState('all')
+  const [selectedDepartment, setSelectedDepartment] = useState('')
+  const [selectedStore, setSelectedStore] = useState('')
+  const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
+  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('')
+  const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false)
   const [template, setTemplate] = useState('Standard Payslip Template')
-  const [language, setLanguage] = useState('English')
-  const [format, setFormat] = useState('PDF')
-  const [branding, setBranding] = useState('LensTrack Logo')
-  const [loading, setLoading] = useState(false)
+  const [format, setFormat] = useState('pdf')
+  
+  // Sample employee data
+  const employees: Employee[] = [
+    { id: '1', employeeId: 'EMP001', name: 'Rajesh Kumar', department: 'Sales' },
+    { id: '2', employeeId: 'EMP002', name: 'Priya Sharma', department: 'Medical' },
+    { id: '3', employeeId: 'EMP003', name: 'Vikram Singh', department: 'Technical' },
+    { id: '4', employeeId: 'EMP004', name: 'Anjali Patel', department: 'Sales' },
+    { id: '5', employeeId: 'EMP005', name: 'Meera Reddy', department: 'HR' },
+    { id: '6', employeeId: 'EMP006', name: 'Amit Kumar', department: 'IT' },
+    { id: '7', employeeId: 'EMP007', name: 'Sneha Desai', department: 'Finance' },
+    { id: '8', employeeId: 'EMP008', name: 'Rohit Sharma', department: 'Sales' },
+    { id: '9', employeeId: 'EMP009', name: 'Kavita Joshi', department: 'Medical' },
+    { id: '10', employeeId: 'EMP010', name: 'Neha Gupta', department: 'Technical' },
+  ]
+  const [options, setOptions] = useState({
+    includeLogo: true,
+    includeSignature: true,
+    includeQRCode: true,
+    includePerformanceSummary: true,
+    includeTaxStatement: false,
+    watermark: false
+  })
+  const [isGenerating, setIsGenerating] = useState(false)
+  const [progress, setProgress] = useState(85)
+  const [generated, setGenerated] = useState(128)
+  const [failed, setFailed] = useState(2)
+  const [total, setTotal] = useState(150)
+  const [currentProcessing, setCurrentProcessing] = useState('Rajesh Kumar (SALES-001)')
+  const [selectedRecords, setSelectedRecords] = useState<string[]>([])
+  const [selectAll, setSelectAll] = useState(false)
 
-  const templates = ['Standard Payslip Template', 'Detailed Payslip Template', 'Simple Payslip Template']
-  const languages = ['English', 'Hindi', 'Marathi', 'Gujarati']
-  const formats = ['PDF', 'Excel', 'Word']
-  const brandingOptions = ['LensTrack Logo', 'Company Logo', 'No Logo']
+  const [generatedPayslips, setGeneratedPayslips] = useState<GeneratedPayslip[]>([
+    { id: '1', employee: 'Rajesh K.', period: 'Jan 2024', status: 'ready', size: '245 KB', generated: '10:30 AM' },
+    { id: '2', employee: 'Priya S.', period: 'Jan 2024', status: 'ready', size: '238 KB', generated: '10:31 AM' },
+    { id: '3', employee: 'Vikram S.', period: 'Jan 2024', status: 'ready', size: '241 KB', generated: '10:32 AM' },
+    { id: '4', employee: 'Anjali P.', period: 'Jan 2024', status: 'failed', size: '-', generated: '-' },
+  ])
 
-  const handleSendAll = () => {
-    setLoading(true)
-    alert('Sending all payslips...')
-    setTimeout(() => setLoading(false), 2000)
+  const [generationLog, setGenerationLog] = useState([
+    { status: 'success', message: 'Priya Sharma - Payslip generated successfully' },
+    { status: 'success', message: 'Vikram Singh - Payslip generated successfully' },
+    { status: 'error', message: 'Anjali Patel - Failed (Error: Missing attendance data)' },
+    { status: 'success', message: 'Meera Reddy - Payslip generated successfully' },
+  ])
+
+  const handleSelectRecord = (recordId: string) => {
+    if (selectedRecords.includes(recordId)) {
+      setSelectedRecords(selectedRecords.filter(id => id !== recordId))
+    } else {
+      setSelectedRecords([...selectedRecords, recordId])
+    }
+    setSelectAll(false)
   }
 
-  const handleSendSMS = () => {
-    alert('Sending SMS notifications...')
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedRecords([])
+      setSelectAll(false)
+    } else {
+      setSelectedRecords(generatedPayslips.filter(p => p.status === 'ready').map(p => p.id))
+      setSelectAll(true)
+    }
   }
 
-  const handleDownloadAll = () => {
-    alert('Downloading all payslips...')
+  const handleGenerate = () => {
+    setIsGenerating(true)
+    setProgress(0)
+    setGenerated(0)
+    setFailed(0)
+    // Simulate generation
+    const interval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 100) {
+          clearInterval(interval)
+          setIsGenerating(false)
+          return 100
+        }
+        return prev + 5
+      })
+      setGenerated(prev => prev + 1)
+    }, 500)
   }
 
-  const handlePrintAll = () => {
-    alert('Printing all payslips...')
+  const handlePause = () => {
+    setIsGenerating(false)
   }
 
-  const handleSettings = () => {
-    alert('Opening payslip settings...')
+  const handleCancel = () => {
+    setIsGenerating(false)
+    setProgress(0)
+    setGenerated(0)
+  }
+
+  // Filter employees based on search term
+  const filteredEmployees = employees.filter(employee => {
+    if (!employeeSearchTerm) return true
+    const searchLower = employeeSearchTerm.toLowerCase()
+    return (
+      employee.name.toLowerCase().includes(searchLower) ||
+      employee.employeeId.toLowerCase().includes(searchLower) ||
+      employee.department.toLowerCase().includes(searchLower)
+    )
+  })
+
+  // Filter out already selected employees from dropdown
+  const availableEmployees = filteredEmployees.filter(
+    emp => !selectedEmployees.includes(emp.id)
+  )
+
+  const handleAddEmployee = (employeeId: string) => {
+    if (!selectedEmployees.includes(employeeId)) {
+      setSelectedEmployees([...selectedEmployees, employeeId])
+      setEmployeeSearchTerm('')
+      setShowEmployeeDropdown(false)
+    }
+  }
+
+  const handleRemoveEmployee = (employeeId: string) => {
+    setSelectedEmployees(selectedEmployees.filter(id => id !== employeeId))
   }
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6">
         {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
+        <div className="mb-6 pt-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+            <div className="flex items-center gap-3">
             <Link href="/payroll">
-              'use client'
-
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Receipt, Send, Download, Printer, Mail, MessageSquare, FileText, CheckCircle, Clock, AlertTriangle, Eye, Settings, Users, Calendar, Bell, Smartphone, Laptop } from 'lucide-react'
-
-export default function PayslipGenerationPage() {
-  const [payslipData, setPayslipData] = useState({
-    month: 'January',
-    year: '2024',
-    payrollDate: '2024-01-31',
-    totalEmployees: 150,
-    generated: 150,
-    status: 'Ready for Distribution',
-    distribution: 'Pending'
-  })
-  const [generationStatus, setGenerationStatus] = useState({
-    generated: 150,
-    pdfCreated: 150,
-    emailReady: 150,
-    emailSent: 0,
-    smsSent: 0
-  })
-  const [distributionOptions, setDistributionOptions] = useState({
-    email: true,
-    sms: true,
-    whatsapp: true,
-    pdfDownload: true,
-    print: true
-  })
-  const [template, setTemplate] = useState('Standard Payslip Template')
-  const [language, setLanguage] = useState('English')
-  const [format, setFormat] = useState('PDF')
-  const [branding, setBranding] = useState('LensTrack Logo')
-  const [loading, setLoading] = useState(false)
-
-  const templates = ['Standard Payslip Template', 'Detailed Payslip Template', 'Simple Payslip Template']
-  const languages = ['English', 'Hindi', 'Marathi', 'Gujarati']
-  const formats = ['PDF', 'Excel', 'Word']
-  const brandingOptions = ['LensTrack Logo', 'Company Logo', 'No Logo']
-
-  const handleSendAll = () => {
-    setLoading(true)
-    alert('Sending all payslips...')
-    setTimeout(() => setLoading(false), 2000)
-  }
-
-  const handleSendSMS = () => {
-    alert('Sending SMS notifications...')
-  }
-
-  const handleDownloadAll = () => {
-    alert('Downloading all payslips...')
-  }
-
-  const handlePrintAll = () => {
-    alert('Printing all payslips...')
-  }
-
-  const handleSettings = () => {
-    alert('Opening payslip settings...')
-  }
-
-  
-  const handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/payroll">
-              <Buttonvariant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base" onClick={handleArrowLeftclassNamew4h4spanclassNamehiddensminlineBacktoPayrollDashboardspanspanclassNamesmhiddenBackspan}>
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Payroll Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <Receipt className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📄 Payslip Generation & Distribution</span>
-                <span className="sm:hidden">📄 Payslips</span>
-              </h1>
+                <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Back
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+                  Generate Payslips
+                </h1>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  Generate and manage employee payslips
+                </p>
+              </div>
             </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleSendAll}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
-              >
-                <Send className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Sending...' : 'Send All Payslips'}
-              </Button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Link href="/payroll/payslips/export">
+                <Button variant="outline" className="w-full sm:w-auto border-gray-300 dark:border-gray-700">
+                  <Download className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Export</span>
+                </Button>
+              </Link>
+              <Link href="/payroll/payslips/send">
+                <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white">
+                  <Send className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Send</span>
+                </Button>
+              </Link>
             </div>
           </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Generate and distribute employee payslips
-          </p>
         </div>
 
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Payslip Period */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📅 Payslip Period
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure payslip period and settings
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Month</Label>
-                  <Select value={payslipData.month} onValueChange={(value) => setPayslipData(prev => ({ ...prev, month: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((month) => (
-                        <SelectItem key={month} value={month}>
-                          {month}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Year</Label>
-                  <Select value={payslipData.year} onValueChange={(value) => setPayslipData(prev => ({ ...prev, year: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select year" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['2024', '2023', '2022'].map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Employees</Label>
-                  <Input
-                    type="number"
-                    value={payslipData.totalEmployees}
-                    onChange={(e) => setPayslipData(prev => ({ ...prev, totalEmployees: parseInt(e.target.value) }))}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                    readOnly
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Generated</Label>
-                  <Input
-                    type="number"
-                    value={payslipData.generated}
-                    onChange={(e) => setPayslipData(prev => ({ ...prev, generated: parseInt(e.target.value) }))}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                    readOnly
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Generation Status */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📊 Generation Status
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payslip generation progress and status
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{generationStatus.generated}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Generated (100%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <FileText className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{generationStatus.pdfCreated}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">PDF Created (100%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <Mail className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{generationStatus.emailReady}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Email Ready (100%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Clock className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{generationStatus.emailSent}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Email Sent (0%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 border border-teal-200 dark:border-teal-700">
-                  <CardContent className="p-4 text-center">
-                    <MessageSquare className="w-8 h-8 text-teal-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-teal-900 dark:text-teal-100">{generationStatus.smsSent}</h3>
-                    <p className="text-sm text-teal-700 dark:text-teal-300">SMS Sent (0%)</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Distribution Options */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📧 Distribution Options
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure how payslips will be distributed to employees
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="email"
-                      checked={distributionOptions.email}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, email: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="email" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Mail className="w-4 h-4 inline mr-2" />
-                      Send via Email ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="sms"
-                      checked={distributionOptions.sms}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, sms: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="sms" className="text-sm text-gray-700 dark:text-gray-300">
-                      <MessageSquare className="w-4 h-4 inline mr-2" />
-                      Send via SMS ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="whatsapp"
-                      checked={distributionOptions.whatsapp}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, whatsapp: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="whatsapp" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Smartphone className="w-4 h-4 inline mr-2" />
-                      Send via WhatsApp ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="pdfDownload"
-                      checked={distributionOptions.pdfDownload}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, pdfDownload: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="pdfDownload" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Download className="w-4 h-4 inline mr-2" />
-                      Generate PDF for Download ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="print"
-                      checked={distributionOptions.print}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, print: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="print" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Printer className="w-4 h-4 inline mr-2" />
-                      Print Physical Copies ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Payslip Templates */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📋 Payslip Templates
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure payslip template and formatting options
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Template</Label>
-                  <Select value={template} onValueChange={setTemplate}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select template" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {templates.map((templateOption) => (
-                        <SelectItem key={templateOption} value={templateOption}>
-                          {templateOption}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Language</Label>
-                  <Select value={language} onValueChange={setLanguage}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {languages.map((lang) => (
-                        <SelectItem key={lang} value={lang}>
-                          {lang}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Format</Label>
-                  <Select value={format} onValueChange={setFormat}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select format" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {formats.map((formatOption) => (
-                        <SelectItem key={formatOption} value={formatOption}>
-                          {formatOption}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Branding</Label>
-                  <Select value={branding} onValueChange={setBranding}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select branding" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {brandingOptions.map((brand) => (
-                        <SelectItem key={brand} value={brand}>
-                          {brand}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Distribution Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Distribution Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Execute payslip distribution operations
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleSendAll}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Send className="w-4 h-4 mr-2" />
-                  {loading ? 'Sending...' : 'Send All'}
-                </Button>
-                <Button 
-                  onClick={handleSendSMS}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <MessageSquare className="w-4 h-4 mr-2" />
-                  Send SMS
-                </Button>
-                <Button 
-                  onClick={handleDownloadAll}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Download All
-                </Button>
-                <Button 
-                  onClick={handlePrintAll}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Printer className="w-4 h-4 mr-2" />
-                  Print All
-                </Button>
-                <Button 
-                  onClick={handleSettings}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Settings className="w-4 h-4 mr-2" />
-                  Settings
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <Receipt className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                <span className="hidden sm:inline">📄 Payslip Generation & Distribution</span>
-                <span className="sm:hidden">📄 Payslips</span>
-              </h1>
+        {/* Payslip Generation Options */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <FileText className="h-5 w-5 text-blue-600" />
+              Payslip Generation
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                Payroll Period:
+              </Label>
+              <Select value={payrollPeriod} onValueChange={setPayrollPeriod}>
+                <SelectTrigger className="w-full border-gray-300 dark:border-gray-700">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="January 2024">January 2024</SelectItem>
+                  <SelectItem value="December 2023">December 2023</SelectItem>
+                  <SelectItem value="November 2023">November 2023</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex space-x-2">
+
+            <div>
+              <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">
+                Generation Type:
+              </Label>
+              <div className="space-y-2">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    id="all"
+                    name="generationType"
+                    value="all"
+                    checked={generationType === 'all'}
+                    onChange={(e) => {
+                      setGenerationType(e.target.value)
+                      setSelectedDepartment('')
+                      setSelectedStore('')
+                      setSelectedEmployees([])
+                      setShowEmployeeDropdown(false)
+                    }}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="all" className="cursor-pointer">● Generate for All Employees</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    id="selected"
+                    name="generationType"
+                    value="selected"
+                    checked={generationType === 'selected'}
+                    onChange={(e) => {
+                      setGenerationType(e.target.value)
+                      setSelectedDepartment('')
+                      setSelectedStore('')
+                      setSelectedEmployees([])
+                      setShowEmployeeDropdown(false)
+                    }}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="selected" className="cursor-pointer">○ Generate for Selected Employees</Label>
+                </div>
+                
+                {/* Employee Selection Dropdown - shown when selected employees option is chosen */}
+                {generationType === 'selected' && (
+                  <div className="ml-6 mt-3 space-y-3">
+                    <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                      Select Employees:
+                    </Label>
+                    
+                    {/* Search Input */}
+                    <div className="relative">
+                      <Input
+                        type="text"
+                        placeholder="Search by name or employee ID..."
+                        value={employeeSearchTerm}
+                        onChange={(e) => {
+                          setEmployeeSearchTerm(e.target.value)
+                          setShowEmployeeDropdown(true)
+                        }}
+                        onFocus={() => setShowEmployeeDropdown(true)}
+                        className="w-full border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 pr-10"
+                      />
+                      <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      
+                      {/* Dropdown */}
+                      {showEmployeeDropdown && availableEmployees.length > 0 && (
+                        <div className="absolute z-[60] w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                          {availableEmployees.map((employee) => (
+                            <div
+                              key={employee.id}
+                              onClick={() => handleAddEmployee(employee.id)}
+                              className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer border-b border-gray-200 dark:border-gray-700 last:border-b-0"
+                            >
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <div className="font-medium text-gray-900 dark:text-white">
+                                    {employee.name}
+                                  </div>
+                                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                                    {employee.employeeId} • {employee.department}
+                                  </div>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 w-6 p-0"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    handleAddEmployee(employee.id)
+                                  }}
+                                >
+                                  <CheckCircle className="h-4 w-4 text-blue-600" />
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Selected Employees List */}
+                    {selectedEmployees.length > 0 && (
+                      <div className="space-y-2">
+                        <Label className="text-xs font-medium text-gray-600 dark:text-gray-400">
+                          Selected Employees ({selectedEmployees.length}):
+                        </Label>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedEmployees.map((empId) => {
+                            const emp = employees.find(e => e.id === empId)
+                            if (!emp) return null
+                            return (
+                              <Badge
+                                key={empId}
+                                className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 px-3 py-1 flex items-center gap-2"
+                              >
+                                <span>{emp.name} ({emp.employeeId})</span>
+                                <button
+                                  onClick={() => handleRemoveEmployee(empId)}
+                                  className="hover:bg-blue-200 dark:hover:bg-blue-800 rounded-full p-0.5"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </Badge>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Show message if no employees found */}
+                    {showEmployeeDropdown && availableEmployees.length === 0 && employeeSearchTerm && (
+                      <div className="absolute z-[60] w-full mt-1 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-lg p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                        No employees found matching "{employeeSearchTerm}"
+                      </div>
+                    )}
+                    
+                    {/* Close dropdown when clicking outside */}
+                    {showEmployeeDropdown && (
+                      <div
+                        className="fixed inset-0 z-[50]"
+                        onClick={() => {
+                          setShowEmployeeDropdown(false)
+                          setEmployeeSearchTerm('')
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    id="department"
+                    name="generationType"
+                    value="department"
+                    checked={generationType === 'department'}
+                    onChange={(e) => {
+                      setGenerationType(e.target.value)
+                      setSelectedStore('')
+                      setSelectedEmployees([])
+                      setShowEmployeeDropdown(false)
+                    }}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="department" className="cursor-pointer">○ Generate for Specific Department</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="radio"
+                    id="store"
+                    name="generationType"
+                    value="store"
+                    checked={generationType === 'store'}
+                    onChange={(e) => {
+                      setGenerationType(e.target.value)
+                      setSelectedDepartment('')
+                      setSelectedEmployees([])
+                      setShowEmployeeDropdown(false)
+                    }}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  />
+                  <Label htmlFor="store" className="cursor-pointer">○ Generate for Specific Store</Label>
+                </div>
+              </div>
+            </div>
+
+            {/* Department Dropdown - shown when department is selected */}
+            {generationType === 'department' && (
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Select Department:
+                </Label>
+                <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+                  <SelectTrigger className="w-full border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800">
+                    <SelectValue placeholder="Select Department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Sales">Sales</SelectItem>
+                    <SelectItem value="Medical">Medical</SelectItem>
+                    <SelectItem value="Technical">Technical</SelectItem>
+                    <SelectItem value="Human Resources">Human Resources</SelectItem>
+                    <SelectItem value="Information Technology">Information Technology</SelectItem>
+                    <SelectItem value="Finance">Finance</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
+                    <SelectItem value="Operations">Operations</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Store Dropdown - shown when store is selected */}
+            {generationType === 'store' && (
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Select Store:
+                </Label>
+                <Select value={selectedStore} onValueChange={setSelectedStore}>
+                  <SelectTrigger className="w-full border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800">
+                    <SelectValue placeholder="Select Store" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Mumbai Central">Mumbai Central</SelectItem>
+                    <SelectItem value="Delhi NCR">Delhi NCR</SelectItem>
+                    <SelectItem value="Bangalore Central">Bangalore Central</SelectItem>
+                    <SelectItem value="Pune Office">Pune Office</SelectItem>
+                    <SelectItem value="Chennai South">Chennai South</SelectItem>
+                    <SelectItem value="Kolkata East">Kolkata East</SelectItem>
+                    <SelectItem value="Hyderabad West">Hyderabad West</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Template:
+                </Label>
+                <Select value={template} onValueChange={setTemplate}>
+                  <SelectTrigger className="w-full border-gray-300 dark:border-gray-700">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Standard Payslip Template">Standard Payslip Template</SelectItem>
+                    <SelectItem value="Detailed Payslip Template">Detailed Payslip Template</SelectItem>
+                    <SelectItem value="Simple Payslip Template">Simple Payslip Template</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">
+                  Format:
+                </Label>
+                <div className="flex gap-4">
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="radio"
+                      id="pdf"
+                      name="format"
+                      value="pdf"
+                      checked={format === 'pdf'}
+                      onChange={(e) => setFormat(e.target.value)}
+                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                    />
+                    <Label htmlFor="pdf" className="cursor-pointer">● PDF</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="radio"
+                      id="html"
+                      name="format"
+                      value="html"
+                      checked={format === 'html'}
+                      onChange={(e) => setFormat(e.target.value)}
+                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                    />
+                    <Label htmlFor="html" className="cursor-pointer">○ HTML</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="radio"
+                      id="email"
+                      name="format"
+                      value="email"
+                      checked={format === 'email'}
+                      onChange={(e) => setFormat(e.target.value)}
+                      className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                    />
+                    <Label htmlFor="email" className="cursor-pointer">○ Email Template</Label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">
+                Options:
+              </Label>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="logo"
+                    checked={options.includeLogo}
+                    onCheckedChange={(checked) => setOptions({ ...options, includeLogo: !!checked })}
+                    className="border-gray-300 dark:border-gray-600"
+                  />
+                  <Label htmlFor="logo" className="cursor-pointer text-sm">☑ Include Company Logo</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="signature"
+                    checked={options.includeSignature}
+                    onCheckedChange={(checked) => setOptions({ ...options, includeSignature: !!checked })}
+                    className="border-gray-300 dark:border-gray-600"
+                  />
+                  <Label htmlFor="signature" className="cursor-pointer text-sm">☑ Include Signature</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="qrcode"
+                    checked={options.includeQRCode}
+                    onCheckedChange={(checked) => setOptions({ ...options, includeQRCode: !!checked })}
+                    className="border-gray-300 dark:border-gray-600"
+                  />
+                  <Label htmlFor="qrcode" className="cursor-pointer text-sm">☑ Include QR Code</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="performance"
+                    checked={options.includePerformanceSummary}
+                    onCheckedChange={(checked) => setOptions({ ...options, includePerformanceSummary: !!checked })}
+                    className="border-gray-300 dark:border-gray-600"
+                  />
+                  <Label htmlFor="performance" className="cursor-pointer text-sm">☑ Include Performance Summary (Sales staff)</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="tax"
+                    checked={options.includeTaxStatement}
+                    onCheckedChange={(checked) => setOptions({ ...options, includeTaxStatement: !!checked })}
+                    className="border-gray-300 dark:border-gray-600"
+                  />
+                  <Label htmlFor="tax" className="cursor-pointer text-sm">☐ Include Tax Statement</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="watermark"
+                    checked={options.watermark}
+                    onCheckedChange={(checked) => setOptions({ ...options, watermark: !!checked })}
+                    className="border-gray-300 dark:border-gray-600"
+                  />
+                  <Label htmlFor="watermark" className="cursor-pointer text-sm">☐ Watermark (Draft)</Label>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-4">
+              <Link href="/payroll/payslips/preview">
+                <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview Template
+                </Button>
+              </Link>
               <Button 
-                onClick={handleSendAll}
-                disabled={loading}
-                className="bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={handleGenerate}
+                disabled={isGenerating}
               >
-                <Send className="w-4 h-4 mr-1 sm:mr-2" />
-                {loading ? 'Sending...' : 'Send All Payslips'}
+                <FileText className="h-4 w-4 mr-2" />
+                Generate Payslips
               </Button>
             </div>
-          </div>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
-            Generate and distribute employee payslips
-          </p>
-        </div>
+          </CardContent>
+        </Card>
 
-        <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-          {/* Payslip Period */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📅 Payslip Period
+        {/* Generation Progress */}
+        {isGenerating && (
+          <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <Clock className="h-5 w-5 text-blue-600 animate-pulse" />
+                Generating Payslips...
               </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure payslip period and settings
-              </CardDescription>
             </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Month</Label>
-                  <Select value={payslipData.month} onValueChange={(value) => setPayslipData(prev => ({ ...prev, month: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((month) => (
-                        <SelectItem key={month} value={month}>
-                          {month}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            <CardContent className="space-y-4">
+              <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg">
+                <div className="mb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm text-gray-600 dark:text-gray-400">Progress:</span>
+                    <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                      {progress}%
+                    </span>
+                  </div>
+                  <Progress value={progress} className="h-2" />
                 </div>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Generated:</span>
+                    <span className="ml-2 font-semibold text-gray-900 dark:text-white">
+                      {generated}/{total}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Failed:</span>
+                    <span className="ml-2 font-semibold text-red-600 dark:text-red-400">
+                      {failed}
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    Currently Processing:
+                  </span>
+                  <span className="ml-2 text-sm font-medium text-gray-900 dark:text-white">
+                    {currentProcessing}
+                  </span>
+                </div>
+                <div className="flex gap-2 mt-4">
+                  <Button variant="outline" size="sm" onClick={handlePause} className="border-gray-300 dark:border-gray-700">
+                    <Pause className="h-4 w-4 mr-1" />
+                    Pause
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={handleCancel} className="border-red-300 dark:border-red-700 text-red-600 dark:text-red-400">
+                    <X className="h-4 w-4 mr-1" />
+                    Cancel
+                  </Button>
+                </div>
+              </div>
 
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Year</Label>
-                  <Select value={payslipData.year} onValueChange={(value) => setPayslipData(prev => ({ ...prev, year: value }))}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select year" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {['2024', '2023', '2022'].map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              <div>
+                <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">
+                  Generation Log:
+                </p>
+                <div className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg space-y-2 max-h-48 overflow-y-auto">
+                  {generationLog.map((log, index) => (
+                    <div key={index} className="flex items-start gap-2 text-sm">
+                      {log.status === 'success' ? (
+                        <CheckCircle className="h-4 w-4 text-green-600 mt-0.5" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-red-600 mt-0.5" />
+                      )}
+                      <span className={log.status === 'success' ? 'text-gray-900 dark:text-white' : 'text-red-600 dark:text-red-400'}>
+                        {log.status === 'success' ? '✅' : '❌'} {log.message}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Employees</Label>
-                  <Input
-                    type="number"
-                    value={payslipData.totalEmployees}
-                    onChange={(e) => setPayslipData(prev => ({ ...prev, totalEmployees: parseInt(e.target.value) }))}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                    readOnly
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Generated</Label>
-                  <Input
-                    type="number"
-                    value={payslipData.generated}
-                    onChange={(e) => setPayslipData(prev => ({ ...prev, generated: parseInt(e.target.value) }))}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                    readOnly
-                  />
-                </div>
+                <Link href="/payroll/payslips/log">
+                  <Button variant="ghost" className="w-full mt-3 text-blue-600 hover:text-blue-700">
+                    View Full Log
+                  </Button>
+                </Link>
               </div>
             </CardContent>
           </Card>
+        )}
 
-          {/* Generation Status */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📊 Generation Status
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Payslip generation progress and status
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 lg:gap-4">
-                <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border border-green-200 dark:border-green-700">
-                  <CardContent className="p-4 text-center">
-                    <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-green-900 dark:text-green-100">{generationStatus.generated}</h3>
-                    <p className="text-sm text-green-700 dark:text-green-300">Generated (100%)</p>
-                  </CardContent>
-                </Card>
+        {/* Generated Payslips List */}
+        <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <FileText className="h-5 w-5 text-blue-600" />
+              Generated Payslips
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50 dark:bg-gray-900/50 border-b-2 border-gray-200 dark:border-gray-700">
+                  <tr>
+                    <th className="px-4 py-3 text-left">
+                      <Checkbox
+                        checked={selectAll}
+                        onCheckedChange={handleSelectAll}
+                        className="border-gray-300 dark:border-gray-600"
+                      />
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                      Employee
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                      Period
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                      Size
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                      Generated
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                      Action
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {generatedPayslips.map((payslip) => (
+                    <tr
+                      key={payslip.id}
+                      className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+                    >
+                      <td className="px-4 py-4">
+                        {payslip.status === 'ready' && (
+                          <Checkbox
+                            checked={selectedRecords.includes(payslip.id)}
+                            onCheckedChange={() => handleSelectRecord(payslip.id)}
+                            className="border-gray-300 dark:border-gray-600"
+                          />
+                        )}
+                      </td>
+                      <td className="px-4 py-4 text-sm font-medium text-gray-900 dark:text-white">
+                        {payslip.employee}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">
+                        {payslip.period}
+                      </td>
+                      <td className="px-4 py-4">
+                        {payslip.status === 'ready' ? (
+                          <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                            ✅ Ready
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                            ❌ Failed
+                          </Badge>
+                        )}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">
+                        {payslip.size}
+                      </td>
+                      <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">
+                        {payslip.generated}
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-2">
+                          {payslip.status === 'ready' ? (
+                            <>
+                              <Link href={`/payroll/payslips/${payslip.id}/preview`}>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                  <Eye className="h-4 w-4 text-blue-600" />
+                                </Button>
+                              </Link>
+                              <Link href={`/payroll/payslips/${payslip.id}/send`}>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                  <Send className="h-4 w-4 text-green-600" />
+                                </Button>
+                              </Link>
+                              <Link href={`/payroll/payslips/${payslip.id}/download`}>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                  <Download className="h-4 w-4 text-purple-600" />
+                                </Button>
+                              </Link>
+                            </>
+                          ) : (
+                            <>
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                <Settings className="h-4 w-4 text-orange-600" />
+                              </Button>
+                              <Link href={`/payroll/payslips/${payslip.id}/download`}>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-700">
+                                  <Download className="h-4 w-4 text-purple-600" />
+                                </Button>
+                              </Link>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border border-blue-200 dark:border-blue-700">
-                  <CardContent className="p-4 text-center">
-                    <FileText className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-blue-900 dark:text-blue-100">{generationStatus.pdfCreated}</h3>
-                    <p className="text-sm text-blue-700 dark:text-blue-300">PDF Created (100%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border border-purple-200 dark:border-purple-700">
-                  <CardContent className="p-4 text-center">
-                    <Mail className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-purple-900 dark:text-purple-100">{generationStatus.emailReady}</h3>
-                    <p className="text-sm text-purple-700 dark:text-purple-300">Email Ready (100%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border border-orange-200 dark:border-orange-700">
-                  <CardContent className="p-4 text-center">
-                    <Clock className="w-8 h-8 text-orange-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-orange-900 dark:text-orange-100">{generationStatus.emailSent}</h3>
-                    <p className="text-sm text-orange-700 dark:text-orange-300">Email Sent (0%)</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 border border-teal-200 dark:border-teal-700">
-                  <CardContent className="p-4 text-center">
-                    <MessageSquare className="w-8 h-8 text-teal-600 mx-auto mb-2" />
-                    <h3 className="text-2xl font-bold text-teal-900 dark:text-teal-100">{generationStatus.smsSent}</h3>
-                    <p className="text-sm text-teal-700 dark:text-teal-300">SMS Sent (0%)</p>
-                  </CardContent>
-                </Card>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Distribution Options */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📧 Distribution Options
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure how payslips will be distributed to employees
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="email"
-                      checked={distributionOptions.email}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, email: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="email" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Mail className="w-4 h-4 inline mr-2" />
-                      Send via Email ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="sms"
-                      checked={distributionOptions.sms}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, sms: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="sms" className="text-sm text-gray-700 dark:text-gray-300">
-                      <MessageSquare className="w-4 h-4 inline mr-2" />
-                      Send via SMS ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="whatsapp"
-                      checked={distributionOptions.whatsapp}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, whatsapp: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="whatsapp" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Smartphone className="w-4 h-4 inline mr-2" />
-                      Send via WhatsApp ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="pdfDownload"
-                      checked={distributionOptions.pdfDownload}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, pdfDownload: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="pdfDownload" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Download className="w-4 h-4 inline mr-2" />
-                      Generate PDF for Download ({payslipData.totalEmployees} employees)
-                    </Label>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="print"
-                      checked={distributionOptions.print}
-                      onCheckedChange={(checked) => setDistributionOptions(prev => ({ ...prev, print: checked as boolean }))}
-                      className="w-4 h-4"
-                    />
-                    <Label htmlFor="print" className="text-sm text-gray-700 dark:text-gray-300">
-                      <Printer className="w-4 h-4 inline mr-2" />
-                      Print Physical Copies ({payslipData.totalEmployees} employees)
-                    </Label>
+            {/* Selected Records Actions */}
+            {selectedRecords.length > 0 && (
+              <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    Selected: {selectedRecords.length} payslips
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <Link href="/payroll/payslips/send">
+                      <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+                        <Send className="h-4 w-4 mr-2" />
+                        Send Selected
+                      </Button>
+                    </Link>
+                    <Link href="/payroll/payslips/download">
+                      <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                        <Download className="h-4 w-4 mr-2" />
+                        Download Selected
+                      </Button>
+                    </Link>
+                    <Link href="/payroll/payslips/print">
+                      <Button variant="outline" size="sm" className="border-gray-300 dark:border-gray-700">
+                        <Printer className="h-4 w-4 mr-2" />
+                        Print Selected
+                      </Button>
+                    </Link>
+                    <Button variant="outline" size="sm" className="border-red-300 dark:border-red-700 text-red-600 dark:text-red-400">
+                      <X className="h-4 w-4 mr-2" />
+                      Delete Selected
+                    </Button>
                   </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            )}
 
-          {/* Payslip Templates */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                📋 Payslip Templates
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Configure payslip template and formatting options
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4">
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Template</Label>
-                  <Select value={template} onValueChange={setTemplate}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select template" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {templates.map((templateOption) => (
-                        <SelectItem key={templateOption} value={templateOption}>
-                          {templateOption}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Language</Label>
-                  <Select value={language} onValueChange={setLanguage}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {languages.map((lang) => (
-                        <SelectItem key={lang} value={lang}>
-                          {lang}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Format</Label>
-                  <Select value={format} onValueChange={setFormat}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select format" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {formats.map((formatOption) => (
-                        <SelectItem key={formatOption} value={formatOption}>
-                          {formatOption}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Branding</Label>
-                  <Select value={branding} onValueChange={setBranding}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue placeholder="Select branding" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {brandingOptions.map((brand) => (
-                        <SelectItem key={brand} value={brand}>
-                          {brand}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+            {/* Bulk Actions */}
+            <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex flex-wrap gap-2">
+                <Link href="/payroll/payslips/send/all">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Send className="h-4 w-4 mr-2" />
+                    Send All
+                  </Button>
+                </Link>
+                <Link href="/payroll/payslips/download/all">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Download className="h-4 w-4 mr-2" />
+                    Download All
+                  </Button>
+                </Link>
+                <Link href="/payroll/payslips/print/all">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <Printer className="h-4 w-4 mr-2" />
+                    Print All
+                  </Button>
+                </Link>
+                <Link href="/payroll/payslips/regenerate">
+                  <Button variant="outline" className="border-gray-300 dark:border-gray-700">
+                    <FileText className="h-4 w-4 mr-2" />
+                    Regenerate Failed
+                  </Button>
+                </Link>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Distribution Actions */}
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-            <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-                🚀 Distribution Actions
-              </CardTitle>
-              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Execute payslip distribution operations
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-4">
-                <Button 
-                  onClick={handleSendAll}
-                  disabled={loading}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Send className="w-4 h-4 mr-2" />
-                  {loading ? 'Sending...' : 'Send All'}
-                </Button>
-                <Button 
-                  onClick={handleSendSMS}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <MessageSquare className="w-4 h-4 mr-2" />
-                  Send SMS
-                </Button>
-                <Button 
-                  onClick={handleDownloadAll}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Download All
-                </Button>
-                <Button 
-                  onClick={handlePrintAll}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Printer className="w-4 h-4 mr-2" />
-                  Print All
-                </Button>
-                <Button 
-                  onClick={handleSettings}
-                  variant="outline"
-                  className="w-full sm:w-auto shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
-                >
-                  <Settings className="w-4 h-4 mr-2" />
-                  Settings
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </AppLayout>
   )

@@ -310,6 +310,7 @@ export default function ModuleAnalytics() {
           </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

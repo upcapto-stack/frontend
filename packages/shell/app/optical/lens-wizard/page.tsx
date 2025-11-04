@@ -9,7 +9,12 @@ import { Eye, Check, ChevronRight, ChevronLeft, Sparkles, Shield, Sun, Droplets,
 
 export default function LensWizardPage() {
   const [currentStep, setCurrentStep] = useState(1)
-  const [selections, setSelections] = useState({
+  const [selections, setSelections] = useState<{
+    material: string
+    coating: string[]
+    tint: string
+    type: string
+  }>({
     material: '',
     coating: [],
     tint: '',

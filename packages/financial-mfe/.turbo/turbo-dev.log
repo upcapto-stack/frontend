@@ -1,0 +1,6 @@
+
+> financial-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/financial-mfe
+> next dev -p 3004
+
+sh: next: command not found
+ ELIFECYCLE  Command failed.

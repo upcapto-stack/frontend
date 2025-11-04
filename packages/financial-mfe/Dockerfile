@@ -4,20 +4,42 @@ FROM node:18-alpine AS base
 # Install dependencies only when needed
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
+RUN corepack enable pnpm
 WORKDIR /app
 
-# Install dependencies based on the preferred package manager
-COPY package.json package-lock.json* ./
-RUN npm install
+# Copy root package files and workspace config
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
+
+# Copy financial-mfe package.json
+COPY packages/financial-mfe/package.json ./packages/financial-mfe/
+
+# Copy shared package.json (for dependencies)
+COPY packages/shared/package.json ./packages/shared/
+
+# Install dependencies
+RUN pnpm install --frozen-lockfile
 
 # Rebuild the source code only when needed
 FROM base AS builder
 WORKDIR /app
+
+# Copy node_modules from deps
 COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+
+# Copy root package files
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
+
+# Copy shared package (needed for @shared imports)
+COPY packages/shared ./packages/shared
+
+# Copy financial-mfe package
+COPY packages/financial-mfe ./packages/financial-mfe
+
+# Change to financial-mfe directory for build
+WORKDIR /app/packages/financial-mfe
 
 # Build the application
-RUN npm run build
+RUN pnpm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
@@ -28,15 +50,15 @@ ENV NODE_ENV production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/public ./public
+COPY --from=builder /app/packages/financial-mfe/public ./public
 
 # Set the correct permission for prerender cache
 RUN mkdir .next
 RUN chown nextjs:nodejs .next
 
 # Automatically leverage output traces to reduce image size
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/packages/financial-mfe/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/packages/financial-mfe/.next/static ./.next/static
 
 USER nextjs
 

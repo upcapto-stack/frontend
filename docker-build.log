@@ -1,0 +1,490 @@
+time="2025-11-03T21:39:04+05:30" level=warning msg="/Users/yuvrajsingh/Documents/hrms-frontend/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+#1 [internal] load local bake definitions
+#1 reading from stdin 3.75kB done
+#1 DONE 0.0s
+
+#2 [hrms internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.13kB done
+#2 DONE 0.1s
+
+#3 [sales internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.13kB done
+#3 DONE 0.1s
+
+#4 [financial internal] load build definition from Dockerfile
+#4 transferring dockerfile: 1.14kB 0.0s done
+#4 DONE 0.1s
+
+#5 [shell internal] load build definition from Dockerfile
+#5 transferring dockerfile: 1.13kB 0.0s done
+#5 DONE 0.1s
+
+#6 [crm internal] load build definition from Dockerfile
+#6 transferring dockerfile: 1.13kB 0.0s done
+#6 DONE 0.1s
+
+#7 [admin internal] load build definition from Dockerfile
+#7 transferring dockerfile: 1.13kB 0.0s done
+#7 DONE 0.1s
+
+#8 [inventory internal] load build definition from Dockerfile
+#8 transferring dockerfile: 1.14kB 0.0s done
+#8 DONE 0.1s
+
+#9 [inventory internal] load metadata for docker.io/library/node:18-alpine
+#9 ...
+
+#10 [auth] library/node:pull token for registry-1.docker.io
+#10 DONE 0.0s
+
+#9 [inventory internal] load metadata for docker.io/library/node:18-alpine
+#9 DONE 2.2s
+
+#11 [hrms internal] load .dockerignore
+#11 transferring context: 2B done
+#11 DONE 0.1s
+
+#12 [crm internal] load .dockerignore
+#12 transferring context: 2B done
+#12 DONE 0.2s
+
+#13 [admin internal] load .dockerignore
+#13 transferring context: 2B done
+#13 DONE 0.1s
+
+#14 [sales internal] load .dockerignore
+#14 transferring context: 2B done
+#14 DONE 0.1s
+
+#15 [hrms internal] load build context
+#15 DONE 0.0s
+
+#16 [admin internal] load build context
+#16 DONE 0.0s
+
+#17 [admin base 1/1] FROM docker.io/library/node:18-alpine@sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e
+#17 resolve docker.io/library/node:18-alpine@sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e
+#17 ...
+
+#18 [inventory internal] load .dockerignore
+#18 transferring context: 2B done
+#18 DONE 0.2s
+
+#19 [sales internal] load build context
+#19 DONE 0.0s
+
+#20 [financial internal] load .dockerignore
+#20 transferring context: 2B done
+#20 DONE 0.2s
+
+#21 [shell internal] load .dockerignore
+#21 transferring context: 2B done
+#21 DONE 0.2s
+
+#22 [crm internal] load build context
+#22 DONE 0.0s
+
+#23 [inventory internal] load build context
+#23 DONE 0.0s
+
+#24 [shell internal] load build context
+#24 DONE 0.0s
+
+#25 [financial internal] load build context
+#25 DONE 0.0s
+
+#17 [inventory base 1/1] FROM docker.io/library/node:18-alpine@sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e
+#17 resolve docker.io/library/node:18-alpine@sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e 0.2s done
+#17 resolve docker.io/library/node:18-alpine@sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e 0.2s done
+#17 CACHED
+
+#26 [financial builder 1/4] WORKDIR /app
+#26 CACHED
+
+#27 [hrms deps 1/4] RUN apk add --no-cache libc6-compat
+#27 4.791 fetch https://dl-cdn.alpinelinux.org/alpine/v3.21/main/aarch64/APKINDEX.tar.gz
+#27 ...
+
+#28 [admin runner 2/8] RUN addgroup --system --gid 1001 nodejs
+#28 DONE 4.8s
+
+#29 [financial runner 3/8] RUN adduser --system --uid 1001 nextjs
+#29 DONE 2.2s
+
+#24 [shell internal] load build context
+#24 transferring context: 828.04kB 4.7s done
+#24 DONE 7.0s
+
+#22 [crm internal] load build context
+#22 ...
+
+#16 [admin internal] load build context
+#16 transferring context: 1.27MB 6.8s done
+#16 DONE 7.1s
+
+#25 [financial internal] load build context
+#25 ...
+
+#22 [crm internal] load build context
+#22 transferring context: 1.22MB 7.1s done
+#22 DONE 8.0s
+
+#25 [financial internal] load build context
+#25 ...
+
+#23 [inventory internal] load build context
+#23 transferring context: 1.36MB 5.5s done
+#23 DONE 8.3s
+
+#25 [financial internal] load build context
+#25 ...
+
+#19 [sales internal] load build context
+#19 transferring context: 1.35MB 5.8s done
+#19 DONE 8.5s
+
+#25 [financial internal] load build context
+#25 transferring context: 1.52MB 8.8s done
+#25 DONE 9.1s
+
+#15 [hrms internal] load build context
+#15 transferring context: 1.48MB 6.0s done
+#15 DONE 9.4s
+
+#27 [hrms deps 1/4] RUN apk add --no-cache libc6-compat
+#27 6.019 fetch https://dl-cdn.alpinelinux.org/alpine/v3.21/community/aarch64/APKINDEX.tar.gz
+#27 9.434 (1/3) Installing musl-obstack (1.2.3-r2)
+#27 9.528 (2/3) Installing libucontext (1.3.2-r0)
+#27 9.606 (3/3) Installing gcompat (1.1.0-r4)
+#27 9.762 OK: 10 MiB in 20 packages
+#27 DONE 9.8s
+
+#30 [inventory deps 2/4] WORKDIR /app
+#30 DONE 0.0s
+
+#31 [shell deps 3/4] COPY package.json package-lock.json* ./
+#31 DONE 0.3s
+
+#32 [hrms deps 3/4] COPY package.json package-lock.json* ./
+#32 DONE 0.4s
+
+#33 [inventory deps 3/4] COPY package.json package-lock.json* ./
+#33 DONE 0.3s
+
+#34 [admin deps 3/4] COPY package.json package-lock.json* ./
+#34 DONE 0.3s
+
+#35 [sales deps 3/4] COPY package.json package-lock.json* ./
+#35 DONE 0.3s
+
+#36 [admin deps 4/4] RUN npm install
+#36 ...
+
+#37 [crm deps 3/4] COPY package.json package-lock.json* ./
+#37 DONE 0.4s
+
+#38 [financial deps 3/4] COPY package.json package-lock.json* ./
+#38 DONE 0.4s
+
+#39 [financial deps 4/4] RUN npm install
+#39 ...
+
+#40 [shell deps 4/4] RUN npm install
+#40 ...
+
+#41 [crm deps 4/4] RUN npm install
+#41 ...
+
+#42 [sales deps 4/4] RUN npm install
+#42 ...
+
+#43 [inventory deps 4/4] RUN npm install
+#43 ...
+
+#44 [hrms deps 4/4] RUN npm install
+#44 ...
+
+#43 [inventory deps 4/4] RUN npm install
+#43 845.4 npm warn deprecated keygrip@1.1.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+#43 ...
+
+#39 [financial deps 4/4] RUN npm install
+#39 1304.8 
+#39 1304.8 added 494 packages, and audited 495 packages in 22m
+#39 1304.8 
+#39 1304.8 165 packages are looking for funding
+#39 1304.8   run `npm fund` for details
+#39 1304.8 
+#39 1304.8 found 0 vulnerabilities
+#39 1304.8 npm notice
+#39 1304.8 npm notice New major version of npm available! 10.8.2 -> 11.6.2
+#39 1304.8 npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+#39 1304.8 npm notice To update run: npm install -g npm@11.6.2
+#39 1304.8 npm notice
+#39 DONE 1305.3s
+
+#43 [inventory deps 4/4] RUN npm install
+#43 ...
+
+#45 [financial builder 2/4] COPY --from=deps /app/node_modules ./node_modules
+#45 DONE 4.3s
+
+#42 [sales deps 4/4] RUN npm install
+#42 ...
+
+#46 [financial builder 3/4] COPY . .
+#46 DONE 7.9s
+
+#43 [inventory deps 4/4] RUN npm install
+#43 ...
+
+#47 [financial builder 4/4] RUN npm run build
+#47 0.633 
+#47 0.633 > financial-mfe@1.0.0 build
+#47 0.633 > next build
+#47 0.633 
+#47 1.060 Attention: Next.js now collects completely anonymous telemetry regarding usage.
+#47 1.061 This information is used to shape Next.js' roadmap and prioritize features.
+#47 1.061 You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+#47 1.061 https://nextjs.org/telemetry
+#47 1.061 
+#47 1.114    ▲ Next.js 15.5.6
+#47 1.114    - Environments: .env.local
+#47 1.114    - Experiments (use with caution):
+#47 1.114      · serverActions
+#47 1.114 
+#47 1.811    Creating an optimized production build ...
+#47 14.16  ✓ Compiled successfully in 12.0s
+#47 14.17    Skipping validation of types
+#47 14.17    Skipping linting
+#47 ...
+
+#40 [shell deps 4/4] RUN npm install
+#40 1324.3 npm warn deprecated keygrip@1.1.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+#40 ...
+
+#47 [financial builder 4/4] RUN npm run build
+#47 14.44    Collecting page data ...
+#47 16.85    Generating static pages (0/135) ...
+#47 17.92    Generating static pages (33/135) 
+#47 18.28    Generating static pages (67/135) 
+#47 18.28    Generating static pages (101/135) 
+#47 18.38  ✓ Generating static pages (135/135)
+#47 19.00    Finalizing page optimization ...
+#47 19.00    Collecting build traces ...
+#47 30.67 
+#47 30.68 Route (app)                                    Size  First Load JS
+#47 30.68 ┌ ○ /                                         543 B         261 kB
+#47 30.68 ├ ○ /_not-found                               189 B         261 kB
+#47 30.68 ├ ○ /accounts                               2.23 kB         263 kB
+#47 30.68 ├ ƒ /api/health                               123 B         261 kB
+#47 30.68 ├ ○ /billing/invoices                          4 kB         264 kB
+#47 30.68 ├ ○ /billing/payments                       4.38 kB         265 kB
+#47 30.68 ├ ○ /billing/receipts                       3.92 kB         264 kB
+#47 30.68 ├ ○ /billing/reports                         1.3 kB         262 kB
+#47 30.68 ├ ○ /dashboard                                 2 kB         262 kB
+#47 30.68 ├ ○ /expenses                               2.62 kB         263 kB
+#47 30.68 ├ ○ /expenses/analytics                     3.84 kB         264 kB
+#47 30.68 ├ ○ /expenses/approvals                     3.67 kB         264 kB
+#47 30.68 ├ ○ /expenses/payments                      4.21 kB         265 kB
+#47 30.68 ├ ○ /expenses/reports                       4.06 kB         264 kB
+#47 30.68 ├ ○ /expenses/submit                         4.4 kB         265 kB
+#47 30.68 ├ ○ /expenses/tax                           4.27 kB         265 kB
+#47 30.68 ├ ○ /expenses/vendors                       4.48 kB         265 kB
+#47 30.68 ├ ○ /finance                                  562 B         261 kB
+#47 30.68 ├ ○ /finance/account-heads                  3.19 kB         264 kB
+#47 30.68 ├ ○ /finance/customer-vendor                3.14 kB         264 kB
+#47 30.68 ├ ○ /finance/journal-entry                  3.78 kB         264 kB
+#47 30.68 ├ ○ /finance/ledger                         3.08 kB         263 kB
+#47 30.68 ├ ○ /finance/product-integration            3.05 kB         263 kB
+#47 30.68 ├ ○ /finance/reports                        2.86 kB         263 kB
+#47 30.68 ├ ○ /finance/settings                       4.03 kB         264 kB
+#47 30.68 ├ ○ /finance/tax-tracking                   3.02 kB         263 kB
+#47 30.68 ├ ○ /finance/transaction-types              3.22 kB         264 kB
+#47 30.68 ├ ○ /financial                              7.63 kB         268 kB
+#47 30.68 ├ ○ /financial/account-hierarchy            4.87 kB         268 kB
+#47 30.68 ├ ○ /financial/account-validation            1.4 kB         262 kB
+#47 30.68 ├ ○ /financial/accounts                     2.15 kB         263 kB
+#47 30.68 ├ ○ /financial/accounts-payable             2.09 kB         263 kB
+#47 30.68 ├ ○ /financial/accounts-receivable          9.98 kB         270 kB
+#47 30.68 ├ ○ /financial/aged-payables                2.12 kB         263 kB
+#47 30.68 ├ ○ /financial/aged-receivables             2.11 kB         263 kB
+#47 30.68 ├ ○ /financial/asset-management             5.81 kB         266 kB
+#47 30.68 ├ ○ /financial/audit                         3.4 kB         264 kB
+#47 30.68 ├ ○ /financial/balance-sheet                9.19 kB         270 kB
+#47 30.68 ├ ○ /financial/bank-reconciliation          1.38 kB         262 kB
+#47 30.68 ├ ○ /financial/banking                      2.12 kB         263 kB
+#47 30.68 ├ ○ /financial/budget                        3.4 kB         264 kB
+#47 30.68 ├ ○ /financial/budget-creation              3.31 kB         264 kB
+#47 30.68 ├ ○ /financial/budget-dashboard             1.66 kB         262 kB
+#47 30.68 ├ ○ /financial/budget-management            2.14 kB         263 kB
+#47 30.68 ├ ○ /financial/budget-settings                 3 kB         263 kB
+#47 30.68 ├ ○ /financial/budget-vs-actual             1.78 kB         262 kB
+#47 30.68 ├ ○ /financial/budgeting                    2.16 kB         263 kB
+#47 30.68 ├ ○ /financial/budgets                      1.26 kB         262 kB
+#47 30.68 ├ ○ /financial/capital-budgeting            1.81 kB         262 kB
+#47 30.68 ├ ○ /financial/cash-flow                     3.4 kB         264 kB
+#47 30.68 ├ ○ /financial/chart-of-accounts            17.3 kB         281 kB
+#47 30.68 ├ ○ /financial/compliance                   5.72 kB         266 kB
+#47 30.68 ├ ○ /financial/consolidation                3.39 kB         264 kB
+#47 30.68 ├ ○ /financial/cost-center                  2.32 kB         263 kB
+#47 30.68 ├ ○ /financial/expenses                     1.95 kB         262 kB
+#47 30.68 ├ ○ /financial/expenses/approvals           2.08 kB         262 kB
+#47 30.68 ├ ○ /financial/expenses/submit              3.07 kB         263 kB
+#47 30.68 ├ ○ /financial/expenses/vendors             2.23 kB         263 kB
+#47 30.68 ├ ○ /financial/forecasting                  5.85 kB         266 kB
+#47 30.68 ├ ○ /financial/income                       1.97 kB         262 kB
+#47 30.68 ├ ○ /financial/invoicing                    2.18 kB         263 kB
+#47 30.68 ├ ○ /financial/journal                      3.39 kB         264 kB
+#47 30.68 ├ ○ /financial/journal-entries              2.01 kB         262 kB
+#47 30.68 ├ ○ /financial/journal-entries/approvals    1.47 kB         262 kB
+#47 30.68 ├ ○ /financial/journal-entries/approved     2.97 kB         263 kB
+#47 30.68 ├ ○ /financial/journal-entries/audit-trail   5.6 kB         266 kB
+#47 30.68 ├ ○ /financial/journal-entries/auto         1.34 kB         262 kB
+#47 30.68 ├ ○ /financial/journal-entries/create       2.96 kB         263 kB
+#47 30.68 ├ ○ /financial/journal-entries/drafts       2.88 kB         263 kB
+#47 30.68 ├ ○ /financial/journal-entries/mobile        4.2 kB         265 kB
+#47 30.68 ├ ○ /financial/journal-entries/pending      3.04 kB         263 kB
+#47 30.68 ├ ○ /financial/journal-entries/recurring    1.53 kB         262 kB
+#47 30.68 ├ ○ /financial/journal-entries/rejected     2.92 kB         263 kB
+#47 30.68 ├ ○ /financial/journal-entries/reports       1.4 kB         262 kB
+#47 30.68 ├ ○ /financial/ledger                       2.66 kB         263 kB
+#47 30.68 ├ ○ /financial/ledger/add-entry             3.02 kB         263 kB
+#47 30.68 ├ ○ /financial/payments                     2.15 kB         263 kB
+#47 30.68 ├ ○ /financial/payroll                      3.49 kB         264 kB
+#47 30.68 ├ ○ /financial/petty-cash                   3.13 kB         264 kB
+#47 30.68 ├ ○ /financial/pl                           3.38 kB         264 kB
+#47 30.68 ├ ○ /financial/pl-statements                1.25 kB         262 kB
+#47 30.68 ├ ○ /financial/profit-loss                  4.25 kB         265 kB
+#47 30.68 ├ ○ /financial/reports                      3.22 kB         264 kB
+#47 30.68 ├ ○ /financial/reports/balance-sheet        1.94 kB         262 kB
+#47 30.68 ├ ○ /financial/reports/cash-flow            1.51 kB         262 kB
+#47 30.68 ├ ○ /financial/reports/income-statement     1.26 kB         262 kB
+#47 30.68 ├ ○ /financial/reports/pl                   1.65 kB         262 kB
+#47 30.68 ├ ○ /financial/reports/profit-loss          1.76 kB         262 kB
+#47 30.68 ├ ○ /financial/reports/trial-balance        2.02 kB         262 kB
+#47 30.68 ├ ○ /financial/risk                         6.86 kB         267 kB
+#47 30.68 ├ ○ /financial/settings                      5.5 kB         266 kB
+#47 30.68 ├ ○ /financial/settings/bulk-operations     2.15 kB         263 kB
+#47 30.68 ├ ○ /financial/settings/gst-configuration   7.39 kB         268 kB
+#47 30.68 ├ ○ /financial/tax-management               1.37 kB         262 kB
+#47 30.68 ├ ○ /financial/tax-management/gst           3.04 kB         263 kB
+#47 30.68 ├ ○ /financial/tax-management/income-tax    3.22 kB         264 kB
+#47 30.68 ├ ○ /financial/tax-management/tds           3.01 kB         263 kB
+#47 30.68 ├ ○ /financial/taxes                        2.16 kB         263 kB
+#47 30.68 ├ ○ /financial/tds                          1.43 kB         262 kB
+#47 30.68 ├ ○ /financial/tds/challans                 1.54 kB         262 kB
+#47 30.68 ├ ○ /financial/tds/entry                     1.1 kB         262 kB
+#47 30.68 ├ ○ /financial/tds/entry/194c                1.1 kB         262 kB
+#47 30.68 ├ ○ /financial/tds/mobile                   3.17 kB         264 kB
+#47 30.68 ├ ○ /financial/tds/reports                  1.65 kB         262 kB
+#47 30.68 ├ ○ /financial/tds/returns                  4.33 kB         265 kB
+#47 30.68 ├ ○ /financial/tds/vendors                  1.72 kB         262 kB
+#47 30.68 ├ ○ /financial/tds/vendors/verify           1.09 kB         262 kB
+#47 30.68 ├ ○ /financial/treasury                     3.33 kB         264 kB
+#47 30.68 ├ ƒ /financial/treasury/[id]                5.54 kB         266 kB
+#47 30.68 ├ ○ /financial/treasury/add                 3.26 kB         264 kB
+#47 30.68 ├ ƒ /financial/treasury/edit/[id]           3.78 kB         264 kB
+#47 30.68 ├ ○ /financial/trial-balance                9.56 kB         270 kB
+#47 30.68 ├ ○ /financial/variance-analysis            1.77 kB         262 kB
+#47 30.68 ├ ○ /invoices                               1.79 kB         262 kB
+#47 30.68 ├ ○ /management-reports                     1.28 kB         262 kB
+#47 30.68 ├ ○ /management-reports/builder             3.89 kB         264 kB
+#47 30.68 ├ ○ /profit-loss                            3.23 kB         264 kB
+#47 30.68 ├ ○ /profit-loss/cogs-calculation           2.14 kB         263 kB
+#47 30.68 ├ ○ /profit-loss/margin-calculations        1.95 kB         262 kB
+#47 30.68 ├ ○ /profit-loss/operating-expenses          2.2 kB         263 kB
+#47 30.68 ├ ○ /profit-loss/period-reporting           3.62 kB         264 kB
+#47 30.68 ├ ○ /profit-loss/pl-analytics               1.56 kB         262 kB
+#47 30.68 ├ ○ /profit-loss/pl-statements              3.93 kB         264 kB
+#47 30.68 ├ ○ /profit-loss/revenue-tracking            2.1 kB         263 kB
+#47 30.68 ├ ○ /reports                                 1.6 kB         262 kB
+#47 30.68 ├ ○ /tax-management                          3.2 kB         264 kB
+#47 30.68 ├ ○ /tax-management/gst-rates               3.04 kB         263 kB
+#47 30.68 ├ ○ /tax-management/gst-rates/create        2.94 kB         263 kB
+#47 30.68 ├ ○ /tax-management/hsn-codes               2.29 kB         263 kB
+#47 30.68 ├ ○ /tax-management/integration             3.13 kB         264 kB
+#47 30.68 ├ ○ /tax-management/mobile                  2.95 kB         263 kB
+#47 30.68 ├ ○ /tax-management/reports                 2.96 kB         263 kB
+#47 30.68 ├ ○ /tax-management/states                  3.27 kB         264 kB
+#47 30.68 └ ○ /transactions                             955 B         261 kB
+#47 30.68 + First Load JS shared by all                260 kB
+#47 30.68   └ chunks/vendors-d144e90d752f1698.js       258 kB
+#47 30.68   └ other shared chunks (total)             1.94 kB
+#47 30.68 
+#47 30.68 
+#47 30.68 ○  (Static)   prerendered as static content
+#47 30.68 ƒ  (Dynamic)  server-rendered on demand
+#47 30.68 
+#47 30.88 npm notice
+#47 30.88 npm notice New major version of npm available! 10.8.2 -> 11.6.2
+#47 30.88 npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+#47 30.88 npm notice To update run: npm install -g npm@11.6.2
+#47 30.88 npm notice
+#47 DONE 31.4s
+
+#44 [hrms deps 4/4] RUN npm install
+#44 ...
+
+#48 [financial runner 4/8] COPY --from=builder /app/public ./public
+#48 DONE 0.0s
+
+#49 [financial runner 5/8] RUN mkdir .next
+#49 DONE 0.2s
+
+#43 [inventory deps 4/4] RUN npm install
+#43 ...
+
+#50 [financial runner 6/8] RUN chown nextjs:nodejs .next
+#50 DONE 0.2s
+
+#43 [inventory deps 4/4] RUN npm install
+#43 ...
+
+#51 [financial runner 7/8] COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+#51 DONE 0.5s
+
+#42 [sales deps 4/4] RUN npm install
+#42 ...
+
+#52 [financial runner 8/8] COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+#52 DONE 0.1s
+
+#53 [financial] exporting to image
+#53 exporting layers
+#53 exporting layers 1.5s done
+#53 exporting manifest sha256:237ac4d54a70244cd23e5e3fb2c4d293bbc48f23a89e45f3a70e786da29a6ca2
+#53 exporting manifest sha256:237ac4d54a70244cd23e5e3fb2c4d293bbc48f23a89e45f3a70e786da29a6ca2 0.8s done
+#53 exporting config sha256:374000d375a9b8c7b2d04fcb12668f2be628b8ce43f9e18ec1c577a95071cbbd
+#53 exporting config sha256:374000d375a9b8c7b2d04fcb12668f2be628b8ce43f9e18ec1c577a95071cbbd done
+#53 exporting attestation manifest sha256:3ebb84dc3282e6f33076aaebfa3fab521d72b24277fa49b0c5d8c5c1bb22f12d 0.0s done
+#53 exporting manifest list sha256:62c8e9332cd361c687757ec0256f84e80867c90adb7e6e17c6aa319d1b6f34a2 done
+#53 naming to docker.io/library/hrms-frontend-financial:latest done
+#53 ERROR: image "docker.io/library/hrms-frontend-financial:latest": already exists
+
+#42 [sales deps 4/4] RUN npm install
+#42 CANCELED
+
+#44 [hrms deps 4/4] RUN npm install
+#44 CANCELED
+
+#36 [admin deps 4/4] RUN npm install
+#36 CANCELED
+
+#43 [inventory deps 4/4] RUN npm install
+#43 CANCELED
+
+#41 [crm deps 4/4] RUN npm install
+#41 CANCELED
+
+#40 [shell deps 4/4] RUN npm install
+#40 CANCELED
+------
+ > [financial] exporting to image:
+------
+target financial: failed to solve: image "docker.io/library/hrms-frontend-financial:latest": already exists
+
+
+
+View build details: docker-desktop://dashboard/build/default/default/5fpu5n7pysh2gmubsxqvxt6m7
+

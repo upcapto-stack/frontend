@@ -31,20 +31,18 @@ import {
 
 export default function HRMSDashboard() {
   const [userRole, setUserRole] = useState('super-admin')
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
-    // Get user role from localStorage or session
-    const role = localStorage.getItem('userRole') || 'super-admin'
-    setUserRole(role)
-    
-    // Simulate loading
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    
-    return () => clearTimeout(timer)
+    // Get user role from localStorage or session (client-side only)
+    try {
+      const role = typeof window !== 'undefined' ? (localStorage.getItem('userRole') || 'super-admin') : 'super-admin'
+      setUserRole(role)
+    } catch (error) {
+      console.error('Error accessing localStorage:', error)
+      setUserRole('super-admin')
+    }
   }, [])
 
   const [stats, setStats] = useState({

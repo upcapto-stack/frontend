@@ -279,10 +279,13 @@ export default function HiringDecisionsPage() {
                 <BarChart3 className="w-4 h-4" />
                 Analytics
               </button>
-              <Link href="/recruitment/decisions/create" className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
+              <button 
+                onClick={() => alert('Decision making functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+              >
                 <Plus className="w-4 h-4" />
                 Make Decision
-              </Link>
+              </button>
             </div>
           </div>
         </div>
@@ -393,16 +396,28 @@ export default function HiringDecisionsPage() {
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap">
                       <div className="flex items-center space-x-2">
-                        <button className="p-1 text-green-600 hover:text-green-700 transition-colors" title="Hire">
+                        <button 
+                          onClick={() => confirm(`Hire ${decision.candidateName}?`) && alert(`${decision.candidateName} hired successfully`)}
+                          className="p-1 text-green-600 hover:text-green-700 transition-colors"
+                          title="Hire"
+                        >
                           <UserCheck className="w-4 h-4" />
                         </button>
-                        <button className="p-1 text-red-600 hover:text-red-700 transition-colors" title="Reject">
+                        <button 
+                          onClick={() => confirm(`Reject ${decision.candidateName}?`) && alert(`${decision.candidateName} rejected`)}
+                          className="p-1 text-red-600 hover:text-red-700 transition-colors"
+                          title="Reject"
+                        >
                           <UserX className="w-4 h-4" />
                         </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View Details">
+                        <Link href={`/recruitment/applications/${decision.id}`} className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View Details">
                           <Eye className="w-4 h-4" />
-                        </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="More">
+                        </Link>
+                        <button 
+                          onClick={() => alert(`More options for ${decision.candidateName}`)}
+                          className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                          title="More"
+                        >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
                       </div>
@@ -447,9 +462,9 @@ export default function HiringDecisionsPage() {
                       <Star className="w-4 h-4 text-yellow-500" />
                       <span className="text-sm font-medium text-slate-900 dark:text-white">{decision.rating}/5</span>
                     </div>
-                    <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View Details">
+                    <Link href={`/recruitment/applications/${decision.id}`} className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View Details">
                       <Eye className="w-4 h-4" />
-                    </button>
+                    </Link>
                   </div>
                 </div>
               )

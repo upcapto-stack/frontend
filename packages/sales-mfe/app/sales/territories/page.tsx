@@ -1,197 +1,553 @@
 'use client'
 
-import Layout from '@/components/layout/Layout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import AdminLayout from '../../../components/layout/AdminLayout'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { useRouter } from 'next/navigation'
-import { ShoppingCart, Plus, Eye, Edit, Trash2, ArrowLeft, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { 
+  Search,
+  Filter,
+  Plus,
+  Eye,
+  Edit,
+  Trash2,
+  MapPin,
+  Users,
+  DollarSign,
+  TrendingUp,
+  CheckCircle,
+  Clock,
+  Target,
+  Loader2,
+  Map
+} from 'lucide-react'
+
+interface Territory {
+  id: string
+  name: string
+  code: string
+  region: string
+  status: 'Active' | 'Pending' | 'Inactive' | 'Draft'
+  manager: string
+  assignedSalesReps: string[]
+  totalCustomers: number
+  totalRevenue: number
+  targetRevenue: number
+  description: string
+  states: string[]
+  createdAt: string
+  updatedAt: string
+}
 
 export default function SalesTerritoriesPage() {
   const router = useRouter()
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<string>('all')
+  const [regionFilter, setRegionFilter] = useState<string>('all')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [loading, setLoading] = useState(false)
+  const [territories, setTerritories] = useState<Territory[]>([])
+  const [stats, setStats] = useState({
+    total: 0,
+    active: 0,
+    pending: 0,
+    totalCustomers: 0,
+    totalRevenue: 0,
+    targetRevenue: 0
+  })
+  const itemsPerPage = 20
 
-  const handleBack = () => {
-    router.back()
+  // Fetch territories from API
+  const fetchTerritories = async () => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams()
+      if (searchTerm) params.append('search', searchTerm)
+      if (statusFilter !== 'all') params.append('status', statusFilter)
+      if (regionFilter !== 'all') params.append('region', regionFilter)
+      params.append('page', currentPage.toString())
+      params.append('limit', itemsPerPage.toString())
+
+      const response = await fetch(`/api/territories?${params.toString()}`)
+      const result = await response.json()
+      
+      if (result.success) {
+        setTerritories(result.data.territories || [])
+        // Calculate stats
+        const allTerritories = result.data.territories || []
+        setStats({
+          total: result.data.pagination?.total || allTerritories.length,
+          active: allTerritories.filter((t: Territory) => t.status === 'Active').length,
+          pending: allTerritories.filter((t: Territory) => t.status === 'Pending').length,
+          totalCustomers: allTerritories.reduce((sum: number, t: Territory) => sum + t.totalCustomers, 0),
+          totalRevenue: allTerritories.reduce((sum: number, t: Territory) => sum + t.totalRevenue, 0),
+          targetRevenue: allTerritories.reduce((sum: number, t: Territory) => sum + t.targetRevenue, 0)
+        })
+      }
+    } catch (error) {
+      console.error('Error fetching territories:', error)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleAdd = () => {
-    console.log('Adding new sales territories...')
+  useEffect(() => {
+    fetchTerritories()
+  }, [currentPage, statusFilter, regionFilter])
+
+  // Debounce search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (currentPage === 1) {
+        fetchTerritories()
+      } else {
+        setCurrentPage(1)
+      }
+    }, 500)
+
+    return () => clearTimeout(timer)
+  }, [searchTerm])
+
+  const filteredTerritories = territories.filter(territory => {
+    const matchesSearch = 
+      territory.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      territory.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      territory.manager.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    return matchesSearch
+  })
+
+  const totalPages = Math.ceil(stats.total / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedTerritories = filteredTerritories.slice(startIndex, endIndex)
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [statusFilter, regionFilter])
+
+  const getStatusBadge = (status: Territory['status']) => {
+    const styles = {
+      Active: 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300',
+      Pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300',
+      Inactive: 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-300',
+      Draft: 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300'
+    }
+    
+    const icons = {
+      Active: '✓',
+      Pending: '⏳',
+      Inactive: '✗',
+      Draft: '📝'
+    }
+
+    return (
+      <Badge className={`${styles[status]} px-3 py-1 rounded-full text-xs font-medium`}>
+        {icons[status]} {status}
+      </Badge>
+    )
+  }
+
+  const handleDeleteTerritory = async (territoryId: string) => {
+    if (!confirm('Are you sure you want to delete this territory?')) return
+    
+    try {
+      const response = await fetch(`/api/territories/${territoryId}`, {
+        method: 'DELETE'
+      })
+      
+      if (response.ok) {
+        fetchTerritories()
+      }
+    } catch (error) {
+      console.error('Error deleting territory:', error)
+    }
   }
 
   const handleView = (id: string) => {
-    console.log('Viewing sales territories:', id)
+    router.push(`/sales/territories/${id}`)
   }
 
   const handleEdit = (id: string) => {
-    console.log('Editing sales territories:', id)
+    router.push(`/sales/territories/${id}/edit`)
   }
 
-  const handleDelete = (id: string) => {
-    console.log('Deleting sales territories:', id)
+  const handleAdd = () => {
+    router.push('/sales/territories/create')
   }
+
+  const achievementRate = stats.targetRevenue > 0 
+    ? Math.round((stats.totalRevenue / stats.targetRevenue) * 100) 
+    : 0
 
   return (
-    <Layout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
+    <AdminLayout>
+      <div className="min-h-screen bg-[#F9FAFB]">
+        {/* Header Bar */}
+        <div className="bg-white border-b border-[#E5E7EB] h-16 flex items-center justify-between px-6">
           <div className="flex items-center space-x-4">
-            <Button 
-              variant="outline" 
-              onClick={handleBack}
-              className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-black dark:text-white">Sales Territories</h1>
-              <p className="text-black dark:text-white">sales territories management and tracking</p>
-            </div>
+            <h1 className="text-xl font-semibold text-[#111827]">Sales Territories</h1>
           </div>
           <Button 
-            className="bg-orange-400 hover:bg-orange-600 text-white"
             onClick={handleAdd}
+            className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white h-10 px-4 rounded-lg"
           >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Sales
+            <Plus className="h-4 w-4 mr-2" />
+            ➕ New Territory
           </Button>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Total Sales</CardTitle>
-              <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,234</div>
-              <p className="text-xs text-black dark:text-white">+12% from last month</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Active</CardTitle>
-              <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">856</div>
-              <p className="text-xs text-black dark:text-white">69% of total</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Pending</CardTitle>
-              <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">89</div>
-              <p className="text-xs text-black dark:text-white">Awaiting processing</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Completed</CardTitle>
-              <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,145</div>
-              <p className="text-xs text-black dark:text-white">93% completion rate</p>
-            </CardContent>
-          </Card>
-        </div>
+        <div className="p-6">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+            <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-[#6B7280] mb-1">Total Territories</p>
+                    <p className="text-2xl font-bold text-[#111827]">{stats.total}</p>
+                  </div>
+                  <Map className="h-8 w-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-[#6B7280] mb-1">Active</p>
+                    <p className="text-2xl font-bold text-green-600">{stats.active}</p>
+                  </div>
+                  <CheckCircle className="h-8 w-8 text-green-600" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-[#6B7280] mb-1">Pending</p>
+                    <p className="text-2xl font-bold text-yellow-600">{stats.pending}</p>
+                  </div>
+                  <Clock className="h-8 w-8 text-yellow-600" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-[#6B7280] mb-1">Total Customers</p>
+                    <p className="text-2xl font-bold text-purple-600">{stats.totalCustomers}</p>
+                  </div>
+                  <Users className="h-8 w-8 text-purple-600" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-[#6B7280] mb-1">Total Revenue</p>
+                    <p className="text-2xl font-bold text-green-600">₹{(stats.totalRevenue / 1000000).toFixed(1)}M</p>
+                  </div>
+                  <DollarSign className="h-8 w-8 text-green-600" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-[#6B7280] mb-1">Achievement</p>
+                    <p className="text-2xl font-bold text-blue-600">{achievementRate}%</p>
+                  </div>
+                  <Target className="h-8 w-8 text-blue-600" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
-        {/* Content */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-black dark:text-white">Recent Sales Territories</CardTitle>
-            <CardDescription className="text-black dark:text-white">Latest sales territories entries</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <ShoppingCart className="w-5 h-5 text-orange-400" />
+          {/* Filters & Search Bar */}
+          <Card className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg shadow-sm mb-6">
+            <CardContent className="p-5">
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-[#6B7280]" />
+                  <Input
+                    type="text"
+                    placeholder="🔍 Search by name, code, manager..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 h-11 border-2 border-[#E5E7EB] rounded-lg"
+                  />
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 1</h3>
-                  <p className="text-sm text-black dark:text-white">Description of the entry</p>
-                  <p className="text-sm text-black dark:text-white">Created 2 hours ago</p>
-                </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('1')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('1')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('1')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">Active</Badge>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="h-11 px-4 border-2 border-[#E5E7EB] rounded-lg bg-white"
+                >
+                  <option value="all">All Status</option>
+                  <option value="Active">Active</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Inactive">Inactive</option>
+                  <option value="Draft">Draft</option>
+                </select>
+                <select
+                  value={regionFilter}
+                  onChange={(e) => setRegionFilter(e.target.value)}
+                  className="h-11 px-4 border-2 border-[#E5E7EB] rounded-lg bg-white"
+                >
+                  <option value="all">All Regions</option>
+                  <option value="North">North</option>
+                  <option value="South">South</option>
+                  <option value="East">East</option>
+                  <option value="West">West</option>
+                  <option value="Central">Central</option>
+                </select>
               </div>
               
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <ShoppingCart className="w-5 h-5 text-orange-400" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 2</h3>
-                  <p className="text-sm text-black dark:text-white">Another description</p>
-                  <p className="text-sm text-black dark:text-white">Created 1 day ago</p>
-                </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('2')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('2')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('2')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-                <Badge variant="outline">Pending</Badge>
+              {/* Status Pills */}
+              <div className="flex items-center space-x-2 flex-wrap">
+                <Button
+                  variant={statusFilter === 'all' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setStatusFilter('all')}
+                  className={`h-9 px-4 rounded-full text-sm ${
+                    statusFilter === 'all'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'bg-white border border-[#E5E7EB] text-[#111827] hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  All
+                </Button>
+                <Button
+                  variant={statusFilter === 'Active' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setStatusFilter('Active')}
+                  className={`h-9 px-4 rounded-full text-sm ${
+                    statusFilter === 'Active'
+                      ? 'bg-green-600 text-white'
+                      : 'bg-white border border-[#E5E7EB] text-[#111827] hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  ✓ Active
+                </Button>
+                <Button
+                  variant={statusFilter === 'Pending' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setStatusFilter('Pending')}
+                  className={`h-9 px-4 rounded-full text-sm ${
+                    statusFilter === 'Pending'
+                      ? 'bg-yellow-600 text-white'
+                      : 'bg-white border border-[#E5E7EB] text-[#111827] hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  ⏳ Pending
+                </Button>
+                <Button
+                  variant={statusFilter === 'Inactive' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setStatusFilter('Inactive')}
+                  className={`h-9 px-4 rounded-full text-sm ${
+                    statusFilter === 'Inactive'
+                      ? 'bg-gray-600 text-white'
+                      : 'bg-white border border-[#E5E7EB] text-[#111827] hover:bg-[#F9FAFB]'
+                  }`}
+                >
+                  ✗ Inactive
+                </Button>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+
+          {/* Territories Table */}
+          <Card className="bg-white border border-[#E5E7EB] rounded-lg shadow-sm">
+            {loading ? (
+              <div className="p-12 text-center">
+                <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-[#6B7280]" />
+                <p className="text-[#6B7280]">Loading territories...</p>
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-[#F9FAFB] border-b-2 border-[#E5E7EB]">
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Territory</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Code</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Region</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Manager</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Sales Reps</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Customers</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Revenue</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Status</th>
+                        <th className="h-12 px-4 text-left text-sm font-semibold text-[#374151]">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedTerritories.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="px-4 py-12 text-center text-[#6B7280]">
+                            No territories found. Create your first territory to get started!
+                          </td>
+                        </tr>
+                      ) : (
+                        paginatedTerritories.map((territory) => {
+                          const revenueAchievement = territory.targetRevenue > 0
+                            ? Math.round((territory.totalRevenue / territory.targetRevenue) * 100)
+                            : 0
+                          
+                          return (
+                            <tr 
+                              key={territory.id} 
+                              className="h-20 border-b border-[#E5E7EB] hover:bg-[#F9FAFB] transition-colors"
+                            >
+                              <td className="px-4">
+                                <div>
+                                  <p className="text-sm font-medium text-[#111827]">{territory.name}</p>
+                                  <p className="text-xs text-[#6B7280]">{territory.description.substring(0, 40)}...</p>
+                                </div>
+                              </td>
+                              <td className="px-4 text-sm text-[#111827]">{territory.code}</td>
+                              <td className="px-4 text-sm text-[#111827]">{territory.region}</td>
+                              <td className="px-4 text-sm text-[#111827]">{territory.manager}</td>
+                              <td className="px-4">
+                                <div className="flex items-center space-x-1">
+                                  <Users className="h-4 w-4 text-[#6B7280]" />
+                                  <span className="text-sm text-[#111827]">{territory.assignedSalesReps.length}</span>
+                                </div>
+                                <p className="text-xs text-[#6B7280] mt-1">
+                                  {territory.assignedSalesReps.slice(0, 2).join(', ')}
+                                  {territory.assignedSalesReps.length > 2 && '...'}
+                                </p>
+                              </td>
+                              <td className="px-4 text-sm text-[#111827]">{territory.totalCustomers}</td>
+                              <td className="px-4">
+                                <div className="text-sm text-[#111827]">
+                                  <p className="font-semibold">₹{(territory.totalRevenue / 1000000).toFixed(1)}M</p>
+                                  <p className="text-xs text-[#6B7280]">
+                                    Target: ₹{(territory.targetRevenue / 1000000).toFixed(1)}M
+                                  </p>
+                                  <div className="w-full bg-[#E5E7EB] rounded-full h-1.5 mt-1">
+                                    <div 
+                                      className={`h-1.5 rounded-full ${
+                                        revenueAchievement >= 100 ? 'bg-green-600' :
+                                        revenueAchievement >= 80 ? 'bg-yellow-600' : 'bg-red-600'
+                                      }`}
+                                      style={{ width: `${Math.min(revenueAchievement, 100)}%` }}
+                                    ></div>
+                                  </div>
+                                  <p className="text-xs text-[#6B7280]">{revenueAchievement}% achieved</p>
+                                </div>
+                              </td>
+                              <td className="px-4">
+                                {getStatusBadge(territory.status)}
+                              </td>
+                              <td className="px-4">
+                                <div className="flex items-center space-x-2">
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleView(territory.id)
+                                    }}
+                                    className="h-8 w-8 rounded-md hover:bg-[#F3F4F6]"
+                                    title="View Territory"
+                                  >
+                                    <Eye className="h-4 w-4 text-[#6B7280]" />
+                                  </Button>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleEdit(territory.id)
+                                    }}
+                                    className="h-8 w-8 rounded-md hover:bg-[#F3F4F6]"
+                                    title="Edit Territory"
+                                  >
+                                    <Edit className="h-4 w-4 text-[#6B7280]" />
+                                  </Button>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleDeleteTerritory(territory.id)
+                                    }}
+                                    className="h-8 w-8 rounded-md hover:bg-red-50"
+                                    title="Delete Territory"
+                                  >
+                                    <Trash2 className="h-4 w-4 text-red-600" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination */}
+                <div className="flex items-center justify-between h-12 px-4 border-t border-[#E5E7EB] bg-[#F9FAFB]">
+                  <p className="text-sm text-[#6B7280]">
+                    Showing {paginatedTerritories.length > 0 ? startIndex + 1 : 0}-{Math.min(endIndex, filteredTerritories.length)} of {filteredTerritories.length} territories
+                  </p>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                      disabled={currentPage === 1}
+                      className="h-10 px-4 rounded-md border border-[#E5E7EB] disabled:opacity-50"
+                    >
+                      ← Previous
+                    </Button>
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      const page = i + 1
+                      return (
+                        <Button 
+                          key={page}
+                          onClick={() => handlePageChange(page)}
+                          className={`h-10 w-10 rounded-md ${
+                            currentPage === page
+                              ? 'bg-[#2563EB] text-white'
+                              : 'border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]'
+                          }`}
+                        >
+                          {page}
+                        </Button>
+                      )
+                    })}
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
+                      disabled={currentPage === totalPages}
+                      className="h-10 px-4 rounded-md border border-[#E5E7EB] disabled:opacity-50"
+                    >
+                      Next →
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </Card>
+        </div>
       </div>
-    </Layout>
+    </AdminLayout>
   )
 }

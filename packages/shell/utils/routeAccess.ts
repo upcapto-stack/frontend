@@ -1,0 +1,366 @@
+// Role-based route access checker
+// This matches the middleware.ts roleRoutes configuration
+
+const roleRoutes: Record<string, string[]> = {
+  'super-admin': [
+    '/dashboard/superadmin',
+    '/admin',
+    '/admin/companies',
+    '/admin/permissions',
+    '/admin/settings',
+    '/admin/activities',
+    '/admin/analytics',
+    '/analytics',
+    '/dashboard',
+    '/dashboard/admin',
+    '/dashboard/hr',
+    '/dashboard/manager',
+    '/dashboard/employee',
+    '/dashboard/finance',
+    '/tenant-admin',
+    '/hr',
+    '/hr/employees',
+    '/hr/departments',
+    '/financial',
+    '/financial/reports',
+    '/financial/dashboard',
+    '/inventory',
+    '/inventory/overview',
+    '/inventory/dashboard',
+    '/sales',
+    '/sales/dashboard',
+    '/crm',
+    '/crm/dashboard',
+    '/crm/customers',
+    '/customers',
+    '/crm/loyalty',
+    '/crm/wallet',
+    '/crm/family',
+    '/crm/campaigns',
+    '/crm/appointments',
+    '/medical',
+    '/medical/doctors',
+    '/medical/patients',
+    '/optical',
+    '/optical/rx-capture',
+    '/optical/lens-wizard',
+    '/optical/lims',
+    '/prescriptions',
+    '/sales/prescriptions',
+    '/qsr',
+    '/qsr/table-service',
+    '/qsr/kitchen-display',
+    '/qsr/combos',
+    '/grocery',
+    '/grocery/batch-expiry',
+    '/grocery/weighted-items',
+    '/catalog',
+    '/catalog/products',
+    '/procurement',
+    '/procurement/purchase-orders',
+    '/notifications',
+    '/notifications/history',
+    '/notifications/templates',
+    '/notifications/scheduling',
+    '/notifications/settings',
+    '/notifications/analytics',
+    '/monitoring',
+    '/monitoring/dashboard',
+    '/monitoring/applications',
+    '/monitoring/database',
+    '/monitoring/infrastructure',
+    '/monitoring/logs',
+    '/monitoring/metrics',
+    '/monitoring/performance',
+    '/monitoring/alerts',
+    '/monitoring/reports',
+    '/monitoring/settings',
+    '/storefront',
+    '/storefront/products',
+    '/storefront/cart',
+    '/attendance',
+    '/documents',
+    '/settings'
+  ],
+  'admin': [
+    '/dashboard/admin',
+    '/dashboard',
+    '/dashboard/hr',
+    '/dashboard/manager',
+    '/dashboard/employee',
+    '/dashboard/finance',
+    '/admin',
+    '/admin/permissions',
+    '/admin/companies',
+    '/admin/settings',
+    '/admin/activities',
+    '/admin/analytics',
+    '/analytics',
+    '/tenant-admin',
+    '/hr',
+    '/hr/employees',
+    '/hr/departments',
+    '/financial',
+    '/financial/reports',
+    '/financial/dashboard',
+    '/inventory',
+    '/inventory/overview',
+    '/inventory/dashboard',
+    '/sales',
+    '/sales/dashboard',
+    '/crm',
+    '/crm/dashboard',
+    '/crm/customers',
+    '/customers',
+    '/crm/loyalty',
+    '/crm/wallet',
+    '/crm/family',
+    '/crm/campaigns',
+    '/crm/appointments',
+    '/medical',
+    '/medical/doctors',
+    '/medical/patients',
+    '/optical',
+    '/optical/rx-capture',
+    '/optical/lens-wizard',
+    '/optical/lims',
+    '/prescriptions',
+    '/sales/prescriptions',
+    '/qsr',
+    '/qsr/table-service',
+    '/qsr/kitchen-display',
+    '/qsr/combos',
+    '/grocery',
+    '/grocery/batch-expiry',
+    '/grocery/weighted-items',
+    '/catalog',
+    '/catalog/products',
+    '/procurement',
+    '/procurement/purchase-orders',
+    '/notifications',
+    '/notifications/history',
+    '/notifications/templates',
+    '/notifications/scheduling',
+    '/notifications/settings',
+    '/notifications/analytics',
+    '/monitoring',
+    '/monitoring/dashboard',
+    '/monitoring/applications',
+    '/monitoring/database',
+    '/monitoring/infrastructure',
+    '/monitoring/logs',
+    '/monitoring/metrics',
+    '/monitoring/performance',
+    '/monitoring/alerts',
+    '/monitoring/reports',
+    '/monitoring/settings',
+    '/storefront',
+    '/storefront/products',
+    '/storefront/cart',
+    '/attendance',
+    '/documents',
+    '/settings'
+  ],
+  'tenant-admin': [
+    '/dashboard/admin',
+    '/dashboard',
+    '/dashboard/hr',
+    '/dashboard/manager',
+    '/dashboard/employee',
+    '/dashboard/finance',
+    '/admin',
+    '/admin/permissions',
+    '/admin/companies',
+    '/admin/settings',
+    '/admin/activities',
+    '/admin/analytics',
+    '/analytics',
+    '/tenant-admin',
+    '/hr',
+    '/hr/employees',
+    '/hr/departments',
+    '/financial',
+    '/financial/reports',
+    '/financial/dashboard',
+    '/inventory',
+    '/inventory/overview',
+    '/inventory/dashboard',
+    '/sales',
+    '/sales/dashboard',
+    '/crm',
+    '/crm/dashboard',
+    '/crm/customers',
+    '/customers',
+    '/crm/loyalty',
+    '/crm/wallet',
+    '/crm/family',
+    '/crm/campaigns',
+    '/crm/appointments',
+    '/medical',
+    '/medical/doctors',
+    '/medical/patients',
+    '/optical',
+    '/optical/rx-capture',
+    '/optical/lens-wizard',
+    '/optical/lims',
+    '/prescriptions',
+    '/sales/prescriptions',
+    '/qsr',
+    '/qsr/table-service',
+    '/qsr/kitchen-display',
+    '/qsr/combos',
+    '/grocery',
+    '/grocery/batch-expiry',
+    '/grocery/weighted-items',
+    '/catalog',
+    '/catalog/products',
+    '/procurement',
+    '/procurement/purchase-orders',
+    '/notifications',
+    '/notifications/history',
+    '/notifications/templates',
+    '/notifications/scheduling',
+    '/notifications/settings',
+    '/notifications/analytics',
+    '/monitoring',
+    '/monitoring/dashboard',
+    '/monitoring/applications',
+    '/monitoring/database',
+    '/monitoring/infrastructure',
+    '/monitoring/logs',
+    '/monitoring/metrics',
+    '/monitoring/performance',
+    '/monitoring/alerts',
+    '/monitoring/reports',
+    '/monitoring/settings',
+    '/storefront',
+    '/storefront/products',
+    '/storefront/cart',
+    '/attendance',
+    '/documents',
+    '/settings'
+  ],
+  'hr': [
+    '/dashboard/hr',
+    '/dashboard',
+    '/hr',
+    '/notifications',
+    '/documents',
+    '/profile'
+  ],
+  'manager': [
+    '/dashboard/manager',
+    '/dashboard',
+    '/sales',
+    '/inventory',
+    '/notifications',
+    '/profile'
+  ],
+  'employee': [
+    '/employee',
+    '/employee/dashboard',
+    '/employee-dashboard',
+    '/employee/attendance',
+    '/employee/leave',
+    '/employee/profile',
+    '/dashboard/employee',
+    '/dashboard',
+    '/profile',
+    '/notifications',
+    '/attendance',
+    '/leaves',
+    '/training',
+    '/performance',
+    '/payroll',
+    '/expenses',
+    '/documents',
+    '/settings'
+  ]
+}
+
+/**
+ * Check if a user with the given role can access a specific route
+ * @param role - User role
+ * @param path - Route path to check
+ * @returns true if user can access the route, false otherwise
+ */
+export function canAccessRoute(role: string | null | undefined, path: string): boolean {
+  if (!role) return false
+  
+  // Normalize role name (handle variations)
+  const normalizedRole = role.toLowerCase()
+    .replace('_', '-')
+    .replace('superadmin', 'super-admin')
+    .replace('tenantadmin', 'tenant-admin')
+  
+  const allowedRoutes = roleRoutes[normalizedRole] || []
+  
+  if (allowedRoutes.length === 0) {
+    return false
+  }
+  
+  // Extract path from URL if it's a full URL
+  let routePath = path
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    try {
+      const url = new URL(path)
+      routePath = url.pathname
+    } catch {
+      // If URL parsing fails, use original path
+      routePath = path
+    }
+  }
+  
+  // Check if path matches any allowed route
+  const hasAccess = allowedRoutes.some(route => {
+    // Exact match
+    if (routePath === route) return true
+    // Path starts with route (for nested routes)
+    if (routePath.startsWith(route + '/')) return true
+    // Special case: /employee-dashboard should match
+    if (route === '/employee-dashboard' && routePath === '/employee-dashboard') return true
+    return false
+  })
+  
+  return hasAccess
+}
+
+/**
+ * Filter menu items based on user role
+ * @param items - Array of menu items with path property
+ * @param role - User role
+ * @returns Filtered array of accessible menu items
+ */
+export function filterMenuItems<T extends { path?: string; items?: T[] }>(
+  items: T[],
+  role: string | null | undefined
+): T[] {
+  if (!role) return []
+  
+  return items.filter(item => {
+    // If item has sub-items, filter them first
+    if (item.items && item.items.length > 0) {
+      const filteredSubItems = filterMenuItems(item.items, role)
+      // Keep parent if it has accessible children OR if it has a path that's accessible
+      if (filteredSubItems.length > 0) {
+        // Update the item with filtered children
+        item.items = filteredSubItems
+        return true
+      }
+      // If no accessible children, check if parent path is accessible
+      if (item.path) {
+        return canAccessRoute(role, item.path)
+      }
+      return false
+    }
+    
+    // If item has a path, check if it's accessible
+    if (item.path) {
+      return canAccessRoute(role, item.path)
+    }
+    
+    // If item has no path and no children, include it (might be a header/label)
+    return true
+  })
+}
+

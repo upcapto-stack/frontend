@@ -1,648 +1,516 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, FileText, Upload, Eye, Trash2, CheckCircle, AlertCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Save, Shield, CreditCard, Building, Info } from 'lucide-react'
+import Link from 'next/link'
 
 export default function OnboardingStep3Page() {
-  const [documents, setDocuments] = useState({
-    aadharCard: null as File | null,
-    panCard: null as File | null,
-    bankPassbook: null as File | null,
-    educationalCertificates: null as File | null,
-    experienceLetters: null as File | null,
-    passportPhoto: null as File | null,
-    passport: null as File | null,
-    drivingLicense: null as File | null,
-    otherDocuments: null as File | null
+  const router = useRouter()
+  const [formData, setFormData] = useState({
+    uan: '',
+    esi_number: '',
+    aadhar_masked: '',
+    pan_number: '',
+    bank_account: {
+      account_number: '',
+      ifsc_code: '',
+      bank_name: '',
+      branch_name: '',
+      account_type: 'Savings' as 'Savings' | 'Current' | 'Salary'
+    },
+    previous_employment: {
+      has_previous_employment: false,
+      employer_name: '',
+      from_date: '',
+      to_date: '',
+      form_16_available: false
+    },
+    declaration: {
+      information_true: false,
+      terms_accepted: false
+    }
   })
-
-  const [uploadStatus, setUploadStatus] = useState({
-    aadharCard: false,
-    panCard: false,
-    bankPassbook: false,
-    educationalCertificates: false,
-    experienceLetters: false,
-    passportPhoto: false,
-    passport: false,
-    drivingLicense: false,
-    otherDocuments: false
-  })
+  const [isSaving, setIsSaving] = useState(false)
+  const [errors, setErrors] = useState<{ [key: string]: string }>({})
 
   useEffect(() => {
-    // Load data from previous steps
-    const step1Data = localStorage.getItem('onboarding-step1')
-    const step2Data = localStorage.getItem('onboarding-step2')
-    if (step1Data && step2Data) {
-      // Data loaded successfully
+    // Load saved data
+    const savedData = localStorage.getItem('onboarding-data')
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData)
+        if (data.statutoryInfo) {
+          setFormData(prev => ({ ...prev, ...data.statutoryInfo }))
+        }
+        // Load aadhar from step 1
+        if (data.basicInfo?.aadhar_number) {
+          const aadhar = data.basicInfo.aadhar_number.replace(/\s/g, '')
+          const masked = `XXXX XXXX ${aadhar.slice(-4)}`
+          setFormData(prev => ({ ...prev, aadhar_masked: masked }))
+        }
+      } catch (e) {
+        console.error('Error loading saved data:', e)
+      }
     }
   }, [])
 
-  const handleFileUpload = (documentType: string, file: File) => {
-    setDocuments(prev => ({
-      ...prev,
-      [documentType]: file
-    }))
-    setUploadStatus(prev => ({
-      ...prev,
-      [documentType]: true
-    }))
+  const handleInputChange = (field: string, value: any) => {
+    if (field.includes('.')) {
+      const parts = field.split('.')
+      if (parts.length === 2) {
+        const [parent, child] = parts
+        setFormData(prev => ({
+          ...prev,
+          [parent]: {
+            ...prev[parent as keyof typeof prev] as any,
+            [child]: value
+          }
+        }))
+      } else if (parts.length === 3) {
+        const [parent, child, subchild] = parts
+        setFormData(prev => ({
+          ...prev,
+          [parent]: {
+            ...prev[parent as keyof typeof prev] as any,
+            [child]: {
+              ...(prev[parent as keyof typeof prev] as any)[child],
+              [subchild]: value
+            }
+          }
+        }))
+      }
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [field]: value
+      }))
+    }
+    if (errors[field]) {
+      setErrors(prev => {
+        const newErrors = { ...prev }
+        delete newErrors[field]
+        return newErrors
+      })
+    }
   }
 
-  const handleFileRemove = (documentType: string) => {
-    setDocuments(prev => ({
-      ...prev,
-      [documentType]: null
-    }))
-    setUploadStatus(prev => ({
-      ...prev,
-      [documentType]: false
-    }))
+  const validateForm = (): boolean => {
+    const newErrors: { [key: string]: string } = {}
+
+    if (!formData.bank_account.account_number) {
+      newErrors['bank_account.account_number'] = 'Account Number is required'
+    }
+    if (!formData.bank_account.ifsc_code) {
+      newErrors['bank_account.ifsc_code'] = 'IFSC Code is required'
+    } else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.bank_account.ifsc_code)) {
+      newErrors['bank_account.ifsc_code'] = 'Invalid IFSC format (e.g., ABCD0123456)'
+    }
+    if (!formData.bank_account.bank_name) {
+      newErrors['bank_account.bank_name'] = 'Bank Name is required'
+    }
+    if (!formData.declaration.information_true) {
+      newErrors.declaration = 'Please accept the declaration'
+    }
+    if (!formData.declaration.terms_accepted) {
+      newErrors.declaration = 'Please accept the terms and conditions'
+    }
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSaveDraft = async () => {
+    setIsSaving(true)
+    try {
+      const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+      savedData.statutoryInfo = formData
+      localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+      alert('Draft saved successfully!')
+    } catch (error) {
+      console.error('Error saving draft:', error)
+      alert('Failed to save draft. Data saved locally.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleNext = () => {
-    // Validate required documents
-    const requiredDocuments = ['aadharCard', 'panCard', 'bankPassbook', 'educationalCertificates', 'passportPhoto']
-    const missingDocuments = requiredDocuments.filter(doc => !documents[doc as keyof typeof documents])
-    
-    if (missingDocuments.length > 0) {
-      alert(`Please upload all required documents: ${missingDocuments.join(', ')}`)
+    if (!validateForm()) {
       return
     }
-    
-    // Save data and navigate to next step
-    localStorage.setItem('onboarding-step3', JSON.stringify(documents))
-    window.location.href = '/employees/onboarding/step4'
+
+    const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+    savedData.statutoryInfo = formData
+    localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+
+    router.push('/employees/onboarding/step4')
   }
 
-  const handlePrevious = () => {
-    window.location.href = '/employees/onboarding/step2'
+  const formatUAN = (value: string) => {
+    return value.replace(/\D/g, '').slice(0, 12)
   }
 
-  const progressPercentage = 60 // Step 3 is 60% of total process
+  const formatPAN = (value: string) => {
+    return value.replace(/[^A-Z0-9]/g, '').toUpperCase().slice(0, 10)
+  }
 
-  const documentTypes = [
-    { key: 'aadharCard', name: 'Aadhar Card', required: true, description: 'Government issued identity card' },
-    { key: 'panCard', name: 'PAN Card', required: true, description: 'Permanent Account Number card' },
-    { key: 'bankPassbook', name: 'Bank Passbook', required: true, description: 'Bank account details' },
-    { key: 'educationalCertificates', name: 'Educational Certificates', required: true, description: 'Academic qualifications' },
-    { key: 'experienceLetters', name: 'Experience Letters', required: false, description: 'Previous work experience' },
-    { key: 'passportPhoto', name: 'Passport Size Photo', required: true, description: 'Recent passport size photograph' },
-    { key: 'passport', name: 'Passport', required: false, description: 'International travel document' },
-    { key: 'drivingLicense', name: 'Driving License', required: false, description: 'Valid driving license' },
-    { key: 'otherDocuments', name: 'Other Documents', required: false, description: 'Any other relevant documents' }
-  ]
+  const formatIFSC = (value: string) => {
+    return value.replace(/[^A-Z0-9]/g, '').toUpperCase().slice(0, 11)
+  }
+
+  const progress = (() => {
+    const required = ['bank_account']
+    let filled = 0
+    if (formData.bank_account.account_number && formData.bank_account.ifsc_code && formData.bank_account.bank_name) {
+      filled = 1
+    }
+    return Math.round((filled / required.length) * 100)
+  })()
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees/onboarding/step2">
-              'use client'
+      <div className="min-h-screen bg-[#F9FAFB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <Link href="/employees/onboarding/step2">
+                <Button variant="outline" size="sm">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Previous
+                </Button>
+              </Link>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 3: Statutory Information</h1>
+            <p className="text-[#6B7280]">Enter statutory and bank account details</p>
+          </div>
 
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, FileText, Upload, Eye, Trash2, CheckCircle, AlertCircle } from 'lucide-react'
+          {/* Progress Bar */}
+          <Card className="mb-6 border-[#E5E7EB]">
+            <CardContent className="p-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-[#111827] font-medium">Step 3 Progress</span>
+                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                </div>
+                <Progress value={progress} className="h-2" />
+              </div>
+            </CardContent>
+          </Card>
 
-export default function OnboardingStep3Page() {
-  const [documents, setDocuments] = useState({
-    aadharCard: null as File | null,
-    panCard: null as File | null,
-    bankPassbook: null as File | null,
-    educationalCertificates: null as File | null,
-    experienceLetters: null as File | null,
-    passportPhoto: null as File | null,
-    passport: null as File | null,
-    drivingLicense: null as File | null,
-    otherDocuments: null as File | null
-  })
+          <div className="space-y-6">
+            {/* Statutory Details */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl text-[#111827] flex items-center gap-2">
+                  <Shield className="w-5 h-5" />
+                  Statutory Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="uan" className="text-[#111827]">
+                      UAN (Universal Account Number)
+                    </Label>
+                    <Input
+                      id="uan"
+                      value={formData.uan}
+                      onChange={(e) => handleInputChange('uan', formatUAN(e.target.value))}
+                      placeholder="Enter 12-digit UAN"
+                      maxLength={12}
+                    />
+                    <p className="text-xs text-[#6B7280] flex items-center gap-1">
+                      <Info className="w-3 h-3" />
+                      UAN is required for PF contributions
+                    </p>
+                  </div>
 
-  const [uploadStatus, setUploadStatus] = useState({
-    aadharCard: false,
-    panCard: false,
-    bankPassbook: false,
-    educationalCertificates: false,
-    experienceLetters: false,
-    passportPhoto: false,
-    passport: false,
-    drivingLicense: false,
-    otherDocuments: false
-  })
+                  <div className="space-y-2">
+                    <Label htmlFor="esi_number" className="text-[#111827]">ESI Number</Label>
+                    <Input
+                      id="esi_number"
+                      value={formData.esi_number}
+                      onChange={(e) => handleInputChange('esi_number', e.target.value)}
+                      placeholder="Enter ESI Number"
+                    />
+                    <p className="text-xs text-[#6B7280] flex items-center gap-1">
+                      <Info className="w-3 h-3" />
+                      ESI is required if salary is below ₹21,000
+                    </p>
+                  </div>
 
-  useEffect(() => {
-    // Load data from previous steps
-    const step1Data = localStorage.getItem('onboarding-step1')
-    const step2Data = localStorage.getItem('onboarding-step2')
-    if (step1Data && step2Data) {
-      // Data loaded successfully
-    }
-  }, [])
+                  <div className="space-y-2">
+                    <Label htmlFor="aadhar_masked" className="text-[#111827]">Aadhar Number (Masked Display)</Label>
+                    <Input
+                      id="aadhar_masked"
+                      value={formData.aadhar_masked}
+                      disabled
+                      className="bg-gray-50 font-mono"
+                      placeholder="XXXX XXXX 1234"
+                    />
+                    <p className="text-xs text-[#6B7280]">Aadhar number from Step 1 (masked for security)</p>
+                  </div>
 
-  const handleFileUpload = (documentType: string, file: File) => {
-    setDocuments(prev => ({
-      ...prev,
-      [documentType]: file
-    }))
-    setUploadStatus(prev => ({
-      ...prev,
-      [documentType]: true
-    }))
-  }
+                  <div className="space-y-2">
+                    <Label htmlFor="pan_number" className="text-[#111827]">PAN Number</Label>
+                    <Input
+                      id="pan_number"
+                      value={formData.pan_number}
+                      onChange={(e) => handleInputChange('pan_number', formatPAN(e.target.value))}
+                      placeholder="ABCDE1234F"
+                      maxLength={10}
+                      className="uppercase"
+                    />
+                    <p className="text-xs text-[#6B7280] flex items-center gap-1">
+                      <Info className="w-3 h-3" />
+                      Format: 5 letters + 4 digits + 1 letter
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-  const handleFileRemove = (documentType: string) => {
-    setDocuments(prev => ({
-      ...prev,
-      [documentType]: null
-    }))
-    setUploadStatus(prev => ({
-      ...prev,
-      [documentType]: false
-    }))
-  }
+            {/* Bank Account Details */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl text-[#111827] flex items-center gap-2">
+                  <CreditCard className="w-5 h-5" />
+                  Bank Account Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="account_number" className="text-[#111827]">
+                      Account Number <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Input
+                      id="account_number"
+                      value={formData.bank_account.account_number}
+                      onChange={(e) => handleInputChange('bank_account.account_number', e.target.value.replace(/\D/g, ''))}
+                      className={errors['bank_account.account_number'] ? 'border-[#EF4444]' : ''}
+                      placeholder="Enter account number"
+                    />
+                    {errors['bank_account.account_number'] && (
+                      <p className="text-sm text-[#EF4444]">{errors['bank_account.account_number']}</p>
+                    )}
+                  </div>
 
-  const handleNext = () => {
-    // Validate required documents
-    const requiredDocuments = ['aadharCard', 'panCard', 'bankPassbook', 'educationalCertificates', 'passportPhoto']
-    const missingDocuments = requiredDocuments.filter(doc => !documents[doc as keyof typeof documents])
-    
-    if (missingDocuments.length > 0) {
-      alert(`Please upload all required documents: ${missingDocuments.join(', ')}`)
-      return
-    }
-    
-    // Save data and navigate to next step
-    localStorage.setItem('onboarding-step3', JSON.stringify(documents))
-    window.location.href = '/employees/onboarding/step4'
-  }
+                  <div className="space-y-2">
+                    <Label htmlFor="ifsc_code" className="text-[#111827]">
+                      IFSC Code <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Input
+                      id="ifsc_code"
+                      value={formData.bank_account.ifsc_code}
+                      onChange={(e) => handleInputChange('bank_account.ifsc_code', formatIFSC(e.target.value))}
+                      className={errors['bank_account.ifsc_code'] ? 'border-[#EF4444]' : ''}
+                      placeholder="ABCD0123456"
+                      maxLength={11}
+                      className="uppercase"
+                    />
+                    {errors['bank_account.ifsc_code'] && (
+                      <p className="text-sm text-[#EF4444]">{errors['bank_account.ifsc_code']}</p>
+                    )}
+                  </div>
 
-  const handlePrevious = () => {
-    window.location.href = '/employees/onboarding/step2'
-  }
+                  <div className="space-y-2">
+                    <Label htmlFor="bank_name" className="text-[#111827]">
+                      Bank Name <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Input
+                      id="bank_name"
+                      value={formData.bank_account.bank_name}
+                      onChange={(e) => handleInputChange('bank_account.bank_name', e.target.value)}
+                      className={errors['bank_account.bank_name'] ? 'border-[#EF4444]' : ''}
+                      placeholder="Enter bank name"
+                    />
+                    {errors['bank_account.bank_name'] && (
+                      <p className="text-sm text-[#EF4444]">{errors['bank_account.bank_name']}</p>
+                    )}
+                  </div>
 
-  const progressPercentage = 60 // Step 3 is 60% of total process
+                  <div className="space-y-2">
+                    <Label htmlFor="branch_name" className="text-[#111827]">Branch Name</Label>
+                    <Input
+                      id="branch_name"
+                      value={formData.bank_account.branch_name}
+                      onChange={(e) => handleInputChange('bank_account.branch_name', e.target.value)}
+                      placeholder="Enter branch name"
+                    />
+                  </div>
 
-  const documentTypes = [
-    { key: 'aadharCard', name: 'Aadhar Card', required: true, description: 'Government issued identity card' },
-    { key: 'panCard', name: 'PAN Card', required: true, description: 'Permanent Account Number card' },
-    { key: 'bankPassbook', name: 'Bank Passbook', required: true, description: 'Bank account details' },
-    { key: 'educationalCertificates', name: 'Educational Certificates', required: true, description: 'Academic qualifications' },
-    { key: 'experienceLetters', name: 'Experience Letters', required: false, description: 'Previous work experience' },
-    { key: 'passportPhoto', name: 'Passport Size Photo', required: true, description: 'Recent passport size photograph' },
-    { key: 'passport', name: 'Passport', required: false, description: 'International travel document' },
-    { key: 'drivingLicense', name: 'Driving License', required: false, description: 'Valid driving license' },
-    { key: 'otherDocuments', name: 'Other Documents', required: false, description: 'Any other relevant documents' }
-  ]
+                  <div className="space-y-2">
+                    <Label htmlFor="account_type" className="text-[#111827]">
+                      Account Type <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Select
+                      value={formData.bank_account.account_type}
+                      onValueChange={(value) => handleInputChange('bank_account.account_type', value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Savings">Savings</SelectItem>
+                        <SelectItem value="Current">Current</SelectItem>
+                        <SelectItem value="Salary">Salary</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-  
-  const handleArrowLeftclassNamew4h4spanBacktoStep2span = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 2</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 2</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees/onboarding/step2">
-              <Buttonvariant="outline" className="flex items-center space-x-2" onClick={handleArrowLeftclassNamew4h4spanBacktoStep2span}>
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 2</span>
+            {/* Previous Employment Details */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl text-[#111827]">Tax Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="has_previous_employment"
+                    checked={formData.previous_employment.has_previous_employment}
+                    onCheckedChange={(checked) => handleInputChange('previous_employment.has_previous_employment', checked)}
+                  />
+                  <Label htmlFor="has_previous_employment" className="cursor-pointer">
+                    Has Previous Employment
+                  </Label>
+                </div>
+
+                {formData.previous_employment.has_previous_employment && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6 border-l-2 border-[#E5E7EB]">
+                    <div className="space-y-2">
+                      <Label htmlFor="employer_name" className="text-[#111827]">Previous Employer Name</Label>
+                      <Input
+                        id="employer_name"
+                        value={formData.previous_employment.employer_name}
+                        onChange={(e) => handleInputChange('previous_employment.employer_name', e.target.value)}
+                        placeholder="Enter employer name"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">Previous Employment Period</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          type="date"
+                          value={formData.previous_employment.from_date}
+                          onChange={(e) => handleInputChange('previous_employment.from_date', e.target.value)}
+                          placeholder="From"
+                        />
+                        <Input
+                          type="date"
+                          value={formData.previous_employment.to_date}
+                          onChange={(e) => handleInputChange('previous_employment.to_date', e.target.value)}
+                          placeholder="To"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">Form 16 Available?</Label>
+                      <div className="flex gap-4">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="form_16"
+                            checked={formData.previous_employment.form_16_available === true}
+                            onChange={() => handleInputChange('previous_employment.form_16_available', true)}
+                            className="w-4 h-4"
+                          />
+                          <span className="text-sm">Yes</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="form_16"
+                            checked={formData.previous_employment.form_16_available === false}
+                            onChange={() => handleInputChange('previous_employment.form_16_available', false)}
+                            className="w-4 h-4"
+                          />
+                          <span className="text-sm">No</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Declaration */}
+                <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
+                  <Label className="text-[#111827]">Declaration</Label>
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-2">
+                      <Checkbox
+                        id="information_true"
+                        checked={formData.declaration.information_true}
+                        onCheckedChange={(checked) => handleInputChange('declaration.information_true', checked)}
+                        className="mt-1"
+                      />
+                      <Label htmlFor="information_true" className="cursor-pointer text-sm">
+                        I declare that the information provided is true and correct
+                      </Label>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <Checkbox
+                        id="terms_accepted"
+                        checked={formData.declaration.terms_accepted}
+                        onCheckedChange={(checked) => handleInputChange('declaration.terms_accepted', checked)}
+                        className="mt-1"
+                      />
+                      <Label htmlFor="terms_accepted" className="cursor-pointer text-sm">
+                        I agree to the terms and conditions
+                      </Label>
+                    </div>
+                    {errors.declaration && (
+                      <p className="text-sm text-[#EF4444]">{errors.declaration}</p>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Navigation Buttons */}
+          <div className="flex justify-between gap-4 mt-6">
+            <Button
+              variant="outline"
+              onClick={() => router.push('/employees/onboarding/step2')}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Previous
+            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleSaveDraft}
+                disabled={isSaving}
+                className="flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? 'Saving...' : 'Save Draft'}
               </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Step 3: Document Upload
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
-          </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Upload required documents and files
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Onboarding Progress
-              </span>
-              <span className="text-sm font-bold text-blue-600">
-                {progressPercentage}%
-              </span>
+              <Button
+                onClick={handleNext}
+                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center gap-2"
+              >
+                Next
+                <ArrowRight className="w-4 h-4" />
+              </Button>
             </div>
-            <Progress value={progressPercentage} className="h-3" />
-          </CardContent>
-        </Card>
-
-        {/* Required Documents */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <FileText className="w-5 h-5" />
-              <span>Required Documents</span>
-            </CardTitle>
-            <CardDescription>
-              Upload all mandatory documents for employee verification
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {documentTypes.filter(doc => doc.required).map((doc) => (
-              <div key={doc.key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
-                    <FileText className="w-5 h-5 text-blue-600" />
-                    <h3 className="font-semibold text-gray-900 dark:text-white">
-                      {doc.name} *
-                    </h3>
-                    {uploadStatus[doc.key as keyof typeof uploadStatus] && (
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {doc.description}
-                  </span>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="file"
-                    id={doc.key}
-                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      if (file) handleFileUpload(doc.key, file)
-                    }}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor={doc.key}
-                    className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg cursor-pointer hover:bg-blue-700 transition-colors"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>Choose File</span>
-                  </label>
-                  
-                  {documents[doc.key as keyof typeof documents] && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const file = documents[doc.key as keyof typeof documents]
-                          if (file) {
-                            const url = URL.createObjectURL(file)
-                            window.open(url, '_blank')
-                          }
-                        }}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        View
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleFileRemove(doc.key)}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Remove
-                      </Button>
-                    </>
-                  )}
-                </div>
-                
-                {documents[doc.key as keyof typeof documents] && (
-                  <p className="text-sm text-green-600 mt-2">
-                    ✓ {documents[doc.key as keyof typeof documents]?.name} uploaded successfully
-                  </p>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Optional Documents */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <FileText className="w-5 h-5" />
-              <span>Optional Documents</span>
-            </CardTitle>
-            <CardDescription>
-              Upload additional documents if available
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {documentTypes.filter(doc => !doc.required).map((doc) => (
-              <div key={doc.key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
-                    <FileText className="w-5 h-5 text-gray-600" />
-                    <h3 className="font-semibold text-gray-900 dark:text-white">
-                      {doc.name}
-                    </h3>
-                    {uploadStatus[doc.key as keyof typeof uploadStatus] && (
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {doc.description}
-                  </span>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="file"
-                    id={doc.key}
-                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      if (file) handleFileUpload(doc.key, file)
-                    }}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor={doc.key}
-                    className="flex items-center space-x-2 px-4 py-2 bg-gray-600 text-white rounded-lg cursor-pointer hover:bg-gray-700 transition-colors"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>Choose File</span>
-                  </label>
-                  
-                  {documents[doc.key as keyof typeof documents] && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const file = documents[doc.key as keyof typeof documents]
-                          if (file) {
-                            const url = URL.createObjectURL(file)
-                            window.open(url, '_blank')
-                          }
-                        }}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        View
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleFileRemove(doc.key)}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Remove
-                      </Button>
-                    </>
-                  )}
-                </div>
-                
-                {documents[doc.key as keyof typeof documents] && (
-                  <p className="text-sm text-green-600 mt-2">
-                    ✓ {documents[doc.key as keyof typeof documents]?.name} uploaded successfully
-                  </p>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Action Buttons */}
-        <div className="flex justify-between">
-          <Button onClick={handlePrevious} variant="outline" className="px-6 py-3">
-            Previous: Work Details
-          </Button>
-          <Button onClick={handleNext} className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-            Next: System Access
-          </Button>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Step 3: Document Upload
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
           </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Upload required documents and files
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Onboarding Progress
-              </span>
-              <span className="text-sm font-bold text-blue-600">
-                {progressPercentage}%
-              </span>
-            </div>
-            <Progress value={progressPercentage} className="h-3" />
-          </CardContent>
-        </Card>
-
-        {/* Required Documents */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <FileText className="w-5 h-5" />
-              <span>Required Documents</span>
-            </CardTitle>
-            <CardDescription>
-              Upload all mandatory documents for employee verification
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {documentTypes.filter(doc => doc.required).map((doc) => (
-              <div key={doc.key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
-                    <FileText className="w-5 h-5 text-blue-600" />
-                    <h3 className="font-semibold text-gray-900 dark:text-white">
-                      {doc.name} *
-                    </h3>
-                    {uploadStatus[doc.key as keyof typeof uploadStatus] && (
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {doc.description}
-                  </span>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="file"
-                    id={doc.key}
-                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      if (file) handleFileUpload(doc.key, file)
-                    }}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor={doc.key}
-                    className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg cursor-pointer hover:bg-blue-700 transition-colors"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>Choose File</span>
-                  </label>
-                  
-                  {documents[doc.key as keyof typeof documents] && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const file = documents[doc.key as keyof typeof documents]
-                          if (file) {
-                            const url = URL.createObjectURL(file)
-                            window.open(url, '_blank')
-                          }
-                        }}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        View
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleFileRemove(doc.key)}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Remove
-                      </Button>
-                    </>
-                  )}
-                </div>
-                
-                {documents[doc.key as keyof typeof documents] && (
-                  <p className="text-sm text-green-600 mt-2">
-                    ✓ {documents[doc.key as keyof typeof documents]?.name} uploaded successfully
-                  </p>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Optional Documents */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <FileText className="w-5 h-5" />
-              <span>Optional Documents</span>
-            </CardTitle>
-            <CardDescription>
-              Upload additional documents if available
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {documentTypes.filter(doc => !doc.required).map((doc) => (
-              <div key={doc.key} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
-                    <FileText className="w-5 h-5 text-gray-600" />
-                    <h3 className="font-semibold text-gray-900 dark:text-white">
-                      {doc.name}
-                    </h3>
-                    {uploadStatus[doc.key as keyof typeof uploadStatus] && (
-                      <CheckCircle className="w-5 h-5 text-green-600" />
-                    )}
-                  </div>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {doc.description}
-                  </span>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="file"
-                    id={doc.key}
-                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0]
-                      if (file) handleFileUpload(doc.key, file)
-                    }}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor={doc.key}
-                    className="flex items-center space-x-2 px-4 py-2 bg-gray-600 text-white rounded-lg cursor-pointer hover:bg-gray-700 transition-colors"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>Choose File</span>
-                  </label>
-                  
-                  {documents[doc.key as keyof typeof documents] && (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const file = documents[doc.key as keyof typeof documents]
-                          if (file) {
-                            const url = URL.createObjectURL(file)
-                            window.open(url, '_blank')
-                          }
-                        }}
-                      >
-                        <Eye className="w-4 h-4 mr-1" />
-                        View
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleFileRemove(doc.key)}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Remove
-                      </Button>
-                    </>
-                  )}
-                </div>
-                
-                {documents[doc.key as keyof typeof documents] && (
-                  <p className="text-sm text-green-600 mt-2">
-                    ✓ {documents[doc.key as keyof typeof documents]?.name} uploaded successfully
-                  </p>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Action Buttons */}
-        <div className="flex justify-between">
-          <Button onClick={handlePrevious} variant="outline" className="px-6 py-3">
-            Previous: Work Details
-          </Button>
-          <Button onClick={handleNext} className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-            Next: System Access
-          </Button>
         </div>
       </div>
     </AppLayout>

@@ -153,7 +153,8 @@ export default function InterviewsPage() {
       position: 'Senior Optometrist',
       interviewer: 'Dr. Sarah Johnson',
       room: 'Conference Room A',
-      duration: '60 minutes'
+      duration: '60 minutes',
+      meetingLink: 'https://meet.google.com/abc-def-ghi'
     },
     {
       time: '02:00 PM',
@@ -161,7 +162,8 @@ export default function InterviewsPage() {
       position: 'Store Manager',
       interviewer: 'Mr. Rajesh Kumar',
       room: 'Conference Room B',
-      duration: '90 minutes'
+      duration: '90 minutes',
+      meetingLink: 'https://meet.google.com/def-ghi-jkl'
     },
     {
       time: '04:00 PM',
@@ -169,7 +171,8 @@ export default function InterviewsPage() {
       position: 'Lab Technician',
       interviewer: 'Dr. Michael Chen',
       room: 'Conference Room A',
-      duration: '45 minutes'
+      duration: '45 minutes',
+      meetingLink: 'https://meet.google.com/ghi-jkl-mno'
     }
   ])
 
@@ -273,7 +276,10 @@ export default function InterviewsPage() {
                 {viewMode === 'list' ? <Calendar className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
                 {viewMode === 'list' ? 'Calendar View' : 'List View'}
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Export functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Download className="w-4 h-4" />
                 Export
               </button>
@@ -304,13 +310,25 @@ export default function InterviewsPage() {
                   </div>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <button className="p-2 text-blue-600 hover:text-blue-700 transition-colors" title="Join Meeting">
+                  <button 
+                    onClick={() => window.open(interview.meetingLink || '#', '_blank')}
+                    className="p-2 text-blue-600 hover:text-blue-700 transition-colors"
+                    title="Join Meeting"
+                  >
                     <Video className="w-4 h-4" />
                   </button>
-                  <button className="p-2 text-green-600 hover:text-green-700 transition-colors" title="Call">
+                  <button 
+                    onClick={() => alert(`Calling ${interview.candidate}`)}
+                    className="p-2 text-green-600 hover:text-green-700 transition-colors"
+                    title="Call"
+                  >
                     <Phone className="w-4 h-4" />
                   </button>
-                  <button className="p-2 text-purple-600 hover:text-purple-700 transition-colors" title="Reschedule">
+                  <button 
+                    onClick={() => alert(`Reschedule ${interview.candidate}`)}
+                    className="p-2 text-purple-600 hover:text-purple-700 transition-colors"
+                    title="Reschedule"
+                  >
                     <Calendar className="w-4 h-4" />
                   </button>
                 </div>
@@ -395,12 +413,18 @@ export default function InterviewsPage() {
                 ))}
               </select>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Filter functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Filter className="w-4 h-4" />
                 <span>Filter</span>
               </button>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => window.location.reload()}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <RefreshCw className="w-4 h-4" />
                 <span>Refresh</span>
               </button>
@@ -479,16 +503,32 @@ export default function InterviewsPage() {
                           <Link href={`/recruitment/interviews/${interview.id}`} className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View Details">
                             <Eye className="w-4 h-4" />
                           </Link>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Edit">
+                          <button 
+                            onClick={() => alert(`Edit interview for ${interview.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Edit"
+                          >
                             <Edit className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Join Meeting">
+                          <button 
+                            onClick={() => window.open(interview.meetingLink || '#', '_blank')}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Join Meeting"
+                          >
                             <Video className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Reschedule">
+                          <button 
+                            onClick={() => alert(`Reschedule interview for ${interview.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Reschedule"
+                          >
                             <Calendar className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="More">
+                          <button 
+                            onClick={() => alert(`More options for ${interview.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="More"
+                          >
                             <MoreHorizontal className="w-4 h-4" />
                           </button>
                         </div>
@@ -507,19 +547,34 @@ export default function InterviewsPage() {
             Showing {filteredInterviews.length} of {interviews.length} interviews
           </div>
           <div className="flex items-center space-x-2">
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Previous
             </button>
-            <button className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg">
+            <button 
+              onClick={() => {}}
+              className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg"
+            >
               1
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               2
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               3
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Next
             </button>
           </div>

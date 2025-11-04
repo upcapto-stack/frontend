@@ -12,7 +12,6 @@ import { Eye,
   User as UserIcon,
   Lock,
   Smartphone,
-  Shield,
   AlertCircle,
   Mail,
   Key,
@@ -218,14 +217,29 @@ export default function LoginPage() {
         <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
           
           {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-8 text-center">
-            <div className="flex justify-center mb-6">
-              <div className="w-16 h-16 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
-                <Shield className="w-8 h-8 text-white" />
+          <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-8">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                {/* Glowing Circle - Live Signal */}
+                <div 
+                  className="relative w-3 h-3 rounded-full pulse-glow"
+                  style={{
+                    background: 'radial-gradient(circle, rgba(34,197,94,0.9) 0%, rgba(34,197,94,0.7) 50%, rgba(34,197,94,0.4) 100%)',
+                    boxShadow: '0 0 8px rgba(34,197,94,0.6), 0 0 12px rgba(34,197,94,0.4), 0 0 16px rgba(34,197,94,0.3)',
+                  }}
+                />
+                <div 
+                  className="text-white text-2xl font-bold"
+                  style={{ fontFamily: "'Poppins', sans-serif" }}
+                >
+                  Etelios
+                </div>
               </div>
             </div>
-            <h1 className="text-3xl font-bold text-white mb-2">🔐 LOGIN</h1>
-            <p className="text-blue-100 text-lg">ETELIOS HRMS SYSTEM</p>
+            <div className="text-center">
+              <h1 className="text-3xl font-bold text-white mb-2">LOGIN</h1>
+              <p className="text-blue-100 text-lg">your business operating system</p>
+            </div>
           </div>
 
           <div className="p-8">
@@ -437,7 +451,7 @@ export default function LoginPage() {
                       router.push('/auth/2fa')
                     }}
                   >
-                    <Shield className="h-6 w-6 mb-2 text-green-500" />
+                    <Key className="h-6 w-6 mb-2 text-green-500" />
                     <span className="text-sm">🔐 Biometric</span>
                   </Button>
                   <Button 
@@ -473,4 +487,5 @@ export default function LoginPage() {
     </div>
   )
 }
+
 

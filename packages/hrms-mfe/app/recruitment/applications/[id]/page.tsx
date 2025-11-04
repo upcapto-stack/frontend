@@ -253,18 +253,24 @@ export default function CandidateProfilePage() {
                 <Edit className="w-4 h-4" />
                 {isEditing ? 'Cancel Edit' : 'Edit Profile'}
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => { if (candidate) window.location.href = `tel:${candidate.phone}` }}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Phone className="w-4 h-4" />
                 Call
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => { if (candidate) window.location.href = `mailto:${candidate.email}` }}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Mail className="w-4 h-4" />
                 Email
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+              <Link href={`/recruitment/interviews/schedule?candidate=${candidate?.id || ''}`} className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
                 <Calendar className="w-4 h-4" />
                 Schedule Interview
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -531,19 +537,28 @@ export default function CandidateProfilePage() {
           </div>
           
           <div className="flex items-center space-x-4 mt-6">
-            <button className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+            <button 
+              onClick={() => { if (candidate) window.location.href = `tel:${candidate.phone}` }}
+              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+            >
               <Phone className="w-4 h-4" />
               Call Candidate
             </button>
-            <button className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
+            <button 
+              onClick={() => { if (candidate) window.location.href = `mailto:${candidate.email}` }}
+              className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
+            >
               <Mail className="w-4 h-4" />
               Send Email
             </button>
-            <button className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
+            <Link href={`/recruitment/interviews/schedule?candidate=${candidate?.id || ''}`} className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
               <Calendar className="w-4 h-4" />
               Schedule Interview
-            </button>
-            <button className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
+            </Link>
+            <button 
+              onClick={() => candidate && confirm(`Are you sure you want to reject ${candidate.name}?`) && alert('Application rejected')}
+              className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
+            >
               <XCircle className="w-4 h-4" />
               Reject
             </button>

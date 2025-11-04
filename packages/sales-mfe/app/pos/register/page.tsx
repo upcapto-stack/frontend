@@ -219,7 +219,7 @@ export default function RegisterManagementPage() {
                 {requiresManagerApproval && (
                   <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                     <p className="text-sm font-medium text-yellow-800 mb-3">
-                      Manager Approval Required (Difference > ₹100)
+                      Manager Approval Required (Difference &gt; ₹100)
                     </p>
                     <div className="space-y-3">
                       <div>
@@ -316,6 +316,3 @@ export default function RegisterManagementPage() {
     </AdminLayout>
   )
 }
-
-
-

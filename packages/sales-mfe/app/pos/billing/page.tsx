@@ -43,6 +43,8 @@ interface CartItem extends Product {
 
 export default function POSBillingPage() {
   const router = useRouter()
+  // Store name - can be replaced with actual store data from context/API
+  const storeName = 'Downtown Store' // TODO: Get from store context/API
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [customer, setCustomer] = useState<any>(null)
@@ -253,7 +255,7 @@ export default function POSBillingPage() {
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Dashboard
             </Button>
-            <span className="text-lg font-semibold">🏪 Store #1</span>
+            <span className="text-lg font-semibold">{storeName}</span>
             <Badge className="bg-green-500 text-white">
               Register: OPEN
             </Badge>

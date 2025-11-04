@@ -5,7 +5,8 @@ import { useRouter, usePathname } from 'next/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
-import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, Storefront, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays } from 'lucide-react'
+import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
+import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, Storefront, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck as ClipboardCheckIcon, Monitor, ScanLine } from 'lucide-react'
 
 interface AdminSidebarProps {
   isOpen: boolean
@@ -28,6 +29,117 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
 
   const isActive = (path: string) => pathname === path
 
+  // Helper function to map routes to microservice URLs
+  const getMicroserviceUrl = (path: string): string | null => {
+    // Microservice base URLs
+    const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+    const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
+    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
+    const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
+    const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
+    const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+
+    // HRMS routes (port 3002)
+    if (path.startsWith('/hr') || 
+        path.startsWith('/attendance') || 
+        path.startsWith('/leaves') ||
+        path.startsWith('/payroll')) {
+      if (path === '/hr' || path === '/hr/dashboard') {
+        return `${HRMS_URL}/`
+      }
+      return `${HRMS_URL}${path}`
+    }
+
+    // Financial routes (port 3004)
+    if (path.startsWith('/financial') || path.startsWith('/finance')) {
+      return `${FINANCE_URL}${path}`
+    }
+
+    // Inventory routes (port 3003)
+    if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
+      // Special handling: Inventory Dashboard should go to /dashboard instead of /inventory/dashboard
+      if (path === '/inventory/dashboard') {
+        return `${INVENTORY_URL}/dashboard`
+      }
+      return `${INVENTORY_URL}${path}`
+    }
+
+    // Sales/POS routes (port 3005)
+    if (path.startsWith('/sales') || 
+        path.startsWith('/pos') || 
+        path.startsWith('/orders') ||
+        path.startsWith('/storefront')) {
+      return `${SALES_URL}${path}`
+    }
+
+    // CRM routes (port 3001)
+    if (path.startsWith('/crm')) {
+      // Special handling: /crm should go to CRM root
+      if (path === '/crm') {
+        return `${CRM_URL}/`
+      }
+      // Remove /crm prefix from the path
+      const pathWithoutCrm = path.replace(/^\/crm/, '')
+      return `${CRM_URL}${pathWithoutCrm}`
+    }
+
+    // Medical & Optical routes stay in shell (packages/shell/app)
+    if (path.startsWith('/medical') || 
+        path.startsWith('/optical') ||
+        (path.startsWith('/prescriptions') && !path.startsWith('/sales/prescriptions'))) {
+      // Return null to use router.push (stay in shell)
+      return null
+    }
+
+    // Additional shell modules - stay in shell
+    if (path.startsWith('/qsr') ||
+        path.startsWith('/grocery') ||
+        path.startsWith('/catalog') ||
+        path.startsWith('/procurement') ||
+        path.startsWith('/notifications') ||
+        path.startsWith('/monitoring') ||
+        path.startsWith('/storefront')) {
+      // Return null to use router.push (stay in shell)
+      return null
+    }
+
+    // Admin routes (port 3006)
+    if (path.startsWith('/admin') || path.startsWith('/admin-god')) {
+      return `${ADMIN_URL}${path}`
+    }
+
+    // Core module redirects - Base paths redirect to microservice root
+    if (path === '/hr') return `${HRMS_URL}/`
+    if (path === '/finance' || path === '/financial') return `${FINANCE_URL}/financial`
+    if (path === '/inventory') return `${INVENTORY_URL}/inventory`
+    if (path === '/sales') return `${SALES_URL}/sales`
+    if (path === '/crm') return `${CRM_URL}/`
+    if (path === '/attendance') return `${HRMS_URL}/attendance`
+    if (path === '/leaves') return `${HRMS_URL}/leaves`
+
+    // Shell routes - stay in shell (return null to use router.push)
+    return null
+  }
+
+  const handleNavigation = (path: string) => {
+    // If path is already a full URL (starts with http:// or https://), use it directly
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      window.location.href = path
+      onClose()
+      return
+    }
+    
+    const microserviceUrl = getMicroserviceUrl(path)
+    if (microserviceUrl) {
+      // Use window.location.href for full page navigation to microservice
+      window.location.href = microserviceUrl
+    } else {
+      // Navigate within shell using Next.js router
+      router.push(path)
+    }
+    onClose()
+  }
+
   const modules = [
     {
       id: 'dashboard',
@@ -36,7 +148,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       color: 'text-blue-400',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20',
       items: [
-        { name: 'Overview', path: '/dashboard', icon: Home },
+        { name: 'Overview', path: '/company-overview', icon: Home },
         { name: 'Analytics', path: '/analytics', icon: BarChart3, badge: 'NEW' },
         { name: 'Reports', path: '/reports', icon: FileText },
         { name: 'Activity', path: '/activity', icon: Activity }
@@ -71,7 +183,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         { name: 'Time Tracking', path: '/hr/time-tracking', icon: Clock },
         { name: 'Leaves', path: '/leaves', icon: Calendar },
         { name: 'Payroll', path: '/hr/payroll', icon: DollarSign },
-        { name: 'Performance', path: '/hr/performance', icon: TrendingUp },
+        { name: 'Performance', path: '/performance', icon: TrendingUp },
         { name: 'Recruitment', path: '/hr/recruitment', icon: UserPlus },
         { name: 'Training', path: '/hr/training', icon: BookOpen },
         { name: 'Benefits', path: '/hr/benefits', icon: Award },
@@ -87,7 +199,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       color: 'text-green-400',
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
-        { name: 'Financial Dashboard', path: '/financial/dashboard', icon: LayoutDashboard },
+        { name: 'Financial Dashboard', path: 'http://localhost:3004/financial', icon: LayoutDashboard },
         { name: 'Reports', path: '/financial/reports', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },
@@ -158,28 +270,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       color: 'text-pink-400',
       bgColor: 'bg-pink-50 dark:bg-pink-900/20',
       items: [
-        { name: 'CRM Dashboard', path: '/crm', icon: LayoutDashboard },
-        { name: 'Customers', path: '/crm/customers', icon: Users },
-        { name: 'Leads', path: '/crm/leads', icon: UserPlus },
-        { name: 'Opportunities', path: '/crm/opportunities', icon: Target },
-        { name: 'Families', path: '/crm/families', icon: UsersRound },
-        { name: 'Loyalty Program', path: '/crm/loyalty', icon: Award },
-        { name: 'Loyalty Tiers', path: '/crm/loyalty/tiers', icon: Award },
-        { name: 'Loyalty Rewards', path: '/crm/loyalty/rewards', icon: Gift },
-        { name: 'Loyalty Transactions', path: '/crm/loyalty/transactions', icon: Receipt },
-        { name: 'Appointments', path: '/crm/appointments', icon: Calendar },
-        { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: CalendarDays },
-        { name: 'Campaigns', path: '/crm/campaigns', icon: Target },
-        { name: 'Communications', path: '/crm/communications', icon: Mail },
-        { name: 'Interactions', path: '/crm/interactions', icon: MessageSquare },
-        { name: 'Tasks', path: '/crm/tasks', icon: ClipboardList },
-        { name: 'Segments', path: '/crm/segments', icon: Filter },
-        { name: 'Feedback', path: '/crm/feedback', icon: Star },
-        { name: 'Surveys', path: '/crm/surveys', icon: ClipboardCheck },
-        { name: 'Events', path: '/crm/events', icon: Calendar },
-        { name: 'Referrals', path: '/crm/referrals', icon: Gift },
-        { name: 'Wallet', path: '/crm/wallet', icon: Wallet },
-        { name: 'Analytics', path: '/crm/analytics', icon: BarChart3 }
+        { name: 'CRM Dashboard', path: '/crm', icon: LayoutDashboard }
       ]
     },
     {
@@ -203,16 +294,106 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       color: 'text-violet-400',
       bgColor: 'bg-violet-50 dark:bg-violet-900/20',
       items: [
+        { name: 'Medical Dashboard', path: '/medical', icon: LayoutDashboard },
+        { name: 'Doctor Management', path: '/medical/doctors', icon: UserCircle },
+        { name: 'Patient Records', path: '/medical/patients', icon: Users },
         { name: 'Prescription Management', path: '/sales/prescriptions', icon: FileText },
         { name: 'Prescriptions', path: '/prescriptions', icon: FileText },
         { name: 'RX Capture', path: '/optical/rx-capture', icon: Eye },
-        { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
-        { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar },
         { name: 'Optical Dashboard', path: '/optical', icon: Eye },
         { name: 'Lens Wizard', path: '/optical/lens-wizard', icon: Eye },
         { name: 'LIMS Integration', path: '/optical/lims', icon: ActivitySquare },
-        { name: 'Doctor Management', path: '/medical/doctors', icon: UserCircle },
-        { name: 'Patient Records', path: '/medical/patients', icon: Users }
+        { name: 'Doctor Appointments', path: '/crm/appointments', icon: Calendar },
+        { name: 'Appointment Calendar', path: '/crm/appointments/calendar', icon: Calendar }
+      ]
+    },
+    {
+      id: 'qsr',
+      title: 'QSR & Restaurant',
+      icon: UtensilsCrossed,
+      color: 'text-amber-400',
+      bgColor: 'bg-amber-50 dark:bg-amber-900/20',
+      items: [
+        { name: 'Table Service', path: '/qsr/table-service', icon: Store },
+        { name: 'Kitchen Display', path: '/qsr/kitchen-display', icon: Monitor },
+        { name: 'Combos', path: '/qsr/combos', icon: Package }
+      ]
+    },
+    {
+      id: 'grocery',
+      title: 'Grocery Management',
+      icon: ShoppingBasket,
+      color: 'text-lime-400',
+      bgColor: 'bg-lime-50 dark:bg-lime-900/20',
+      items: [
+        { name: 'Batch Expiry', path: '/grocery/batch-expiry', icon: Calendar },
+        { name: 'Weighted Items', path: '/grocery/weighted-items', icon: Package }
+      ]
+    },
+    {
+      id: 'catalog',
+      title: 'Catalog Management',
+      icon: Grid3x3,
+      color: 'text-emerald-400',
+      bgColor: 'bg-emerald-50 dark:bg-emerald-900/20',
+      items: [
+        { name: 'Products', path: '/catalog/products', icon: Package }
+      ]
+    },
+    {
+      id: 'procurement',
+      title: 'Procurement',
+      icon: ClipboardCheck,
+      color: 'text-teal-400',
+      bgColor: 'bg-teal-50 dark:bg-teal-900/20',
+      items: [
+        { name: 'Purchase Orders', path: '/procurement/purchase-orders', icon: ShoppingBag }
+      ]
+    },
+    {
+      id: 'notifications',
+      title: 'Notifications',
+      icon: Bell,
+      color: 'text-yellow-400',
+      bgColor: 'bg-yellow-50 dark:bg-yellow-900/20',
+      items: [
+        { name: 'Notifications', path: '/notifications', icon: Bell },
+        { name: 'History', path: '/notifications/history', icon: FileText },
+        { name: 'Templates', path: '/notifications/templates', icon: FileText },
+        { name: 'Scheduling', path: '/notifications/scheduling', icon: Calendar },
+        { name: 'Settings', path: '/notifications/settings', icon: Settings },
+        { name: 'Analytics', path: '/notifications/analytics', icon: BarChart3 }
+      ]
+    },
+    {
+      id: 'monitoring',
+      title: 'System Monitoring',
+      icon: Monitor,
+      color: 'text-red-400',
+      bgColor: 'bg-red-50 dark:bg-red-900/20',
+      items: [
+        { name: 'Dashboard', path: '/monitoring/dashboard', icon: LayoutDashboard },
+        { name: 'Applications', path: '/monitoring/applications', icon: Activity },
+        { name: 'Database', path: '/monitoring/database', icon: Database },
+        { name: 'Infrastructure', path: '/monitoring/infrastructure', icon: Server },
+        { name: 'Logs', path: '/monitoring/logs', icon: FileText },
+        { name: 'Metrics', path: '/monitoring/metrics', icon: BarChart3 },
+        { name: 'Performance', path: '/monitoring/performance', icon: TrendingUp },
+        { name: 'Alerts', path: '/monitoring/alerts', icon: AlertCircle },
+        { name: 'Reports', path: '/monitoring/reports', icon: FileText },
+        { name: 'Settings', path: '/monitoring/settings', icon: Settings }
+      ]
+    },
+    {
+      id: 'storefront',
+      title: 'Storefront',
+      icon: Store,
+      color: 'text-blue-400',
+      bgColor: 'bg-blue-50 dark:bg-blue-900/20',
+      items: [
+        { name: 'Storefront', path: '/storefront', icon: Store },
+        { name: 'Products', path: '/storefront/products', icon: Package },
+        { name: 'Cart', path: '/storefront/cart', icon: ShoppingCart }
       ]
     },
     {
@@ -297,6 +478,9 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     router.push('/login')
   }
 
+  // Filter modules and items based on user role - only show items user has access to
+  const filteredModules = filterMenuItems(modules, user?.role || null)
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -356,7 +540,9 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                   Quick Actions
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
-                  {quickActions.map((action, index) => (
+                  {quickActions
+                    .filter(action => canAccessRoute(user?.role || null, action.path))
+                    .map((action, index) => (
                     <Button
                       key={index}
                       variant="outline"
@@ -372,7 +558,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
               </div>
 
               {/* Main Navigation */}
-              {modules.map((module) => (
+              {filteredModules.map((module) => (
                 <div key={module.id} className="mb-4">
                   <Button
                     variant="ghost"
@@ -392,15 +578,14 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
 
                   {expandedSections.includes(module.id) && (
                     <div className="ml-6 mt-2 space-y-1">
-                      {module.items.map((item, index) => (
+                      {module.items
+                        .filter(item => canAccessRoute(user?.role || null, item.path))
+                        .map((item, index) => (
                         <Button
                           key={index}
                           variant={isActive(item.path) ? 'default' : 'ghost'}
                           size="sm"
-                          onClick={() => {
-                            router.push(item.path)
-                            onClose()
-                          }}
+                          onClick={() => handleNavigation(item.path)}
                           className={`w-full justify-start h-10 ${
                             isActive(item.path) 
                               ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md' 

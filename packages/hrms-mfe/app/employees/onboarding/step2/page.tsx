@@ -1,584 +1,803 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, Briefcase, Building, DollarSign, Calendar, MapPin, Clock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Save, Briefcase, Building, DollarSign, Calendar, MapPin, Plus, X } from 'lucide-react'
+import Link from 'next/link'
 
 export default function OnboardingStep2Page() {
+  const router = useRouter()
   const [formData, setFormData] = useState({
-    employeeId: '',
-    department: '',
     designation: '',
-    store: '',
-    manager: '',
-    joiningDate: '',
-    workLocation: '',
-    workSchedule: '',
-    basicSalary: '',
-    allowances: '',
-    deductions: ''
+    department: '',
+    role_family: '',
+    grade_band: '',
+    joining_date: '',
+    confirmation_date: '',
+    store_id: '',
+    selected_store: null as any,
+    work_location_city: '',
+    work_location_state: '',
+    work_location_pincode: '',
+    reporting_manager_id: '',
+    selected_manager: null as any,
+    employee_status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE' | 'TERMINATED',
+    category: '',
+    base_salary: '',
+    target_sales: '',
+    pf_applicable: false,
+    esic_applicable: false,
+    pt_applicable: false,
+    tds_applicable: false,
+    pan_number: '',
+    tax_state: '',
+    leave_entitlements: {
+      casual_leave: 12,
+      sick_leave: 12,
+      privilege_leave: 21
+    },
+    incentive_slabs: [] as Array<{
+      name: string
+      min_sales: number
+      max_sales: number
+      incentive_percentage: number
+      active: boolean
+    }>
   })
+  const [isSaving, setIsSaving] = useState(false)
+  const [errors, setErrors] = useState<{ [key: string]: string }>({})
 
   useEffect(() => {
-    // Load data from previous step
-    const step1Data = localStorage.getItem('onboarding-step1')
-    if (step1Data) {
-      const data = JSON.parse(step1Data)
-      // Auto-generate employee ID
-      const employeeId = `EMP${Date.now().toString().slice(-6)}`
-      setFormData(prev => ({
-        ...prev,
-        employeeId
-      }))
+    // Load saved data
+    const savedData = localStorage.getItem('onboarding-data')
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData)
+        if (data.workDetails) {
+          setFormData(prev => ({ ...prev, ...data.workDetails }))
+        }
+      } catch (e) {
+        console.error('Error loading saved data:', e)
+      }
     }
   }, [])
 
-  const handleInputChange = (field: string, value: string) => {
+  useEffect(() => {
+    // Auto-calculate confirmation date (6 months from joining date)
+    if (formData.joining_date) {
+      const joiningDate = new Date(formData.joining_date)
+      const confirmationDate = new Date(joiningDate)
+      confirmationDate.setMonth(confirmationDate.getMonth() + 6)
+      setFormData(prev => ({
+        ...prev,
+        confirmation_date: confirmationDate.toISOString().split('T')[0]
+      }))
+    }
+  }, [formData.joining_date])
+
+  const handleInputChange = (field: string, value: any) => {
+    if (field.includes('.')) {
+      const [parent, child] = field.split('.')
+      setFormData(prev => ({
+        ...prev,
+        [parent]: {
+          ...prev[parent as keyof typeof prev] as any,
+          [child]: value
+        }
+      }))
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [field]: value
+      }))
+    }
+    if (errors[field]) {
+      setErrors(prev => {
+        const newErrors = { ...prev }
+        delete newErrors[field]
+        return newErrors
+      })
+    }
+  }
+
+  const handleStoreSelect = (storeId: string) => {
+    // Mock store data - in real app, fetch from API
+    const stores: { [key: string]: any } = {
+      'store1': {
+        id: 'store1',
+        name: 'Store #1 - Mumbai',
+        address: '123, Main Street, Mumbai, Maharashtra - 400001',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400001'
+      },
+      'store2': {
+        id: 'store2',
+        name: 'Store #2 - Delhi',
+        address: '456, Connaught Place, Delhi - 110001',
+        city: 'Delhi',
+        state: 'Delhi',
+        pincode: '110001'
+      }
+    }
+
+    const store = stores[storeId]
+    if (store) {
+      setFormData(prev => ({
+        ...prev,
+        store_id: storeId,
+        selected_store: store,
+        work_location_city: store.city,
+        work_location_state: store.state,
+        work_location_pincode: store.pincode
+      }))
+    }
+  }
+
+  const handleManagerSelect = (managerId: string) => {
+    // Mock manager data - in real app, fetch from API
+    const managers: { [key: string]: any } = {
+      'manager1': {
+        id: 'manager1',
+        name: 'John Smith',
+        designation: 'Store Manager',
+        department: 'Sales'
+      }
+    }
+
+    const manager = managers[managerId]
+    if (manager) {
+      setFormData(prev => ({
+        ...prev,
+        reporting_manager_id: managerId,
+        selected_manager: manager
+      }))
+    }
+  }
+
+  const addIncentiveSlab = () => {
     setFormData(prev => ({
       ...prev,
-      [field]: value
+      incentive_slabs: [
+        ...prev.incentive_slabs,
+        {
+          name: '',
+          min_sales: 0,
+          max_sales: 0,
+          incentive_percentage: 0,
+          active: true
+        }
+      ]
     }))
   }
 
+  const removeIncentiveSlab = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      incentive_slabs: prev.incentive_slabs.filter((_, i) => i !== index)
+    }))
+  }
+
+  const updateIncentiveSlab = (index: number, field: string, value: any) => {
+    setFormData(prev => ({
+      ...prev,
+      incentive_slabs: prev.incentive_slabs.map((slab, i) =>
+        i === index ? { ...slab, [field]: value } : slab
+      )
+    }))
+  }
+
+  const validateForm = (): boolean => {
+    const newErrors: { [key: string]: string } = {}
+
+    if (!formData.designation) newErrors.designation = 'Designation is required'
+    if (!formData.department) newErrors.department = 'Department is required'
+    if (!formData.role_family) newErrors.role_family = 'Role Family is required'
+    if (!formData.joining_date) newErrors.joining_date = 'Joining Date is required'
+    if (!formData.store_id) newErrors.store_id = 'Store is required'
+    if (!formData.reporting_manager_id) newErrors.reporting_manager_id = 'Reporting Manager is required'
+    if (!formData.work_location_city) newErrors.work_location_city = 'Work Location City is required'
+    if (!formData.work_location_state) newErrors.work_location_state = 'Work Location State is required'
+    if (!formData.work_location_pincode) newErrors.work_location_pincode = 'Work Location Pincode is required'
+    if (!formData.employee_status) newErrors.employee_status = 'Employee Status is required'
+
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSaveDraft = async () => {
+    setIsSaving(true)
+    try {
+      const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+      savedData.workDetails = formData
+      localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+      alert('Draft saved successfully!')
+    } catch (error) {
+      console.error('Error saving draft:', error)
+      alert('Failed to save draft. Data saved locally.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   const handleNext = () => {
-    // Validate required fields
-    const requiredFields = ['employeeId', 'department', 'designation', 'store', 'manager', 'joiningDate', 'workLocation', 'workSchedule', 'basicSalary']
-    const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData])
-    
-    if (missingFields.length > 0) {
-      alert(`Please fill in all required fields: ${missingFields.join(', ')}`)
+    if (!validateForm()) {
       return
     }
-    
-    // Save data and navigate to next step
-    localStorage.setItem('onboarding-step2', JSON.stringify(formData))
-    window.location.href = '/employees/onboarding/step3'
+
+    const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+    savedData.workDetails = formData
+    localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+
+    router.push('/employees/onboarding/step3')
   }
 
-  const handlePrevious = () => {
-    window.location.href = '/employees/onboarding/step1'
-  }
+  const progress = (() => {
+    const required = ['designation', 'department', 'role_family', 'joining_date', 'store_id', 
+                     'reporting_manager_id', 'work_location_city', 'work_location_state', 'employee_status']
+    const filled = required.filter(field => formData[field as keyof typeof formData])
+    return Math.round((filled.length / required.length) * 100)
+  })()
 
-  const progressPercentage = 40 // Step 2 is 40% of total process
+  const departments = ['Sales', 'Optometry', 'Tech', 'Finance', 'HR', 'Operations', 'Warehouse', 'Lab', 'Fitting', 'Delivery']
+  const categories = ['SALES', 'BACKEND', 'LAB', 'HR', 'MANAGEMENT', 'TECH']
+  const indianStates = [
+    'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+    'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+    'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+    'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
+    'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
+    'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
+  ]
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees/onboarding/step1">
-              'use client'
+      <div className="min-h-screen bg-[#F9FAFB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <Link href="/employees/onboarding/step1">
+                <Button variant="outline" size="sm">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Previous
+                </Button>
+              </Link>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 2: Work Details</h1>
+            <p className="text-[#6B7280]">Enter employment information and work location</p>
+          </div>
 
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, Briefcase, Building, DollarSign, Calendar, MapPin, Clock } from 'lucide-react'
+          {/* Progress Bar */}
+          <Card className="mb-6 border-[#E5E7EB]">
+            <CardContent className="p-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-[#111827] font-medium">Step 2 Progress</span>
+                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                </div>
+                <Progress value={progress} className="h-2" />
+              </div>
+            </CardContent>
+          </Card>
 
-export default function OnboardingStep2Page() {
-  const [formData, setFormData] = useState({
-    employeeId: '',
-    department: '',
-    designation: '',
-    store: '',
-    manager: '',
-    joiningDate: '',
-    workLocation: '',
-    workSchedule: '',
-    basicSalary: '',
-    allowances: '',
-    deductions: ''
-  })
+          <div className="space-y-6">
+            {/* Work Information */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl text-[#111827]">Work Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="designation" className="text-[#111827]">
+                      Designation <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Input
+                      id="designation"
+                      value={formData.designation}
+                      onChange={(e) => handleInputChange('designation', e.target.value)}
+                      className={errors.designation ? 'border-[#EF4444]' : ''}
+                      placeholder="Sales Executive"
+                    />
+                    {errors.designation && <p className="text-sm text-[#EF4444]">{errors.designation}</p>}
+                  </div>
 
-  useEffect(() => {
-    // Load data from previous step
-    const step1Data = localStorage.getItem('onboarding-step1')
-    if (step1Data) {
-      const data = JSON.parse(step1Data)
-      // Auto-generate employee ID
-      const employeeId = `EMP${Date.now().toString().slice(-6)}`
-      setFormData(prev => ({
-        ...prev,
-        employeeId
-      }))
-    }
-  }, [])
+                  <div className="space-y-2">
+                    <Label htmlFor="department" className="text-[#111827]">
+                      Department <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Select
+                      value={formData.department}
+                      onValueChange={(value) => handleInputChange('department', value)}
+                    >
+                      <SelectTrigger className={errors.department ? 'border-[#EF4444]' : ''}>
+                        <SelectValue placeholder="Select Department" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {departments.map((dept) => (
+                          <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.department && <p className="text-sm text-[#EF4444]">{errors.department}</p>}
+                  </div>
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }))
-  }
+                  <div className="space-y-2">
+                    <Label htmlFor="role_family" className="text-[#111827]">
+                      Role Family <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Select
+                      value={formData.role_family}
+                      onValueChange={(value) => handleInputChange('role_family', value)}
+                    >
+                      <SelectTrigger className={errors.role_family ? 'border-[#EF4444]' : ''}>
+                        <SelectValue placeholder="Select Role Family" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {departments.map((role) => (
+                          <SelectItem key={role} value={role}>{role}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.role_family && <p className="text-sm text-[#EF4444]">{errors.role_family}</p>}
+                  </div>
 
-  const handleNext = () => {
-    // Validate required fields
-    const requiredFields = ['employeeId', 'department', 'designation', 'store', 'manager', 'joiningDate', 'workLocation', 'workSchedule', 'basicSalary']
-    const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData])
-    
-    if (missingFields.length > 0) {
-      alert(`Please fill in all required fields: ${missingFields.join(', ')}`)
-      return
-    }
-    
-    // Save data and navigate to next step
-    localStorage.setItem('onboarding-step2', JSON.stringify(formData))
-    window.location.href = '/employees/onboarding/step3'
-  }
+                  <div className="space-y-2">
+                    <Label htmlFor="grade_band" className="text-[#111827]">Grade Band</Label>
+                    <Input
+                      id="grade_band"
+                      value={formData.grade_band}
+                      onChange={(e) => handleInputChange('grade_band', e.target.value)}
+                      placeholder="A, B, C, D, etc."
+                    />
+                  </div>
 
-  const handlePrevious = () => {
-    window.location.href = '/employees/onboarding/step1'
-  }
+                  <div className="space-y-2">
+                    <Label htmlFor="joining_date" className="text-[#111827]">
+                      Joining Date <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Input
+                      id="joining_date"
+                      type="date"
+                      value={formData.joining_date}
+                      onChange={(e) => handleInputChange('joining_date', e.target.value)}
+                      className={errors.joining_date ? 'border-[#EF4444]' : ''}
+                    />
+                    {errors.joining_date && <p className="text-sm text-[#EF4444]">{errors.joining_date}</p>}
+                  </div>
 
-  const progressPercentage = 40 // Step 2 is 40% of total process
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmation_date" className="text-[#111827]">Confirmation Date</Label>
+                    <Input
+                      id="confirmation_date"
+                      type="date"
+                      value={formData.confirmation_date}
+                      onChange={(e) => handleInputChange('confirmation_date', e.target.value)}
+                      disabled
+                      className="bg-gray-50"
+                    />
+                    <p className="text-xs text-[#6B7280]">Auto-calculated: 6 months from joining date</p>
+                  </div>
+                </div>
 
-  
-  const handleArrowLeftclassNamew4h4spanBacktoStep1span = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 1</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 1</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees/onboarding/step1">
-              <Buttonvariant="outline" className="flex items-center space-x-2" onClick={handleArrowLeftclassNamew4h4spanBacktoStep1span}>
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 1</span>
+                {/* Store Selection */}
+                <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
+                  <div className="space-y-2">
+                    <Label className="text-[#111827]">
+                      Store Selection <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Select
+                      value={formData.store_id}
+                      onValueChange={handleStoreSelect}
+                    >
+                      <SelectTrigger className={errors.store_id ? 'border-[#EF4444]' : ''}>
+                        <SelectValue placeholder="Select Store" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="store1">Store #1 - Mumbai</SelectItem>
+                        <SelectItem value="store2">Store #2 - Delhi</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.store_id && <p className="text-sm text-[#EF4444]">{errors.store_id}</p>}
+                  </div>
+
+                  {formData.selected_store && (
+                    <Card className="bg-[#F9FAFB] border-[#E5E7EB]">
+                      <CardContent className="p-4">
+                        <div className="space-y-2">
+                          <p className="font-semibold text-[#111827]">Store: {formData.selected_store.name}</p>
+                          <p className="text-sm text-[#6B7280]">Address: {formData.selected_store.address}</p>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setFormData(prev => ({ ...prev, store_id: '', selected_store: null }))}
+                          >
+                            Change Store
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">
+                        Work Location City <span className="text-[#EF4444]">*</span>
+                      </Label>
+                      <Input
+                        value={formData.work_location_city}
+                        onChange={(e) => handleInputChange('work_location_city', e.target.value)}
+                        className={errors.work_location_city ? 'border-[#EF4444]' : ''}
+                        disabled={!!formData.selected_store}
+                      />
+                      {errors.work_location_city && <p className="text-sm text-[#EF4444]">{errors.work_location_city}</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">
+                        Work Location State <span className="text-[#EF4444]">*</span>
+                      </Label>
+                      <Input
+                        value={formData.work_location_state}
+                        onChange={(e) => handleInputChange('work_location_state', e.target.value)}
+                        className={errors.work_location_state ? 'border-[#EF4444]' : ''}
+                        disabled={!!formData.selected_store}
+                      />
+                      {errors.work_location_state && <p className="text-sm text-[#EF4444]">{errors.work_location_state}</p>}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">
+                        Work Location Pincode <span className="text-[#EF4444]">*</span>
+                      </Label>
+                      <Input
+                        value={formData.work_location_pincode}
+                        onChange={(e) => handleInputChange('work_location_pincode', e.target.value)}
+                        className={errors.work_location_pincode ? 'border-[#EF4444]' : ''}
+                        disabled={!!formData.selected_store}
+                      />
+                      {errors.work_location_pincode && <p className="text-sm text-[#EF4444]">{errors.work_location_pincode}</p>}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Reporting Manager */}
+                <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
+                  <div className="space-y-2">
+                    <Label className="text-[#111827]">
+                      Reporting Manager <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Select
+                      value={formData.reporting_manager_id}
+                      onValueChange={handleManagerSelect}
+                    >
+                      <SelectTrigger className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}>
+                        <SelectValue placeholder="Select Manager" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="manager1">John Smith - Store Manager</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.reporting_manager_id && <p className="text-sm text-[#EF4444]">{errors.reporting_manager_id}</p>}
+                  </div>
+
+                  {formData.selected_manager && (
+                    <Card className="bg-[#F9FAFB] border-[#E5E7EB]">
+                      <CardContent className="p-4">
+                        <div className="space-y-2">
+                          <p className="font-semibold text-[#111827]">Name: {formData.selected_manager.name}</p>
+                          <p className="text-sm text-[#6B7280]">Designation: {formData.selected_manager.designation}</p>
+                          <p className="text-sm text-[#6B7280]">Department: {formData.selected_manager.department}</p>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setFormData(prev => ({ ...prev, reporting_manager_id: '', selected_manager: null }))}
+                          >
+                            Change Manager
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+
+                {/* Employee Status */}
+                <div className="space-y-2 pt-4 border-t border-[#E5E7EB]">
+                  <Label className="text-[#111827]">
+                    Employee Status <span className="text-[#EF4444]">*</span>
+                  </Label>
+                  <div className="flex flex-wrap gap-4">
+                    {(['ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED'] as const).map((status) => (
+                      <label key={status} className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="employee_status"
+                          value={status}
+                          checked={formData.employee_status === status}
+                          onChange={(e) => handleInputChange('employee_status', e.target.value)}
+                          className="w-4 h-4 text-[#2563EB]"
+                        />
+                        <span className="text-sm text-[#111827]">{status}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {errors.employee_status && <p className="text-sm text-[#EF4444]">{errors.employee_status}</p>}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Salary & Compensation (if applicable) */}
+            {(formData.department === 'Sales' || formData.category === 'SALES') && (
+              <Card className="border-[#E5E7EB] shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-xl text-[#111827]">Salary & Compensation</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">Category</Label>
+                      <Select
+                        value={formData.category}
+                        onValueChange={(value) => handleInputChange('category', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select Category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((cat) => (
+                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">Base Salary</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="number"
+                          value={formData.base_salary}
+                          onChange={(e) => handleInputChange('base_salary', e.target.value)}
+                          placeholder="Enter amount"
+                        />
+                        <span className="self-center text-[#6B7280]">₹</span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">Target Sales</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          type="number"
+                          value={formData.target_sales}
+                          onChange={(e) => handleInputChange('target_sales', e.target.value)}
+                          placeholder="Enter target"
+                        />
+                        <span className="self-center text-[#6B7280]">₹</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
+                    <Label className="text-[#111827]">Statutory Applicability</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={formData.pf_applicable}
+                          onCheckedChange={(checked) => handleInputChange('pf_applicable', checked)}
+                        />
+                        <Label className="text-sm">PF Applicable</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={formData.esic_applicable}
+                          onCheckedChange={(checked) => handleInputChange('esic_applicable', checked)}
+                        />
+                        <Label className="text-sm">ESIC Applicable</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={formData.pt_applicable}
+                          onCheckedChange={(checked) => handleInputChange('pt_applicable', checked)}
+                        />
+                        <Label className="text-sm">PT Applicable</Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={formData.tds_applicable}
+                          onCheckedChange={(checked) => handleInputChange('tds_applicable', checked)}
+                        />
+                        <Label className="text-sm">TDS Applicable</Label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">PAN Number</Label>
+                      <Input
+                        value={formData.pan_number}
+                        onChange={(e) => handleInputChange('pan_number', e.target.value.toUpperCase())}
+                        placeholder="ABCDE1234F"
+                        maxLength={10}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[#111827]">State (for Tax Calculation)</Label>
+                      <Select
+                        value={formData.tax_state}
+                        onValueChange={(value) => handleInputChange('tax_state', value)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select State" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {indianStates.map((state) => (
+                            <SelectItem key={state} value={state}>{state}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
+                    <Label className="text-[#111827]">Leave Entitlements</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm text-[#6B7280]">Casual Leave</Label>
+                        <Input
+                          type="number"
+                          value={formData.leave_entitlements.casual_leave}
+                          onChange={(e) => handleInputChange('leave_entitlements.casual_leave', parseInt(e.target.value) || 0)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm text-[#6B7280]">Sick Leave</Label>
+                        <Input
+                          type="number"
+                          value={formData.leave_entitlements.sick_leave}
+                          onChange={(e) => handleInputChange('leave_entitlements.sick_leave', parseInt(e.target.value) || 0)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm text-[#6B7280]">Privilege Leave</Label>
+                        <Input
+                          type="number"
+                          value={formData.leave_entitlements.privilege_leave}
+                          onChange={(e) => handleInputChange('leave_entitlements.privilege_leave', parseInt(e.target.value) || 0)}
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleInputChange('leave_entitlements', { casual_leave: 12, sick_leave: 12, privilege_leave: 21 })}
+                    >
+                      Reset to Default
+                    </Button>
+                  </div>
+
+                  {/* Incentive Slabs */}
+                  <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-[#111827]">Incentive Slabs (for Sales employees)</Label>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={addIncentiveSlab}
+                        className="flex items-center gap-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Incentive Slab
+                      </Button>
+                    </div>
+
+                    {formData.incentive_slabs.map((slab, index) => (
+                      <Card key={index} className="bg-[#F9FAFB] border-[#E5E7EB]">
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between mb-4">
+                            <h4 className="font-semibold text-[#111827]">Slab {index + 1}</h4>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeIncentiveSlab(index)}
+                              className="text-[#EF4444]"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <Label className="text-sm">Slab Name</Label>
+                              <Input
+                                value={slab.name}
+                                onChange={(e) => updateIncentiveSlab(index, 'name', e.target.value)}
+                                placeholder="Enter name"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-sm">Min Sales (₹)</Label>
+                              <Input
+                                type="number"
+                                value={slab.min_sales}
+                                onChange={(e) => updateIncentiveSlab(index, 'min_sales', parseFloat(e.target.value) || 0)}
+                                placeholder="Enter amount"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-sm">Max Sales (₹)</Label>
+                              <Input
+                                type="number"
+                                value={slab.max_sales}
+                                onChange={(e) => updateIncentiveSlab(index, 'max_sales', parseFloat(e.target.value) || 0)}
+                                placeholder="Enter amount"
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-sm">Incentive %</Label>
+                              <Input
+                                type="number"
+                                value={slab.incentive_percentage}
+                                onChange={(e) => updateIncentiveSlab(index, 'incentive_percentage', parseFloat(e.target.value) || 0)}
+                                placeholder="Enter percentage"
+                              />
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 mt-4">
+                            <Checkbox
+                              checked={slab.active}
+                              onCheckedChange={(checked) => updateIncentiveSlab(index, 'active', checked)}
+                            />
+                            <Label className="text-sm">Active</Label>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Navigation Buttons */}
+          <div className="flex justify-between gap-4 mt-6">
+            <Button
+              variant="outline"
+              onClick={() => router.push('/employees/onboarding/step1')}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Previous
+            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleSaveDraft}
+                disabled={isSaving}
+                className="flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? 'Saving...' : 'Save Draft'}
               </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Step 2: Work Details
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
+              <Button
+                onClick={handleNext}
+                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center gap-2"
+              >
+                Next
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Enter job information and department assignment
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Onboarding Progress
-              </span>
-              <span className="text-sm font-bold text-blue-600">
-                {progressPercentage}%
-              </span>
-            </div>
-            <Progress value={progressPercentage} className="h-3" />
-          </CardContent>
-        </Card>
-
-        {/* Work Information */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Briefcase className="w-5 h-5" />
-              <span>Work Information</span>
-            </CardTitle>
-            <CardDescription>
-              Job details and organizational assignment
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="employeeId">Employee ID *</Label>
-                <Input
-                  id="employeeId"
-                  value={formData.employeeId}
-                  onChange={(e) => handleInputChange('employeeId', e.target.value)}
-                  placeholder="Enter employee ID"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="department">Department *</Label>
-                <Select value={formData.department} onValueChange={(value) => handleInputChange('department', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="sales">Sales</SelectItem>
-                    <SelectItem value="hr">Human Resources</SelectItem>
-                    <SelectItem value="finance">Finance</SelectItem>
-                    <SelectItem value="it">Information Technology</SelectItem>
-                    <SelectItem value="marketing">Marketing</SelectItem>
-                    <SelectItem value="operations">Operations</SelectItem>
-                    <SelectItem value="customer-service">Customer Service</SelectItem>
-                    <SelectItem value="admin">Administration</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="designation">Designation *</Label>
-                <Input
-                  id="designation"
-                  value={formData.designation}
-                  onChange={(e) => handleInputChange('designation', e.target.value)}
-                  placeholder="Enter designation"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="store">Store *</Label>
-                <Select value={formData.store} onValueChange={(value) => handleInputChange('store', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select store" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="store-a-mumbai">Store A - Mumbai</SelectItem>
-                    <SelectItem value="store-b-delhi">Store B - Delhi</SelectItem>
-                    <SelectItem value="store-c-bangalore">Store C - Bangalore</SelectItem>
-                    <SelectItem value="store-d-chennai">Store D - Chennai</SelectItem>
-                    <SelectItem value="store-e-kolkata">Store E - Kolkata</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="manager">Manager *</Label>
-                <Select value={formData.manager} onValueChange={(value) => handleInputChange('manager', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select manager" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="john-doe">John Doe</SelectItem>
-                    <SelectItem value="jane-smith">Jane Smith</SelectItem>
-                    <SelectItem value="bob-wilson">Bob Wilson</SelectItem>
-                    <SelectItem value="alice-martin">Alice Martin</SelectItem>
-                    <SelectItem value="mike-johnson">Mike Johnson</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="joiningDate">Joining Date *</Label>
-                <Input
-                  id="joiningDate"
-                  type="date"
-                  value={formData.joiningDate}
-                  onChange={(e) => handleInputChange('joiningDate', e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="workLocation">Work Location *</Label>
-                <Input
-                  id="workLocation"
-                  value={formData.workLocation}
-                  onChange={(e) => handleInputChange('workLocation', e.target.value)}
-                  placeholder="Enter work location"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="workSchedule">Work Schedule *</Label>
-                <Select value={formData.workSchedule} onValueChange={(value) => handleInputChange('workSchedule', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select work schedule" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="full-time">Full Time (9 AM - 6 PM)</SelectItem>
-                    <SelectItem value="part-time">Part Time (9 AM - 2 PM)</SelectItem>
-                    <SelectItem value="flexible">Flexible Hours</SelectItem>
-                    <SelectItem value="shift-1">Shift 1 (6 AM - 2 PM)</SelectItem>
-                    <SelectItem value="shift-2">Shift 2 (2 PM - 10 PM)</SelectItem>
-                    <SelectItem value="night-shift">Night Shift (10 PM - 6 AM)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Salary Information */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <DollarSign className="w-5 h-5" />
-              <span>Salary Information</span>
-            </CardTitle>
-            <CardDescription>
-              Compensation details for the employee
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="basicSalary">Basic Salary *</Label>
-                <Input
-                  id="basicSalary"
-                  type="number"
-                  value={formData.basicSalary}
-                  onChange={(e) => handleInputChange('basicSalary', e.target.value)}
-                  placeholder="Enter basic salary"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="allowances">Allowances</Label>
-                <Input
-                  id="allowances"
-                  type="number"
-                  value={formData.allowances}
-                  onChange={(e) => handleInputChange('allowances', e.target.value)}
-                  placeholder="Enter allowances"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="deductions">Deductions</Label>
-                <Input
-                  id="deductions"
-                  type="number"
-                  value={formData.deductions}
-                  onChange={(e) => handleInputChange('deductions', e.target.value)}
-                  placeholder="Enter deductions"
-                  className="mt-1"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action Buttons */}
-        <div className="flex justify-between">
-          <Button onClick={handlePrevious} variant="outline" className="px-6 py-3">
-            Previous: Basic Info
-          </Button>
-          <Button onClick={handleNext} className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-            Next: Documents
-          </Button>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Step 2: Work Details
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
-          </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Enter job information and department assignment
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Onboarding Progress
-              </span>
-              <span className="text-sm font-bold text-blue-600">
-                {progressPercentage}%
-              </span>
-            </div>
-            <Progress value={progressPercentage} className="h-3" />
-          </CardContent>
-        </Card>
-
-        {/* Work Information */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Briefcase className="w-5 h-5" />
-              <span>Work Information</span>
-            </CardTitle>
-            <CardDescription>
-              Job details and organizational assignment
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="employeeId">Employee ID *</Label>
-                <Input
-                  id="employeeId"
-                  value={formData.employeeId}
-                  onChange={(e) => handleInputChange('employeeId', e.target.value)}
-                  placeholder="Enter employee ID"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="department">Department *</Label>
-                <Select value={formData.department} onValueChange={(value) => handleInputChange('department', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="sales">Sales</SelectItem>
-                    <SelectItem value="hr">Human Resources</SelectItem>
-                    <SelectItem value="finance">Finance</SelectItem>
-                    <SelectItem value="it">Information Technology</SelectItem>
-                    <SelectItem value="marketing">Marketing</SelectItem>
-                    <SelectItem value="operations">Operations</SelectItem>
-                    <SelectItem value="customer-service">Customer Service</SelectItem>
-                    <SelectItem value="admin">Administration</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="designation">Designation *</Label>
-                <Input
-                  id="designation"
-                  value={formData.designation}
-                  onChange={(e) => handleInputChange('designation', e.target.value)}
-                  placeholder="Enter designation"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="store">Store *</Label>
-                <Select value={formData.store} onValueChange={(value) => handleInputChange('store', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select store" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="store-a-mumbai">Store A - Mumbai</SelectItem>
-                    <SelectItem value="store-b-delhi">Store B - Delhi</SelectItem>
-                    <SelectItem value="store-c-bangalore">Store C - Bangalore</SelectItem>
-                    <SelectItem value="store-d-chennai">Store D - Chennai</SelectItem>
-                    <SelectItem value="store-e-kolkata">Store E - Kolkata</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="manager">Manager *</Label>
-                <Select value={formData.manager} onValueChange={(value) => handleInputChange('manager', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select manager" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="john-doe">John Doe</SelectItem>
-                    <SelectItem value="jane-smith">Jane Smith</SelectItem>
-                    <SelectItem value="bob-wilson">Bob Wilson</SelectItem>
-                    <SelectItem value="alice-martin">Alice Martin</SelectItem>
-                    <SelectItem value="mike-johnson">Mike Johnson</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="joiningDate">Joining Date *</Label>
-                <Input
-                  id="joiningDate"
-                  type="date"
-                  value={formData.joiningDate}
-                  onChange={(e) => handleInputChange('joiningDate', e.target.value)}
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="workLocation">Work Location *</Label>
-                <Input
-                  id="workLocation"
-                  value={formData.workLocation}
-                  onChange={(e) => handleInputChange('workLocation', e.target.value)}
-                  placeholder="Enter work location"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="workSchedule">Work Schedule *</Label>
-                <Select value={formData.workSchedule} onValueChange={(value) => handleInputChange('workSchedule', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select work schedule" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="full-time">Full Time (9 AM - 6 PM)</SelectItem>
-                    <SelectItem value="part-time">Part Time (9 AM - 2 PM)</SelectItem>
-                    <SelectItem value="flexible">Flexible Hours</SelectItem>
-                    <SelectItem value="shift-1">Shift 1 (6 AM - 2 PM)</SelectItem>
-                    <SelectItem value="shift-2">Shift 2 (2 PM - 10 PM)</SelectItem>
-                    <SelectItem value="night-shift">Night Shift (10 PM - 6 AM)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Salary Information */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <DollarSign className="w-5 h-5" />
-              <span>Salary Information</span>
-            </CardTitle>
-            <CardDescription>
-              Compensation details for the employee
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <Label htmlFor="basicSalary">Basic Salary *</Label>
-                <Input
-                  id="basicSalary"
-                  type="number"
-                  value={formData.basicSalary}
-                  onChange={(e) => handleInputChange('basicSalary', e.target.value)}
-                  placeholder="Enter basic salary"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="allowances">Allowances</Label>
-                <Input
-                  id="allowances"
-                  type="number"
-                  value={formData.allowances}
-                  onChange={(e) => handleInputChange('allowances', e.target.value)}
-                  placeholder="Enter allowances"
-                  className="mt-1"
-                />
-              </div>
-              <div>
-                <Label htmlFor="deductions">Deductions</Label>
-                <Input
-                  id="deductions"
-                  type="number"
-                  value={formData.deductions}
-                  onChange={(e) => handleInputChange('deductions', e.target.value)}
-                  placeholder="Enter deductions"
-                  className="mt-1"
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action Buttons */}
-        <div className="flex justify-between">
-          <Button onClick={handlePrevious} variant="outline" className="px-6 py-3">
-            Previous: Basic Info
-          </Button>
-          <Button onClick={handleNext} className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-            Next: Documents
-          </Button>
         </div>
       </div>
     </AppLayout>

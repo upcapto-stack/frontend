@@ -20,7 +20,8 @@ import {
   Award,
   Settings,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  LogIn
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -53,19 +54,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     },
     {
       name: 'Leave Management',
-      href: '/leaves',
+      href: '/hr/leave/dashboard',
       icon: Calendar,
       badge: null
     },
     {
       name: 'Payroll',
-      href: '/payroll',
+      href: 'http://localhost:3002/payroll',
       icon: DollarSign,
       badge: null
     },
     {
       name: 'Benefits',
-      href: '/benefits',
+      href: 'http://localhost:3002/benefits',
       icon: Heart,
       badge: null
     },
@@ -77,13 +78,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     },
     {
       name: 'Recruitment',
-      href: '/recruitment',
+      href: 'http://localhost:3002/recruitment',
       icon: UserPlus,
       badge: null
     },
     {
+      name: 'Onboarding',
+      href: 'http://localhost:3002/employees/onboarding',
+      icon: LogIn,
+      badge: null
+    },
+    {
       name: 'Training',
-      href: '/training',
+      href: 'http://localhost:3002/training',
       icon: Award,
       badge: null
     },
@@ -190,6 +197,32 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   )
                 }
 
+                const isExternal = item.href?.startsWith('http://') || item.href?.startsWith('https://')
+                
+                if (isExternal) {
+                  return (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center justify-between px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                        isActive(item.href)
+                          ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
+                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                      }`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <item.icon className="h-4 w-4" />
+                        <span className="text-sm">{item.name}</span>
+                      </div>
+                      {item.badge && (
+                        <span className="px-1.5 py-0.5 text-xs font-medium bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300 rounded-full">
+                          {item.badge}
+                        </span>
+                      )}
+                    </a>
+                  )
+                }
+                
                 return (
                   <Link
                     key={item.href}

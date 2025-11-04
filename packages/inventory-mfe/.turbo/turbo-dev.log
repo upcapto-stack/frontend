@@ -1,0 +1,6 @@
+
+> inventory-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/inventory-mfe
+> next dev -p 3003
+
+sh: next: command not found
+ ELIFECYCLE  Command failed.

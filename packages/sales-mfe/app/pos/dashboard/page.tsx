@@ -24,6 +24,9 @@ export default function POSDashboardPage() {
   const router = useRouter()
   const [registerStatus, setRegisterStatus] = useState<'OPEN' | 'CLOSED'>('OPEN')
   
+  // Store name - can be replaced with actual store data from context/API
+  const storeName = 'Downtown Store' // TODO: Get from store context/API
+  
   // Mock data
   const stats = {
     todaySales: 45230,
@@ -64,6 +67,7 @@ export default function POSDashboardPage() {
       title: 'New Sale',
       subtitle: 'Start Here',
       route: '/pos/billing',
+      isExternal: false,
       color: 'bg-blue-500',
     },
     {
@@ -71,6 +75,7 @@ export default function POSDashboardPage() {
       title: 'Customers',
       subtitle: 'Management',
       route: '/pos/customers',
+      isExternal: false, // Internal POS page linked to CRM
       color: 'bg-green-500',
     },
     {
@@ -78,6 +83,7 @@ export default function POSDashboardPage() {
       title: 'Products',
       subtitle: 'Catalog',
       route: '/pos/products',
+      isExternal: false, // Internal POS page linked to Inventory
       color: 'bg-purple-500',
     },
     {
@@ -85,6 +91,7 @@ export default function POSDashboardPage() {
       title: 'Returns',
       subtitle: '& Exchanges',
       route: '/pos/returns',
+      isExternal: false,
       color: 'bg-orange-500',
     },
     {
@@ -92,6 +99,7 @@ export default function POSDashboardPage() {
       title: 'Lab Jobs',
       subtitle: 'Management',
       route: '/pos/lab-jobs',
+      isExternal: false,
       color: 'bg-indigo-500',
     },
     {
@@ -99,9 +107,41 @@ export default function POSDashboardPage() {
       title: 'Reports',
       subtitle: '& Analytics',
       route: '/pos/reports',
+      isExternal: false,
       color: 'bg-pink-500',
     },
   ]
+
+  // Get microservice URLs from environment variables
+  const getMicroserviceUrl = (path: string): string | null => {
+    const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
+    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3004'
+    
+    // CRM routes
+    if (path.startsWith('/crm')) {
+      return `${CRM_URL}${path}`
+    }
+    
+    // Catalog/Inventory routes
+    if (path.startsWith('/catalog')) {
+      return `${INVENTORY_URL}${path}`
+    }
+    
+    return null // Internal route, use router.push
+  }
+
+  const handleActionClick = (action: typeof quickActions[0]) => {
+    if (action.isExternal) {
+      const microserviceUrl = getMicroserviceUrl(action.route)
+      if (microserviceUrl) {
+        window.location.href = microserviceUrl
+      } else {
+        router.push(action.route)
+      }
+    } else {
+      router.push(action.route)
+    }
+  }
 
   const handleNewSale = () => {
     router.push('/pos/billing')
@@ -113,11 +153,16 @@ export default function POSDashboardPage() {
       <div className="bg-gray-800 dark:bg-gray-900 text-white h-[72px] px-6 py-4">
         <div className="flex items-center justify-between h-full">
           <div className="flex items-center gap-4">
-            <span className="text-lg font-semibold">🏪 Store #1 - POS Terminal</span>
+            <span className="text-lg font-semibold">{storeName}</span>
             <span className="text-sm">👤 John Doe</span>
-            <Button variant="ghost" size="sm" className="text-white hover:bg-gray-700">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-white hover:bg-gray-700"
+              onClick={() => router.push('/pos/register')}
+            >
               <Settings className="h-4 w-4 mr-2" />
-              [⚙️ Settings]
+              Settings
             </Button>
           </div>
           <div className="flex items-center gap-4">
@@ -232,7 +277,7 @@ export default function POSDashboardPage() {
               <Card
                 key={index}
                 className="border border-gray-200 dark:border-gray-800 rounded-xl shadow-md hover:border-blue-500 hover:shadow-lg transition-all cursor-pointer transform hover:scale-[1.02] h-[140px]"
-                onClick={() => router.push(action.route)}
+                onClick={() => handleActionClick(action)}
               >
                 <CardContent className="p-6 flex flex-col items-center justify-center text-center h-full">
                   <div className={`${action.color} rounded-full p-4 mb-4 w-16 h-16 flex items-center justify-center`}>

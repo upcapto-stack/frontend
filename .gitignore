@@ -15,7 +15,10 @@
 
 # next.js
 /.next/
+/.next/**/*
 /out/
+packages/**/.next/
+packages/**/.next/**/*
 
 # production
 /build
@@ -23,6 +26,10 @@
 # misc
 .DS_Store
 *.pem
+*.backup
+**/*.backup
+.turbo/
+packages/**/.turbo/
 
 # debug
 npm-debug.log*

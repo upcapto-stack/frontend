@@ -211,8 +211,8 @@ export default function AdminPermissionManagement() {
               </div>
             </div>
           </div>
-        </div>
-      </header>
+          </div>
+        </header>
 
       <div className="flex">
         {/* Sidebar */}

@@ -268,15 +268,24 @@ export default function ApplicationsPage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Export functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Download className="w-4 h-4" />
                 Export
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Send Email functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Send className="w-4 h-4" />
                 Send Email
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Send SMS functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <MessageSquare className="w-4 h-4" />
                 Send SMS
               </button>
@@ -343,12 +352,18 @@ export default function ApplicationsPage() {
                 ))}
               </select>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => alert('Filter functionality will be implemented')}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Filter className="w-4 h-4" />
                 <span>Filter</span>
               </button>
               
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => window.location.reload()}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <RefreshCw className="w-4 h-4" />
                 <span>Refresh</span>
               </button>
@@ -426,16 +441,32 @@ export default function ApplicationsPage() {
                           <Link href={`/recruitment/applications/${application.id}`} className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View Profile">
                             <Eye className="w-4 h-4" />
                           </Link>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Edit">
+                          <button 
+                            onClick={() => alert(`Edit ${application.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Edit"
+                          >
                             <Edit className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Call">
+                          <button 
+                            onClick={() => window.location.href = `tel:${application.phone}`}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Call"
+                          >
                             <Phone className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Email">
+                          <button 
+                            onClick={() => window.location.href = `mailto:${application.email}`}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Email"
+                          >
                             <Mail className="w-4 h-4" />
                           </button>
-                          <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="More">
+                          <button 
+                            onClick={() => alert(`More options for ${application.candidateName}`)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="More"
+                          >
                             <MoreHorizontal className="w-4 h-4" />
                           </button>
                         </div>
@@ -454,19 +485,34 @@ export default function ApplicationsPage() {
             Showing {filteredApplications.length} of {applications.length} applications
           </div>
           <div className="flex items-center space-x-2">
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Previous
             </button>
-            <button className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg">
+            <button 
+              onClick={() => {}}
+              className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg"
+            >
               1
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               2
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               3
             </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => alert('Pagination will be implemented')}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+            >
               Next
             </button>
           </div>

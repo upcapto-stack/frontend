@@ -23,6 +23,8 @@ export default function CombosPage() {
   const [selectedCombo, setSelectedCombo] = useState<any>(null)
   const [selectedModifiers, setSelectedModifiers] = useState<string[]>([])
   const [quantity, setQuantity] = useState(1)
+  const [orders, setOrders] = useState<any[]>([])
+  const [showSuccess, setShowSuccess] = useState(false)
 
   const combos = [
     {
@@ -280,10 +282,50 @@ export default function CombosPage() {
                     <Button 
                       size="lg"
                       className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 h-14"
+                      onClick={() => {
+                        const order = {
+                          id: `COMBO-${Date.now()}`,
+                          combo: selectedCombo,
+                          modifiers: selectedModifiers.map(modId => {
+                            const mod = Object.values(modifiers).flat().find((m: any) => m.id === modId)
+                            return mod
+                          }),
+                          quantity,
+                          total: calculateTotal(),
+                          timestamp: new Date()
+                        }
+                        setOrders([...orders, order])
+                        setShowSuccess(true)
+                        setTimeout(() => setShowSuccess(false), 3000)
+                      }}
                     >
                       <ShoppingCart className="h-5 w-5 mr-2" />
                       Add to Order
                     </Button>
+                    
+                    {showSuccess && (
+                      <div className="mt-4 p-3 bg-green-500/20 border border-green-500 rounded-lg text-green-400 text-center">
+                        <Check className="h-5 w-5 mx-auto mb-1" />
+                        Order added successfully!
+                      </div>
+                    )}
+                    
+                    {orders.length > 0 && (
+                      <div className="mt-4 pt-4 border-t border-gray-700">
+                        <div className="text-sm text-gray-200 mb-2">Orders: {orders.length}</div>
+                        <Button 
+                          variant="outline"
+                          size="sm"
+                          className="w-full"
+                          onClick={() => {
+                            console.log('Orders:', orders)
+                            alert(`Total ${orders.length} orders added. Total: ₹${orders.reduce((sum, o) => sum + o.total, 0)}`)
+                          }}
+                        >
+                          View All Orders ({orders.length})
+                        </Button>
+                      </div>
+                    )}
                   </>
                 )}
               </CardContent>

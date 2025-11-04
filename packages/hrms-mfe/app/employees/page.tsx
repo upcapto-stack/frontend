@@ -27,13 +27,13 @@ export default function EmployeeListPage() {
   const stores = ['All Stores', 'Store A - Mumbai', 'Store B - Delhi', 'Store C - Bangalore', 'Store D - Chennai', 'Store E - Kolkata']
   const statuses = ['All', 'Active', 'Inactive', 'On Leave', 'Terminated']
   const roles = ['All Roles', 'Manager', 'Employee', 'Admin', 'HR Manager', 'Sales Rep', 'Accountant']
-  const managers = ['All Managers', 'John Doe', 'Jane Smith', 'Bob Wilson', 'Alice M.', 'Mike R.']
+  const managers = ['All Managers', 'Rajesh Kumar', 'Priya Sharma', 'Vikram Singh', 'Anjali Patel', 'Amit Kumar']
   const dateRanges = ['All Time', 'Last 7 Days', 'Last 30 Days', 'Last 3 Months', 'Last Year']
 
   const employees = [
     {
       id: '1',
-      name: 'John Doe',
+      name: 'Rajesh Kumar',
       employeeId: 'EMP001',
       department: 'Sales',
       store: 'Store A',
@@ -42,7 +42,7 @@ export default function EmployeeListPage() {
     },
     {
       id: '2',
-      name: 'Jane Smith',
+      name: 'Priya Sharma',
       employeeId: 'EMP002',
       department: 'HR',
       store: 'Store B',
@@ -51,7 +51,7 @@ export default function EmployeeListPage() {
     },
     {
       id: '3',
-      name: 'Bob Wilson',
+      name: 'Vikram Singh',
       employeeId: 'EMP003',
       department: 'Finance',
       store: 'Store A',
@@ -60,7 +60,7 @@ export default function EmployeeListPage() {
     },
     {
       id: '4',
-      name: 'Alice M.',
+      name: 'Anjali Patel',
       employeeId: 'EMP004',
       department: 'Sales',
       store: 'Store C',
@@ -69,7 +69,7 @@ export default function EmployeeListPage() {
     },
     {
       id: '5',
-      name: 'Mike R.',
+      name: 'Amit Kumar',
       employeeId: 'EMP005',
       department: 'IT',
       store: 'Store B',
@@ -78,7 +78,7 @@ export default function EmployeeListPage() {
     },
     {
       id: '6',
-      name: 'Sarah K.',
+      name: 'Sneha Reddy',
       employeeId: 'EMP006',
       department: 'Marketing',
       store: 'Store A',
@@ -87,7 +87,7 @@ export default function EmployeeListPage() {
     },
     {
       id: '7',
-      name: 'David L.',
+      name: 'Deepak Singh',
       employeeId: 'EMP007',
       department: 'Sales',
       store: 'Store C',
@@ -96,7 +96,7 @@ export default function EmployeeListPage() {
     },
     {
       id: '8',
-      name: 'Lisa P.',
+      name: 'Kavita Joshi',
       employeeId: 'EMP008',
       department: 'HR',
       store: 'Store B',

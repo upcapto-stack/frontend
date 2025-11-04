@@ -276,12 +276,12 @@ export default function ProductMasterPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-2">
           🏷️ Product Master Creation
         </h1>
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400">
           Create new product master with all specifications and attributes
         </p>
       </div>
@@ -294,7 +294,7 @@ export default function ProductMasterPage() {
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Basic Information */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -410,7 +410,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Physical Attributes */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Physical Attributes</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -453,7 +453,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Measurements */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Measurements (for frames/sunglasses)</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -538,7 +538,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Special Attributes */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Special Attributes</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -551,7 +551,7 @@ export default function ProductMasterPage() {
                 onChange={(e) => handleInputChange('gender', e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
               >
-                {GENDER_OPTIONS.map((gender: string) => (
+                {(GENDER_OPTIONS || []).map((gender: string) => (
                   <option key={gender} value={gender}>
                     {gender}
                   </option>
@@ -575,7 +575,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Pricing */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Pricing</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -639,7 +639,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Sales Configuration */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Sales Configuration</h2>
           
           <div>
@@ -647,7 +647,7 @@ export default function ProductMasterPage() {
               Mode of Sales
             </label>
             <div className="space-y-2">
-              {SALES_MODES.map((mode: string) => (
+              {(SALES_MODES || []).map((mode: string) => (
                 <label key={mode} className="flex items-center">
                   <input
                     type="checkbox"
@@ -670,7 +670,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Product Traits */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Product Traits</h2>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -741,7 +741,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Status */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Status</h2>
           
           <div className="flex items-center">
@@ -759,7 +759,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Product Images */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Product Images</h2>
           
           <div className="space-y-6">
@@ -800,7 +800,7 @@ export default function ProductMasterPage() {
             {imagePreviews.length > 0 && (
               <div>
                 <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Uploaded Images</h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                   {imagePreviews.map((preview, index) => (
                     <div key={index} className="relative group">
                       <div className={`aspect-square rounded-lg overflow-hidden border-2 ${
@@ -862,7 +862,7 @@ export default function ProductMasterPage() {
         </div>
 
         {/* Submit Button */}
-        <div className="flex justify-end space-x-4">
+        <div className="flex flex-col sm:flex-row justify-end gap-4 sm:space-x-4">
           <button
             type="button"
             className="px-6 py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"

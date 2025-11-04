@@ -1,610 +1,511 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, Settings, Shield, Mail, Smartphone, Bell } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Save, Upload, Eye, Trash2, CheckCircle2, AlertTriangle, FileText, Plus } from 'lucide-react'
+import Link from 'next/link'
+
+interface Document {
+  id: string
+  type: string
+  file?: File
+  fileName?: string
+  fileSize?: number
+  uploadDate?: string
+  status: 'uploaded' | 'pending' | 'required' | 'optional'
+  category: 'IDENTITY' | 'EDUCATION' | 'EXPERIENCE' | 'STATUTORY' | 'OTHER'
+}
 
 export default function OnboardingStep4Page() {
-  const [formData, setFormData] = useState({
-    role: '',
-    permissions: [] as string[],
-    defaultPassword: '',
-    forcePasswordChange: false,
-    emailNotifications: [] as string[],
-    smsNotifications: [] as string[]
-  })
+  const router = useRouter()
+  const [documents, setDocuments] = useState<Document[]>([
+    { id: 'aadhar', type: 'Aadhar Card', status: 'required', category: 'IDENTITY' },
+    { id: 'pan', type: 'PAN Card', status: 'required', category: 'IDENTITY' },
+    { id: 'bank', type: 'Bank Passbook/Statement', status: 'required', category: 'STATUTORY' },
+    { id: 'education', type: 'Educational Certificates', status: 'required', category: 'EDUCATION' },
+    { id: 'experience', type: 'Experience Letters', status: 'optional', category: 'EXPERIENCE' },
+    { id: 'photo', type: 'Passport Size Photo', status: 'required', category: 'IDENTITY' },
+    { id: 'passport', type: 'Passport', status: 'optional', category: 'IDENTITY' },
+    { id: 'license', type: 'Driving License', status: 'optional', category: 'IDENTITY' }
+  ])
+  const [isSaving, setIsSaving] = useState(false)
+  const [uploading, setUploading] = useState<string | null>(null)
 
   useEffect(() => {
-    // Load data from previous steps
-    const step1Data = localStorage.getItem('onboarding-step1')
-    const step2Data = localStorage.getItem('onboarding-step2')
-    const step3Data = localStorage.getItem('onboarding-step3')
-    if (step1Data && step2Data && step3Data) {
-      // Data loaded successfully
+    // Load saved documents
+    const savedData = localStorage.getItem('onboarding-data')
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData)
+        if (data.documents && Array.isArray(data.documents)) {
+          // Merge saved documents with default list
+          const savedDocs = data.documents as any[]
+          setDocuments(prev => prev.map(doc => {
+            const saved = savedDocs.find(s => s.id === doc.id)
+            return saved ? { ...doc, ...saved } : doc
+          }))
+        }
+      } catch (e) {
+        console.error('Error loading saved data:', e)
+      }
     }
   }, [])
 
-  const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
+  const handleFileSelect = (documentId: string, file: File | null) => {
+    if (!file) return
+
+    const maxSize = 5 * 1024 * 1024 // 5MB
+    const allowedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']
+
+    if (file.size > maxSize) {
+      alert(`File size should be less than 5MB. Current size: ${(file.size / 1024 / 1024).toFixed(2)}MB`)
+      return
+    }
+
+    if (!allowedTypes.includes(file.type)) {
+      alert('Allowed formats: PDF, JPG, PNG')
+      return
+    }
+
+    setDocuments(prev => prev.map(doc => {
+      if (doc.id === documentId) {
+        return {
+          ...doc,
+          file,
+          fileName: file.name,
+          fileSize: file.size,
+          uploadDate: new Date().toISOString(),
+          status: doc.status === 'required' ? 'uploaded' : 'uploaded'
+        }
+      }
+      return doc
     }))
   }
 
-  const handlePermissionChange = (permission: string, checked: boolean) => {
-    setFormData(prev => ({
-      ...prev,
-      permissions: checked 
-        ? [...prev.permissions, permission]
-        : prev.permissions.filter(p => p !== permission)
-    }))
+  const handleUpload = async (documentId: string) => {
+    const document = documents.find(d => d.id === documentId)
+    if (!document || !document.file) return
+
+    setUploading(documentId)
+
+    try {
+      // Simulate upload - in real app, call API
+      await new Promise(resolve => setTimeout(resolve, 1500))
+
+      // Save to localStorage
+      const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+      if (!savedData.documents) savedData.documents = []
+      
+      const existingIndex = savedData.documents.findIndex((d: any) => d.id === documentId)
+      const docData = {
+        id: documentId,
+        type: document.type,
+        fileName: document.fileName,
+        fileSize: document.fileSize,
+        uploadDate: document.uploadDate,
+        status: 'uploaded',
+        category: document.category
+      }
+
+      if (existingIndex >= 0) {
+        savedData.documents[existingIndex] = docData
+      } else {
+        savedData.documents.push(docData)
+      }
+
+      localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+      alert('Document uploaded successfully!')
+    } catch (error) {
+      console.error('Error uploading document:', error)
+      alert('Failed to upload document. Please try again.')
+    } finally {
+      setUploading(null)
+    }
   }
 
-  const handleNotificationChange = (type: 'email' | 'sms', notification: string, checked: boolean) => {
-    const field = type === 'email' ? 'emailNotifications' : 'smsNotifications'
-    setFormData(prev => ({
-      ...prev,
-      [field]: checked 
-        ? [...prev[field], notification]
-        : prev[field].filter(n => n !== notification)
+  const handleDelete = (documentId: string) => {
+    if (!confirm('Are you sure you want to delete this document?')) return
+
+    const document = documents.find(d => d.id === documentId)
+    setDocuments(prev => prev.map(doc => {
+      if (doc.id === documentId) {
+        return {
+          ...doc,
+          file: undefined,
+          fileName: undefined,
+          fileSize: undefined,
+          uploadDate: undefined,
+          status: doc.id === 'aadhar' || doc.id === 'pan' || doc.id === 'bank' || 
+                  doc.id === 'education' || doc.id === 'photo' ? 'required' : 'optional'
+        }
+      }
+      return doc
     }))
+
+    // Remove from saved data
+    const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+    if (savedData.documents) {
+      savedData.documents = savedData.documents.filter((d: any) => d.id !== documentId)
+      localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+    }
+  }
+
+  const handleSaveDraft = async () => {
+    setIsSaving(true)
+    try {
+      const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+      savedData.documents = documents
+      localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+      alert('Draft saved successfully!')
+    } catch (error) {
+      console.error('Error saving draft:', error)
+      alert('Failed to save draft. Data saved locally.')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleNext = () => {
-    // Validate required fields
-    const requiredFields = ['role', 'defaultPassword']
-    const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData])
+    const requiredDocs = documents.filter(d => d.status === 'required')
+    const uploadedDocs = requiredDocs.filter(d => d.status === 'uploaded')
     
-    if (missingFields.length > 0) {
-      alert(`Please fill in all required fields: ${missingFields.join(', ')}`)
+    if (uploadedDocs.length < requiredDocs.length) {
+      const missing = requiredDocs.filter(d => d.status !== 'uploaded')
+      alert(`Please upload required documents: ${missing.map(d => d.type).join(', ')}`)
       return
     }
-    
-    if (formData.permissions.length === 0) {
-      alert('Please select at least one permission')
-      return
+
+    const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+    savedData.documents = documents
+    localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+
+    router.push('/employees/onboarding/step5')
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'uploaded': return 'text-[#10B981]'
+      case 'pending': return 'text-[#F59E0B]'
+      case 'required': return 'text-[#EF4444]'
+      default: return 'text-[#6B7280]'
     }
-    
-    // Save data and navigate to next step
-    localStorage.setItem('onboarding-step4', JSON.stringify(formData))
-    window.location.href = '/employees/onboarding/step5'
   }
 
-  const handlePrevious = () => {
-    window.location.href = '/employees/onboarding/step3'
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'uploaded': return <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+      case 'pending': return <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
+      case 'required': return <AlertTriangle className="w-4 h-4 text-[#EF4444]" />
+      default: return null
+    }
   }
 
-  const progressPercentage = 80 // Step 4 is 80% of total process
+  const progress = (() => {
+    const requiredDocs = documents.filter(d => d.status === 'required')
+    const uploadedDocs = requiredDocs.filter(d => d.status === 'uploaded')
+    return requiredDocs.length > 0 ? Math.round((uploadedDocs.length / requiredDocs.length) * 100) : 0
+  })()
 
-  const permissions = [
-    { id: 'view-employee-data', name: 'View Employee Data', description: 'Access to view employee information' },
-    { id: 'edit-employee-data', name: 'Edit Employee Data', description: 'Permission to modify employee details' },
-    { id: 'view-attendance', name: 'View Attendance', description: 'Access to attendance records' },
-    { id: 'edit-attendance', name: 'Edit Attendance', description: 'Permission to modify attendance' },
-    { id: 'view-reports', name: 'View Reports', description: 'Access to various reports' },
-    { id: 'generate-reports', name: 'Generate Reports', description: 'Permission to create new reports' },
-    { id: 'manage-assets', name: 'Manage Assets', description: 'Access to asset management' },
-    { id: 'view-financial-data', name: 'View Financial Data', description: 'Access to financial information' },
-    { id: 'edit-financial-data', name: 'Edit Financial Data', description: 'Permission to modify financial data' },
-    { id: 'system-administration', name: 'System Administration', description: 'Full system access' }
-  ]
-
-  const emailNotificationOptions = [
-    'welcome-email',
-    'system-access-details',
-    'training-materials',
-    'company-policies',
-    'onboarding-completion-hr',
-    'onboarding-completion-manager',
-    'onboarding-completion-admin'
-  ]
-
-  const smsNotificationOptions = [
-    'welcome-sms',
-    'system-access-details-sms',
-    'training-reminders-sms',
-    'onboarding-completion-hr-sms',
-    'onboarding-completion-manager-sms',
-    'onboarding-completion-admin-sms'
-  ]
+  const uploadedCount = documents.filter(d => d.status === 'uploaded').length
+  const requiredCount = documents.filter(d => d.status === 'required').length
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees/onboarding/step3">
-              'use client'
+      <div className="min-h-screen bg-[#F9FAFB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between mb-4">
+              <Link href="/employees/onboarding/step3">
+                <Button variant="outline" size="sm">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Previous
+                </Button>
+              </Link>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 4: Document Upload</h1>
+            <p className="text-[#6B7280]">Upload required documents and files</p>
+          </div>
 
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, Settings, Shield, Mail, Smartphone, Bell } from 'lucide-react'
+          {/* Progress Bar */}
+          <Card className="mb-6 border-[#E5E7EB]">
+            <CardContent className="p-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-[#111827] font-medium">Step 4 Progress</span>
+                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                </div>
+                <Progress value={progress} className="h-2" />
+                <p className="text-xs text-[#6B7280] mt-1">
+                  Uploaded: {uploadedCount}/{requiredCount} required documents
+                </p>
+              </div>
+            </CardContent>
+          </Card>
 
-export default function OnboardingStep4Page() {
-  const [formData, setFormData] = useState({
-    role: '',
-    permissions: [] as string[],
-    defaultPassword: '',
-    forcePasswordChange: false,
-    emailNotifications: [] as string[],
-    smsNotifications: [] as string[]
-  })
+          <div className="space-y-6">
+            {/* Required Documents */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl text-[#111827]">Required Documents</CardTitle>
+                <CardDescription>Upload all required documents to proceed</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {documents.filter(d => d.status === 'required' || d.status === 'uploaded').map((doc) => (
+                  <div key={doc.id} className="space-y-3 p-4 border border-[#E5E7EB] rounded-lg">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <FileText className="w-5 h-5 text-[#6B7280]" />
+                        <div>
+                          <Label className="text-[#111827] font-semibold">
+                            {doc.type} {doc.id === 'photo' && <span className="text-[#EF4444]">*</span>}
+                          </Label>
+                          <div className="flex items-center gap-2 mt-1">
+                            {getStatusIcon(doc.status)}
+                            <span className={`text-sm ${getStatusColor(doc.status)}`}>
+                              {doc.status === 'uploaded' ? 'Uploaded' : 
+                               doc.status === 'pending' ? 'Pending' : 'Required'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
 
-  useEffect(() => {
-    // Load data from previous steps
-    const step1Data = localStorage.getItem('onboarding-step1')
-    const step2Data = localStorage.getItem('onboarding-step2')
-    const step3Data = localStorage.getItem('onboarding-step3')
-    if (step1Data && step2Data && step3Data) {
-      // Data loaded successfully
-    }
-  }, [])
+                    {doc.fileName && (
+                      <div className="bg-[#F9FAFB] p-3 rounded border border-[#E5E7EB]">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-medium text-[#111827]">{doc.fileName}</p>
+                            <p className="text-xs text-[#6B7280]">
+                              {(doc.fileSize! / 1024 / 1024).toFixed(2)} MB
+                              {doc.uploadDate && ` • Uploaded: ${new Date(doc.uploadDate).toLocaleDateString()}`}
+                            </p>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDelete(doc.id)}
+                            className="text-[#EF4444]"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
-  const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }))
-  }
+                    <div className="flex flex-wrap gap-2">
+                      <Label htmlFor={`file-${doc.id}`} className="cursor-pointer">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="flex items-center gap-2"
+                          asChild
+                        >
+                          <span>
+                            <Upload className="w-4 h-4" />
+                            {doc.fileName ? 'Change File' : 'Choose File'}
+                          </span>
+                        </Button>
+                      </Label>
+                      <Input
+                        id={`file-${doc.id}`}
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) => handleFileSelect(doc.id, e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                      {doc.file && !doc.fileName && (
+                        <Button
+                          onClick={() => handleUpload(doc.id)}
+                          disabled={uploading === doc.id}
+                          size="sm"
+                          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                        >
+                          {uploading === doc.id ? 'Uploading...' : 'Upload'}
+                        </Button>
+                      )}
+                      {doc.id === 'aadhar' && doc.status === 'uploaded' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex items-center gap-2"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Upload Back Side
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#6B7280]">
+                      Allowed Formats: PDF, JPG, PNG (Max: {doc.id === 'pan' ? '2' : '5'} MB)
+                    </p>
 
-  const handlePermissionChange = (permission: string, checked: boolean) => {
-    setFormData(prev => ({
-      ...prev,
-      permissions: checked 
-        ? [...prev.permissions, permission]
-        : prev.permissions.filter(p => p !== permission)
-    }))
-  }
+                    {doc.id === 'photo' && (
+                      <div className="mt-4 p-4 bg-[#F9FAFB] rounded border border-[#E5E7EB]">
+                        <div className="flex items-center gap-4">
+                          {doc.fileName ? (
+                            <div className="w-24 h-24 bg-gray-200 rounded flex items-center justify-center">
+                              <FileText className="w-8 h-8 text-gray-400" />
+                            </div>
+                          ) : (
+                            <div className="w-24 h-24 border-2 border-dashed border-[#E5E7EB] rounded flex items-center justify-center">
+                              <span className="text-xs text-[#6B7280]">Photo Preview</span>
+                            </div>
+                          )}
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-[#111827] mb-2">Requirements:</p>
+                            <ul className="text-xs text-[#6B7280] space-y-1">
+                              <li>• White background</li>
+                              <li>• Size: 2x2 inches (51x51 mm)</li>
+                              <li>• Format: JPG, PNG</li>
+                              <li>• Max size: 2 MB</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
-  const handleNotificationChange = (type: 'email' | 'sms', notification: string, checked: boolean) => {
-    const field = type === 'email' ? 'emailNotifications' : 'smsNotifications'
-    setFormData(prev => ({
-      ...prev,
-      [field]: checked 
-        ? [...prev[field], notification]
-        : prev[field].filter(n => n !== notification)
-    }))
-  }
+                    {doc.id === 'education' && (
+                      <div className="mt-4">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            // Add more education documents
+                            const newDoc: Document = {
+                              id: `education-${Date.now()}`,
+                              type: 'Educational Certificate',
+                              status: 'required',
+                              category: 'EDUCATION'
+                            }
+                            setDocuments(prev => [...prev, newDoc])
+                          }}
+                          className="flex items-center gap-2"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add More Documents
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
 
-  const handleNext = () => {
-    // Validate required fields
-    const requiredFields = ['role', 'defaultPassword']
-    const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData])
-    
-    if (missingFields.length > 0) {
-      alert(`Please fill in all required fields: ${missingFields.join(', ')}`)
-      return
-    }
-    
-    if (formData.permissions.length === 0) {
-      alert('Please select at least one permission')
-      return
-    }
-    
-    // Save data and navigate to next step
-    localStorage.setItem('onboarding-step4', JSON.stringify(formData))
-    window.location.href = '/employees/onboarding/step5'
-  }
+            {/* Optional Documents */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl text-[#111827]">Optional Documents</CardTitle>
+                <CardDescription>Additional documents (not mandatory)</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {documents.filter(d => d.status === 'optional').map((doc) => (
+                  <div key={doc.id} className="flex items-center justify-between p-3 border border-[#E5E7EB] rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-[#6B7280]" />
+                      <div>
+                        <Label className="text-[#111827]">{doc.type}</Label>
+                        <span className="text-xs text-[#6B7280] ml-2">(Optional)</span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Label htmlFor={`file-opt-${doc.id}`} className="cursor-pointer">
+                        <Button type="button" variant="outline" size="sm" asChild>
+                          <span className="flex items-center gap-2">
+                            <Upload className="w-4 h-4" />
+                            {doc.fileName ? 'Change' : 'Upload'}
+                          </span>
+                        </Button>
+                      </Label>
+                      <Input
+                        id={`file-opt-${doc.id}`}
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={(e) => handleFileSelect(doc.id, e.target.files?.[0] || null)}
+                        className="hidden"
+                      />
+                      {doc.fileName && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(doc.id)}
+                          className="text-[#EF4444]"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
 
-  const handlePrevious = () => {
-    window.location.href = '/employees/onboarding/step3'
-  }
+            {/* Upload Progress Summary */}
+            <Card className="border-[#E5E7EB] shadow-sm bg-[#F9FAFB]">
+              <CardHeader>
+                <CardTitle className="text-lg text-[#111827]">Document Upload Progress</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-[#111827]">Uploaded: {uploadedCount}/{requiredCount} required documents</span>
+                    <span className="text-sm font-semibold text-[#2563EB]">{progress}%</span>
+                  </div>
+                  <Progress value={progress} className="h-2" />
+                  <div className="space-y-2 mt-4">
+                    {documents.filter(d => d.status === 'required' || d.status === 'uploaded').map((doc) => (
+                      <div key={doc.id} className="flex items-center gap-2 text-sm">
+                        {doc.status === 'uploaded' ? (
+                          <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
+                        ) : (
+                          <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
+                        )}
+                        <span className={doc.status === 'uploaded' ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                          {doc.type} {doc.status === 'uploaded' ? '' : '(Pending)'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
-  const progressPercentage = 80 // Step 4 is 80% of total process
-
-  const permissions = [
-    { id: 'view-employee-data', name: 'View Employee Data', description: 'Access to view employee information' },
-    { id: 'edit-employee-data', name: 'Edit Employee Data', description: 'Permission to modify employee details' },
-    { id: 'view-attendance', name: 'View Attendance', description: 'Access to attendance records' },
-    { id: 'edit-attendance', name: 'Edit Attendance', description: 'Permission to modify attendance' },
-    { id: 'view-reports', name: 'View Reports', description: 'Access to various reports' },
-    { id: 'generate-reports', name: 'Generate Reports', description: 'Permission to create new reports' },
-    { id: 'manage-assets', name: 'Manage Assets', description: 'Access to asset management' },
-    { id: 'view-financial-data', name: 'View Financial Data', description: 'Access to financial information' },
-    { id: 'edit-financial-data', name: 'Edit Financial Data', description: 'Permission to modify financial data' },
-    { id: 'system-administration', name: 'System Administration', description: 'Full system access' }
-  ]
-
-  const emailNotificationOptions = [
-    'welcome-email',
-    'system-access-details',
-    'training-materials',
-    'company-policies',
-    'onboarding-completion-hr',
-    'onboarding-completion-manager',
-    'onboarding-completion-admin'
-  ]
-
-  const smsNotificationOptions = [
-    'welcome-sms',
-    'system-access-details-sms',
-    'training-reminders-sms',
-    'onboarding-completion-hr-sms',
-    'onboarding-completion-manager-sms',
-    'onboarding-completion-admin-sms'
-  ]
-
-  
-  const handleArrowLeftclassNamew4h4spanBacktoStep3span = () => {
-    console.log('<ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 3</span> clicked');
-    // TODO: Implement <ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 3</span> functionality
-  };
-return (
-    <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <Link href="/employees/onboarding/step3">
-              <Buttonvariant="outline" className="flex items-center space-x-2" onClick={handleArrowLeftclassNamew4h4spanBacktoStep3span}>
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back to Step 3</span>
+          {/* Navigation Buttons */}
+          <div className="flex justify-between gap-4 mt-6">
+            <Button
+              variant="outline"
+              onClick={() => router.push('/employees/onboarding/step3')}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Previous
+            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleSaveDraft}
+                disabled={isSaving}
+                className="flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? 'Saving...' : 'Save Draft'}
               </Button>
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Step 4: System Access
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
+              <Button
+                onClick={handleNext}
+                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center gap-2"
+              >
+                Next
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Configure user account and system permissions
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Onboarding Progress
-              </span>
-              <span className="text-sm font-bold text-blue-600">
-                {progressPercentage}%
-              </span>
-            </div>
-            <Progress value={progressPercentage} className="h-3" />
-          </CardContent>
-        </Card>
-
-        {/* Access Control */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Shield className="w-5 h-5" />
-              <span>Access Control</span>
-            </CardTitle>
-            <CardDescription>
-              Configure user role and system permissions
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="role">Role *</Label>
-                <Select value={formData.role} onValueChange={(value) => handleInputChange('role', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="employee">Employee</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="hr-manager">HR Manager</SelectItem>
-                    <SelectItem value="admin">Administrator</SelectItem>
-                    <SelectItem value="super-admin">Super Administrator</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="defaultPassword">Default Password *</Label>
-                <Input
-                  id="defaultPassword"
-                  type="password"
-                  value={formData.defaultPassword}
-                  onChange={(e) => handleInputChange('defaultPassword', e.target.value)}
-                  placeholder="Enter default password"
-                  className="mt-1"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-base font-semibold">Permissions *</Label>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                Select the permissions this user should have
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {permissions.map((permission) => (
-                  <div key={permission.id} className="flex items-start space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
-                    <Checkbox
-                      id={permission.id}
-                      checked={formData.permissions.includes(permission.id)}
-                      onCheckedChange={(checked) => handlePermissionChange(permission.id, checked as boolean)}
-                    />
-                    <div className="flex-1">
-                      <Label htmlFor={permission.id} className="font-medium text-gray-900 dark:text-white">
-                        {permission.name}
-                      </Label>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {permission.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="forcePasswordChange"
-                checked={formData.forcePasswordChange}
-                onCheckedChange={(checked) => handleInputChange('forcePasswordChange', checked as boolean)}
-              />
-              <Label htmlFor="forcePasswordChange" className="text-sm">
-                Force password change on first login
-              </Label>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Notification Settings */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Bell className="w-5 h-5" />
-              <span>Notification Settings</span>
-            </CardTitle>
-            <CardDescription>
-              Configure email and SMS notifications
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <Label className="text-base font-semibold flex items-center space-x-2">
-                <Mail className="w-4 h-4" />
-                <span>Email Notifications</span>
-              </Label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                {emailNotificationOptions.map((option) => (
-                  <div key={option} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={option}
-                      checked={formData.emailNotifications.includes(option)}
-                      onCheckedChange={(checked) => handleNotificationChange('email', option, checked as boolean)}
-                    />
-                    <Label htmlFor={option} className="text-sm">
-                      {option.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-base font-semibold flex items-center space-x-2">
-                <Smartphone className="w-4 h-4" />
-                <span>SMS Notifications</span>
-              </Label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                {smsNotificationOptions.map((option) => (
-                  <div key={option} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={option}
-                      checked={formData.smsNotifications.includes(option)}
-                      onCheckedChange={(checked) => handleNotificationChange('sms', option, checked as boolean)}
-                    />
-                    <Label htmlFor={option} className="text-sm">
-                      {option.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action Buttons */}
-        <div className="flex justify-between">
-          <Button onClick={handlePrevious} variant="outline" className="px-6 py-3">
-            Previous: Documents
-          </Button>
-          <Button onClick={handleNext} className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-            Next: Final Review
-          </Button>
-        </div>
-      </div>
-    </AppLayout>
-  )
-}
-
-            </Link>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              Step 4: System Access
-            </h1>
-            <div className="w-32"></div> {/* Spacer for centering */}
-          </div>
-          <p className="text-gray-600 dark:text-gray-300 text-center">
-            Configure user account and system permissions
-          </p>
-        </div>
-
-        {/* Progress Bar */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Onboarding Progress
-              </span>
-              <span className="text-sm font-bold text-blue-600">
-                {progressPercentage}%
-              </span>
-            </div>
-            <Progress value={progressPercentage} className="h-3" />
-          </CardContent>
-        </Card>
-
-        {/* Access Control */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Shield className="w-5 h-5" />
-              <span>Access Control</span>
-            </CardTitle>
-            <CardDescription>
-              Configure user role and system permissions
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="role">Role *</Label>
-                <Select value={formData.role} onValueChange={(value) => handleInputChange('role', value)}>
-                  <SelectTrigger className="mt-1">
-                    <SelectValue placeholder="Select role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="employee">Employee</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
-                    <SelectItem value="hr-manager">HR Manager</SelectItem>
-                    <SelectItem value="admin">Administrator</SelectItem>
-                    <SelectItem value="super-admin">Super Administrator</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="defaultPassword">Default Password *</Label>
-                <Input
-                  id="defaultPassword"
-                  type="password"
-                  value={formData.defaultPassword}
-                  onChange={(e) => handleInputChange('defaultPassword', e.target.value)}
-                  placeholder="Enter default password"
-                  className="mt-1"
-                />
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-base font-semibold">Permissions *</Label>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                Select the permissions this user should have
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {permissions.map((permission) => (
-                  <div key={permission.id} className="flex items-start space-x-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
-                    <Checkbox
-                      id={permission.id}
-                      checked={formData.permissions.includes(permission.id)}
-                      onCheckedChange={(checked) => handlePermissionChange(permission.id, checked as boolean)}
-                    />
-                    <div className="flex-1">
-                      <Label htmlFor={permission.id} className="font-medium text-gray-900 dark:text-white">
-                        {permission.name}
-                      </Label>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {permission.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="forcePasswordChange"
-                checked={formData.forcePasswordChange}
-                onCheckedChange={(checked) => handleInputChange('forcePasswordChange', checked as boolean)}
-              />
-              <Label htmlFor="forcePasswordChange" className="text-sm">
-                Force password change on first login
-              </Label>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Notification Settings */}
-        <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Bell className="w-5 h-5" />
-              <span>Notification Settings</span>
-            </CardTitle>
-            <CardDescription>
-              Configure email and SMS notifications
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <Label className="text-base font-semibold flex items-center space-x-2">
-                <Mail className="w-4 h-4" />
-                <span>Email Notifications</span>
-              </Label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                {emailNotificationOptions.map((option) => (
-                  <div key={option} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={option}
-                      checked={formData.emailNotifications.includes(option)}
-                      onCheckedChange={(checked) => handleNotificationChange('email', option, checked as boolean)}
-                    />
-                    <Label htmlFor={option} className="text-sm">
-                      {option.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <Label className="text-base font-semibold flex items-center space-x-2">
-                <Smartphone className="w-4 h-4" />
-                <span>SMS Notifications</span>
-              </Label>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                {smsNotificationOptions.map((option) => (
-                  <div key={option} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={option}
-                      checked={formData.smsNotifications.includes(option)}
-                      onCheckedChange={(checked) => handleNotificationChange('sms', option, checked as boolean)}
-                    />
-                    <Label htmlFor={option} className="text-sm">
-                      {option.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Action Buttons */}
-        <div className="flex justify-between">
-          <Button onClick={handlePrevious} variant="outline" className="px-6 py-3">
-            Previous: Documents
-          </Button>
-          <Button onClick={handleNext} className="bg-blue-600 hover:bg-blue-700 px-6 py-3">
-            Next: Final Review
-          </Button>
         </div>
       </div>
     </AppLayout>

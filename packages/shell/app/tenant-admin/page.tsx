@@ -83,7 +83,7 @@ import { Building2,
   Calculator,
   ArrowRightLeft,
   Zap,
-  X} from 'lucide-react'
+} from 'lucide-react'
 
 interface CompanyStats {
   totalEmployees: number
@@ -198,8 +198,8 @@ export default function TenantAdminDashboard() {
     activeEmployees: 148,
     departments: 8,
     locations: 3,
-    monthlyRevenue: 245000,
-    monthlyExpenses: 180000,
+    monthlyRevenue: 2450000,
+    monthlyExpenses: 1800750,
     profitMargin: 26.5,
     growthRate: 12.3,
     totalCustomers: 1247,
@@ -423,7 +423,7 @@ export default function TenantAdminDashboard() {
       id: '1',
       type: 'employee',
       action: 'New employee added',
-      user: 'John Smith',
+      user: 'Rajesh Kumar',
       timestamp: '2 hours ago',
       status: 'success'
     },
@@ -439,7 +439,7 @@ export default function TenantAdminDashboard() {
       id: '3',
       type: 'department',
       action: 'Department restructured',
-      user: 'Sarah Wilson',
+      user: 'Priya Sharma',
       timestamp: '1 day ago',
       status: 'warning'
     },
@@ -447,7 +447,7 @@ export default function TenantAdminDashboard() {
       id: '4',
       type: 'location',
       action: 'New branch opened',
-      user: 'Mike Johnson',
+      user: 'Vikram Singh',
       timestamp: '2 days ago',
       status: 'success'
     },
@@ -471,6 +471,10 @@ export default function TenantAdminDashboard() {
     const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
 
     if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves')) {
+      // Special handling: /hr or /hr/dashboard should go to HRMS root
+      if (path === '/hr' || path === '/hr/dashboard') {
+        return `${HRMS_URL}/`
+      }
       return `${HRMS_URL}${path}`
     }
     if (path.startsWith('/financial') || path.startsWith('/finance')) {
@@ -501,6 +505,23 @@ export default function TenantAdminDashboard() {
     } else {
       router.push(route)
     }
+  }
+
+  // Helper function to get icon color classes for dark mode
+  const getIconColorClasses = (color: string): string => {
+    const colorMap: Record<string, string> = {
+      blue: 'text-blue-600 dark:text-blue-400',
+      green: 'text-green-600 dark:text-green-400',
+      purple: 'text-purple-600 dark:text-purple-400',
+      orange: 'text-orange-600 dark:text-orange-400',
+      teal: 'text-teal-600 dark:text-teal-400',
+      gray: 'text-gray-600 dark:text-gray-400',
+      red: 'text-red-600 dark:text-red-400',
+      yellow: 'text-yellow-600 dark:text-yellow-400',
+      indigo: 'text-indigo-600 dark:text-indigo-400',
+      pink: 'text-pink-600 dark:text-pink-400'
+    }
+    return colorMap[color] || 'text-gray-600 dark:text-gray-400'
   }
 
   const quickActions: QuickAction[] = [
@@ -719,14 +740,14 @@ export default function TenantAdminDashboard() {
 
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-5 lg:p-6 transition-all hover:shadow-xl">
             <div className="flex items-center justify-between">
-              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Monthly Revenue</div>
+              <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Monthly Profit</div>
               <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                       </div>
             <div className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-              ₹{(companyStats.monthlyRevenue / 1000).toFixed(0)}K
+              ₹{((companyStats.monthlyRevenue - companyStats.monthlyExpenses) / 1000).toFixed(0)}K
                       </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              Profit: {companyStats.profitMargin}%
+              Margin: {companyStats.profitMargin}%
             </p>
                       </div>
 
@@ -791,7 +812,7 @@ export default function TenantAdminDashboard() {
                         </p>
                       </div>
                     </div>
-                    <Badge variant="destructive" className="flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3 py-1">
+                    <Badge variant="destructive" className="flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3 py-1 dark:bg-red-600 dark:text-white">
                       {deadStockTransfers.length} Items
                     </Badge>
                   </div>
@@ -857,7 +878,7 @@ export default function TenantAdminDashboard() {
                         </p>
                       </div>
                     </div>
-                    <Badge className="bg-yellow-500 text-yellow-900 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3 py-1">
+                    <Badge className="bg-yellow-500 dark:bg-yellow-600 text-yellow-900 dark:text-yellow-100 flex-shrink-0 text-xs sm:text-sm px-2 sm:px-3 py-1">
                       {deadStockPriceDrops.length} Items
                     </Badge>
               </div>
@@ -937,7 +958,7 @@ export default function TenantAdminDashboard() {
                 variant="outline"
                 className="flex flex-col items-center p-4 sm:p-6 h-auto border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700/50 hover:border-gray-400 dark:hover:border-gray-500 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
               >
-                <action.icon className={`h-6 w-6 sm:h-8 sm:w-8 mb-2 sm:mb-3 text-${action.color}-600 dark:text-${action.color}-400`} />
+                <action.icon className={`h-6 w-6 sm:h-8 sm:w-8 mb-2 sm:mb-3 ${getIconColorClasses(action.color)}`} />
                 <span className="text-xs sm:text-sm font-medium mb-1 text-center">{action.title}</span>
                 <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center line-clamp-2">{action.description}</span>
               </Button>
@@ -1305,7 +1326,7 @@ export default function TenantAdminDashboard() {
                   variant="outline"
                   className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-300 dark:hover:border-blue-600 text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <Users className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <Users className="h-5 w-5 sm:h-6 sm:w-6 mb-2 text-blue-600 dark:text-blue-400" />
                   <span className="text-xs sm:text-sm font-medium">HR Management</span>
                   <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Employees & Teams</span>
                 </Button>
@@ -1315,7 +1336,7 @@ export default function TenantAdminDashboard() {
                   variant="outline"
                   className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-300 dark:hover:border-green-600 text-gray-700 dark:text-gray-200 hover:text-green-600 dark:hover:text-green-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <DollarSign className="h-5 w-5 sm:h-6 sm:w-6 mb-2 text-green-600 dark:text-green-400" />
                   <span className="text-xs sm:text-sm font-medium">Financial</span>
                   <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Accounting & Reports</span>
                 </Button>
@@ -1325,7 +1346,7 @@ export default function TenantAdminDashboard() {
                   variant="outline"
                   className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-300 dark:hover:border-orange-600 text-gray-700 dark:text-gray-200 hover:text-orange-600 dark:hover:text-orange-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <Package className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <Package className="h-5 w-5 sm:h-6 sm:w-6 mb-2 text-orange-600 dark:text-orange-400" />
                   <span className="text-xs sm:text-sm font-medium">Inventory</span>
                   <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Products & Stock</span>
                 </Button>
@@ -1335,7 +1356,7 @@ export default function TenantAdminDashboard() {
                   variant="outline"
                   className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:border-teal-300 dark:hover:border-teal-600 text-gray-700 dark:text-gray-200 hover:text-teal-600 dark:hover:text-teal-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >
-                  <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 mb-2" />
+                  <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6 mb-2 text-teal-600 dark:text-teal-400" />
                   <span className="text-xs sm:text-sm font-medium">Sales</span>
                   <span className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 text-center">Orders & Revenue</span>
                 </Button>

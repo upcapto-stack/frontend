@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { 
   Users,
   TrendingUp,
@@ -19,13 +21,27 @@ import {
   XCircle,
   AlertCircle,
   Target,
-  Activity
+  Activity,
+  PieChart,
+  LineChart,
+  ShoppingCart,
+  Heart,
+  Award,
+  UserPlus,
+  UserMinus,
+  Download,
+  Filter,
+  Calendar,
+  Sun,
+  Moon
 } from 'lucide-react'
 
 export default function CustomerAnalytics() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [timeRange, setTimeRange] = useState('30d')
+  const [isLoading, setIsLoading] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -35,7 +51,14 @@ export default function CustomerAnalytics() {
     setDarkMode(!darkMode)
   }
 
-  // Mock data
+  const handleRefresh = () => {
+    setIsLoading(true)
+    setTimeout(() => {
+      setIsLoading(false)
+    }, 1000)
+  }
+
+  // Mock analytics data
   const analyticsStats = {
     customerGrowth: 12.5,
     retentionRate: 85,
@@ -44,40 +67,155 @@ export default function CustomerAnalytics() {
     averageOrder: 5000,
     purchaseFrequency: 2.5,
     customerSatisfaction: 4.8,
-    supportTickets: 25
+    supportTickets: 25,
+    totalCustomers: 5240,
+    activeCustomers: 4800,
+    newCustomers: 150,
+    vipCustomers: 125,
+    totalRevenue: 125000000,
+    averageLifetime: 3.2
   }
+
+  // Customer growth trend data
+  const growthTrend = [
+    { month: 'Jan', customers: 4800, growth: 8.2 },
+    { month: 'Feb', customers: 4950, growth: 9.1 },
+    { month: 'Mar', customers: 5100, growth: 10.3 },
+    { month: 'Apr', customers: 5200, growth: 11.2 },
+    { month: 'May', customers: 5250, growth: 11.8 },
+    { month: 'Jun', customers: 5240, growth: 12.5 }
+  ]
+
+  // Customer segmentation data
+  const customerSegments = [
+    { segment: 'VIP', count: 125, percentage: 2.4, revenue: 45000000, color: 'bg-yellow-500' },
+    { segment: 'Active', count: 4800, percentage: 91.6, revenue: 70000000, color: 'bg-green-500' },
+    { segment: 'New', count: 150, percentage: 2.9, revenue: 5000000, color: 'bg-blue-500' },
+    { segment: 'Inactive', count: 165, percentage: 3.1, revenue: 5000000, color: 'bg-gray-500' }
+  ]
+
+  // Revenue trend data
+  const revenueTrend = [
+    { month: 'Jan', revenue: 18500000, orders: 3700 },
+    { month: 'Feb', revenue: 19800000, orders: 3950 },
+    { month: 'Mar', revenue: 21500000, orders: 4300 },
+    { month: 'Apr', revenue: 22800000, orders: 4550 },
+    { month: 'May', revenue: 23500000, orders: 4700 },
+    { month: 'Jun', revenue: 24000000, orders: 4800 }
+  ]
+
+  // Customer lifetime value distribution
+  const ltvDistribution = [
+    { range: '₹0-10K', count: 1200, percentage: 22.9 },
+    { range: '₹10K-50K', count: 2400, percentage: 45.8 },
+    { range: '₹50K-100K', count: 1100, percentage: 21.0 },
+    { range: '₹100K-500K', count: 440, percentage: 8.4 },
+    { range: '₹500K+', count: 100, percentage: 1.9 }
+  ]
+
+  // Purchase frequency data
+  const purchaseFrequency = [
+    { frequency: '1x', count: 800, label: 'One-time' },
+    { frequency: '2-5x', count: 2400, label: 'Regular' },
+    { frequency: '6-10x', count: 1500, label: 'Frequent' },
+    { frequency: '10x+', count: 540, label: 'VIP' }
+  ]
+
+  // Customer satisfaction distribution
+  const satisfactionDistribution = [
+    { rating: 5, count: 2800, percentage: 53.4 },
+    { rating: 4, count: 1800, percentage: 34.3 },
+    { rating: 3, count: 450, percentage: 8.6 },
+    { rating: 2, count: 150, percentage: 2.9 },
+    { rating: 1, count: 40, percentage: 0.8 }
+  ]
+
+  // Top customers by revenue
+  const topCustomers = [
+    { name: 'Raj Kumar', revenue: 250000, orders: 50, avgOrder: 5000, status: 'VIP' },
+    { name: 'Priya Sharma', revenue: 180000, orders: 36, avgOrder: 5000, status: 'VIP' },
+    { name: 'Amit Singh', revenue: 150000, orders: 30, avgOrder: 5000, status: 'Active' },
+    { name: 'Sarah Khan', revenue: 120000, orders: 24, avgOrder: 5000, status: 'Active' },
+    { name: 'Mike Ross', revenue: 100000, orders: 20, avgOrder: 5000, status: 'Active' }
+  ]
+
+  // Geographic distribution
+  const geographicData = [
+    { location: 'Mumbai', customers: 1500, revenue: 45000000 },
+    { location: 'Delhi', customers: 1200, revenue: 36000000 },
+    { location: 'Bangalore', customers: 1000, revenue: 30000000 },
+    { location: 'Chennai', customers: 800, revenue: 24000000 },
+    { location: 'Kolkata', customers: 740, revenue: 22000000 }
+  ]
+
+  // Retention vs Churn trend
+  const retentionChurnTrend = [
+    { month: 'Jan', retention: 82, churn: 18 },
+    { month: 'Feb', retention: 83, churn: 17 },
+    { month: 'Mar', retention: 84, churn: 16 },
+    { month: 'Apr', retention: 84.5, churn: 15.5 },
+    { month: 'May', retention: 85, churn: 15 },
+    { month: 'Jun', retention: 85, churn: 15 }
+  ]
+
+  // Calculate max values for charts
+  const maxRevenue = Math.max(...revenueTrend.map(r => r.revenue))
+  const maxCustomers = Math.max(...growthTrend.map(g => g.customers))
+  const maxLtv = Math.max(...ltvDistribution.map(l => l.count))
 
   return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
+    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-gray-50'} transition-colors duration-200`}>
       {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
+      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40 transition-colors`}>
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <Button
               variant="outline"
               onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
+              className={`${darkMode ? 'border-gray-600 bg-gray-700 text-gray-300 hover:bg-gray-600 hover:text-white hover:border-gray-500' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900'} transition-all duration-200`}
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>
             <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
+              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors`}>
+                Customer Analytics
               </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>
                 Comprehensive customer insights and trends
               </p>
             </div>
           </div>
           <div className="flex items-center space-x-3">
+            <Select value={timeRange} onValueChange={setTimeRange}>
+              <SelectTrigger className={`w-[150px] ${darkMode ? 'bg-gray-700 border-gray-600 text-white hover:bg-gray-600 hover:border-gray-500' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'} transition-colors`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className={darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}>
+                <SelectItem value="7d" className={darkMode ? 'text-gray-300 hover:bg-gray-700' : 'hover:bg-gray-50'}>Last 7 days</SelectItem>
+                <SelectItem value="30d" className={darkMode ? 'text-gray-300 hover:bg-gray-700' : 'hover:bg-gray-50'}>Last 30 days</SelectItem>
+                <SelectItem value="90d" className={darkMode ? 'text-gray-300 hover:bg-gray-700' : 'hover:bg-gray-50'}>Last 90 days</SelectItem>
+                <SelectItem value="1y" className={darkMode ? 'text-gray-300 hover:bg-gray-700' : 'hover:bg-gray-50'}>Last year</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              disabled={isLoading}
+              className={`${darkMode ? 'border-gray-600 bg-gray-700 text-gray-300 hover:bg-gray-600 hover:text-white hover:border-gray-500' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900'} transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
+              className={`${darkMode ? 'border-gray-600 bg-gray-700 text-yellow-300 hover:bg-gray-600 hover:text-yellow-200 hover:border-gray-500' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900'} transition-all duration-200`}
+              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
             >
-              {darkMode ? '☀️' : '🌙'}
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
           </div>
         </div>
@@ -85,2154 +223,545 @@ export default function CustomerAnalytics() {
 
       {/* Main Content */}
       <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewChart = () => {
-    console.log('View Chart clicked');
-    // TODO: Implement View Chart functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+        {/* Key Metrics Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          {/* Customer Growth */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Customer Growth</h3>
+                <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'} transition-colors`} />
+              </div>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                +{analyticsStats.customerGrowth}%
+              </div>
+              <p className={`text-xs ${darkMode ? 'text-green-400' : 'text-green-600'} transition-colors`}>
+                ↑ {analyticsStats.newCustomers} new customers this month
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Buttonvariant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300" onClick={handleViewChart}>
-                  View Chart
-                </Button>
+          {/* Retention Rate */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Retention Rate</h3>
+                <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'} transition-colors`} />
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                {analyticsStats.retentionRate}%
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Button variant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+              <p className={`text-xs ${darkMode ? 'text-blue-400' : 'text-blue-600'} transition-colors`}>
+                ↑ 3% from last month
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Chart
-                </Button>
+          {/* Lifetime Value */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Avg Lifetime Value</h3>
+                <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'} transition-colors`} />
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Buttonvariant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                ₹{(analyticsStats.lifetimeValue / 100000).toFixed(1)}L
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Button variant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+              <p className={`text-xs ${darkMode ? 'text-purple-400' : 'text-purple-600'} transition-colors`}>
+                Avg {analyticsStats.averageLifetime} years
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Chart
-                </Button>
+          {/* Customer Satisfaction */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Satisfaction</h3>
+                <Star className={`h-5 w-5 ${darkMode ? 'text-yellow-400' : 'text-yellow-600'} transition-colors fill-current`} />
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                {analyticsStats.customerSatisfaction}/5
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Buttonvariant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+              <p className={`text-xs ${darkMode ? 'text-yellow-400' : 'text-yellow-600'} transition-colors`}>
+                Based on {analyticsStats.totalCustomers} reviews
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Chart
-                </Button>
+          {/* Total Revenue */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Total Revenue</h3>
+                <DollarSign className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'} transition-colors`} />
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                ₹{(analyticsStats.totalRevenue / 10000000).toFixed(1)}Cr
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Button variant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Buttonvariant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+              <p className={`text-xs ${darkMode ? 'text-green-400' : 'text-green-600'} transition-colors`}>
+                ↑ 18.2% from last period
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Chart
-                </Button>
+          {/* Average Order Value */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Avg Order Value</h3>
+                <ShoppingCart className={`h-5 w-5 ${darkMode ? 'text-orange-400' : 'text-orange-600'} transition-colors`} />
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                ₹{analyticsStats.averageOrder.toLocaleString()}
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Button variant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Buttonvariant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewDetails = () => {
-    console.log('View Details clicked');
-    // TODO: Implement View Details functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+              <p className={`text-xs ${darkMode ? 'text-orange-400' : 'text-orange-600'} transition-colors`}>
+                {analyticsStats.purchaseFrequency}x per customer
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Chart
-                </Button>
+          {/* Churn Rate */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Churn Rate</h3>
+                <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'} transition-colors`} />
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                {analyticsStats.churnRate}%
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Button variant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Buttonvariant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300" onClick={handleViewDetails}>
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewReviews = () => {
-    console.log('View Reviews clicked');
-    // TODO: Implement View Reviews functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+              <p className={`text-xs ${darkMode ? 'text-red-400' : 'text-red-600'} transition-colors`}>
+                ↓ 2% from last month
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
-        </div>
-      </div>
+            </CardContent>
+          </Card>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Chart
-                </Button>
+          {/* Support Tickets */}
+          <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>Open Tickets</h3>
+                <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'} transition-colors`} />
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
+              <div className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'} transition-colors mb-1`}>
+                {analyticsStats.supportTickets}
               </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Button variant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Buttonvariant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300" onClick={handleViewReviews}>
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Button variant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300">
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                'use client'
-
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { 
-  Users,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Star,
-  ArrowLeft,
-  RefreshCw,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Activity
-} from 'lucide-react'
-
-export default function CustomerAnalytics() {
-  const router = useRouter()
-  const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
-
-  // Mock data
-  const analyticsStats = {
-    customerGrowth: 12.5,
-    retentionRate: 85,
-    churnRate: 15,
-    lifetimeValue: 2500000,
-    averageOrder: 5000,
-    purchaseFrequency: 2.5,
-    customerSatisfaction: 4.8,
-    supportTickets: 25
-  }
-
-  
-  const handleViewTickets = () => {
-    console.log('View Tickets clicked');
-    // TODO: Implement View Tickets functionality
-  };
-return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
-      {/* Header */}
-      <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>
-        <div className="px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="outline"
-              onClick={() => router.back()}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📊 Customer Analytics
-              </h1>
-              <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                Comprehensive customer insights and trends
+              <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>
+                Avg resolution: 2.5 hours
               </p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={toggleDarkMode}
-              className={`${darkMode ? 'border-gray-600 text-gray-300' : 'border-gray-300 text-gray-700'}`}
-            >
-              {darkMode ? '☀️' : '🌙'}
-            </Button>
-          </div>
+            </CardContent>
+          </Card>
         </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Analytics Overview */}
-        <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Analytics Overview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-blue-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-blue-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-blue-900'}`}>Customer Growth</h3>
-                  <TrendingUp className={`h-5 w-5 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-blue-900'}`}>+{analyticsStats.customerGrowth}%</div>
-                <Button variant="link" className="p-0 text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300">
-                  View Chart
-                </Button>
-              </div>
+        {/* Charts and Visualizations */}
+        <Tabs defaultValue="overview" className={`mb-6 ${darkMode ? 'text-white' : ''}`}>
+          <TabsList className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors p-1`}>
+            <TabsTrigger 
+              value="overview"
+              className={`${darkMode ? 'data-[state=active]:bg-gray-700 data-[state=active]:text-white text-gray-400' : 'data-[state=active]:bg-gray-100 data-[state=active]:text-gray-900 text-gray-600'} transition-colors`}
+            >
+              Overview
+            </TabsTrigger>
+            <TabsTrigger 
+              value="segmentation"
+              className={`${darkMode ? 'data-[state=active]:bg-gray-700 data-[state=active]:text-white text-gray-400' : 'data-[state=active]:bg-gray-100 data-[state=active]:text-gray-900 text-gray-600'} transition-colors`}
+            >
+              Segmentation
+            </TabsTrigger>
+            <TabsTrigger 
+              value="revenue"
+              className={`${darkMode ? 'data-[state=active]:bg-gray-700 data-[state=active]:text-white text-gray-400' : 'data-[state=active]:bg-gray-100 data-[state=active]:text-gray-900 text-gray-600'} transition-colors`}
+            >
+              Revenue
+            </TabsTrigger>
+            <TabsTrigger 
+              value="satisfaction"
+              className={`${darkMode ? 'data-[state=active]:bg-gray-700 data-[state=active]:text-white text-gray-400' : 'data-[state=active]:bg-gray-100 data-[state=active]:text-gray-900 text-gray-600'} transition-colors`}
+            >
+              Satisfaction
+            </TabsTrigger>
+            <TabsTrigger 
+              value="geography"
+              className={`${darkMode ? 'data-[state=active]:bg-gray-700 data-[state=active]:text-white text-gray-400' : 'data-[state=active]:bg-gray-100 data-[state=active]:text-gray-900 text-gray-600'} transition-colors`}
+            >
+              Geography
+            </TabsTrigger>
+          </TabsList>
 
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Retention Rate</h3>
-                  <CheckCircle className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{analyticsStats.retentionRate}%</div>
-                <Button variant="link" className="p-0 text-green-600 dark:text-green-400 hover:text-green-500 dark:hover:text-green-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-red-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-red-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-red-900'}`}>Churn Rate</h3>
-                  <TrendingDown className={`h-5 w-5 ${darkMode ? 'text-red-400' : 'text-red-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-red-900'}`}>{analyticsStats.churnRate}%</div>
-                <Button variant="link" className="p-0 text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-purple-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-purple-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-purple-900'}`}>Lifetime Value</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-purple-400' : 'text-purple-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-purple-900'}`}>₹{analyticsStats.lifetimeValue.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300">
-                  View Details
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-indigo-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-indigo-900'}`}>Average Order</h3>
-                  <DollarSign className={`h-5 w-5 ${darkMode ? 'text-indigo-400' : 'text-indigo-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-indigo-900'}`}>₹{analyticsStats.averageOrder.toLocaleString()}</div>
-                <Button variant="link" className="p-0 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-emerald-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-emerald-900'}`}>Purchase Frequency</h3>
-                  <Activity className={`h-5 w-5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-emerald-900'}`}>{analyticsStats.purchaseFrequency}/month</div>
-                <Button variant="link" className="p-0 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300">
-                  View Details
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-cyan-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-cyan-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-cyan-900'}`}>Customer Satisfaction</h3>
-                  <Star className={`h-5 w-5 ${darkMode ? 'text-cyan-400' : 'text-cyan-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-cyan-900'}`}>{analyticsStats.customerSatisfaction}/5 Stars</div>
-                <Button variant="link" className="p-0 text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300">
-                  View Reviews
-                </Button>
-              </div>
-
-              <div className={`${darkMode ? 'bg-gray-700' : 'bg-rose-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-rose-200'}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-rose-900'}`}>Support Tickets</h3>
-                  <AlertCircle className={`h-5 w-5 ${darkMode ? 'text-rose-400' : 'text-rose-600'}`} />
-                </div>
-                <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-rose-900'}`}>{analyticsStats.supportTickets}</div>
-                <Buttonvariant="link" className="p-0 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300" onClick={handleViewTickets}>
-                  View Tickets
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
-          <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Customer Growth Trend */}
+              <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+                <CardHeader>
+                  <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Customer Growth Trend</CardTitle>
+                  <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                    Monthly customer count and growth rate
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {growthTrend.map((item, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                            {item.month}
+                          </span>
+                          <div className="flex items-center gap-4">
+                            <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                              {item.customers.toLocaleString()} customers
+                            </span>
+                            <Badge className={`${darkMode ? 'bg-green-900 text-green-300' : 'bg-green-100 text-green-800'}`}>
+                              +{item.growth}%
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-2`}>
+                          <div 
+                            className={`${darkMode ? 'bg-green-500' : 'bg-green-600'} h-2 rounded-full transition-all`}
+                            style={{ width: `${(item.customers / maxCustomers) * 100}%` }}
+                          />
+                        </div>
                       </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </CardContent>
+              </Card>
 
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
-              </div>
+              {/* Retention vs Churn */}
+              <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+                <CardHeader>
+                  <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Retention vs Churn</CardTitle>
+                  <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                    Monthly retention and churn rates
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {retentionChurnTrend.map((item, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                            {item.month}
+                          </span>
+                        </div>
+                        <div className="flex gap-2">
+                          <div className="flex-1">
+                            <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-3`}>
+                              <div 
+                                className="bg-blue-600 h-3 rounded-l-full"
+                                style={{ width: `${item.retention}%` }}
+                              />
+                            </div>
+                            <div className="flex justify-between mt-1">
+                              <span className={`text-xs ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>
+                                Retention: {item.retention}%
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex-1">
+                            <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-3`}>
+                              <div 
+                                className="bg-red-600 h-3 rounded-r-full"
+                                style={{ width: `${item.churn}%` }}
+                              />
+                            </div>
+                            <div className="flex justify-between mt-1">
+                              <span className={`text-xs ${darkMode ? 'text-red-400' : 'text-red-600'}`}>
+                                Churn: {item.churn}%
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
-}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
-        {/* Customer Trends */}
-        <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+            {/* Top Customers */}
+            <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
           <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Trends</CardTitle>
-            <CardDescription className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-              Customer growth over time
-            </CardDescription>
+                <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Top Customers by Revenue</CardTitle>
+                <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                  Your highest-value customers
+                </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Total Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Active Customers</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>New Customers</span>
-                  </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className={`border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
+                        <th className={`text-left py-3 px-4 ${darkMode ? 'text-gray-400' : 'text-gray-600'} font-medium`}>Customer</th>
+                        <th className={`text-left py-3 px-4 ${darkMode ? 'text-gray-400' : 'text-gray-600'} font-medium`}>Revenue</th>
+                        <th className={`text-left py-3 px-4 ${darkMode ? 'text-gray-400' : 'text-gray-600'} font-medium`}>Orders</th>
+                        <th className={`text-left py-3 px-4 ${darkMode ? 'text-gray-400' : 'text-gray-600'} font-medium`}>Avg Order</th>
+                        <th className={`text-left py-3 px-4 ${darkMode ? 'text-gray-400' : 'text-gray-600'} font-medium`}>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topCustomers.map((customer, index) => (
+                        <tr 
+                          key={index} 
+                          className={`border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'} ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-50'} transition-colors cursor-pointer`}
+                        >
+                          <td className={`py-3 px-4 ${darkMode ? 'text-white' : 'text-gray-900'} font-medium`}>{customer.name}</td>
+                          <td className={`py-3 px-4 ${darkMode ? 'text-white' : 'text-gray-900'}`}>₹{customer.revenue.toLocaleString()}</td>
+                          <td className={`py-3 px-4 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{customer.orders}</td>
+                          <td className={`py-3 px-4 ${darkMode ? 'text-white' : 'text-gray-900'}`}>₹{customer.avgOrder.toLocaleString()}</td>
+                          <td className="py-3 px-4">
+                            <Badge className={customer.status === 'VIP' ? `${darkMode ? 'bg-yellow-900 text-yellow-300 border-yellow-700' : 'bg-yellow-100 text-yellow-800 border-yellow-200'}` : `${darkMode ? 'bg-green-900 text-green-300 border-green-700' : 'bg-green-100 text-green-800 border-green-200'}`}>
+                              {customer.status}
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-              
-              {/* Simple line chart representation */}
-              <div className="space-y-2">
-                {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month, index) => (
-                  <div key={index} className="flex items-center space-x-4">
-                    <div className={`w-12 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{month}</div>
-                    <div className="flex-1 flex items-center space-x-2">
-                      <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-4 relative">
-                        <div 
-                          className="bg-blue-500 h-4 rounded-full"
-                          style={{ width: `${(Math.random() * 60 + 40)}%` }}
-                        ></div>
-                      </div>
-                      <span className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                        {Math.floor(Math.random() * 500 + 1000)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-              <div className="mt-6 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                <h3 className={`font-semibold mb-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>Customer Growth Over Time</h3>
-                <div className="h-32 bg-gray-200 dark:bg-gray-600 rounded-lg flex items-center justify-center">
-                  <p className={`${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>📈 Customer Growth Chart (Placeholder)</p>
-                </div>
+          {/* Segmentation Tab */}
+          <TabsContent value="segmentation" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Customer Segmentation */}
+              <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+                <CardHeader>
+                  <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Customer Segmentation</CardTitle>
+                  <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                    Distribution by customer status
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {customerSegments.map((segment, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-3 h-3 rounded-full ${segment.color}`} />
+                            <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                              {segment.segment}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                              {segment.count.toLocaleString()} ({segment.percentage}%)
+                            </span>
+                          </div>
+                        </div>
+                        <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-3`}>
+                          <div 
+                            className={`${segment.color} h-3 rounded-full transition-all`}
+                            style={{ width: `${segment.percentage}%` }}
+                          />
+                        </div>
+                        <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                          Revenue: ₹{(segment.revenue / 1000000).toFixed(1)}M
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Lifetime Value Distribution */}
+              <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+                <CardHeader>
+                  <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Lifetime Value Distribution</CardTitle>
+                  <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                    Customer distribution by LTV ranges
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {ltvDistribution.map((item, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                            {item.range}
+                          </span>
+                          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                            {item.count.toLocaleString()} ({item.percentage}%)
+                          </span>
+                        </div>
+                        <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-3`}>
+                          <div 
+                            className={`${darkMode ? 'bg-purple-500' : 'bg-purple-600'} h-3 rounded-full transition-all`}
+                            style={{ width: `${item.percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Purchase Frequency */}
+              <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+                <CardHeader>
+                  <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Purchase Frequency</CardTitle>
+                  <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                    Customer purchase behavior patterns
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {purchaseFrequency.map((item, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                            {item.label}
+                          </span>
+                          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                            {item.count.toLocaleString()} customers
+                          </span>
+                        </div>
+                        <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-3`}>
+                          <div 
+                            className={`${darkMode ? 'bg-blue-500' : 'bg-blue-600'} h-3 rounded-full transition-all`}
+                            style={{ width: `${(item.count / analyticsStats.totalCustomers) * 100}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
               </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Revenue Tab */}
+          <TabsContent value="revenue" className="space-y-6">
+            <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+              <CardHeader>
+                <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Revenue Trend</CardTitle>
+                <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                  Monthly revenue and order trends
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {revenueTrend.map((item, index) => (
+                    <div key={index} className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                          {item.month}
+                        </span>
+                        <div className="flex items-center gap-4">
+                          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                            ₹{(item.revenue / 1000000).toFixed(1)}M
+                          </span>
+                          <span className={`text-xs ${darkMode ? 'text-gray-500' : 'text-gray-500'}`}>
+                            {item.orders} orders
+                          </span>
+                        </div>
+                      </div>
+                      <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-4`}>
+                        <div 
+                          className={`${darkMode ? 'bg-green-500' : 'bg-green-600'} h-4 rounded-full transition-all flex items-center justify-end pr-2`}
+                          style={{ width: `${(item.revenue / maxRevenue) * 100}%` }}
+                        >
+                          <span className="text-xs font-medium text-white">
+                            {((item.revenue / maxRevenue) * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Satisfaction Tab */}
+          <TabsContent value="satisfaction" className="space-y-6">
+            <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+              <CardHeader>
+                <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Customer Satisfaction Distribution</CardTitle>
+                <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                  Rating distribution across all customers
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {satisfactionDistribution.map((item, index) => (
+                    <div key={index} className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-2">
+                          <div className="flex">
+                            {[...Array(5)].map((_, i) => (
+                              <Star 
+                                key={i} 
+                                className={`h-4 w-4 ${i < item.rating ? (darkMode ? 'text-yellow-400 fill-current' : 'text-yellow-500 fill-current') : (darkMode ? 'text-gray-600' : 'text-gray-300')}`} 
+                              />
+                            ))}
+                          </div>
+                          <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                            {item.rating} stars
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                            {item.count.toLocaleString()} ({item.percentage}%)
+                          </span>
+                        </div>
+                      </div>
+                      <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-3`}>
+                        <div 
+                          className={`${darkMode ? 'bg-yellow-500' : 'bg-yellow-600'} h-3 rounded-full transition-all`}
+                          style={{ width: `${item.percentage}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Geography Tab */}
+          <TabsContent value="geography" className="space-y-6">
+            <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} transition-colors`}>
+              <CardHeader>
+                <CardTitle className={darkMode ? 'text-white' : 'text-gray-900'}>Geographic Distribution</CardTitle>
+                <CardDescription className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
+                  Customer and revenue distribution by location
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {geographicData.map((item, index) => (
+                    <div key={index} className="space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                          {item.location}
+                        </span>
+                        <div className="flex items-center gap-4">
+                          <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                            {item.customers.toLocaleString()} customers
+                          </span>
+                          <span className={`text-sm font-medium ${darkMode ? 'text-green-400' : 'text-green-600'}`}>
+                            ₹{(item.revenue / 1000000).toFixed(1)}M
+                          </span>
+                        </div>
+                      </div>
+                      <div className={`w-full ${darkMode ? 'bg-gray-700' : 'bg-gray-200'} rounded-full h-3`}>
+                        <div 
+                          className={`${darkMode ? 'bg-indigo-500' : 'bg-indigo-600'} h-3 rounded-full transition-all`}
+                          style={{ width: `${(item.customers / Math.max(...geographicData.map(g => g.customers))) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
             </div>
           </CardContent>
         </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   )

@@ -7,7 +7,7 @@ import {
   TrendingUp, Users, BarChart3, Settings, Filter, Upload,
   PenTool, Save, RefreshCw, Zap, Target, Activity
 } from 'lucide-react'
-import ProtectedComponent from '../../../shell/components/auth/ProtectedComponent'
+import ProtectedComponent from '@/components/auth/ProtectedComponent'
 
 interface Prescription {
   id: string;

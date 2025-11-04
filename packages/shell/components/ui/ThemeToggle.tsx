@@ -123,9 +123,9 @@ export function SimpleThemeToggle({ className = '' }: { className?: string }) {
     >
       <div className="relative">
         {resolvedTheme === 'light' ? (
-          <MoonIcon className="h-5 w-5 text-gray-700 dark:text-gray-300 transition-all duration-300" />
+          <Moon className="h-5 w-5 text-gray-700 dark:text-gray-300 transition-all duration-300" />
         ) : (
-          <SunIcon className="h-5 w-5 text-yellow-500 dark:text-yellow-400 transition-all duration-300" />
+          <Sun className="h-5 w-5 text-yellow-500 dark:text-yellow-400 transition-all duration-300" />
         )}
         {/* Subtle glow effect */}
         <div className={`absolute inset-0 rounded-full transition-all duration-300 ${

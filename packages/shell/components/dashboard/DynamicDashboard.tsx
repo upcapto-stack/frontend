@@ -153,9 +153,7 @@ export default function DynamicDashboard({ user }: DashboardProps) {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </header>
+        </header>
 
       <div className="flex">
         {/* Sidebar */}
