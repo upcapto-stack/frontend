@@ -34,8 +34,10 @@ COPY . .
 # Set NODE_ENV for production build
 ENV NODE_ENV=production
 
-# Build the application using turbo
-RUN pnpm build
+# Build the application - build shared package first, then shell package
+# This ensures dependencies are built before the main app
+RUN pnpm --filter @etelios/shared build && \
+    pnpm --filter shell build
 
 # Production image, copy all the files and run next
 FROM base AS runner
