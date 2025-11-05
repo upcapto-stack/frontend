@@ -3,36 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
   Building2,
-  Users,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Plus,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  Mail,
-  Phone,
-  Download,
-  Filter,
-  Search,
-  BarChart3,
-  Settings,
-  MapPin,
-  Bell,
-  Monitor,
-  Wifi,
-  Coffee
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function MeetingRoomBooking() {
   const router = useRouter()

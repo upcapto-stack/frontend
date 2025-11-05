@@ -9,21 +9,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { 
   ArrowLeft,
-  User,
-  Phone,
-  Mail,
-  MapPin,
-  Calendar,
   Save,
   X,
-  UserPlus,
+  Plus
 } from 'lucide-react'
 
 export default function NewCustomerPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<Record<string, string>>()
 
   // Form Data
   const [formData, setFormData] = useState({
@@ -107,7 +102,7 @@ export default function NewCustomerPage() {
   }
 
   const validateForm = () => {
-    const newErrors: Record<string, string> = {}
+    const newErrors: Record<string, string> = 
     
     if (!formData.firstName.trim()) {
       newErrors.firstName = 'First name is required'

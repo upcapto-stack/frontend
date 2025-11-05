@@ -2,21 +2,9 @@
 
 import { useState } from 'react'
 import { 
-  Target, 
-  TrendingUp, 
-  Users, 
-  Clock,
-  Star,
   BarChart3,
-  Plus,
-  Search,
-  Filter,
-  Eye,
-  Edit,
-  Trash2,
   Download,
   Calendar,
-  DollarSign,
   Sun,
   Moon,
   ArrowLeft
@@ -25,8 +13,6 @@ import SimpleLayout from '../../components/SimpleLayout'
 
 export default function LeadAnalyticsPage() {
   const [darkMode, setDarkMode] = useState(false)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [timeFilter, setTimeFilter] = useState('30d')
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)

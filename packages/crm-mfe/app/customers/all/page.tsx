@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { 
   Users,
   Search,
-  Filter,
   Download,
   Mail,
   Phone,
@@ -19,18 +18,12 @@ import {
   Trash2,
   Plus,
   RefreshCw,
-  Clock,
   ArrowLeft,
-  CheckCircle,
-  XCircle,
   AlertCircle,
-  Tag,
   Sun,
   Moon,
   MapPin,
-  Calendar,
-  DollarSign
-} from 'lucide-react'
+  Calendar} from 'lucide-react'
 import { CRM_ENDPOINTS } from '@/lib/api-config'
 
 interface Customer {
@@ -60,8 +53,8 @@ export default function AllCustomers() {
   const [darkMode, setDarkMode] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [segmentFilter, setSegmentFilter] = useState('all')
+  const [statusFilter] = useState('all')
+  const [segmentFilter] = useState('all')
   const [customers, setCustomers] = useState<Customer[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +66,7 @@ export default function AllCustomers() {
   useEffect(() => {
     setMounted(true)
     loadCustomers()
-  }, [page, statusFilter, segmentFilter])
+  }, [page, statussegmentFilter])
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)
@@ -82,8 +75,7 @@ export default function AllCustomers() {
   const getAuthHeaders = () => {
     const token = localStorage.getItem('access_token') || localStorage.getItem('token')
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    }
+      'Content-Type': 'application/json'}
     if (token) {
       headers['Authorization'] = `Bearer ${token}`
     }
@@ -99,14 +91,12 @@ export default function AllCustomers() {
         limit: limit.toString(),
         ...(searchTerm && { search: searchTerm }),
         ...(statusFilter !== 'all' && { status: statusFilter }),
-        ...(segmentFilter !== 'all' && { segment: segmentFilter }),
-      })
+        ...(segmentFilter !== 'all' && { segment: segmentFilter })})
 
       const response = await fetch(`${CRM_ENDPOINTS.customers}?${params.toString()}`, {
         method: 'GET',
         headers: getAuthHeaders(),
-        credentials: 'include',
-      })
+        credentials: 'include'})
 
       if (!response.ok) {
         throw new Error(`Failed to fetch customers: ${response.statusText}`)
@@ -116,7 +106,7 @@ export default function AllCustomers() {
 
       // Handle different response structures
       if (data.success && data.data) {
-        // Response: { success: true, data: { customers: [], pagination: {} } }
+        // Response: { success: true, data: { customers: [], pagination:  } }
         setCustomers(data.data.customers || data.data || [])
         if (data.data.pagination) {
           setPage(data.data.pagination.page || page)
@@ -127,7 +117,7 @@ export default function AllCustomers() {
         // Response: direct array
         setCustomers(data)
       } else if (data.customers) {
-        // Response: { customers: [], pagination: {} }
+        // Response: { customers: [], pagination:  }
         setCustomers(data.customers)
         if (data.pagination) {
           setPage(data.pagination.page || page)
@@ -165,8 +155,7 @@ export default function AllCustomers() {
       const response = await fetch(CRM_ENDPOINTS.customer(customerId), {
         method: 'DELETE',
         headers: getAuthHeaders(),
-        credentials: 'include',
-      })
+        credentials: 'include'})
 
       if (response.ok) {
         // Remove customer from list

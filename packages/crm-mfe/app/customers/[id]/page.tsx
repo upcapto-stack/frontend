@@ -3,89 +3,17 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { 
   ArrowLeft,
-  User,
-  Phone,
-  Mail,
-  MapPin,
-  Calendar,
-  Edit,
-  Eye,
-  Download,
-  Mail as MailIcon,
-  MessageSquare,
-  Gift,
-  DollarSign,
-  Star,
-  Crown,
-  Award,
-  Target,
-  Shield,
-  Activity,
-  Zap,
-  Heart,
-  Building2,
-  Bell,
-  Search,
-  Filter,
-  MoreHorizontal,
-  ChevronRight,
-  Plus,
-  RefreshCw,
-  BarChart3,
-  PieChart,
-  LineChart,
-  Home,
-  Workflow,
-  CheckCircle,
+  User ,
   Clock,
-  AlertCircle,
-  TrendingUp,
-  TrendingDown,
-  Save,
-  Send,
-  Trash2,
-  Eye as EyeIcon,
-  Download as DownloadIcon,
-  Mail as MailIcon2,
-  BarChart3 as BarChart3Icon,
-  User as UserIcon,
-  Phone as PhoneIcon,
-  MapPin as MapPinIcon,
-  Bell as BellIcon,
-  Search as SearchIcon,
-  Filter as FilterIcon,
-  MoreHorizontal as MoreHorizontalIcon,
-  ChevronRight as ChevronRightIcon,
-  Plus as PlusIcon,
-  RefreshCw as RefreshCwIcon,
-  DollarSign as DollarSignIcon,
-  Star as StarIcon,
-  Crown as CrownIcon,
-  Award as AwardIcon,
-  Target as TargetIcon,
-  Shield as ShieldIcon,
-  Activity as ActivityIcon,
-  Zap as ZapIcon,
-  Heart as HeartIcon,
-  Building2 as Building2Icon,
-  MessageSquare as MessageSquareIcon,
-  Send as SendIcon,
-  Save as SaveIcon,
-  Trash2 as Trash2Icon,
-  CheckCircle as CheckCircleIcon,
-  Clock as ClockIcon,
-  AlertCircle as AlertCircleIcon,
-  TrendingUp as TrendingUpIcon,
-  TrendingDown as TrendingDownIcon,
-  PieChart as PieChartIcon,
-  LineChart as LineChartIcon,
-  Home as HomeIcon,
-  Workflow as WorkflowIcon
+  Gift,
+  Target,
+  Heart ,
+  Activity,
+  BarChart3
 } from 'lucide-react'
 
 export default function CustomerDetailView({ params }: { params: { id: string } }) {
@@ -116,8 +44,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '₹25,000',
       change: '+5.2%',
       trend: 'up',
-      icon: DollarSign,
-      color: 'text-green-600',
+      icon: color: 'text-green-600',
       bgColor: 'bg-green-50 dark:bg-green-900/20'
     },
     {
@@ -125,8 +52,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '1,250',
       change: '+150',
       trend: 'up',
-      icon: Gift,
-      color: 'text-purple-600',
+      icon: color: 'text-purple-600',
       bgColor: 'bg-purple-50 dark:bg-purple-900/20'
     },
     {
@@ -134,8 +60,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '₹5,000',
       change: '+500',
       trend: 'up',
-      icon: Shield,
-      color: 'text-blue-600',
+      icon: color: 'text-blue-600',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20'
     },
     {
@@ -143,8 +68,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '₹2,500',
       change: '-200',
       trend: 'down',
-      icon: Target,
-      color: 'text-orange-600',
+      icon: color: 'text-orange-600',
       bgColor: 'bg-orange-50 dark:bg-orange-900/20'
     }
   ]

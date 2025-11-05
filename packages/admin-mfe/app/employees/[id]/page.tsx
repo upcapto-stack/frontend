@@ -18,7 +18,6 @@ import {
   User, 
   Clock,
   TrendingUp,
-  Award,
   Activity
 } from 'lucide-react'
 

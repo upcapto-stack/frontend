@@ -3,38 +3,18 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
   Users,
-  Calendar,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Plus,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  Mail,
-  Phone,
-  Download,
-  Filter,
-  Search,
-  BarChart3,
-  Settings
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function Meetings() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [typeFilter, setTypeFilter] = useState('all')
+  const [statusFilter] = useState('all')
+  const [typesetTypeFilter] = useState('all')
 
   useEffect(() => {
     setMounted(true)

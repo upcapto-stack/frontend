@@ -1,44 +1,20 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
   Calendar,
-  Clock,
-  Users,
   CheckCircle,
-  XCircle,
   AlertCircle,
-  Plus,
   ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  Mail,
-  Phone,
-  Download,
-  Filter,
-  Search,
-  BarChart3,
-  Settings,
-  TrendingUp,
-  TrendingDown,
-  Star,
   DollarSign
 } from 'lucide-react'
 
 export default function AppointmentAnalytics() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)
@@ -56,36 +32,7 @@ export default function AppointmentAnalytics() {
     revenueImpact: 2500000
   }
 
-  const appointmentTrends = [
-    { month: 'Jan', total: 45, completed: 38, cancelled: 7 },
-    { month: 'Feb', total: 52, completed: 44, cancelled: 8 },
-    { month: 'Mar', total: 48, completed: 41, cancelled: 7 },
-    { month: 'Apr', total: 55, completed: 47, cancelled: 8 },
-    { month: 'May', total: 62, completed: 53, cancelled: 9 },
-    { month: 'Jun', total: 58, completed: 49, cancelled: 9 },
-    { month: 'Jul', total: 65, completed: 55, cancelled: 10 },
-    { month: 'Aug', total: 72, completed: 61, cancelled: 11 },
-    { month: 'Sep', total: 68, completed: 58, cancelled: 10 },
-    { month: 'Oct', total: 75, completed: 64, cancelled: 11 },
-    { month: 'Nov', total: 82, completed: 70, cancelled: 12 },
-    { month: 'Dec', total: 78, completed: 66, cancelled: 12 }
-  ]
-
-  const topClients = [
-    { name: 'Raj Kumar', appointments: 15, revenue: 45000, satisfaction: 4.9 },
-    { name: 'Priya Sharma', appointments: 12, revenue: 36000, satisfaction: 4.8 },
-    { name: 'Amit Singh', appointments: 10, revenue: 30000, satisfaction: 4.7 },
-    { name: 'Sarah Johnson', appointments: 8, revenue: 24000, satisfaction: 4.6 },
-    { name: 'Mike Wilson', appointments: 7, revenue: 21000, satisfaction: 4.5 }
-  ]
-
-  const appointmentTypes = [
-    { type: 'Sales Call', count: 45, percentage: 30 },
-    { type: 'Demo', count: 35, percentage: 23 },
-    { type: 'Consultation', count: 30, percentage: 20 },
-    { type: 'Follow-up', count: 25, percentage: 17 },
-    { type: 'Review', count: 15, percentage: 10 }
-  ]
+  // Removed unused variables: appointmentTrends, topClients, appointmentTypes
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>

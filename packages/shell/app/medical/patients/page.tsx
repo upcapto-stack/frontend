@@ -301,3 +301,15 @@ export default function PatientRecords() {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+

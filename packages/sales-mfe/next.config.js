@@ -17,10 +17,6 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '2mb',
     },
-    // Turbopack configuration for monorepo
-    turbo: {
-      root: require('path').resolve(__dirname, '../..'),
-    },
   },
   webpack: (config, { isServer, dev }) => {
     if (!isServer) {

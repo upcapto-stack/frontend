@@ -7,12 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs Content List Trigger } from '@/components/ui/tabs';
 import { 
-  Mail, MessageSquare, Bell, Phone, Send, Save, X, 
-  Upload, Paperclip, Calendar, Clock, Users, Star,
-  AlertCircle, CheckCircle, Clock3, Eye, Edit
-} from 'lucide-react';
+  Send, Save, X, 
+  Upload, Paperclip, Calendar3} from 'lucide-react';
 
 export default function MessageComposer() {
   const [messageType, setMessageType] = useState('email');
@@ -40,48 +38,7 @@ export default function MessageComposer() {
     { value: 'urgent', label: 'Urgent', color: 'bg-red-200 text-red-900' }
   ];
 
-  const templates = [
-    {
-      id: 'TEMP-001',
-      name: 'Welcome Email',
-      type: 'Email',
-      category: 'Onboarding',
-      subject: 'Welcome to our platform!',
-      content: 'Dear {{name}}, welcome to our platform! We are excited to have you on board.'
-    },
-    {
-      id: 'TEMP-002',
-      name: 'Order Confirmation',
-      type: 'Email',
-      category: 'Order',
-      subject: 'Order Confirmation - {{order_id}}',
-      content: 'Thank you for your order! Your order {{order_id}} has been confirmed.'
-    },
-    {
-      id: 'TEMP-003',
-      name: 'Payment Reminder',
-      type: 'SMS',
-      category: 'Payment',
-      subject: 'Payment Reminder',
-      content: 'Hi {{name}}, this is a friendly reminder that your payment of {{amount}} is due on {{due_date}}.'
-    },
-    {
-      id: 'TEMP-004',
-      name: 'Appointment Reminder',
-      type: 'SMS',
-      category: 'Appointment',
-      subject: 'Appointment Reminder',
-      content: 'Reminder: You have an appointment scheduled for {{date}} at {{time}}.'
-    },
-    {
-      id: 'TEMP-005',
-      name: 'System Alert',
-      type: 'Notification',
-      category: 'System',
-      subject: 'System Alert',
-      content: 'System alert: {{alert_message}} Please take necessary action.'
-    }
-  ];
+  
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
@@ -90,11 +47,6 @@ export default function MessageComposer() {
 
   const removeAttachment = (index: number) => {
     setAttachments(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const handleTemplateSelect = (template: any) => {
-    setSubject(template.subject);
-    setContent(template.content);
   };
 
   const handleSend = () => {

@@ -6,10 +6,8 @@ import {
   TrendingUp, 
   DollarSign, 
   Clock,
-  Star,
   Phone,
   Mail,
-  MessageSquare,
   Eye,
   Edit,
   Trash2,
@@ -17,7 +15,6 @@ import {
   Search,
   Filter,
   BarChart3,
-  Calendar,
   Sun,
   Moon,
   ArrowLeft

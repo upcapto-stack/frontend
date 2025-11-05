@@ -2,10 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  Gift, 
-  Star, 
-  TrendingUp,
-  Award,
   Plus,
   Edit,
   Trash2,
@@ -13,14 +9,7 @@ import {
   ArrowLeft,
   Sun,
   Moon,
-  Crown,
-  Target,
-  CheckCircle,
-  Settings,
-  ShoppingCart,
-  CreditCard,
-  Clock
-} from 'lucide-react'
+  Settings} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function RewardsPage() {

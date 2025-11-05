@@ -3,24 +3,13 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { 
   Calendar,
   Clock,
   CheckCircle,
-  XCircle,
-  AlertCircle,
-  ArrowLeft,
-  RefreshCw,
-  Plus,
-  Eye,
-  Edit,
-  Trash2,
-  Mail,
-  Phone,
-  Download
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function TodaySchedule() {
   const router = useRouter()

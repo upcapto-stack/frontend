@@ -14,10 +14,8 @@ import {
   MapPin, 
   Calendar, 
   Building2, 
-  Save, 
   ArrowLeft,
   Plus,
-  CheckCircle,
   AlertTriangle
 } from 'lucide-react'
 
@@ -103,7 +101,7 @@ export default function AddNewEmployee() {
       
       // Redirect to employees list
       router.push('/admin/employees')
-    } catch (error) {
+    } catch {
       alert('Error adding employee. Please try again.')
     } finally {
       setIsSubmitting(false)

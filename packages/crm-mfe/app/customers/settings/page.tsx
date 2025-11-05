@@ -4,53 +4,24 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { 
-  Settings,
-  Users,
-  Award,
-  BarChart3,
-  ArrowLeft,
-  RefreshCw,
-  Save,
-  Plus,
-  Edit,
-  Trash2,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Filter
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function CustomerSettings() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const [autoSegmentation, setAutoSegmentation] = useState({
     enable: true,
     updateAutomatically: true,
     notifyOnChanges: true
   })
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)
   }
 
-  const handleAutoSegmentationChange = (field: string, value: boolean) => {
-    setAutoSegmentation(prev => ({ ...prev, [field]: value }))
-  }
-
-  const handleSave = () => {
-    console.log('Saving settings:', autoSegmentation)
-    alert('Settings saved!')
-  }
+  // Removed unused functions: handleAutoSegmentationChange, handleSave
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>

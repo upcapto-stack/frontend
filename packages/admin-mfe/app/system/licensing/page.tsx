@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
-import { Settings, Plus, Eye, Edit, Trash2, ArrowLeft, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon } from 'lucide-react'
+import { Settings, Plus, Eye, Edit, Trash2, ArrowLeft } from 'lucide-react'
 
 export default function LicenseManagementPage() {
   const router = useRouter()

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Building2, Users, Settings, Plus, Search, Filter, MoreVertical, Edit, Trash2, Eye, BarChart3, Globe, Shield, Activity, TrendingUp, AlertCircle, CheckCircle, Clock, DollarSign, User, Star, Check, Settings as SettingsIcon, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, Search as SearchIcon, Filter as FilterIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Shield as ShieldIcon, Star as StarIcon, Globe as GlobeIcon, AlertCircle as AlertCircleIcon, Check as CheckIcon } from 'lucide-react'
+import { Building2, Users, Settings, Plus, Search, Filter, MoreVertical, Edit, Trash2, Eye, BarChart3, Globe, Shield, Activity, TrendingUp, AlertCircle, CheckCircle, Clock, DollarSign, User, Star, Check } from 'lucide-react'
 
 interface Tenant {
   id: string

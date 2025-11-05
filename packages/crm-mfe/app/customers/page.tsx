@@ -10,43 +10,29 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Checkbox } from '@/components/ui/checkbox'
 import { 
   Users,
   UserCheck,
   UserPlus,
   Award,
-  TrendingUp,
   DollarSign,
   Star,
   ArrowLeft,
   RefreshCw,
   Plus,
-  BarChart3,
-  Settings,
   Eye,
   Edit,
   Trash2,
   Mail,
   Phone,
   Download,
-  Tag,
-  MapPin,
-  Calendar,
-  Heart,
-  Gift,
   Wallet,
-  CreditCard,
   Search,
   Filter,
   X,
   Moon,
   Sun,
-  MoreVertical,
-  ChevronRight,
-  Building2,
-  FileText
-} from 'lucide-react'
+  Building2} from 'lucide-react'
 import ProtectedComponent from '@/components/auth/ProtectedComponent'
 
 interface Customer {

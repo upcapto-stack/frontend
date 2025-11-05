@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { 
   Calendar,
@@ -12,20 +12,9 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
-  Plus,
   ArrowLeft,
   RefreshCw,
-  BarChart3,
-  Settings,
-  Eye,
-  Edit,
-  Trash2,
-  Mail,
-  Phone,
-  Download,
-  Filter,
-  Search
-} from 'lucide-react'
+  BarChart3 } from 'lucide-react'
 
 export default function AppointmentsMeetingsDashboard() {
   const router = useRouter()

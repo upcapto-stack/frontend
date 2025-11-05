@@ -3,18 +3,9 @@
 import { useState, useEffect } from 'react'
 import { 
   BarChart3, 
-  Search, 
-  Filter, 
   Download,
   Calendar,
   TrendingUp,
-  Users,
-  Target,
-  DollarSign,
-  Mail,
-  MessageSquare,
-  Share2,
-  Globe,
   ArrowLeft,
   Sun,
   Moon

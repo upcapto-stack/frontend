@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
-import { Users, Plus, Eye, Edit, Trash2, ArrowLeft, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon } from 'lucide-react'
+import { Users, Plus, Eye, Edit, Trash2, ArrowLeft, Eye as  Edit as  Trash2 as  Plus as PlusIcon } from 'lucide-react'
 
 export default function CustomerFeedbackPage() {
   const router = useRouter()

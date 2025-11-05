@@ -2,10 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  Star, 
-  Users, 
-  TrendingUp,
-  Award,
   Plus,
   Edit,
   Trash2,
@@ -13,9 +9,6 @@ import {
   ArrowLeft,
   Sun,
   Moon,
-  Crown,
-  Target,
-  CheckCircle,
   Settings
 } from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'

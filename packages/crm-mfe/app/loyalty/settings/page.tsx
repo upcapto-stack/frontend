@@ -2,16 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  Settings, 
   Save,
   ArrowLeft,
   Sun,
   Moon,
-  Star,
-  Award,
-  Crown,
-  Target,
-  CheckCircle,
   Plus,
   Edit,
   Trash2,

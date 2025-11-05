@@ -3,33 +3,14 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
   Users,
-  TrendingUp,
-  DollarSign,
-  Activity,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function ActiveCustomers() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)
@@ -47,13 +28,7 @@ export default function ActiveCustomers() {
     supportTickets: 12
   }
 
-  const activeCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', value: 50000, lastPurchase: '2024-01-15', activity: 'High' },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', value: 150000, lastPurchase: '2024-01-14', activity: 'High' },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', value: 75000, lastPurchase: '2024-01-13', activity: 'Medium' },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', value: 25000, lastPurchase: '2024-01-12', activity: 'Low' },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', value: 100000, lastPurchase: '2024-01-11', activity: 'High' }
-  ]
+  // Removed unused variable: activeCustomers
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>

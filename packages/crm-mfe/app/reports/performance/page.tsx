@@ -2,28 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import {
-  Activity,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Users,
-  Target,
-  Award,
-  Eye,
-  Edit,
-  Trash2,
-  RefreshCw,
-  Download,
-  Filter,
-  Plus,
-  CheckCircle,
-  ArrowUp,
-  ArrowDown,
-  BarChart3,
-  Clock
-} from 'lucide-react'
+  Activity } from 'lucide-react'
 
 export default function PerformanceMetrics() {
   const router = useRouter()

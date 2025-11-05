@@ -3,40 +3,19 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
-  Users,
   BarChart3,
-  Settings,
-  Plus,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Target,
-  Filter
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function CustomerSegments() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const [newSegment, setNewSegment] = useState({
     name: '',
     description: '',
     rules: ''
   })
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)
@@ -75,7 +54,7 @@ export default function CustomerSegments() {
 
   
   const validateForm = () => {
-    const errors = {};
+    const errors = ;
     
     if (!formData.email) {
       errors.email = 'Email is required';

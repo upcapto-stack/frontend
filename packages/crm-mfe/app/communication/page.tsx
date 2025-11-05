@@ -1,20 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs Content List Trigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { 
-  Mail, MessageSquare, Phone, Bell, Send, Search, Filter, 
-  Plus, Eye, Edit, Trash2, Archive, Reply, Forward, 
-  Download, Upload, Calendar, Clock, Star, TrendingUp,
-  Users, MailOpen, PhoneCall, MessageCircle, AlertCircle,
-  CheckCircle, XCircle, Clock3, BarChart3, PieChart
-} from 'lucide-react';
+  Send OpenCall3} from 'lucide-react';
 
 export default function CommunicationDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -188,53 +181,7 @@ export default function CommunicationDashboard() {
     }
   ];
 
-  const templates = [
-    {
-      id: 'TEMP-001',
-      name: 'Welcome Email',
-      type: 'Email',
-      category: 'Onboarding',
-      usage: 200,
-      performance: '90%',
-      status: 'Active'
-    },
-    {
-      id: 'TEMP-002',
-      name: 'Order Confirmation',
-      type: 'Email',
-      category: 'Order',
-      usage: 150,
-      performance: '95%',
-      status: 'Active'
-    },
-    {
-      id: 'TEMP-003',
-      name: 'Payment Reminder',
-      type: 'SMS',
-      category: 'Payment',
-      usage: 100,
-      performance: '85%',
-      status: 'Active'
-    },
-    {
-      id: 'TEMP-004',
-      name: 'Appointment Reminder',
-      type: 'SMS',
-      category: 'Appointment',
-      usage: 80,
-      performance: '90%',
-      status: 'Active'
-    },
-    {
-      id: 'TEMP-005',
-      name: 'System Alert',
-      type: 'Notification',
-      category: 'System',
-      usage: 50,
-      performance: '100%',
-      status: 'Active'
-    }
-  ];
+  
 
   const getStatusColor = (status: string) => {
     switch (status) {

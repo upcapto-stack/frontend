@@ -2,10 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  Users, 
-  Star, 
-  TrendingUp,
-  Award,
   Plus,
   Edit,
   Trash2,
@@ -13,15 +9,10 @@ import {
   ArrowLeft,
   Sun,
   Moon,
-  Crown,
-  Target,
-  CheckCircle,
   Settings,
   Search,
   Filter,
-  Mail,
-  Phone
-} from 'lucide-react'
+  Mail} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function MemberManagementPage() {

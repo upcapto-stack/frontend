@@ -2,25 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import {
-  FileText,
-  BarChart3,
-  Eye,
-  Edit,
-  Trash2,
-  Plus,
-  Search,
-  Filter,
-  Download,
-  RefreshCw,
-  CheckCircle,
-  Clock,
-  Star,
-  Share2,
-  Calendar,
-  Activity
-} from 'lucide-react'
+  FileText } from 'lucide-react'
 
 export default function CustomReports() {
   const router = useRouter()

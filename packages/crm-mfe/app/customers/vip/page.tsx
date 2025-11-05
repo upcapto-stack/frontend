@@ -3,36 +3,14 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
-  Users,
   Award,
-  Crown,
-  Star,
-  DollarSign,
-  Gift,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  BarChart3,
-  Clock,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  Plus
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function VIPCustomers() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)
@@ -50,20 +28,7 @@ export default function VIPCustomers() {
     specialOffers: 8
   }
 
-  const vipCustomers = [
-    { id: 'CUST-001', name: 'Raj Kumar', email: 'raj@email.com', phone: '+91-9876543210', tier: 'Platinum', value: 500000, benefits: 5 },
-    { id: 'CUST-002', name: 'Priya Sharma', email: 'priya@email.com', phone: '+91-9876543211', tier: 'Gold', value: 200000, benefits: 3 },
-    { id: 'CUST-003', name: 'Amit Singh', email: 'amit@email.com', phone: '+91-9876543212', tier: 'Silver', value: 100000, benefits: 2 },
-    { id: 'CUST-004', name: 'Sarah Johnson', email: 'sarah@email.com', phone: '+91-9876543213', tier: 'Gold', value: 150000, benefits: 3 },
-    { id: 'CUST-005', name: 'Mike Wilson', email: 'mike@email.com', phone: '+91-9876543214', tier: 'Platinum', value: 300000, benefits: 5 }
-  ]
-
-  const vipBenefits = [
-    { benefit: 'Priority Support', description: '24/7 Support', tier: 'All', status: 'Active' },
-    { benefit: 'Free Shipping', description: 'Free on all orders', tier: 'All', status: 'Active' },
-    { benefit: 'Early Access', description: 'Early product access', tier: 'Gold+', status: 'Active' },
-    { benefit: 'Personal Manager', description: 'Dedicated manager', tier: 'Platinum', status: 'Active' }
-  ]
+  // Removed unused variables: vipCustomers, vipBenefits
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>

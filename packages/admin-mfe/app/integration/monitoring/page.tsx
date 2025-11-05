@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
-import { Globe, Plus, Eye, Edit, Trash2, ArrowLeft, Monitor, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, Monitor as MonitorIcon } from 'lucide-react'
+import { Globe, Plus, Eye, Edit, Trash2, ArrowLeft, Monitor } from 'lucide-react'
 
 export default function MonitoringPage() {
   const router = useRouter()

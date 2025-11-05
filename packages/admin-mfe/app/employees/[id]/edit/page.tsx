@@ -9,14 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
   User, 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Calendar, 
-  Building2, 
-  Save, 
   ArrowLeft,
-  CheckCircle,
   AlertTriangle
 } from 'lucide-react'
 
@@ -115,7 +108,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
       
       // Redirect to employees list
       router.push('/admin/employees')
-    } catch (error) {
+    } catch {
       alert('Error updating employee. Please try again.')
     } finally {
       setIsSubmitting(false)

@@ -81,10 +81,6 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '2mb',
     },
-    // Turbopack configuration for monorepo - point to package directory
-    turbo: {
-      root: require('path').resolve(__dirname),
-    },
   },
 
   // Ensure proper transpilation for packages

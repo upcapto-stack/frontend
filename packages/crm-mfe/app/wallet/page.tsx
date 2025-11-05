@@ -3,97 +3,11 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { 
   ArrowLeft,
-  DollarSign,
-  Wallet,
-  CreditCard,
-  TrendingUp,
-  TrendingDown,
-  Search,
-  Filter,
-  Plus,
-  Edit,
-  Trash2,
-  Eye,
-  Download,
-  Mail,
-  Phone,
-  Calendar,
-  MapPin,
-  Star,
-  Crown,
-  Award,
-  Target,
-  Shield,
-  Activity,
-  Zap,
-  Building2,
-  Bell,
-  MessageSquare,
-  Send,
-  Save,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  BarChart3,
-  PieChart,
-  LineChart,
-  Home,
-  Workflow,
-  RefreshCw,
-  MoreHorizontal,
-  ChevronRight,
-  ChevronDown,
-  Gift,
-  User,
-  Users,
-  Heart,
-  User as UserIcon,
-  Phone as PhoneIcon,
-  MapPin as MapPinIcon,
-  Bell as BellIcon,
-  Search as SearchIcon,
-  Filter as FilterIcon,
-  MoreHorizontal as MoreHorizontalIcon,
-  ChevronRight as ChevronRightIcon,
-  ChevronDown as ChevronDownIcon,
-  Plus as PlusIcon,
-  RefreshCw as RefreshCwIcon,
-  Star as StarIcon,
-  Crown as CrownIcon,
-  Award as AwardIcon,
-  Target as TargetIcon,
-  Shield as ShieldIcon,
-  Activity as ActivityIcon,
-  Zap as ZapIcon,
-  Heart as HeartIcon,
-  Building2 as Building2Icon,
-  MessageSquare as MessageSquareIcon,
-  Send as SendIcon,
-  Save as SaveIcon,
-  Trash2 as Trash2Icon,
-  CheckCircle as CheckCircleIcon,
-  Clock as ClockIcon,
-  AlertCircle as AlertCircleIcon,
-  TrendingUp as TrendingUpIcon,
-  TrendingDown as TrendingDownIcon,
-  PieChart as PieChartIcon,
-  LineChart as LineChartIcon,
-  Home as HomeIcon,
-  Workflow as WorkflowIcon,
-  Eye as EyeIcon,
-  Download as DownloadIcon,
-  Mail as MailIcon,
-  BarChart3 as BarChart3Icon,
-  Gift as GiftIcon,
-  Users as UsersIcon
-} from 'lucide-react'
+  Wallet } from 'lucide-react'
 
 export default function WalletSystem() {
   const router = useRouter()
@@ -108,8 +22,7 @@ export default function WalletSystem() {
       value: '₹2.5M',
       change: '+12.5%',
       trend: 'up',
-      icon: DollarSign,
-      color: 'text-green-600',
+      icon: color: 'text-green-600',
       bgColor: 'bg-green-50 dark:bg-green-900/20'
     },
     {
@@ -126,8 +39,7 @@ export default function WalletSystem() {
       value: '15,000',
       change: '+8.1%',
       trend: 'up',
-      icon: Activity,
-      color: 'text-purple-600',
+      icon: color: 'text-purple-600',
       bgColor: 'bg-purple-50 dark:bg-purple-900/20'
     },
     {
@@ -135,8 +47,7 @@ export default function WalletSystem() {
       value: '₹1,250',
       change: '+2.3%',
       trend: 'up',
-      icon: Target,
-      color: 'text-orange-600',
+      icon: color: 'text-orange-600',
       bgColor: 'bg-orange-50 dark:bg-orange-900/20'
     }
   ]

@@ -7,13 +7,10 @@ import {
   Users, 
   Star,
   Plus,
-  Search,
-  Filter,
   Eye,
   Edit,
   Trash2,
   Settings,
-  BarChart3,
   Sun,
   Moon,
   ArrowLeft
@@ -23,7 +20,7 @@ import SimpleLayout from '../../components/SimpleLayout'
 export default function LeadScoringPage() {
   const [darkMode, setDarkMode] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [scoreFilter, setScoreFilter] = useState('all')
+  const [scoresetScoreFilter] = useState('all')
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)

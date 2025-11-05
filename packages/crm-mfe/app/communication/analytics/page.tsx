@@ -1,16 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs Content List Trigger } from '@/components/ui/tabs';
 import { 
-  BarChart3, PieChart, TrendingUp, TrendingDown, 
-  Mail, MessageSquare, Phone, Bell, Users, Clock,
-  CheckCircle, XCircle, AlertCircle, Star, Eye,
-  Download, RefreshCw, Calendar, Filter
+  Mail, Clock,
+  CheckCircle, Eye, Calendar, Filter
 } from 'lucide-react';
 
 export default function CommunicationAnalytics() {
@@ -29,58 +25,13 @@ export default function CommunicationAnalytics() {
     peakHours: '10 AM - 2 PM'
   };
 
-  const communicationTrends = [
-    { month: 'Jan', total: 120, email: 80, sms: 25, calls: 15 },
-    { month: 'Feb', total: 135, email: 90, sms: 30, calls: 15 },
-    { month: 'Mar', total: 150, email: 100, sms: 35, calls: 15 },
-    { month: 'Apr', total: 165, email: 110, sms: 40, calls: 15 },
-    { month: 'May', total: 180, email: 120, sms: 45, calls: 15 },
-    { month: 'Jun', total: 195, email: 130, sms: 50, calls: 15 },
-    { month: 'Jul', total: 210, email: 140, sms: 55, calls: 15 },
-    { month: 'Aug', total: 225, email: 150, sms: 60, calls: 15 },
-    { month: 'Sep', total: 240, email: 160, sms: 65, calls: 15 },
-    { month: 'Oct', total: 255, email: 170, sms: 70, calls: 15 },
-    { month: 'Nov', total: 270, email: 180, sms: 75, calls: 15 },
-    { month: 'Dec', total: 285, email: 190, sms: 80, calls: 15 }
-  ];
+  
 
-  const channelPerformance = [
-    { channel: 'Email', messages: 600, delivery: '98%', read: '85%', response: '2.1h' },
-    { channel: 'SMS', messages: 300, delivery: '95%', read: '90%', response: '1.5h' },
-    { channel: 'Calls', messages: 200, delivery: '90%', read: '95%', response: '0.5h' },
-    { channel: 'Notifications', messages: 150, delivery: '92%', read: '80%', response: '3.2h' }
-  ];
+  
 
-  const topPerformers = [
-    { name: 'Raj Kumar', messages: 150, satisfaction: '4.9', response: '1.2h' },
-    { name: 'Priya Sharma', messages: 140, satisfaction: '4.8', response: '1.5h' },
-    { name: 'Amit Singh', messages: 135, satisfaction: '4.7', response: '1.8h' },
-    { name: 'Sarah Khan', messages: 130, satisfaction: '4.6', response: '2.1h' },
-    { name: 'Mike Ross', messages: 125, satisfaction: '4.5', response: '2.3h' }
-  ];
+  
 
-  const customerSatisfaction = [
-    { rating: 5, count: 450, percentage: '60%' },
-    { rating: 4, count: 200, percentage: '27%' },
-    { rating: 3, count: 60, percentage: '8%' },
-    { rating: 2, count: 25, percentage: '3%' },
-    { rating: 1, count: 15, percentage: '2%' }
-  ];
-
-  const peakHours = [
-    { hour: '8 AM', volume: 20 },
-    { hour: '9 AM', volume: 35 },
-    { hour: '10 AM', volume: 50 },
-    { hour: '11 AM', volume: 45 },
-    { hour: '12 PM', volume: 40 },
-    { hour: '1 PM', volume: 45 },
-    { hour: '2 PM', volume: 50 },
-    { hour: '3 PM', volume: 35 },
-    { hour: '4 PM', volume: 30 },
-    { hour: '5 PM', volume: 25 },
-    { hour: '6 PM', volume: 20 },
-    { hour: '7 PM', volume: 15 }
-  ];
+  // Removed unused variables: customerSatisfaction, peakHours
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">

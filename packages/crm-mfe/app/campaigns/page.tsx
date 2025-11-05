@@ -2,17 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  Megaphone, 
   Mail, 
   MessageSquare, 
-  Share2, 
-  Globe,
-  TrendingUp,
-  Users,
-  Target,
-  DollarSign,
+  Share2,
   BarChart3,
-  Calendar,
   Settings,
   Plus,
   Eye,

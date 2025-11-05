@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { Activity, Search, Filter, Download, Calendar, User, Clock, Shield, AlertTriangle, CheckCircle, XCircle, Info, Globe } from 'lucide-react'
+import { Activity, Search, Calendar, User, Clock, AlertTriangle, CheckCircle, XCircle, Info, Globe } from 'lucide-react'
 
 export default function ActivityLogPage() {
   const [searchTerm, setSearchTerm] = useState('')

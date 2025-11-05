@@ -8,30 +8,15 @@ import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { 
-  Users,
   TrendingUp,
   TrendingDown,
   DollarSign,
   Star,
   ArrowLeft,
   RefreshCw,
-  BarChart3,
-  Clock,
   CheckCircle,
-  XCircle,
   AlertCircle,
-  Target,
-  Activity,
-  PieChart,
-  LineChart,
   ShoppingCart,
-  Heart,
-  Award,
-  UserPlus,
-  UserMinus,
-  Download,
-  Filter,
-  Calendar,
   Sun,
   Moon
 } from 'lucide-react'
@@ -161,7 +146,7 @@ export default function CustomerAnalytics() {
   // Calculate max values for charts
   const maxRevenue = Math.max(...revenueTrend.map(r => r.revenue))
   const maxCustomers = Math.max(...growthTrend.map(g => g.customers))
-  const maxLtv = Math.max(...ltvDistribution.map(l => l.count))
+  // Removed unused variable: maxLtv
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-gray-50'} transition-colors duration-200`}>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Search, Shield, User, FileText, Settings, Eye, Filter, Users, Settings as SettingsIcon, Eye as EyeIcon, Filter as FilterIcon, User as UserIcon, Users as UsersIcon, Shield as ShieldIcon, FileText as FileTextIcon } from 'lucide-react'
+import { Search, Shield, User, FileText, Settings, Eye, Filter } from 'lucide-react'
 
 export default function AuditLogsPage() {
   const [logs] = useState([

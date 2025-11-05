@@ -2,26 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import {
   Settings,
-  Bell,
-  Mail,
-  MessageSquare,
-  Shield,
-  Lock,
-  Key,
-  CheckCircle,
-  Database,
-  Activity,
-  Clock,
-  Users,
-  FileText,
-  Download,
-  Upload,
-  RefreshCw,
-  Save
-} from 'lucide-react'
+  Database} from 'lucide-react'
 
 export default function AnalyticsSettings() {
   const router = useRouter()

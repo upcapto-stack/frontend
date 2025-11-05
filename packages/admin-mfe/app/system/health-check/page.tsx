@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
-import { Settings, Plus, Eye, Edit, Trash2, ArrowLeft, Check, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, Check as CheckIcon } from 'lucide-react'
+import { Settings, Plus, Eye, Edit, Trash2, ArrowLeft, Check } from 'lucide-react'
 
 export default function HealthCheckPage() {
   const router = useRouter()

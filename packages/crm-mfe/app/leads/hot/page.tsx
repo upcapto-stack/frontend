@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { 
   Target, 
   TrendingUp, 
-  Users, 
   Clock,
   Star,
   Phone,

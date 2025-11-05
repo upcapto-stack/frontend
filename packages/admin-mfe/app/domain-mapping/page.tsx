@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Globe, Plus, Shield, CheckCircle, AlertCircle, Copy, ExternalLink, Settings, Lock, Edit, X, Info, Check, X as XIcon, Settings as SettingsIcon, Edit as EditIcon, Plus as PlusIcon, Shield as ShieldIcon, Lock as LockIcon, Globe as GlobeIcon, Info as InfoIcon, AlertCircle as AlertCircleIcon, Check as CheckIcon } from 'lucide-react'
+import { Globe, Plus, Shield, Lock, Edit, X, Info, Check } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 

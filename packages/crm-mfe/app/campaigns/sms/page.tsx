@@ -10,17 +10,12 @@ import {
   Pause,
   Square,
   BarChart3,
-  Download,
   Eye,
   Edit,
   ArrowLeft,
   Sun,
   Moon,
-  Send,
-  Users,
-  Target,
-  TrendingUp
-} from 'lucide-react'
+  Send} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function SMSCampaignsPage() {

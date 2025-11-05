@@ -3,11 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Shield, Users, Building2, DollarSign, Package, ShoppingCart, Settings, Save, Check, X } from 'lucide-react'
+import { Shield, Users, Building2, DollarSign, Package, ShoppingCart, Settings } from 'lucide-react'
 
 interface Permission {
   id: string

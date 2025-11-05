@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
-import { Globe, Plus, Eye, Edit, Trash2, ArrowLeft, Settings, Settings as SettingsIcon, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon } from 'lucide-react'
+import { Globe, Plus, Eye, Edit, Trash2, ArrowLeft, Settings } from 'lucide-react'
 
 export default function TenantSettingsPage() {
   const router = useRouter()

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Search, Building2, Edit, Trash2, Users, Settings, Eye, Filter, User, Settings as SettingsIcon, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Search as SearchIcon, Filter as FilterIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon } from 'lucide-react'
+import { Plus, Search, Building2, Edit, Trash2, Users, Settings, Eye, Filter, User } from 'lucide-react'
 
 export default function OrganizationsPage() {
   const [searchQuery, setSearchQuery] = useState('')

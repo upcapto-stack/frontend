@@ -3,33 +3,15 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { 
-  Calendar,
   Clock,
-  Users,
   CheckCircle,
-  XCircle,
   AlertCircle,
   Plus,
-  ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
-  Mail,
-  Phone,
-  Download,
-  Filter,
-  Search,
-  BarChart3,
-  Settings,
-  MapPin,
-  Bell
-} from 'lucide-react'
+  ArrowLeft } from 'lucide-react'
 
 export default function AppointmentScheduling() {
   const router = useRouter()
@@ -80,16 +62,7 @@ export default function AppointmentScheduling() {
     cancellationRate: 8
   }
 
-  const timeSlots = [
-    { time: '9:00 AM - 10:00 AM', status: 'available' },
-    { time: '10:00 AM - 11:00 AM', status: 'booked' },
-    { time: '11:00 AM - 12:00 PM', status: 'available' },
-    { time: '12:00 PM - 1:00 PM', status: 'lunch' },
-    { time: '1:00 PM - 2:00 PM', status: 'available' },
-    { time: '2:00 PM - 3:00 PM', status: 'booked' },
-    { time: '3:00 PM - 4:00 PM', status: 'available' },
-    { time: '4:00 PM - 5:00 PM', status: 'available' }
-  ]
+  // Removed unused variable: timeSlots
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>

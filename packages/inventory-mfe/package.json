@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3003",
-    "build": "next build",
-    "start": "next start -p 3003",
-    "lint": "next lint"
+    "dev": "npx next dev -p 3003",
+    "build": "npx next build",
+    "start": "npx next start -p 3003",
+    "lint": "npx next lint"
   },
   "dependencies": {
     "@module-federation/nextjs-mf": "^8.0.0",

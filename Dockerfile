@@ -10,7 +10,7 @@ RUN apk add --no-cache libc6-compat python3 make g++
 WORKDIR /app
 
 # Copy root package files for monorepo
-COPY package.json package-lock.json* pnpm-workspace.yaml turbo.json ./
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml turbo.json ./
 
 # Copy packages directory structure (this preserves the workspace structure)
 COPY packages ./packages

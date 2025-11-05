@@ -7,24 +7,16 @@ import {
   Users,
   Phone,
   Mail,
-  MapPin,
-  Calendar,
   Plus,
   Edit,
-  Eye,
-  Trash2,
+  Eye ,
   RefreshCw,
   BarChart3,
   Activity,
   Search,
-  Filter,
-  Download,
-  Send,
   MessageSquare,
   CheckCircle,
-  Clock,
-  AlertCircle
-} from 'lucide-react'
+  Clock} from 'lucide-react'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3005'

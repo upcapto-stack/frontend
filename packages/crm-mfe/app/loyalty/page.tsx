@@ -3,25 +3,15 @@
 import { useState, useEffect } from 'react'
 import { 
   Star, 
-  Users, 
   Gift, 
   Target,
-  TrendingUp,
-  Award,
   Plus,
   Settings,
   ArrowLeft,
   Sun,
   Moon,
-  Crown,
-  Heart,
-  DollarSign,
   BarChart3,
-  UserPlus,
-  GiftIcon,
-  TargetIcon,
-  Cog
-} from 'lucide-react'
+  UserPlus} from 'lucide-react'
 import SimpleLayout from '../../components/SimpleLayout'
 
 export default function LoyaltyDashboard() {

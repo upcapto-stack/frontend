@@ -6,16 +6,8 @@ import {
   TrendingUp, 
   Users, 
   Clock,
-  Star,
-  BarChart3,
-  Plus,
-  Search,
-  Filter,
-  Eye,
-  Edit,
-  Trash2,
+  Plus ,
   ArrowDown,
-  ArrowUp,
   Sun,
   Moon,
   ArrowLeft
@@ -25,7 +17,7 @@ import SimpleLayout from '../../components/SimpleLayout'
 export default function LeadConversionPage() {
   const [darkMode, setDarkMode] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [timeFilter, setTimeFilter] = useState('30d')
+  const [timeFilter] = useState('30d')
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)

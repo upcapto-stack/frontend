@@ -5,20 +5,10 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import {
   PieChart,
-  TrendingUp,
-  Activity,
   Eye,
   Edit,
   RefreshCw,
-  Download,
-  Plus,
-  CheckCircle,
-  Calendar,
-  BarChart3,
-  Target,
-  ArrowUp,
-  Brain
-} from 'lucide-react'
+  Plus} from 'lucide-react'
 
 export default function SalesForecasting() {
   const router = useRouter()

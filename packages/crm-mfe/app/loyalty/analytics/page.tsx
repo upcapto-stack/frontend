@@ -2,25 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  BarChart3, 
-  TrendingUp,
-  Users,
-  Award,
+  BarChart3,
   Plus,
-  Edit,
-  Trash2,
+  Edit ,
   Eye,
   ArrowLeft,
   Sun,
   Moon,
-  Crown,
-  Target,
-  CheckCircle,
-  Settings,
-  Star,
-  DollarSign,
-  Calendar
-} from 'lucide-react'
+  Settings} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function LoyaltyAnalyticsPage() {

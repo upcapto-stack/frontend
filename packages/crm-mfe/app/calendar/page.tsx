@@ -1,40 +1,24 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { 
   Calendar,
-  Clock,
   Users,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
   Plus,
   ArrowLeft,
-  RefreshCw,
-  Eye,
-  Edit,
-  Trash2,
   ChevronLeft,
-  ChevronRight,
-  Filter,
-  Download
-} from 'lucide-react'
+  ChevronRight} from 'lucide-react'
 
 export default function CalendarView() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState('month')
-  const [eventFilter, setEventFilter] = useState('all')
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const [eventFilter] = useState('all')
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)

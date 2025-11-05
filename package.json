@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "turbo run dev --parallel",
+    "dev": "turbo run dev --parallel --filter='!@etelios/shared'",
     "dev:shell": "turbo run dev --filter=shell",
     "dev:crm": "turbo run dev --filter=crm-mfe",
     "dev:hrms": "turbo run dev --filter=hrms-mfe",
@@ -14,7 +14,7 @@
     "dev:financial": "turbo run dev --filter=financial-mfe",
     "dev:sales": "turbo run dev --filter=sales-mfe",
     "dev:admin": "turbo run dev --filter=admin-mfe",
-    "dev:all": "turbo run dev --parallel",
+    "dev:all": "turbo run dev --parallel --filter='!@etelios/shared'",
     "build": "turbo run build",
     "build:shell": "turbo run build --filter=shell",
     "start": "turbo run start --parallel",

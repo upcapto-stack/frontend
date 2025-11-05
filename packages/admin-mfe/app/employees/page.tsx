@@ -19,8 +19,7 @@ import {
   Building2,
   Calendar,
   DollarSign,
-  Filter,
-  MoreHorizontal
+  Filter
 } from 'lucide-react'
 
 export default function EmployeesList() {

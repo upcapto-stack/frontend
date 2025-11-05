@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,26 +16,15 @@ import {
   Eye,
   Edit,
   Trash2,
-  Plus,
-  RefreshCw,
-  Clock,
-  ArrowLeft,
-  CheckCircle,
-  XCircle,
-  AlertCircle
+  ArrowLeft
 } from 'lucide-react'
 
 export default function AllAppointments() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)

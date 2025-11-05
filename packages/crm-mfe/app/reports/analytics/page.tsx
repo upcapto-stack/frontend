@@ -2,23 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import {
-  BarChart3,
-  TrendingUp,
-  Users,
-  DollarSign,
-  Package,
-  Target,
-  Activity,
-  Award,
-  ArrowUp,
-  RefreshCw,
-  Download,
-  Filter,
-  Calendar,
-  Eye
-} from 'lucide-react'
+  TrendingUp} from 'lucide-react'
 
 export default function AnalyticsDashboard() {
   const router = useRouter()

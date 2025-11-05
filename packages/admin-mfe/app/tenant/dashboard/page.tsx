@@ -5,9 +5,8 @@ import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Building2, Users, Settings, Shield, Palette, Globe, Search, Filter, Plus, Eye, Edit, Trash2, Download, RefreshCw, CheckCircle, AlertTriangle, User, Key, Info, Check, Settings as SettingsIcon, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, Search as SearchIcon, Filter as FilterIcon, Download as DownloadIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Shield as ShieldIcon, Key as KeyIcon, Globe as GlobeIcon, RefreshCw as RefreshIcon, Info as InfoIcon, Check as CheckIcon } from 'lucide-react'
+import { Building2, Users, Settings, Shield, Palette, Globe, Search, Filter, Plus, Eye, Edit, Trash2, Download, RefreshCw, CheckCircle, AlertTriangle, User, Key, Info, Check, Download as DownloadIcon, Key as KeyIcon, RefreshCw as RefreshIcon } from 'lucide-react'
 
 interface TenantData {
   currentTenant: {

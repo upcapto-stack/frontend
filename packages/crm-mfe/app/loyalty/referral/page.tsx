@@ -2,10 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { 
-  Users, 
-  Star, 
-  TrendingUp,
-  Award,
   Plus,
   Edit,
   Trash2,
@@ -13,14 +9,9 @@ import {
   ArrowLeft,
   Sun,
   Moon,
-  Crown,
-  Target,
-  CheckCircle,
   Settings,
   Share2,
-  Gift,
-  DollarSign
-} from 'lucide-react'
+  Gift} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function ReferralProgramPage() {

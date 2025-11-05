@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
-import { BarChart3, TrendingUp, Users, Building2, DollarSign, Activity, Calendar, Download, Filter, RefreshCw, User, Star, Filter as FilterIcon, Download as DownloadIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Calendar as CalendarIcon, Star as StarIcon, RefreshCw as RefreshIcon } from 'lucide-react'
+import { BarChart3, TrendingUp, Users, Building2, DollarSign, Activity, Download } from 'lucide-react'
 
 export default function AnalyticsPage() {
   const [loading, setLoading] = useState(true)

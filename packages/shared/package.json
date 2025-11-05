@@ -11,8 +11,8 @@
     "./utils": "./src/utils/index.ts"
   },
   "scripts": {
-    "dev": "tsc --watch",
-    "build": "tsc"
+    "dev": "npx tsc --watch",
+    "build": "npx tsc"
   },
   "dependencies": {
     "react": "^19.1.0",

@@ -3,10 +3,9 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Palette, Globe, Settings, Save, RotateCcw, Eye, Download, Upload, Trash2, Plus, Check, X, Building2, Users, BarChart3, Shield, Edit, User, Star, X as XIcon, Settings as SettingsIcon, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, Download as DownloadIcon, Upload as UploadIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, BarChart3 as BarChartIcon, Shield as ShieldIcon, Star as StarIcon, Globe as GlobeIcon, Check as CheckIcon } from 'lucide-react'
+import { Palette, Globe, Settings, Save, RotateCcw, Eye, Download, Upload, Trash2, Plus, Check, X, Building2, Users, BarChart3, Shield, Edit, User, Star, Download as DownloadIcon, Upload as UploadIcon } from 'lucide-react'
 
 interface GlobalTheme {
   id: string
@@ -143,7 +142,7 @@ export default function ThemeManagerPage() {
           tenantId: '3',
           tenantName: 'Global Solutions Ltd',
           themeId: '1',
-          customizations: {}
+          customizations: 
         }
       ]
       
