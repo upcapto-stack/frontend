@@ -8,7 +8,7 @@ RUN corepack enable && corepack prepare pnpm@latest --activate
 WORKDIR /app
 
 # Copy root package files and workspace config for monorepo
-COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* turbo.json ./
 COPY packages/crm-mfe/package.json ./packages/crm-mfe/
 COPY packages/shared/package.json ./packages/shared/
 
@@ -19,6 +19,9 @@ RUN pnpm install
 FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/package.json ./package.json
+COPY --from=deps /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
+COPY --from=deps /app/turbo.json ./turbo.json
 COPY . .
 
 # Set production environment

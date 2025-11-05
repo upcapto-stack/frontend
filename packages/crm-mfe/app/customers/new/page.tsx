@@ -102,7 +102,7 @@ export default function NewCustomerPage() {
   }
 
   const validateForm = () => {
-    const newErrors: Record<string, string> = 
+    const newErrors: Record<string, string> = {}
     
     if (!formData.firstName.trim()) {
       newErrors.firstName = 'First name is required'

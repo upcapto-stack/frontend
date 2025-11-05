@@ -2,7 +2,7 @@
 
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Calendaras DollarIconas CalendarIcon } from 'lucide-react'
+import { Calendar, DollarSign, CalendarIcon } from 'lucide-react'
 
 export default function TasksPage() {
   return (

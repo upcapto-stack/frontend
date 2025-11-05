@@ -22,7 +22,7 @@ export default function FamilyManagement() {
       value: '1,250',
       change: '+5.2%',
       trend: 'up',
-      icon: color: 'text-pink-600',
+      iconColor: 'text-pink-600',
       bgColor: 'bg-pink-50 dark:bg-pink-900/20'
     },
     {
@@ -30,7 +30,7 @@ export default function FamilyManagement() {
       value: '3,500',
       change: '+8.1%',
       trend: 'up',
-      icon: color: 'text-blue-600',
+      iconColor: 'text-blue-600',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20'
     },
     {
@@ -38,7 +38,7 @@ export default function FamilyManagement() {
       value: '1,180',
       change: '+2.3%',
       trend: 'up',
-      icon: color: 'text-green-600',
+      iconColor: 'text-green-600',
       bgColor: 'bg-green-50 dark:bg-green-900/20'
     }
   ]

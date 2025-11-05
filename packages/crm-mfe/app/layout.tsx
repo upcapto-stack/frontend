@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   description: 'Customer Relationship Management Module',
 }
 
+// Force dynamic rendering to avoid static generation errors
+export const dynamic = 'force-dynamic'
+export const dynamicParams = true
+
 export default function RootLayout({
   children,
 }: {

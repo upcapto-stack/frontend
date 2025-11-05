@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Download Spreadsheet,
+  Download,
+  FileSpreadsheet,
   Database} from 'lucide-react'
 
 export default function DataExport() {

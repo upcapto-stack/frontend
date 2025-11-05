@@ -3,7 +3,7 @@
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Usersas DollarIconas CalendarIcon } from 'lucide-react'
+import { Users, DollarSign, Calendar } from 'lucide-react'
 
 export default function ActivitiesPage() {
   return (

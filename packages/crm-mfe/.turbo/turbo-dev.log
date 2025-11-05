@@ -2,29 +2,43 @@
 > crm-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/crm-mfe
 > npx next dev -p 3001
 
- ⚠ `eslint` configuration in next.config.js is no longer supported. See more info here: https://nextjs.org/docs/app/api-reference/cli/next#next-lint-options
- ⚠ `images.domains` is deprecated in favor of `images.remotePatterns`. Please update next.config.js to protect your application from malicious users.
- ⚠ Invalid next.config.js options detected: 
- ⚠     Unrecognized key(s) in object: 'turbo' at "experimental"
- ⚠     Unrecognized key(s) in object: 'eslint'
- ⚠ See more info here: https://nextjs.org/docs/messages/invalid-next-config
-   ▲ Next.js 16.0.1 (Turbopack)
+   ▲ Next.js 15.5.3
    - Local:        http://localhost:3001
    - Network:      http://192.168.1.5:3001
    - Environments: .env.local
    - Experiments (use with caution):
      · serverActions
-     ? turbo (invalid experimental key)
 
  ✓ Starting...
-Error: Turbopack build failed with 1 errors:
-./app
-Error: Next.js inferred your workspace root, but it may not be correct.
-    We couldn't find the Next.js package (next/package.json) from the project directory: /Users/yuvrajsingh/Documents/hrms-frontend/packages/crm-mfe/app
-     To fix this, set turbopack.root in your Next.js config, or ensure the Next.js package is resolvable from this directory.
-    Note: For security and performance reasons, files outside of the project directory will not be compiled.
-    See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
-
-    at ignore-listed frames
-[?25h
- ELIFECYCLE  Command failed with exit code 1.
+ ✓ Ready in 1846ms
+ ○ Compiling / ...
+ ✓ Compiled / in 901ms (705 modules)
+ ⨯ ReferenceError: UserPlus is not defined
+    at CRMDashboard (app/page.tsx:104:16)
+  102 |               darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
+  103 |             }`}>
+> 104 |               <UserPlus className="h-4 w-4" />
+      |                ^
+  105 |               <span className="text-sm">New Customers</span>
+  106 |             </button>
+  107 | {
+  digest: '3556475023'
+}
+ GET / 500 in 1277ms
+ ✓ Compiled in 155ms (275 modules)
+ ✓ Compiled in 645ms (711 modules)
+ GET / 200 in 81ms
+ ✓ Compiled in 329ms (711 modules)
+ GET / 200 in 55ms
+ GET / 200 in 123ms
+ ✓ Compiled /favicon.ico in 105ms (450 modules)
+ GET /favicon.ico 200 in 189ms
+ ○ Compiling /customers ...
+ ✓ Compiled /customers in 682ms (922 modules)
+ GET /customers 200 in 752ms
+ ✓ Compiled /customers/all in 295ms (937 modules)
+ GET /customers/all 200 in 370ms
+ ✓ Compiled in 439ms (951 modules)
+ GET /customers/all 200 in 50ms
+ ✓ Compiled in 285ms (951 modules)
+ GET /customers/all 200 in 39ms

@@ -44,7 +44,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '₹25,000',
       change: '+5.2%',
       trend: 'up',
-      icon: color: 'text-green-600',
+      iconColor: 'text-green-600',
       bgColor: 'bg-green-50 dark:bg-green-900/20'
     },
     {
@@ -52,7 +52,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '1,250',
       change: '+150',
       trend: 'up',
-      icon: color: 'text-purple-600',
+      iconColor: 'text-purple-600',
       bgColor: 'bg-purple-50 dark:bg-purple-900/20'
     },
     {
@@ -60,7 +60,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '₹5,000',
       change: '+500',
       trend: 'up',
-      icon: color: 'text-blue-600',
+      iconColor: 'text-blue-600',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20'
     },
     {
@@ -68,7 +68,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
       value: '₹2,500',
       change: '-200',
       trend: 'down',
-      icon: color: 'text-orange-600',
+      iconColor: 'text-orange-600',
       bgColor: 'bg-orange-50 dark:bg-orange-900/20'
     }
   ]

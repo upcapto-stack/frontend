@@ -3,11 +3,10 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Tabs Content List Trigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { 
-  Send OpenCall3} from 'lucide-react';
+import { Send, PhoneCall } from 'lucide-react';
 
 export default function CommunicationDashboard() {
   const [activeTab, setActiveTab] = useState('dashboard');

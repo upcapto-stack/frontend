@@ -18,6 +18,11 @@ import {
   Send} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
+// Social media icons - using Share2 as placeholder since lucide-react doesn't have specific social icons
+const Facebook = Share2
+const Twitter = Share2
+const Linkedin = Share2
+
 export default function SocialMediaPage() {
   const [darkMode, setDarkMode] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')

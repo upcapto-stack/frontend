@@ -53,8 +53,8 @@ export default function AllCustomers() {
   const [darkMode, setDarkMode] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter] = useState('all')
-  const [segmentFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [segmentFilter, setSegmentFilter] = useState('all')
   const [customers, setCustomers] = useState<Customer[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +66,7 @@ export default function AllCustomers() {
   useEffect(() => {
     setMounted(true)
     loadCustomers()
-  }, [page, statussegmentFilter])
+  }, [page, statusFilter, segmentFilter])
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)

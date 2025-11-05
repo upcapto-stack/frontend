@@ -7,6 +7,7 @@ import {
   Users,
   UserCheck,
   UserTarget,
+  UserPlus,
   Calendar,
   Megaphone,
   Star,
@@ -33,6 +34,8 @@ import {
   Share2,
   Tag,
   CheckCircleCircle,
+  CheckCircle,
+  Target,
   ArrowLeft
 } from 'lucide-react'
 

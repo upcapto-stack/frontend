@@ -54,7 +54,7 @@ export default function CustomerSegments() {
 
   
   const validateForm = () => {
-    const errors = ;
+    const errors: Record<string, string> = {};
     
     if (!formData.email) {
       errors.email = 'Email is required';

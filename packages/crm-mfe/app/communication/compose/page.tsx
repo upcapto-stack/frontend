@@ -7,10 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Tabs Content List Trigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Send, Save, X, 
-  Upload, Paperclip, Calendar3} from 'lucide-react';
+  Upload, Paperclip, Calendar } from 'lucide-react';
 
 export default function MessageComposer() {
   const [messageType, setMessageType] = useState('email');
