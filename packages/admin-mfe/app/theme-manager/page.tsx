@@ -142,7 +142,7 @@ export default function ThemeManagerPage() {
           tenantId: '3',
           tenantName: 'Global Solutions Ltd',
           themeId: '1',
-          customizations: 
+          customizations: {}
         }
       ]
       
