@@ -57,18 +57,27 @@ RUN adduser --system --uid 1001 nextjs
 # Copy built standalone application from shell package
 # Next.js standalone output structure: .next/standalone/ contains the entire app
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/standalone ./
+
+# Copy static files and public assets first
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./public
 
-# Find server.js location - Next.js standalone in monorepo might preserve package structure
+# Find server.js location and copy static files to server directory if needed
 RUN echo "=== Searching for server.js ===" && \
     find /app -name "server.js" -type f 2>/dev/null && \
     SERVER_PATH=$(find /app -name "server.js" -type f 2>/dev/null | head -1) && \
     if [ -n "$SERVER_PATH" ]; then \
         echo "Found server.js at: $SERVER_PATH" && \
+        SERVER_DIR=$(dirname "$SERVER_PATH") && \
+        echo "Server directory: $SERVER_DIR" && \
         if [ "$SERVER_PATH" != "/app/server.js" ]; then \
             echo "Creating symlink from $SERVER_PATH to /app/server.js" && \
             ln -sf "$SERVER_PATH" /app/server.js; \
+        fi; \
+        if [ "$SERVER_DIR" != "/app" ] && [ -d "/app/.next/static" ]; then \
+            echo "Copying static files to server directory: $SERVER_DIR/.next/static" && \
+            mkdir -p "$SERVER_DIR/.next" && \
+            cp -r /app/.next/static "$SERVER_DIR/.next/static" || true; \
         fi; \
     else \
         echo "ERROR: server.js not found!" && \
