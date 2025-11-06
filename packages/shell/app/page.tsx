@@ -463,23 +463,30 @@ export default function Home() {
 
   // Landing page for non-authenticated users
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-teal-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-teal-900">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 via-purple-50 to-pink-50 dark:from-slate-900 dark:via-blue-900 dark:via-indigo-900 dark:to-purple-900">
+      {/* Animated Background Elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-pink-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
+      </div>
+
       {/* Header */}
-      <header className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-b border-white/20 dark:border-gray-700/20 sticky top-0 z-50">
+      <header className="relative bg-white/70 dark:bg-gray-800/70 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-20">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center shadow-lg">
-                  <span className="text-white font-bold text-lg">E</span>
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 dark:from-blue-500 dark:to-purple-500 rounded-xl flex items-center justify-center shadow-lg transform hover:rotate-6 transition-transform">
+                  <span className="text-white font-bold text-xl">E</span>
                 </div>
-                <div className="flex items-center">
-                  <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">Etelios</span>
-                  <div className="w-2 h-2 bg-teal-500 dark:bg-teal-400 rounded-full ml-1 animate-pulse"></div>
+                <div className="flex flex-col">
+                  <div className="flex items-center">
+                    <span className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">Etelios</span>
+                    <div className="w-2 h-2 bg-teal-500 dark:bg-teal-400 rounded-full ml-2 animate-pulse"></div>
+                  </div>
+                  <p className="text-xs text-gray-600 dark:text-gray-300 font-medium">Your Digital Co-founder</p>
                 </div>
-              </div>
-              <div>
-                <p className="text-xs text-gray-600 dark:text-gray-300 font-medium">Your Digital Co-founder</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -521,9 +528,10 @@ export default function Home() {
               </div>
               <button 
                 onClick={() => router.push('/auth/login')}
-                className="px-6 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
+                className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-500 dark:to-purple-500 text-white rounded-xl font-bold hover:from-blue-700 hover:to-purple-700 dark:hover:from-blue-600 dark:hover:to-purple-600 transition-all shadow-lg hover:shadow-2xl transform hover:scale-105 flex items-center gap-2"
               >
-                Login
+                <span>Login</span>
+                <ArrowRight className="h-5 w-5" />
               </button>
             </div>
           </div>
@@ -531,43 +539,88 @@ export default function Home() {
       </header>
 
       {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-teal-500/10 dark:from-blue-500/20 dark:to-teal-500/20"></div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="relative overflow-hidden pt-20 pb-32">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-5xl font-bold mb-4 text-gray-900 dark:text-white">
-              Welcome to <span className="text-blue-600 dark:text-blue-400 bg-gradient-to-r from-blue-600 to-blue-500 dark:from-blue-400 dark:to-blue-300 bg-clip-text text-transparent">Etelios</span>
-            </h1>
-            <p className="text-2xl font-bold text-gray-700 dark:text-gray-200 max-w-3xl mx-auto">
-              Your Digital Co-founder
-            </p>
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+            {/* Main Heading */}
+            <div className="mb-8">
+              <h1 className="text-6xl md:text-7xl lg:text-8xl font-extrabold mb-6 leading-tight">
+                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-400 dark:via-purple-400 dark:to-pink-400 bg-clip-text text-transparent animate-gradient">
+                  Etelios ERP
+                </span>
+              </h1>
+              <p className="text-3xl md:text-4xl font-bold text-gray-800 dark:text-gray-100 mb-4">
+                Your Complete Business Solution
+              </p>
+              <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 max-w-4xl mx-auto leading-relaxed">
+                Comprehensive Enterprise Resource Planning Platform with <span className="font-bold text-blue-600 dark:text-blue-400">87+ Modules</span>, <span className="font-bold text-purple-600 dark:text-purple-400">600+ Pages</span>, and <span className="font-bold text-pink-600 dark:text-pink-400">AI-Powered Intelligence</span>
+              </p>
+            </div>
+
+            {/* Software Brief */}
+            <div className="max-w-4xl mx-auto mb-12">
+              <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-2xl p-8 border border-gray-200/50 dark:border-gray-700/50">
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 flex items-center justify-center gap-2">
+                  <Brain className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                  About Etelios ERP
+                </h2>
+                <p className="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
+                  <strong className="text-gray-900 dark:text-white">Etelios</strong> is a next-generation, multi-tenant SaaS platform designed to be your complete business management solution. Built with modern microservices architecture, it seamlessly integrates all aspects of your business operations into one unified platform.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                  <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+                    <div className="text-4xl font-bold text-blue-600 dark:text-blue-400 mb-2">87+</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Business Modules</div>
+                  </div>
+                  <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
+                    <div className="text-4xl font-bold text-purple-600 dark:text-purple-400 mb-2">600+</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Feature Pages</div>
+                  </div>
+                  <div className="text-center p-4 bg-pink-50 dark:bg-pink-900/20 rounded-xl">
+                    <div className="text-4xl font-bold text-pink-600 dark:text-pink-400 mb-2">AI</div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">Powered Analytics</div>
+                  </div>
+                </div>
+                <p className="text-base text-gray-600 dark:text-gray-400 leading-relaxed">
+                  From Human Resources and Finance to CRM, Inventory, Sales, and beyond - Etelios provides everything you need to run your business efficiently. With role-based access control, real-time analytics, and predictive AI insights, make data-driven decisions that drive growth.
+                </p>
+              </div>
+            </div>
+
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
               <button 
                 onClick={() => router.push('/auth/login')}
-                className="px-8 py-3 bg-blue-600 dark:bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-700 dark:hover:bg-blue-600 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
+                className="group px-10 py-4 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-500 dark:via-purple-500 dark:to-pink-500 text-white rounded-xl font-bold text-lg hover:from-blue-700 hover:via-purple-700 hover:to-pink-700 dark:hover:from-blue-600 dark:hover:via-purple-600 dark:hover:to-pink-600 transition-all shadow-2xl hover:shadow-3xl transform hover:scale-110 flex items-center gap-3"
               >
-                Get Started
-                <ArrowRight className="h-4 w-4 ml-2 inline" />
+                <span>Get Started Now</span>
+                <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </button>
+              <button 
+                onClick={() => router.push('/auth/login')}
+                className="px-10 py-4 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 rounded-xl font-bold text-lg border-2 border-blue-600 dark:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
+              >
+                Login to Dashboard
               </button>
             </div>
-            <p className="text-xl font-semibold text-gray-600 dark:text-gray-300 max-w-3xl mx-auto mt-6">
-              Your Business Has a Brain Now
-            </p>
-            <p className="text-lg text-gray-500 dark:text-gray-400 max-w-2xl mx-auto mt-2">
-              Complete solution, one platform. Comprehensive microservices with AI-powered intelligence
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
-              <div className="flex items-center space-x-2 bg-blue-100 dark:bg-blue-900/30 px-4 py-2 rounded-full border border-blue-200 dark:border-blue-700">
-                <Brain className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                <span className="text-sm font-medium text-blue-700 dark:text-blue-300">AI-Powered</span>
+
+            {/* Feature Badges */}
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <div className="flex items-center space-x-2 bg-gradient-to-r from-blue-100 to-blue-200 dark:from-blue-900/30 dark:to-blue-800/30 px-6 py-3 rounded-full border-2 border-blue-300 dark:border-blue-700 shadow-lg">
+                <Brain className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                <span className="text-sm font-bold text-blue-700 dark:text-blue-300">AI-Powered Intelligence</span>
               </div>
-              <div className="flex items-center space-x-2 bg-green-100 dark:bg-green-900/30 px-4 py-2 rounded-full border border-green-200 dark:border-green-700">
-                <Cpu className="h-4 w-4 text-green-600 dark:text-green-400" />
-                <span className="text-sm font-medium text-green-700 dark:text-green-300">Microservices</span>
+              <div className="flex items-center space-x-2 bg-gradient-to-r from-green-100 to-green-200 dark:from-green-900/30 dark:to-green-800/30 px-6 py-3 rounded-full border-2 border-green-300 dark:border-green-700 shadow-lg">
+                <Cpu className="h-5 w-5 text-green-600 dark:text-green-400" />
+                <span className="text-sm font-bold text-green-700 dark:text-green-300">Microservices Architecture</span>
               </div>
-              <div className="flex items-center space-x-2 bg-purple-100 dark:bg-purple-900/30 px-4 py-2 rounded-full border border-purple-200 dark:border-purple-700">
-                <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                <span className="text-sm font-medium text-purple-700 dark:text-purple-300">Predictive Analytics</span>
+              <div className="flex items-center space-x-2 bg-gradient-to-r from-purple-100 to-purple-200 dark:from-purple-900/30 dark:to-purple-800/30 px-6 py-3 rounded-full border-2 border-purple-300 dark:border-purple-700 shadow-lg">
+                <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                <span className="text-sm font-bold text-purple-700 dark:text-purple-300">Predictive Analytics</span>
+              </div>
+              <div className="flex items-center space-x-2 bg-gradient-to-r from-pink-100 to-pink-200 dark:from-pink-900/30 dark:to-pink-800/30 px-6 py-3 rounded-full border-2 border-pink-300 dark:border-pink-700 shadow-lg">
+                <Shield className="h-5 w-5 text-pink-600 dark:text-pink-400" />
+                <span className="text-sm font-bold text-pink-700 dark:text-pink-300">Enterprise Security</span>
               </div>
             </div>
           </div>
