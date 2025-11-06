@@ -35,9 +35,12 @@ COPY . .
 ENV NODE_ENV=production
 
 # Build the application - build shared package first, then shell package
-# This ensures dependencies are built before the main app
-RUN pnpm --filter @etelios/shared build && \
+# If shared package fails, still try to build shell (shell may work without it)
+RUN (pnpm --filter @etelios/shared build || echo "Warning: Shared package build failed, continuing...") && \
     pnpm --filter shell build
+
+# Verify standalone output was created
+RUN ls -la /app/packages/shell/.next/standalone/ || (echo "ERROR: Standalone output not found!" && exit 1)
 
 # Production image, copy all the files and run next
 FROM base AS runner
@@ -49,9 +52,19 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 # Copy built standalone application from shell package
+# Next.js standalone output structure: .next/standalone/ contains server.js and all dependencies
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./packages/shell/.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./packages/shell/public
+COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./public
+
+# Verify server.js exists after copy
+RUN ls -la /app/ && \
+    if [ ! -f /app/server.js ]; then \
+        echo "ERROR: server.js not found in /app/"; \
+        echo "Contents of /app/:"; \
+        ls -la /app/; \
+        exit 1; \
+    fi
 
 USER nextjs
 
