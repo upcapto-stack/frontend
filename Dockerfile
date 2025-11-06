@@ -39,8 +39,11 @@ ENV NODE_ENV=production
 RUN (pnpm --filter @etelios/shared build || echo "Warning: Shared package build failed, continuing...") && \
     pnpm --filter shell build
 
-# Verify standalone output was created
-RUN ls -la /app/packages/shell/.next/standalone/ || (echo "ERROR: Standalone output not found!" && exit 1)
+# Verify standalone output was created and check its structure
+RUN ls -la /app/packages/shell/.next/standalone/ || (echo "ERROR: Standalone output not found!" && exit 1) && \
+    echo "=== Standalone directory structure ===" && \
+    find /app/packages/shell/.next/standalone -name "server.js" -type f 2>/dev/null | head -5 || \
+    (echo "Checking standalone contents:" && ls -la /app/packages/shell/.next/standalone/ | head -20)
 
 # Production image, copy all the files and run next
 FROM base AS runner
@@ -52,17 +55,31 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 # Copy built standalone application from shell package
-# Next.js standalone output structure: .next/standalone/ contains server.js and all dependencies
+# Next.js standalone output structure: .next/standalone/ contains the entire app
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./public
 
-# Verify server.js exists after copy
-RUN ls -la /app/ && \
-    if [ ! -f /app/server.js ]; then \
-        echo "ERROR: server.js not found in /app/"; \
-        echo "Contents of /app/:"; \
-        ls -la /app/; \
+# Find server.js location - Next.js standalone in monorepo might preserve package structure
+RUN echo "=== Searching for server.js ===" && \
+    find /app -name "server.js" -type f 2>/dev/null && \
+    SERVER_PATH=$(find /app -name "server.js" -type f 2>/dev/null | head -1) && \
+    if [ -n "$SERVER_PATH" ]; then \
+        echo "Found server.js at: $SERVER_PATH" && \
+        if [ "$SERVER_PATH" != "/app/server.js" ]; then \
+            echo "Creating symlink from $SERVER_PATH to /app/server.js" && \
+            ln -sf "$SERVER_PATH" /app/server.js; \
+        fi; \
+    else \
+        echo "ERROR: server.js not found!" && \
+        echo "Contents of /app/:" && \
+        ls -la /app/ && \
+        if [ -d "/app/packages/shell" ]; then \
+            echo "Contents of /app/packages/shell/:" && \
+            ls -la /app/packages/shell/; \
+        fi && \
+        echo "All .js files found:" && \
+        find /app -type f -name "*.js" 2>/dev/null | head -20 && \
         exit 1; \
     fi
 
@@ -73,5 +90,5 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# The standalone output has the server.js in root
-CMD ["node", "server.js"]
+# Start the server - try multiple possible locations for server.js
+CMD ["sh", "-c", "if [ -f /app/server.js ]; then exec node /app/server.js; elif [ -f /app/packages/shell/server.js ]; then exec node /app/packages/shell/server.js; else echo 'ERROR: server.js not found!' && find /app -name 'server.js' 2>/dev/null && exit 1; fi"]
