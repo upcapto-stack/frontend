@@ -214,31 +214,30 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-teal-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-teal-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Main Container */}
-        <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border border-gray-300/30 dark:border-gray-700/50 rounded-2xl shadow-2xl overflow-hidden">
           
           {/* Header Section */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-8">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                {/* Glowing Circle - Live Signal */}
-                <div 
-                  className="relative w-3 h-3 rounded-full pulse-glow"
+          <div className="bg-gradient-to-r from-blue-800 via-blue-900 to-blue-800 p-8">
+            <div className="flex items-center justify-center mb-6">
+              {/* Etelios Logo */}
+              <div className="flex items-center justify-center">
+                <img
+                  src="/Etelios.png"
+                  alt="Etelios Logo"
+                  className="h-16 sm:h-20 object-contain"
                   style={{
-                    background: 'radial-gradient(circle, rgba(34,197,94,0.9) 0%, rgba(34,197,94,0.7) 50%, rgba(34,197,94,0.4) 100%)',
-                    boxShadow: '0 0 8px rgba(34,197,94,0.6), 0 0 12px rgba(34,197,94,0.4), 0 0 16px rgba(34,197,94,0.3)',
+                    maxHeight: '80px',
+                  }}
+                  onError={(e) => {
+                    console.error('Logo image failed to load:', e);
+                    e.currentTarget.style.display = 'none';
                   }}
                 />
-                <div 
-                  className="text-white text-2xl font-bold"
-                  style={{ fontFamily: "'Poppins', sans-serif" }}
-                >
-                  Etelios
-                </div>
               </div>
             </div>
             <div className="text-center">
               <h1 className="text-3xl font-bold text-white mb-2">LOGIN</h1>
-              <p className="text-blue-100 text-lg">your business operating system</p>
+              <p className="text-blue-200 text-lg">your business operating system</p>
             </div>
           </div>
 

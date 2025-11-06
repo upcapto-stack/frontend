@@ -15,7 +15,7 @@ variables:
   containerRegistry: 'eteliosacr-hvawabdbgge7e0fu.azurecr.io'
   dockerfilePath: '$(Build.SourcesDirectory)/Dockerfile'
   tag: '$(Build.BuildId)'
-
+  
   # Agent VM image name
   vmImageName: 'ubuntu-latest'
 
@@ -35,5 +35,7 @@ stages:
         repository: $(imageRepository)
         dockerfile: $(dockerfilePath)
         containerRegistry: $(dockerRegistryServiceConnection)
+        buildContext: '$(Build.SourcesDirectory)'
         tags: |
           $(tag)
+          latest

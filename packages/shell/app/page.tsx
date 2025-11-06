@@ -15,18 +15,33 @@ export default function Home() {
   const { user, isAuthenticated, loading } = useAuth()
   const router = useRouter()
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
+  const [showDashboard, setShowDashboard] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsCheckingAuth(false)
     }, 1000)
 
+    // Check if user wants to see dashboard
+    if (typeof window !== 'undefined') {
+      const urlParams = new URLSearchParams(window.location.search)
+      const dashboardParam = urlParams.get('dashboard') === 'true'
+      const sessionFlag = sessionStorage.getItem('showDashboard') === 'true'
+      setShowDashboard(dashboardParam || sessionFlag)
+    }
+
     return () => clearTimeout(timer)
   }, [])
 
   // Route to appropriate dashboard based on user role (only for authenticated users)
+  // Only redirect if user explicitly navigates (not on initial landing page load)
   useEffect(() => {
-    if (user?.role && isAuthenticated) {
+    // Check if user wants to skip landing page (via query param or session flag)
+    const skipLanding = new URLSearchParams(window.location.search).get('skipLanding') === 'true'
+    const hasSeenLanding = sessionStorage.getItem('hasSeenLanding') === 'true'
+    
+    // Only auto-redirect if user has seen landing page or explicitly wants to skip
+    if (user?.role && isAuthenticated && (skipLanding || hasSeenLanding)) {
       switch (user.role.toLowerCase()) {
         case 'super-admin':
         case 'superadmin':
@@ -35,6 +50,9 @@ export default function Home() {
         case 'admin':
         case 'tenant-admin':
           router.push('/tenant-admin')
+          break
+        case 'manager':
+          router.push('/dashboard/manager')
           break
         case 'hr':
         case 'hr_manager':
@@ -51,44 +69,56 @@ export default function Home() {
   const features = [
     {
       name: 'HRMS Module',
-      description: 'Complete human resource management system with employee lifecycle management',
+      tagline: 'Your People, Your Power',
+      description: 'Transform your workforce into your competitive advantage. From recruitment to retirement, manage every employee journey with AI-driven insights that predict performance, reduce turnover, and boost productivity.',
       icon: Users,
-      color: 'from-blue-500 to-blue-600'
+      color: 'from-blue-500 to-blue-600',
+      tags: ['AI-Powered', 'Real-Time Analytics', 'Employee Lifecycle']
     },
     {
       name: 'Finance Module',
-      description: 'Comprehensive financial management and accounting system',
+      tagline: 'Money That Moves Mountains',
+      description: 'Stop chasing numbers, start making decisions. Automated accounting, intelligent forecasting, and real-time financial dashboards that turn your books into a strategic weapon for growth.',
       icon: DollarSign,
-      color: 'from-green-500 to-green-600'
+      color: 'from-green-500 to-green-600',
+      tags: ['Auto-Reconciliation', 'Smart Forecasting', 'Multi-Currency']
     },
     {
       name: 'CRM Module',
-      description: 'Customer relationship management and sales automation',
+      tagline: 'Customers Who Stay Forever',
+      description: 'Turn every interaction into a relationship. AI-powered lead scoring, automated follow-ups, and predictive sales analytics that help you close deals faster and keep customers longer.',
       icon: ShoppingCart,
-      color: 'from-purple-500 to-purple-600'
+      color: 'from-purple-500 to-purple-600',
+      tags: ['Lead Scoring', 'Sales Automation', '360° View']
     },
     {
       name: 'Inventory Management',
-      description: 'Advanced inventory tracking and warehouse management',
+      tagline: 'Stock That Never Sleeps',
+      description: 'Never run out, never overstock. Real-time tracking, automated reordering, and predictive analytics that optimize your inventory levels while reducing costs by up to 30%.',
       icon: Package,
-      color: 'from-orange-500 to-orange-600'
+      color: 'from-orange-500 to-orange-600',
+      tags: ['Smart Reordering', 'Real-Time Tracking', 'Cost Optimization']
     },
     {
       name: 'Etelios Core',
-      description: 'Multi-tenant SaaS platform with role-based access control',
+      tagline: 'The Foundation That Scales',
+      description: 'Built for growth, designed for scale. Multi-tenant architecture, enterprise-grade security, and role-based access that adapts as your business evolves from startup to enterprise.',
       icon: Building2,
-      color: 'from-teal-500 to-teal-600'
+      color: 'from-teal-500 to-teal-600',
+      tags: ['Multi-Tenant', 'Enterprise Security', 'Unlimited Scale']
     },
     {
       name: 'Future Predictive AI Brain',
-      description: 'AI-powered analytics and predictive insights for business intelligence',
+      tagline: 'See Tomorrow, Today',
+      description: 'Your business crystal ball. Advanced AI algorithms analyze patterns, predict trends, and recommend actions that help you stay ahead of the competition and make decisions with confidence.',
       icon: Brain,
-      color: 'from-pink-500 to-pink-600'
+      color: 'from-pink-500 to-pink-600',
+      tags: ['Predictive Analytics', 'Trend Forecasting', 'Smart Recommendations']
     }
   ]
 
-  // If authenticated, show dashboard content wrapped in Layout
-  if (isAuthenticated && !loading) {
+  // If authenticated AND user explicitly wants dashboard, show dashboard content wrapped in Layout
+  if (isAuthenticated && !loading && showDashboard) {
     // Mock data for enhanced dashboard
     const recentActivities = [
       { id: 1, type: 'Order', title: 'New order #12345', description: 'Customer placed new order', time: '2 mins ago', icon: ShoppingCart, color: 'text-blue-500' },
@@ -463,7 +493,7 @@ export default function Home() {
 
   // Landing page for non-authenticated users
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 via-purple-50 to-pink-50 dark:from-slate-900 dark:via-blue-900 dark:via-indigo-900 dark:to-purple-900">
+    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 dark:from-blue-950 dark:via-blue-900 dark:to-indigo-950">
       {/* Animated Background Elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
@@ -472,32 +502,38 @@ export default function Home() {
       </div>
 
       {/* Header */}
-      <header className="relative bg-white/70 dark:bg-gray-800/70 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 sticky top-0 z-50 shadow-sm">
+      <header className="relative bg-blue-900/80 dark:bg-blue-950/80 backdrop-blur-md border-b border-blue-700/50 dark:border-blue-800/50 sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-20">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 dark:from-blue-500 dark:to-purple-500 rounded-xl flex items-center justify-center shadow-lg transform hover:rotate-6 transition-transform">
-                  <span className="text-white font-bold text-xl">E</span>
-                </div>
-                <div className="flex flex-col">
-                  <div className="flex items-center">
-                    <span className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">Etelios</span>
-                    <div className="w-2 h-2 bg-teal-500 dark:bg-teal-400 rounded-full ml-2 animate-pulse"></div>
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-300 font-medium">Your Digital Co-founder</p>
-                </div>
+            <div className="flex items-center">
+              {/* Etelios Logo - Using image from public folder */}
+              <div 
+                className="flex items-center justify-center cursor-pointer hover:scale-105 transition-transform py-2"
+                onClick={() => router.push('/')}
+              >
+                <img
+                  src="/Etelios.png"
+                  alt="Etelios"
+                  className="h-12 sm:h-14 md:h-16 object-contain"
+                  style={{
+                    maxHeight: '64px',
+                  }}
+                  onError={(e) => {
+                    console.error('Logo image failed to load:', e);
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
               </div>
             </div>
             <div className="flex items-center space-x-4">
               {/* Theme Toggle */}
-              <div className="flex items-center bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+              <div className="flex items-center bg-blue-800/50 dark:bg-blue-900/50 rounded-lg p-1">
                 <button
                   onClick={() => setTheme('light')}
                   className={`p-2 rounded-md transition-all ${
                     theme === 'light' 
-                      ? 'bg-white dark:bg-gray-600 shadow-md text-blue-600 dark:text-blue-400' 
-                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                      ? 'bg-white shadow-md text-blue-600' 
+                      : 'text-white/70 hover:text-white'
                   }`}
                   title="Light Mode"
                 >
@@ -507,8 +543,8 @@ export default function Home() {
                   onClick={() => setTheme('dark')}
                   className={`p-2 rounded-md transition-all ${
                     theme === 'dark' 
-                      ? 'bg-white dark:bg-gray-600 shadow-md text-blue-600 dark:text-blue-400' 
-                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                      ? 'bg-white shadow-md text-blue-600' 
+                      : 'text-white/70 hover:text-white'
                   }`}
                   title="Dark Mode"
                 >
@@ -518,8 +554,8 @@ export default function Home() {
                   onClick={() => setTheme('system')}
                   className={`p-2 rounded-md transition-all ${
                     theme === 'system' 
-                      ? 'bg-white dark:bg-gray-600 shadow-md text-blue-600 dark:text-blue-400' 
-                      : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                      ? 'bg-white shadow-md text-blue-600' 
+                      : 'text-white/70 hover:text-white'
                   }`}
                   title="System Theme"
                 >
@@ -528,7 +564,7 @@ export default function Home() {
               </div>
               <button 
                 onClick={() => router.push('/auth/login')}
-                className="px-8 py-3 bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-500 dark:to-purple-500 text-white rounded-xl font-bold hover:from-blue-700 hover:to-purple-700 dark:hover:from-blue-600 dark:hover:to-purple-600 transition-all shadow-lg hover:shadow-2xl transform hover:scale-105 flex items-center gap-2"
+                className="px-8 py-3 bg-blue-600 dark:bg-blue-500 text-white rounded-xl font-bold hover:bg-blue-700 dark:hover:bg-blue-600 transition-all shadow-lg hover:shadow-2xl transform hover:scale-105 flex items-center gap-2"
               >
                 <span>Login</span>
                 <ArrowRight className="h-5 w-5" />
@@ -545,82 +581,64 @@ export default function Home() {
             {/* Main Heading */}
             <div className="mb-8">
               <h1 className="text-6xl md:text-7xl lg:text-8xl font-extrabold mb-6 leading-tight">
-                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-400 dark:via-purple-400 dark:to-pink-400 bg-clip-text text-transparent animate-gradient">
-                  Etelios ERP
+                <span className="text-white dark:text-gray-100 mb-2 block">Welcome to</span>
+                <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 dark:from-blue-300 dark:via-purple-300 dark:to-pink-300 bg-clip-text text-transparent animate-gradient">
+                  Etelios
                 </span>
               </h1>
-              <p className="text-3xl md:text-4xl font-bold text-gray-800 dark:text-gray-100 mb-4">
-                Your Complete Business Solution
+              <p className="text-3xl md:text-4xl font-bold text-white dark:text-gray-100 mb-4">
+                Your Business Buddy
               </p>
-              <p className="text-xl md:text-2xl text-gray-600 dark:text-gray-300 max-w-4xl mx-auto leading-relaxed">
-                Comprehensive Enterprise Resource Planning Platform with <span className="font-bold text-blue-600 dark:text-blue-400">87+ Modules</span>, <span className="font-bold text-purple-600 dark:text-purple-400">600+ Pages</span>, and <span className="font-bold text-pink-600 dark:text-pink-400">AI-Powered Intelligence</span>
+              <p className="text-xl md:text-2xl text-white/90 dark:text-gray-200 max-w-4xl mx-auto leading-relaxed mb-2">
+                An AI-powered co-founder that works while you sleep
               </p>
-            </div>
-
-            {/* Software Brief */}
-            <div className="max-w-4xl mx-auto mb-12">
-              <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl shadow-2xl p-8 border border-gray-200/50 dark:border-gray-700/50">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6 flex items-center justify-center gap-2">
-                  <Brain className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                  About Etelios ERP
-                </h2>
-                <p className="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
-                  <strong className="text-gray-900 dark:text-white">Etelios</strong> is a next-generation, multi-tenant SaaS platform designed to be your complete business management solution. Built with modern microservices architecture, it seamlessly integrates all aspects of your business operations into one unified platform.
-                </p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                  <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
-                    <div className="text-4xl font-bold text-blue-600 dark:text-blue-400 mb-2">87+</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Business Modules</div>
-                  </div>
-                  <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
-                    <div className="text-4xl font-bold text-purple-600 dark:text-purple-400 mb-2">600+</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Feature Pages</div>
-                  </div>
-                  <div className="text-center p-4 bg-pink-50 dark:bg-pink-900/20 rounded-xl">
-                    <div className="text-4xl font-bold text-pink-600 dark:text-pink-400 mb-2">AI</div>
-                    <div className="text-sm text-gray-600 dark:text-gray-400">Powered Analytics</div>
-                  </div>
-                </div>
-                <p className="text-base text-gray-600 dark:text-gray-400 leading-relaxed">
-                  From Human Resources and Finance to CRM, Inventory, Sales, and beyond - Etelios provides everything you need to run your business efficiently. With role-based access control, real-time analytics, and predictive AI insights, make data-driven decisions that drive growth.
-                </p>
-              </div>
+              <p className="text-xl md:text-2xl text-white/90 dark:text-gray-200 max-w-4xl mx-auto leading-relaxed">
+                Your Business Has a Brain Now
+              </p>
             </div>
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
               <button 
-                onClick={() => router.push('/auth/login')}
-                className="group px-10 py-4 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 dark:from-blue-500 dark:via-purple-500 dark:to-pink-500 text-white rounded-xl font-bold text-lg hover:from-blue-700 hover:via-purple-700 hover:to-pink-700 dark:hover:from-blue-600 dark:hover:via-purple-600 dark:hover:to-pink-600 transition-all shadow-2xl hover:shadow-3xl transform hover:scale-110 flex items-center gap-3"
+                onClick={() => {
+                  if (isAuthenticated) {
+                    // If already logged in, set flag and redirect to dashboard
+                    sessionStorage.setItem('showDashboard', 'true')
+                    sessionStorage.setItem('hasSeenLanding', 'true')
+                    if (user?.role) {
+                      const role = user.role.toLowerCase()
+                      if (role === 'manager') router.push('/dashboard/manager')
+                      else if (role === 'super-admin' || role === 'superadmin') router.push('/admin/super-admin')
+                      else if (role === 'admin' || role === 'tenant-admin') router.push('/tenant-admin')
+                      else router.push('/dashboard')
+                    } else {
+                      router.push('/dashboard')
+                    }
+                  } else {
+                    router.push('/auth/login')
+                  }
+                }}
+                className="group px-10 py-4 bg-blue-600 dark:bg-blue-500 text-white rounded-xl font-bold text-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-all shadow-2xl hover:shadow-3xl transform hover:scale-110 flex items-center gap-3"
               >
-                <span>Get Started Now</span>
-                <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                <span>Get Started</span>
               </button>
               <button 
                 onClick={() => router.push('/auth/login')}
-                className="px-10 py-4 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 rounded-xl font-bold text-lg border-2 border-blue-600 dark:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
+                className="px-10 py-4 bg-transparent text-white dark:text-gray-100 rounded-xl font-bold text-lg border-2 border-blue-400 dark:border-blue-300 hover:bg-blue-500/20 dark:hover:bg-blue-400/20 transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
               >
-                Login to Dashboard
+                View All Modules
               </button>
             </div>
 
             {/* Feature Badges */}
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <div className="flex items-center space-x-2 bg-gradient-to-r from-blue-100 to-blue-200 dark:from-blue-900/30 dark:to-blue-800/30 px-6 py-3 rounded-full border-2 border-blue-300 dark:border-blue-700 shadow-lg">
-                <Brain className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                <span className="text-sm font-bold text-blue-700 dark:text-blue-300">AI-Powered Intelligence</span>
+              <div className="flex items-center space-x-2 bg-white/20 dark:bg-gray-800/20 backdrop-blur-md px-6 py-3 rounded-full border-2 border-white/30 dark:border-gray-300/30 shadow-lg">
+                <Brain className="h-5 w-5 text-white dark:text-gray-100" />
+                <span className="text-sm font-bold text-white dark:text-gray-100">AI-Powered Intelligence</span>
               </div>
-              <div className="flex items-center space-x-2 bg-gradient-to-r from-green-100 to-green-200 dark:from-green-900/30 dark:to-green-800/30 px-6 py-3 rounded-full border-2 border-green-300 dark:border-green-700 shadow-lg">
-                <Cpu className="h-5 w-5 text-green-600 dark:text-green-400" />
-                <span className="text-sm font-bold text-green-700 dark:text-green-300">Microservices Architecture</span>
-              </div>
-              <div className="flex items-center space-x-2 bg-gradient-to-r from-purple-100 to-purple-200 dark:from-purple-900/30 dark:to-purple-800/30 px-6 py-3 rounded-full border-2 border-purple-300 dark:border-purple-700 shadow-lg">
-                <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                <span className="text-sm font-bold text-purple-700 dark:text-purple-300">Predictive Analytics</span>
-              </div>
-              <div className="flex items-center space-x-2 bg-gradient-to-r from-pink-100 to-pink-200 dark:from-pink-900/30 dark:to-pink-800/30 px-6 py-3 rounded-full border-2 border-pink-300 dark:border-pink-700 shadow-lg">
-                <Shield className="h-5 w-5 text-pink-600 dark:text-pink-400" />
-                <span className="text-sm font-bold text-pink-700 dark:text-pink-300">Enterprise Security</span>
+              <div className="flex items-center space-x-2 bg-white/20 dark:bg-gray-800/20 backdrop-blur-md px-6 py-3 rounded-full border-2 border-white/30 dark:border-gray-300/30 shadow-lg">
+                <TrendingUp className="h-5 w-5 text-white dark:text-gray-100" />
+                <span className="text-sm font-bold text-white dark:text-gray-100">Predictive Analytics</span>
               </div>
             </div>
           </div>
@@ -629,24 +647,96 @@ export default function Home() {
 
       {/* Features Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        <h2 className="text-3xl font-bold mb-8 text-center text-gray-900 dark:text-white">Our Microservices Modules</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl md:text-5xl font-extrabold mb-4 text-white">
+            Your Business Arsenal
+          </h2>
+          <p className="text-xl text-white/80 max-w-3xl mx-auto">
+            Six powerful modules, one unified platform. Everything you need to run, grow, and dominate your market.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {features.map((feature, index) => (
             <div
               key={index}
-              className="group bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-xl transition-all transform hover:scale-105 hover:shadow-2xl"
+              className="group relative"
+              style={{
+                perspective: '1000px'
+              }}
             >
-              <div className={`h-32 bg-gradient-to-r ${feature.color} flex items-center justify-center relative overflow-hidden`}>
-                <div className="absolute inset-0 bg-black/10 dark:bg-black/20"></div>
-                <feature.icon className="h-16 w-16 text-white relative z-10 group-hover:scale-110 transition-transform duration-300" />
-              </div>
-              <div className="p-6">
-                <h3 className="text-xl font-bold mb-3 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors text-gray-900 dark:text-white">
-                  {feature.name}
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                  {feature.description}
-                </p>
+              {/* 3D Card Container */}
+              <div
+                className="relative h-full bg-white/10 dark:bg-gray-800/10 backdrop-blur-md rounded-2xl border border-white/20 dark:border-gray-700/30 overflow-hidden transition-all duration-500 transform-gpu hover:scale-105 hover:-translate-y-2"
+                style={{
+                  transformStyle: 'preserve-3d',
+                  boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.1) inset',
+                }}
+              >
+                {/* Gradient Header with 3D Effect */}
+                <div className={`relative h-40 bg-gradient-to-br ${feature.color} flex items-center justify-center overflow-hidden`}>
+                  {/* Animated Background Pattern */}
+                  <div className="absolute inset-0 opacity-20">
+                    <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_50%)]"></div>
+                  </div>
+                  
+                  {/* Shine Effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+                  
+                  {/* Icon with 3D Transform */}
+                  <div className="relative z-10 transform group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
+                    <div className="absolute inset-0 bg-white/20 blur-xl rounded-full"></div>
+                    <feature.icon className="h-20 w-20 text-white relative z-10 drop-shadow-2xl" />
+                  </div>
+                  
+                  {/* Floating Particles */}
+                  <div className="absolute top-4 right-4 w-2 h-2 bg-white/40 rounded-full animate-pulse" style={{ animationDelay: '0s' }}></div>
+                  <div className="absolute bottom-4 left-4 w-1.5 h-1.5 bg-white/30 rounded-full animate-pulse" style={{ animationDelay: '0.3s' }}></div>
+                </div>
+                
+                {/* Content Section */}
+                <div className="p-6 relative z-10">
+                  {/* Module Name */}
+                  <h3 className="text-2xl font-extrabold mb-2 text-white group-hover:text-blue-300 transition-colors">
+                    {feature.name}
+                  </h3>
+                  
+                  {/* Tagline */}
+                  <p className="text-sm font-bold text-blue-300 dark:text-blue-400 mb-4 italic">
+                    {feature.tagline}
+                  </p>
+                  
+                  {/* Description */}
+                  <p className="text-sm text-white/90 dark:text-gray-200 leading-relaxed mb-4">
+                    {feature.description}
+                  </p>
+                  
+                  {/* Tags */}
+                  <div className="flex flex-wrap gap-2 mt-4">
+                    {feature.tags.map((tag, tagIndex) => (
+                      <span
+                        key={tagIndex}
+                        className="px-3 py-1 text-xs font-semibold bg-white/20 dark:bg-gray-700/30 backdrop-blur-sm text-white rounded-full border border-white/30 dark:border-gray-600/30 hover:bg-white/30 transition-colors"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  
+                  {/* Hover Arrow Indicator */}
+                  <div className="mt-4 flex items-center text-blue-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-sm font-semibold mr-2">Explore Module</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </div>
+                
+                {/* 3D Shadow Effect */}
+                <div 
+                  className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none blur-xl"
+                  style={{
+                    background: 'radial-gradient(circle at center, rgba(59, 130, 246, 0.3), transparent 70%)',
+                    transform: 'translateZ(-50px) scale(1.2)',
+                  }}
+                ></div>
               </div>
             </div>
           ))}
