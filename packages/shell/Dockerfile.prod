@@ -42,8 +42,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/packages/shell/public ./public
-
 # Set the correct permission for prerender cache
 RUN mkdir .next
 RUN chown nextjs:nodejs .next
@@ -56,11 +54,18 @@ COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/standalone .
 # relative to where server.js is located
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./.next/static
 
-# Also ensure static files are in standalone directory if needed
-# (Next.js standalone might put them in a subdirectory)
+# Copy public folder - Next.js serves files from public/ directory
+# In standalone mode, public folder should be at root level where server.js is
+COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./public
+
+# Also ensure static files and public folder are in standalone directory if needed
+# (Next.js standalone might put them in a subdirectory like packages/shell/)
 RUN if [ -d "./packages/shell/.next/static" ]; then \
       mkdir -p .next && \
       cp -r ./packages/shell/.next/static ./.next/static || true; \
+    fi && \
+    if [ -d "./packages/shell/public" ] && [ ! -d "./public" ]; then \
+      cp -r ./packages/shell/public ./public || true; \
     fi
 
 USER nextjs
