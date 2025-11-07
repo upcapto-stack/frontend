@@ -49,8 +49,19 @@ RUN mkdir .next
 RUN chown nextjs:nodejs .next
 
 # Automatically leverage output traces to reduce image size
+# Copy standalone output (contains server.js and app structure)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/standalone ./
+
+# Copy static files - in standalone mode, static files should be in .next/static
+# relative to where server.js is located
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./.next/static
+
+# Also ensure static files are in standalone directory if needed
+# (Next.js standalone might put them in a subdirectory)
+RUN if [ -d "./packages/shell/.next/static" ]; then \
+      mkdir -p .next && \
+      cp -r ./packages/shell/.next/static ./.next/static || true; \
+    fi
 
 USER nextjs
 

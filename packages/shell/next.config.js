@@ -10,6 +10,7 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Apply to all routes
         source: '/(.*)',
         headers: [
           {
@@ -31,6 +32,36 @@ const nextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(self), microphone=(self), geolocation=(self)',
+          },
+        ],
+      },
+      {
+        // CSS files - set proper MIME type
+        source: '/_next/static/css/(.*)',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'text/css; charset=utf-8',
+          },
+        ],
+      },
+      {
+        // JavaScript files - set proper MIME type
+        source: '/_next/static/chunks/(.*\\.js)',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/javascript; charset=utf-8',
+          },
+        ],
+      },
+      {
+        // JSON files
+        source: '/_next/static/(.*\\.json)',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/json; charset=utf-8',
           },
         ],
       },
