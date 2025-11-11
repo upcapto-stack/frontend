@@ -1,14 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Building2, ArrowLeft,x } from 'lucide-react'
+import { Building2, ArrowLeft, X, Loader2 } from 'lucide-react'
 
-export default function AddTenantPage() {
+function AddTenantContent() {
   const router = useRouter()
   const [formData, setFormData] = useState({
     name: '',
@@ -192,5 +192,24 @@ export default function AddTenantPage() {
         </div>
       </div>
     </AdminLayout>
+  )
+}
+
+export default function AddTenantPage() {
+  return (
+    <Suspense fallback={
+      <AdminLayout>
+        <div className="p-4 sm:p-6 lg:p-8">
+          <div className="flex items-center justify-center min-h-[400px]">
+            <div className="flex flex-col items-center">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
+              <p className="text-gray-600 dark:text-gray-300">Loading...</p>
+            </div>
+          </div>
+        </div>
+      </AdminLayout>
+    }>
+      <AddTenantContent />
+    </Suspense>
   )
 }
