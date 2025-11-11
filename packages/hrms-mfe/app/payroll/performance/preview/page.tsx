@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -43,7 +43,7 @@ interface PerformanceData {
   }
 }
 
-export default function PerformancePreviewPage() {
+function PerformancePreviewContent() {
   const searchParams = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [performanceData, setPerformanceData] = useState<PerformanceData | null>(null)
@@ -55,7 +55,8 @@ export default function PerformancePreviewPage() {
 
   useEffect(() => {
     fetchPerformanceData()
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [employeeCode, month, year])
 
   const fetchPerformanceData = async () => {
     try {
@@ -403,6 +404,27 @@ export default function PerformancePreviewPage() {
         )}
       </div>
     </AppLayout>
+  )
+}
+
+export default function PerformancePreviewPage() {
+  return (
+    <Suspense fallback={
+      <AppLayout>
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6">
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardContent className="py-12">
+              <div className="flex flex-col items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
+                <p className="text-gray-600 dark:text-gray-300">Loading...</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    }>
+      <PerformancePreviewContent />
+    </Suspense>
   )
 }
 
