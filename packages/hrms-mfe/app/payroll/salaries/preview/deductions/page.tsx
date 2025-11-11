@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -30,7 +30,7 @@ interface Deduction {
   isActive: boolean
 }
 
-export default function SalaryDeductionsPage() {
+function SalaryDeductionsContent() {
   const searchParams = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [deductions, setDeductions] = useState<Deduction[]>([])
@@ -286,6 +286,27 @@ export default function SalaryDeductionsPage() {
         )}
       </div>
     </AppLayout>
+  )
+}
+
+export default function SalaryDeductionsPage() {
+  return (
+    <Suspense fallback={
+      <AppLayout>
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6">
+          <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+            <CardContent className="py-12">
+              <div className="flex flex-col items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
+                <p className="text-gray-600 dark:text-gray-300">Loading...</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    }>
+      <SalaryDeductionsContent />
+    </Suspense>
   )
 }
 
