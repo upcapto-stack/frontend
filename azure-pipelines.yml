@@ -14,7 +14,7 @@
 trigger:
   branches:
     include:
-- main
+      - main
       - develop
   paths:
     include:
@@ -25,7 +25,7 @@ trigger:
       - pnpm-lock.yaml
 
 resources:
-- repo: self
+  - repo: self
 
 variables:
   # Container registry service connection established during pipeline creation
