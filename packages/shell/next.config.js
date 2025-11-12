@@ -196,10 +196,18 @@ const nextConfig = {
 
   // API configuration
   async rewrites() {
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+    
+    // Only add rewrite if API base URL is configured
+    if (!apiBaseUrl) {
+      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API rewrites will be disabled.');
+      return [];
+    }
+    
     return [
       {
         source: '/api/:path*',
-        destination: `${process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.etelios.com/api'}/:path*`,
+        destination: `${apiBaseUrl}/:path*`,
       },
     ];
   },

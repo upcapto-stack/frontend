@@ -34,7 +34,10 @@ class AuthService {
   private userKey = 'user_data'
 
   constructor() {
-    this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.etelios.com/api'
+    this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
+    if (!this.baseURL) {
+      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. Auth service will not work.')
+    }
   }
 
   /**

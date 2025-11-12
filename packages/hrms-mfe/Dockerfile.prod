@@ -55,8 +55,8 @@ RUN if [ -f "./packages/hrms-mfe/server.js" ]; then \
       chown -R nextjs:nodejs .; \
     fi
 
-# Copy the complete .next folder structure (including BUILD_ID and other required files)
-# This ensures Next.js can find the production build
+# Copy the complete .next folder structure (including BUILD_ID and static files)
+# This must be after standalone to ensure BUILD_ID is at root level
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next ./.next
 
 # Copy public folder

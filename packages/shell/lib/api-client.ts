@@ -7,7 +7,10 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
 import { authService } from './auth-service'
 
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.etelios.com/api'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
+if (!API_BASE_URL) {
+  console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API calls will fail.')
+}
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000') // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3')
 

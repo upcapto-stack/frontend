@@ -299,7 +299,11 @@ const publicRoutes = [
 async function validateJWTToken(token: string): Promise<any> {
   try {
     const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.etelios.com/api'
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
+    if (!apiBaseUrl) {
+      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. Skipping token validation.')
+      return null // Skip validation if API URL is not configured
+    }
     
     if (isProduction) {
       // Production mode - validate with backend
