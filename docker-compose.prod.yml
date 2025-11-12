@@ -4,8 +4,8 @@ services:
   # Shell Application (Main Host)
   shell:
     build:
-      context: ./packages/shell
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: ./packages/shell/Dockerfile.prod
     container_name: etelios-shell-prod
     ports:
       - "3000:3000"
@@ -38,15 +38,17 @@ services:
   # CRM Micro Frontend
   crm:
     build:
-      context: ./packages/crm-mfe
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: ./packages/crm-mfe/Dockerfile.prod
     container_name: etelios-crm-prod
     ports:
       - "3001:3001"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/crm
+      - NEXT_PUBLIC_CRM_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/crm
     networks:
       - etelios-network
     restart: unless-stopped
@@ -59,15 +61,18 @@ services:
   # HRMS Micro Frontend
   hrms:
     build:
-      context: ./packages/hrms-mfe
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: ./packages/hrms-mfe/Dockerfile.prod
     container_name: etelios-hrms-prod
     ports:
       - "3002:3002"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/hrms
+      - NEXT_PUBLIC_HRMS_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/hrms
+      - NEXT_PUBLIC_PAYROLL_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/payroll
     networks:
       - etelios-network
     restart: unless-stopped
@@ -80,15 +85,17 @@ services:
   # Inventory Micro Frontend
   inventory:
     build:
-      context: ./packages/inventory-mfe
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: ./packages/inventory-mfe/Dockerfile.prod
     container_name: etelios-inventory-prod
     ports:
       - "3003:3003"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/inventory
+      - NEXT_PUBLIC_INVENTORY_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/inventory
     networks:
       - etelios-network
     restart: unless-stopped
@@ -101,15 +108,17 @@ services:
   # Financial Micro Frontend
   financial:
     build:
-      context: ./packages/financial-mfe
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: ./packages/financial-mfe/Dockerfile.prod
     container_name: etelios-financial-prod
     ports:
       - "3004:3004"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/finance
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/financial
+      - NEXT_PUBLIC_FINANCIAL_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/financial
     networks:
       - etelios-network
     restart: unless-stopped
@@ -122,15 +131,17 @@ services:
   # Sales Micro Frontend
   sales:
     build:
-      context: ./packages/sales-mfe
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: ./packages/sales-mfe/Dockerfile.prod
     container_name: etelios-sales-prod
     ports:
       - "3005:3005"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/sales
+      - NEXT_PUBLIC_SALES_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/sales
     networks:
       - etelios-network
     restart: unless-stopped
@@ -143,15 +154,17 @@ services:
   # Admin Micro Frontend
   admin:
     build:
-      context: ./packages/admin-mfe
-      dockerfile: Dockerfile.prod
+      context: .
+      dockerfile: ./packages/admin-mfe/Dockerfile.prod
     container_name: etelios-admin-prod
     ports:
       - "3006:3006"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/admin
+      - NEXT_PUBLIC_ADMIN_API_URL=${NEXT_PUBLIC_API_BASE_URL}/api/admin
     networks:
       - etelios-network
     restart: unless-stopped
