@@ -61,6 +61,13 @@ COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./.ne
 # In standalone mode, public folder should be at root level where server.js is
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./public
 
+# Handle nested structure: if server.js is in packages/shell/, move it to root
+RUN if [ -f "./packages/shell/server.js" ]; then \
+      cp -r ./packages/shell/* ./ && \
+      rm -rf ./packages && \
+      chown -R nextjs:nodejs .; \
+    fi
+
 # Also ensure static files and public folder are in standalone directory if needed
 # (Next.js standalone might put them in a subdirectory like packages/shell/)
 RUN if [ -d "./packages/shell/.next/static" ]; then \
@@ -78,4 +85,5 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "server.js"]
+# Use sh to handle path resolution
+CMD ["sh", "-c", "if [ -f ./server.js ]; then node ./server.js; elif [ -f ./packages/shell/server.js ]; then node ./packages/shell/server.js; else node server.js; fi"]

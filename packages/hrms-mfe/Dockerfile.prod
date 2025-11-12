@@ -52,7 +52,17 @@ RUN mkdir .next
 RUN chown nextjs:nodejs .next
 
 # Automatically leverage output traces to reduce image size
+# Copy standalone output - handle both flat and nested monorepo structures
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/standalone ./
+
+# Handle nested structure: if server.js is in packages/hrms-mfe/, move it to root
+RUN if [ -f "./packages/hrms-mfe/server.js" ]; then \
+      cp -r ./packages/hrms-mfe/* ./ && \
+      rm -rf ./packages && \
+      chown -R nextjs:nodejs .; \
+    fi
+
+# Copy static files
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/static ./.next/static
 
 USER nextjs
@@ -62,4 +72,5 @@ EXPOSE 3002
 ENV PORT=3002
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "server.js"]
+# Use sh to handle path resolution
+CMD ["sh", "-c", "if [ -f ./server.js ]; then node ./server.js; elif [ -f ./packages/hrms-mfe/server.js ]; then node ./packages/hrms-mfe/server.js; else node server.js; fi"]

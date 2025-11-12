@@ -3,8 +3,8 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Only use standalone output in production builds
-  ...(process.env.NODE_ENV === 'production' ? { output: 'standalone' } : {}),
+  // Use standalone output for production Docker builds
+  output: 'standalone',
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -51,10 +51,10 @@ const nextConfig = {
         filename: 'static/chunks/remoteEntry.js',
         exposes: {
           './Dashboard': './app/hr/dashboard/page.tsx',
-          './EmployeeManagement': './app/hr/employees/page.tsx',
+          './EmployeeManagement': './app/employees/page.tsx',
           './StoreManagement': './app/hr/stores/page.tsx',
           './AttendanceManagement': './app/hr/attendance/page.tsx',
-          './TransferManagement': './app/hr/transfers/page.tsx',
+          './TransferManagement': './app/transfers/page.tsx',
           './AssetManagement': './app/hr/assets/page.tsx',
           './DocumentManagement': './app/hr/documents/page.tsx',
           './ComplianceManagement': './app/hr/compliance/page.tsx',

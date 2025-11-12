@@ -52,7 +52,17 @@ RUN mkdir .next
 RUN chown nextjs:nodejs .next
 
 # Automatically leverage output traces to reduce image size
+# Copy standalone output - handle both flat and nested monorepo structures
 COPY --from=builder --chown=nextjs:nodejs /app/packages/admin-mfe/.next/standalone ./
+
+# Handle nested structure: if server.js is in packages/admin-mfe/, move it to root
+RUN if [ -f "./packages/admin-mfe/server.js" ]; then \
+      cp -r ./packages/admin-mfe/* ./ && \
+      rm -rf ./packages && \
+      chown -R nextjs:nodejs .; \
+    fi
+
+# Copy static files
 COPY --from=builder --chown=nextjs:nodejs /app/packages/admin-mfe/.next/static ./.next/static
 
 USER nextjs
@@ -62,5 +72,6 @@ EXPOSE 3006
 ENV PORT=3006
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "server.js"]
+# Use sh to handle path resolution
+CMD ["sh", "-c", "if [ -f ./server.js ]; then node ./server.js; elif [ -f ./packages/admin-mfe/server.js ]; then node ./packages/admin-mfe/server.js; else node server.js; fi"]
 
