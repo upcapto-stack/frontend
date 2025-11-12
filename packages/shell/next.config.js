@@ -113,6 +113,10 @@ const nextConfig = {
       bodySizeLimit: '2mb',
     },
   },
+  // Ensure BUILD_ID is generated for production builds
+  generateBuildId: async () => {
+    return `build-${Date.now()}`;
+  },
 
   // Ensure proper transpilation for packages
   transpilePackages: [],

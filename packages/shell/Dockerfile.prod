@@ -45,21 +45,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
-
 # Automatically leverage output traces to reduce image size
 # Copy standalone output (contains server.js and app structure)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/standalone ./
-
-# Copy static files - in standalone mode, static files should be in .next/static
-# relative to where server.js is located
-COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next/static ./.next/static
-
-# Copy public folder - Next.js serves files from public/ directory
-# In standalone mode, public folder should be at root level where server.js is
-COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./public
 
 # Handle nested structure: if server.js is in packages/shell/, move it to root
 RUN if [ -f "./packages/shell/server.js" ]; then \
@@ -68,15 +56,12 @@ RUN if [ -f "./packages/shell/server.js" ]; then \
       chown -R nextjs:nodejs .; \
     fi
 
-# Also ensure static files and public folder are in standalone directory if needed
-# (Next.js standalone might put them in a subdirectory like packages/shell/)
-RUN if [ -d "./packages/shell/.next/static" ]; then \
-      mkdir -p .next && \
-      cp -r ./packages/shell/.next/static ./.next/static || true; \
-    fi && \
-    if [ -d "./packages/shell/public" ] && [ ! -d "./public" ]; then \
-      cp -r ./packages/shell/public ./public || true; \
-    fi
+# Copy the complete .next folder structure (including BUILD_ID and other required files)
+# This ensures Next.js can find the production build
+COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/.next ./.next
+
+# Copy public folder - Next.js serves files from public/ directory
+COPY --from=builder --chown=nextjs:nodejs /app/packages/shell/public ./public
 
 USER nextjs
 

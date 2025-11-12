@@ -177,7 +177,6 @@ services:
 networks:
   etelios-network:
     driver: bridge
-
 volumes:
   shell_data:
   crm_data:
@@ -186,3 +185,4 @@ volumes:
   financial_data:
   sales_data:
   admin_data:
+

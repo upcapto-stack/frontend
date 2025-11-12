@@ -18,6 +18,10 @@ const nextConfig = {
       bodySizeLimit: '2mb',
     },
   },
+  // Ensure BUILD_ID is generated for production builds
+  generateBuildId: async () => {
+    return `build-${Date.now()}`;
+  },
   webpack: (config, { isServer, dev }) => {
     if (!isServer) {
       config.resolve.fallback = {

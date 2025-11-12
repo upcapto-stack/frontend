@@ -45,13 +45,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/packages/hrms-mfe/public ./public
-
-# Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
-
-# Automatically leverage output traces to reduce image size
 # Copy standalone output - handle both flat and nested monorepo structures
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/standalone ./
 
@@ -62,8 +55,12 @@ RUN if [ -f "./packages/hrms-mfe/server.js" ]; then \
       chown -R nextjs:nodejs .; \
     fi
 
-# Copy static files
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/static ./.next/static
+# Copy the complete .next folder structure (including BUILD_ID and other required files)
+# This ensures Next.js can find the production build
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next ./.next
+
+# Copy public folder
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/public ./public
 
 USER nextjs
 
