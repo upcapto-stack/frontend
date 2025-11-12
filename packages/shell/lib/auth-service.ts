@@ -37,7 +37,25 @@ class AuthService {
     this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
     if (!this.baseURL) {
       console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. Auth service will not work.')
+    } else if (!this.baseURL.includes('/api')) {
+      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL should include /api suffix. Example: https://backend.com/api')
     }
+  }
+  
+  /**
+   * Helper to ensure endpoint uses /api/ prefix
+   */
+  private ensureApiEndpoint(endpoint: string): string {
+    // If endpoint already starts with /api/, return as is
+    if (endpoint.startsWith('/api/')) {
+      return endpoint
+    }
+    // If endpoint starts with / but not /api/, prepend /api
+    if (endpoint.startsWith('/')) {
+      return `/api${endpoint}`
+    }
+    // If endpoint doesn't start with /, prepend /api/
+    return `/api/${endpoint}`
   }
 
   /**
@@ -48,7 +66,9 @@ class AuthService {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
 
-      const response = await fetch(`${this.baseURL}/auth/login`, {
+      // Ensure endpoint uses /api/ prefix
+      const loginEndpoint = this.ensureApiEndpoint('/auth/login')
+      const response = await fetch(`${this.baseURL}${loginEndpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -106,7 +126,8 @@ class AuthService {
         const controller = new AbortController()
         const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout for logout
 
-        await fetch(`${this.baseURL}/auth/logout`, {
+        const logoutEndpoint = this.ensureApiEndpoint('/auth/logout')
+        await fetch(`${this.baseURL}${logoutEndpoint}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -145,7 +166,8 @@ class AuthService {
         return null
       }
 
-      const response = await fetch(`${this.baseURL}/auth/refresh`, {
+      const refreshEndpoint = this.ensureApiEndpoint('/auth/refresh')
+      const response = await fetch(`${this.baseURL}${refreshEndpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -189,7 +211,8 @@ class AuthService {
         return null
       }
 
-      const response = await fetch(`${this.baseURL}/auth/me`, {
+      const meEndpoint = this.ensureApiEndpoint('/auth/me')
+      const response = await fetch(`${this.baseURL}${meEndpoint}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -203,7 +226,7 @@ class AuthService {
         }
 
         // Retry with new token
-        const retryResponse = await fetch(`${this.baseURL}/auth/me`, {
+        const retryResponse = await fetch(`${this.baseURL}${meEndpoint}`, {
           headers: {
             'Authorization': `Bearer ${newToken}`,
           },
@@ -347,7 +370,8 @@ class AuthService {
       throw new Error('Not authenticated')
     }
 
-    const response = await fetch(`${this.baseURL}/auth/change-password`, {
+    const changePasswordEndpoint = this.ensureApiEndpoint('/auth/change-password')
+    const response = await fetch(`${this.baseURL}${changePasswordEndpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -369,7 +393,8 @@ class AuthService {
    * Forgot password
    */
   async forgotPassword(email: string): Promise<void> {
-    const response = await fetch(`${this.baseURL}/auth/forgot-password`, {
+    const forgotPasswordEndpoint = this.ensureApiEndpoint('/auth/forgot-password')
+    const response = await fetch(`${this.baseURL}${forgotPasswordEndpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -387,7 +412,8 @@ class AuthService {
    * Reset password
    */
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    const response = await fetch(`${this.baseURL}/auth/reset-password`, {
+    const resetPasswordEndpoint = this.ensureApiEndpoint('/auth/reset-password')
+    const response = await fetch(`${this.baseURL}${resetPasswordEndpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

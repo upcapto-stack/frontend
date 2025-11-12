@@ -7,12 +7,31 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
 import { authService } from './auth-service'
 
 // API Configuration
+// IMPORTANT: API_BASE_URL should include /api suffix
+// Example: https://your-backend.azurewebsites.net/api
+// All endpoints should be relative paths starting with /api/...
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 if (!API_BASE_URL) {
   console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API calls will fail.')
+} else if (!API_BASE_URL.includes('/api')) {
+  console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL should include /api suffix. Example: https://backend.com/api')
 }
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000') // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3')
+
+// Helper function to ensure endpoint starts with /api/
+function ensureApiEndpoint(endpoint: string): string {
+  // If endpoint already starts with /api/, return as is
+  if (endpoint.startsWith('/api/')) {
+    return endpoint
+  }
+  // If endpoint starts with / but not /api/, prepend /api
+  if (endpoint.startsWith('/')) {
+    return `/api${endpoint}`
+  }
+  // If endpoint doesn't start with /, prepend /api/
+  return `/api/${endpoint}`
+}
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -26,6 +45,11 @@ const apiClient: AxiosInstance = axios.create({
 // Request interceptor - Add auth token and handle token refresh
 apiClient.interceptors.request.use(
   async (config) => {
+    // Ensure endpoint uses /api/ prefix if not already present
+    if (config.url && !config.url.startsWith('http')) {
+      config.url = ensureApiEndpoint(config.url)
+    }
+    
     // Get access token
     let token = authService.getAccessToken()
     
@@ -181,7 +205,8 @@ export const apiUtils = {
 // Health check function
 export async function checkAPIHealth(): Promise<boolean> {
   try {
-    const response = await apiClient.get('/health')
+    // Use /api/health endpoint, not root /health
+    const response = await apiClient.get('/api/health')
     return response.status === 200
   } catch (error) {
     console.error('API health check failed:', error)
