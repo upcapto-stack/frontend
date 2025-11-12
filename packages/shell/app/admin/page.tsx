@@ -4,7 +4,9 @@ import { useEffect } from 'react'
 
 export default function AdminPage() {
   useEffect(() => {
-    window.location.href = 'http://localhost:3006'
+    // Get Admin URL from environment variable
+    const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+    window.location.href = ADMIN_URL
   }, [])
 
   return (

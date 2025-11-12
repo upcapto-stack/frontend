@@ -4,7 +4,9 @@ import { useEffect } from 'react'
 
 export default function SalesPage() {
   useEffect(() => {
-    window.location.href = 'http://localhost:3005'
+    // Get Sales URL from environment variable
+    const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
+    window.location.href = SALES_URL
   }, [])
 
   return (

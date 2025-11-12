@@ -4,7 +4,9 @@ import { useEffect } from 'react'
 
 export default function InventoryPage() {
   useEffect(() => {
-    window.location.href = 'http://localhost:3003'
+    // Get Inventory URL from environment variable
+    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
+    window.location.href = INVENTORY_URL
   }, [])
 
   return (

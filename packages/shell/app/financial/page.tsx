@@ -4,7 +4,9 @@ import { useEffect } from 'react'
 
 export default function FinancialPage() {
   useEffect(() => {
-    window.location.href = 'http://localhost:3004'
+    // Get Financial URL from environment variable
+    const FINANCIAL_URL = process.env.NEXT_PUBLIC_FINANCIAL_URL || process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
+    window.location.href = FINANCIAL_URL
   }, [])
 
   return (

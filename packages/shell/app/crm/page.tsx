@@ -4,7 +4,9 @@ import { useEffect } from 'react'
 
 export default function CRMPage() {
   useEffect(() => {
-    window.location.href = 'http://localhost:3001'
+    // Get CRM URL from environment variable
+    const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
+    window.location.href = CRM_URL
   }, [])
 
   return (

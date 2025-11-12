@@ -27,9 +27,28 @@ COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 COPY packages/shared ./packages/shared
 COPY packages/shell ./packages/shell
 
+# Accept build arguments for environment variables
+# These are required at build time for Next.js NEXT_PUBLIC_* variables
+ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_CRM_URL
+ARG NEXT_PUBLIC_HRMS_URL
+ARG NEXT_PUBLIC_INVENTORY_URL
+ARG NEXT_PUBLIC_FINANCIAL_URL
+ARG NEXT_PUBLIC_SALES_URL
+ARG NEXT_PUBLIC_ADMIN_URL
+
 # Set production environment
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# Set build-time environment variables (required for Next.js build)
+ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+ENV NEXT_PUBLIC_CRM_URL=${NEXT_PUBLIC_CRM_URL}
+ENV NEXT_PUBLIC_HRMS_URL=${NEXT_PUBLIC_HRMS_URL}
+ENV NEXT_PUBLIC_INVENTORY_URL=${NEXT_PUBLIC_INVENTORY_URL}
+ENV NEXT_PUBLIC_FINANCIAL_URL=${NEXT_PUBLIC_FINANCIAL_URL}
+ENV NEXT_PUBLIC_SALES_URL=${NEXT_PUBLIC_SALES_URL}
+ENV NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL}
 
 # Build the application
 WORKDIR /app/packages/shell
