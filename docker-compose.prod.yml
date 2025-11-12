@@ -7,8 +7,10 @@ services:
       context: .
       dockerfile: ./packages/shell/Dockerfile.prod
     container_name: etelios-shell-prod
-    ports:
-      - "3000:3000"
+    # Ports removed for production - Azure App Service handles routing
+    # Uncomment below for local testing only:
+    # ports:
+    #   - "127.0.0.1:3000:3000"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
@@ -41,8 +43,10 @@ services:
       context: .
       dockerfile: ./packages/crm-mfe/Dockerfile.prod
     container_name: etelios-crm-prod
-    ports:
-      - "3001:3001"
+    # Ports removed for production - Azure App Service handles routing
+    # Uncomment below for local testing only:
+    # ports:
+    #   - "127.0.0.1:3001:3001"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
@@ -64,8 +68,10 @@ services:
       context: .
       dockerfile: ./packages/hrms-mfe/Dockerfile.prod
     container_name: etelios-hrms-prod
-    ports:
-      - "3002:3002"
+    # Ports removed for production - Azure App Service handles routing
+    # Uncomment below for local testing only:
+    # ports:
+    #   - "127.0.0.1:3002:3002"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
@@ -88,8 +94,10 @@ services:
       context: .
       dockerfile: ./packages/inventory-mfe/Dockerfile.prod
     container_name: etelios-inventory-prod
-    ports:
-      - "3003:3003"
+    # Ports removed for production - Azure App Service handles routing
+    # Uncomment below for local testing only:
+    # ports:
+    #   - "127.0.0.1:3003:3003"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
@@ -111,8 +119,10 @@ services:
       context: .
       dockerfile: ./packages/financial-mfe/Dockerfile.prod
     container_name: etelios-financial-prod
-    ports:
-      - "3004:3004"
+    # Ports removed for production - Azure App Service handles routing
+    # Uncomment below for local testing only:
+    # ports:
+    #   - "127.0.0.1:3004:3004"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
@@ -134,8 +144,10 @@ services:
       context: .
       dockerfile: ./packages/sales-mfe/Dockerfile.prod
     container_name: etelios-sales-prod
-    ports:
-      - "3005:3005"
+    # Ports removed for production - Azure App Service handles routing
+    # Uncomment below for local testing only:
+    # ports:
+    #   - "127.0.0.1:3005:3005"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
@@ -157,8 +169,10 @@ services:
       context: .
       dockerfile: ./packages/admin-mfe/Dockerfile.prod
     container_name: etelios-admin-prod
-    ports:
-      - "3006:3006"
+    # Ports removed for production - Azure App Service handles routing
+    # Uncomment below for local testing only:
+    # ports:
+    #   - "127.0.0.1:3006:3006"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
@@ -177,12 +191,5 @@ services:
 networks:
   etelios-network:
     driver: bridge
-volumes:
-  shell_data:
-  crm_data:
-  hrms_data:
-  inventory_data:
-  financial_data:
-  sales_data:
-  admin_data:
+# Volumes removed - not needed for production stateless containers
 
