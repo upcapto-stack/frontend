@@ -9,6 +9,7 @@ import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { MockLoginButton } from '@/components/MockLoginButton'
+import { getHRMSUrl, getFinancialUrl } from '@/lib/microservice-urls'
 
 export default function Home() {
   const { theme, setTheme } = useTheme()
@@ -56,13 +57,21 @@ export default function Home() {
           break
         case 'hr':
         case 'hr_manager':
-          const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-          sessionStorage.setItem('hrms_referrer', window.location.href)
-          window.location.href = HRMS_URL
+          const HRMS_URL = getHRMSUrl()
+          if (HRMS_URL && HRMS_URL !== window.location.origin) {
+            sessionStorage.setItem('hrms_referrer', window.location.href)
+            window.location.href = HRMS_URL
+          } else {
+            console.error('❌ HRMS URL not configured properly')
+          }
           break
         case 'accountant':
-          const FINANCIAL_URL = process.env.NEXT_PUBLIC_FINANCIAL_URL || process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
-          window.location.href = FINANCIAL_URL
+          const FINANCIAL_URL = getFinancialUrl()
+          if (FINANCIAL_URL && FINANCIAL_URL !== window.location.origin) {
+            window.location.href = FINANCIAL_URL
+          } else {
+            console.error('❌ Financial URL not configured properly')
+          }
           break
       }
     }
@@ -324,9 +333,13 @@ export default function Home() {
                     variant="outline" 
                     className="h-24 flex flex-col space-y-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-500 transition-all border-gray-200 dark:border-gray-700"
                     onClick={() => {
-                      const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-                      sessionStorage.setItem('hrms_referrer', window.location.href)
-                      window.location.href = HRMS_URL
+                      const HRMS_URL = getHRMSUrl()
+                      if (HRMS_URL && HRMS_URL !== window.location.origin) {
+                        sessionStorage.setItem('hrms_referrer', window.location.href)
+                        window.location.href = HRMS_URL
+                      } else {
+                        console.error('❌ HRMS URL not configured properly')
+                      }
                     }}
                   >
                     <Users className="w-6 h-6 text-blue-500" />
@@ -451,7 +464,11 @@ export default function Home() {
                       className="group p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-lg transition-all cursor-pointer"
                       onClick={() => {
                         if (feature.name === 'HRMS Module') {
-                          const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+                          const HRMS_URL = getHRMSUrl()
+                          if (!HRMS_URL || HRMS_URL === window.location.origin) {
+                            console.error('❌ HRMS URL not configured properly')
+                            return
+                          }
                           sessionStorage.setItem('hrms_referrer', window.location.href)
                           window.location.href = HRMS_URL
                         } else if (feature.name === 'Finance Module') {

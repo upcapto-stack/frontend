@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
+import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '@/lib/microservice-urls'
 import { Building2,
   Users,
   Settings,
@@ -463,12 +464,12 @@ export default function TenantAdminDashboard() {
 
   // Helper function to get microservice URL
   const getMicroserviceUrl = (path: string): string | null => {
-    const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-    const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
-    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-    const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
-    const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
-    const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+    const HRMS_URL = getHRMSUrl()
+    const CRM_URL = getCRMUrl()
+    const INVENTORY_URL = getInventoryUrl()
+    const FINANCE_URL = getFinancialUrl()
+    const SALES_URL = getSalesUrl()
+    const ADMIN_URL = getAdminUrl()
 
     if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves')) {
       // Special handling: /hr or /hr/dashboard should go to HRMS root
@@ -851,8 +852,12 @@ export default function TenantAdminDashboard() {
 
                   <Button
                     onClick={() => {
-                      const inventoryUrl = process.env.NEXT_PUBLIC_INVENTORY_MFE_URL || 'http://localhost:3003'
-                      window.location.href = `${inventoryUrl}/inventory/stock-movement?action=transfer&deadStock=true`
+                      const inventoryUrl = getInventoryUrl()
+                      if (inventoryUrl && inventoryUrl !== window.location.origin) {
+                        window.location.href = `${inventoryUrl}/inventory/stock-movement?action=transfer&deadStock=true`
+                      } else {
+                        console.error('❌ Inventory URL not configured properly')
+                      }
                     }}
                     className="bg-red-600 hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-800 text-white w-full sm:w-auto min-h-[44px] px-4 sm:px-6"
                   >
@@ -933,8 +938,12 @@ export default function TenantAdminDashboard() {
                     </div>
                     <Button
                       onClick={() => {
-                        const inventoryUrl = process.env.NEXT_PUBLIC_INVENTORY_MFE_URL || 'http://localhost:3003'
-                        window.location.href = `${inventoryUrl}/inventory/stock-movement?action=pricedrop&deadStock=true`
+                        const inventoryUrl = getInventoryUrl()
+                        if (inventoryUrl && inventoryUrl !== window.location.origin) {
+                          window.location.href = `${inventoryUrl}/inventory/stock-movement?action=pricedrop&deadStock=true`
+                        } else {
+                          console.error('❌ Inventory URL not configured properly')
+                        }
                       }}
                       className="bg-yellow-600 hover:bg-yellow-700 dark:bg-yellow-700 dark:hover:bg-yellow-800 text-white w-full sm:w-auto min-h-[44px] px-4 sm:px-6"
                     >

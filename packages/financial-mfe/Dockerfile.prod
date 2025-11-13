@@ -38,10 +38,11 @@ COPY packages/financial-mfe ./packages/financial-mfe
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Build the application from workspace root
-# pnpm needs to resolve workspace from root, so we use --filter
-WORKDIR /app
-RUN pnpm --filter financial-mfe run build
+# Build the application
+# Change to package directory and run build
+# pnpm will resolve workspace dependencies from root (/app)
+WORKDIR /app/packages/financial-mfe
+RUN pnpm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
