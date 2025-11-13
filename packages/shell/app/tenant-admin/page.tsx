@@ -498,7 +498,8 @@ export default function TenantAdminDashboard() {
   const handleRouteClick = (route: string) => {
     const microserviceUrl = getMicroserviceUrl(route)
     if (microserviceUrl) {
-      if (microserviceUrl.includes('localhost:3002')) {
+      // Check if it's HRMS URL (for referrer tracking)
+      if (microserviceUrl.includes('/hr') || microserviceUrl.includes('hrms') || route.startsWith('/hr') || route.startsWith('/attendance') || route.startsWith('/leaves')) {
         sessionStorage.setItem('hrms_referrer', window.location.href)
       }
       window.location.href = microserviceUrl

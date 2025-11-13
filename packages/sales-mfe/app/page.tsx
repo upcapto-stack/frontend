@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 
 export default function SalesDashboard() {
   const [userRole, setUserRole] = useState('super-admin')
-  const [dashboardUrl, setDashboardUrl] = useState('http://localhost:3000/admin/super-admin')
+  // Get Shell URL from environment variable
+  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+  const [dashboardUrl, setDashboardUrl] = useState(`${SHELL_URL}/admin/super-admin`)
 
   useEffect(() => {
     // Get user role from localStorage or session
@@ -14,21 +16,21 @@ export default function SalesDashboard() {
     // Set appropriate dashboard URL based on role
     switch (role) {
       case 'super-admin':
-        setDashboardUrl('http://localhost:3000/admin/super-admin')
+        setDashboardUrl(`${SHELL_URL}/admin/super-admin`)
         break
       case 'admin':
-        setDashboardUrl('http://localhost:3000/admin/dashboard')
+        setDashboardUrl(`${SHELL_URL}/admin/dashboard`)
         break
       case 'hr-manager':
-        setDashboardUrl('http://localhost:3000/hr/dashboard')
+        setDashboardUrl(`${SHELL_URL}/hr/dashboard`)
         break
       case 'employee':
-        setDashboardUrl('http://localhost:3000/employee/dashboard')
+        setDashboardUrl(`${SHELL_URL}/employee/dashboard`)
         break
       default:
-        setDashboardUrl('http://localhost:3000/admin/super-admin')
+        setDashboardUrl(`${SHELL_URL}/admin/super-admin`)
     }
-  }, [])
+  }, [SHELL_URL])
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-rose-50 font-inter">

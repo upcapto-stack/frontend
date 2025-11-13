@@ -199,7 +199,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       color: 'text-green-400',
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
-        { name: 'Financial Dashboard', path: 'http://localhost:3004/financial', icon: LayoutDashboard },
+        { name: 'Financial Dashboard', path: `${FINANCE_URL}/financial`, icon: LayoutDashboard },
         { name: 'Reports', path: '/financial/reports', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },

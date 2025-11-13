@@ -408,7 +408,10 @@ export default function CRMDashboard() {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                onClick={() => window.location.href = 'http://localhost:3000/tenant-admin'}
+                onClick={() => {
+                  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+                  window.location.href = `${SHELL_URL}/tenant-admin`
+                }}
                 className={`${darkMode ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'}`}
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />

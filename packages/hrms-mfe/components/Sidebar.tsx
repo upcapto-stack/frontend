@@ -60,13 +60,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     },
     {
       name: 'Payroll',
-      href: 'http://localhost:3002/payroll',
+      href: '/payroll',
       icon: DollarSign,
       badge: null
     },
     {
       name: 'Benefits',
-      href: 'http://localhost:3002/benefits',
+      href: '/benefits',
       icon: Heart,
       badge: null
     },
@@ -78,19 +78,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     },
     {
       name: 'Recruitment',
-      href: 'http://localhost:3002/recruitment',
+      href: '/recruitment',
       icon: UserPlus,
       badge: null
     },
     {
       name: 'Onboarding',
-      href: 'http://localhost:3002/employees/onboarding',
+      href: '/employees/onboarding',
       icon: LogIn,
       badge: null
     },
     {
       name: 'Training',
-      href: 'http://localhost:3002/training',
+      href: '/training',
       icon: Award,
       badge: null
     },

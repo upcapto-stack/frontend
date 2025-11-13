@@ -78,7 +78,7 @@ export default function HRDashboard() {
       bgColor: 'bg-blue-100 dark:bg-blue-900',
       action: 'View All',
       actionColor: 'text-blue-600 hover:text-blue-700',
-      route: '/hr/employees',
+      route: '/employees',
       change: '+12% from last month'
     },
     {
@@ -89,7 +89,7 @@ export default function HRDashboard() {
       bgColor: 'bg-green-100 dark:bg-green-900',
       action: 'View List',
       actionColor: 'text-green-600 hover:text-green-700',
-      route: '/hr/employees',
+      route: '/employees',
       change: '94.4% attendance rate'
     },
     {
@@ -100,7 +100,7 @@ export default function HRDashboard() {
       bgColor: 'bg-orange-100 dark:bg-orange-900',
       action: 'View Details',
       actionColor: 'text-orange-600 hover:text-orange-700',
-      route: '/hr/employees',
+      route: '/employees',
       change: '3.6% of total workforce'
     },
     {
@@ -111,7 +111,7 @@ export default function HRDashboard() {
       bgColor: 'bg-purple-100 dark:bg-purple-900',
       action: 'View New',
       actionColor: 'text-purple-600 hover:text-purple-700',
-      route: '/hr/employees/add',
+      route: '/employees/onboarding',
       change: '+25% from last month'
     },
     {
@@ -122,7 +122,7 @@ export default function HRDashboard() {
       bgColor: 'bg-indigo-100 dark:bg-indigo-900',
       action: 'View All',
       actionColor: 'text-indigo-600 hover:text-indigo-700',
-      route: '/hr/transfers',
+      route: '/transfers',
       change: 'Awaiting approval'
     },
     {
@@ -167,14 +167,14 @@ export default function HRDashboard() {
       icon: Plus,
       color: 'text-blue-600',
       bgColor: 'bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/50 dark:hover:bg-blue-900',
-      action: '/hr/employees/add'
+      action: '/employees/onboarding'
     },
     {
       title: 'Bulk Import',
       icon: FileText,
       color: 'text-green-600',
       bgColor: 'bg-green-50 hover:bg-green-100 dark:bg-green-900/50 dark:hover:bg-green-900',
-      action: '/hr/employees/import'
+      action: '/employees/import'
     },
     {
       title: 'Generate Report',
@@ -255,7 +255,7 @@ export default function HRDashboard() {
       description: 'Manage employee records, profiles, and lifecycle',
       icon: Users,
       color: 'bg-blue-500',
-      href: '/hr/employees',
+      href: '/employees',
       stats: { total: 1247, new: 47 }
     },
     {
@@ -443,7 +443,7 @@ export default function HRDashboard() {
                   Employee Management
                 </h3>
                 <div className="space-y-2">
-                  <Link href="/hr/employees">
+                  <Link href="/employees">
                     <Button variant="outline" className="w-full justify-start text-left h-12 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95">
                       <Users className="h-4 w-4 mr-3" />
                       <div className="flex-1 text-left">
@@ -453,7 +453,7 @@ export default function HRDashboard() {
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </Link>
-                  <Link href="/hr/employees/add">
+                  <Link href="/employees/onboarding">
                     <Button variant="outline" className="w-full justify-start text-left h-12 bg-green-50 hover:bg-green-100 dark:bg-green-900/20 dark:hover:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95">
                       <UserPlus className="h-4 w-4 mr-3" />
                       <div className="flex-1 text-left">
@@ -473,7 +473,7 @@ export default function HRDashboard() {
                   HR Operations
                 </h3>
                 <div className="space-y-2">
-                  <Link href="/hr/transfers">
+                  <Link href="/transfers">
                     <Button variant="outline" className="w-full justify-start text-left h-12 bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/20 dark:hover:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95">
                       <ArrowRightLeft className="h-4 w-4 mr-3" />
                       <div className="flex-1 text-left">

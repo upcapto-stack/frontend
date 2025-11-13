@@ -77,12 +77,13 @@ interface RecentActivity {
 export default function SalesDashboard() {
   const router = useRouter()
   const [selectedDate, setSelectedDate] = useState('Today')
-  const [dashboardUrl, setDashboardUrl] = useState('http://localhost:3000/tenant-admin')
+  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+  const [dashboardUrl, setDashboardUrl] = useState(`${SHELL_URL}/tenant-admin`)
 
   useEffect(() => {
     // Route to tenant admin dashboard
-    setDashboardUrl('http://localhost:3000/tenant-admin')
-  }, [])
+    setDashboardUrl(`${SHELL_URL}/tenant-admin`)
+  }, [SHELL_URL])
   
   const [salesData] = useState<SalesData>({
     todaySales: 45230,

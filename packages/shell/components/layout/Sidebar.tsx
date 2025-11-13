@@ -28,6 +28,14 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { user } = useAuth()
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
 
+  // Get microservice URLs from environment variables
+  const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+  const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
+  const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
+  const FINANCIAL_URL = process.env.NEXT_PUBLIC_FINANCIAL_URL || process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
+  const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
+  const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+
   // Close sidebar when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -70,18 +78,18 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'HR Management',
       icon: Users,
       children: [
-        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: 'http://localhost:3002' },
-        { id: 'employees', label: 'Employees', icon: Users, href: 'http://localhost:3002/employees' },
-        { id: 'stores', label: 'Stores', icon: Building2, href: 'http://localhost:3002/stores' },
-        { id: 'attendance', label: 'Attendance', icon: Clock, href: 'http://localhost:3002/attendance' },
-        { id: 'geofencing', label: 'Geofencing', icon: Target, href: 'http://localhost:3002/geofencing' },
-        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: 'http://localhost:3002/payroll' },
-        { id: 'payslips', label: 'Payslips', icon: FileText, href: 'http://localhost:3002/payslips' },
-        { id: 'performance', label: 'Performance', icon: Target, href: 'http://localhost:3002/performance' },
-        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: 'http://localhost:3002/recruitment' },
-        { id: 'training', label: 'Training', icon: GraduationCap, href: 'http://localhost:3002/training' },
-        { id: 'benefits', label: 'Benefits', icon: Heart, href: 'http://localhost:3002/benefits' },
-        { id: 'compliance', label: 'Compliance', icon: Shield, href: 'http://localhost:3002/compliance' }
+        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: `${HRMS_URL}` },
+        { id: 'employees', label: 'Employees', icon: Users, href: `${HRMS_URL}/employees` },
+        { id: 'stores', label: 'Stores', icon: Building2, href: `${HRMS_URL}/stores` },
+        { id: 'attendance', label: 'Attendance', icon: Clock, href: `${HRMS_URL}/attendance` },
+        { id: 'geofencing', label: 'Geofencing', icon: Target, href: `${HRMS_URL}/geofencing` },
+        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: `${HRMS_URL}/payroll` },
+        { id: 'payslips', label: 'Payslips', icon: FileText, href: `${HRMS_URL}/payslips` },
+        { id: 'performance', label: 'Performance', icon: Target, href: `${HRMS_URL}/performance` },
+        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: `${HRMS_URL}/recruitment` },
+        { id: 'training', label: 'Training', icon: GraduationCap, href: `${HRMS_URL}/training` },
+        { id: 'benefits', label: 'Benefits', icon: Heart, href: `${HRMS_URL}/benefits` },
+        { id: 'compliance', label: 'Compliance', icon: Shield, href: `${HRMS_URL}/compliance` }
       ]
     },
     {
@@ -89,10 +97,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'CRM & Sales',
       icon: Users,
       children: [
-        { id: 'customers', label: 'Customers', icon: Users, href: 'http://localhost:3001/customers' },
-        { id: 'loyalty', label: 'Loyalty Program', icon: Heart, href: 'http://localhost:3001/loyalty' },
-        { id: 'orders', label: 'Sales Orders', icon: ShoppingCart, href: 'http://localhost:3005/orders' },
-        { id: 'prescriptions', label: 'Prescriptions', icon: FileText, href: 'http://localhost:3005/prescriptions' }
+        { id: 'customers', label: 'Customers', icon: Users, href: `${CRM_URL}/customers` },
+        { id: 'loyalty', label: 'Loyalty Program', icon: Heart, href: `${CRM_URL}/loyalty` },
+        { id: 'orders', label: 'Sales Orders', icon: ShoppingCart, href: `${SALES_URL}/orders` },
+        { id: 'prescriptions', label: 'Prescriptions', icon: FileText, href: `${SALES_URL}/prescriptions` }
       ]
     },
     {
@@ -100,10 +108,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Inventory',
       icon: Package,
       children: [
-        { id: 'products', label: 'Products', icon: Package, href: 'http://localhost:3003/products' },
-        { id: 'stock', label: 'Stock Management', icon: Database, href: 'http://localhost:3003/stock' },
-        { id: 'categories', label: 'Categories', icon: Folder, href: 'http://localhost:3003/categories' },
-        { id: 'suppliers', label: 'Suppliers', icon: Building2, href: 'http://localhost:3003/suppliers' }
+        { id: 'products', label: 'Products', icon: Package, href: `${INVENTORY_URL}/products` },
+        { id: 'stock', label: 'Stock Management', icon: Database, href: `${INVENTORY_URL}/stock` },
+        { id: 'categories', label: 'Categories', icon: Folder, href: `${INVENTORY_URL}/categories` },
+        { id: 'suppliers', label: 'Suppliers', icon: Building2, href: `${INVENTORY_URL}/suppliers` }
       ]
     },
     {
@@ -111,29 +119,29 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Financial',
       icon: DollarSign,
       children: [
-        { id: 'financial-dashboard', label: 'Financial Dashboard', icon: BarChart3, href: 'http://localhost:3004' },
-        { id: 'income', label: 'Income Management', icon: TrendingUp, href: 'http://localhost:3004/income' },
-        { id: 'expenses', label: 'Expense Management', icon: TrendingDown, href: 'http://localhost:3004/expenses' },
-        { id: 'accounts-receivable', label: 'Accounts Receivable', icon: Receipt, href: 'http://localhost:3004/accounts-receivable' },
-        { id: 'accounts-payable', label: 'Accounts Payable', icon: Banknote, href: 'http://localhost:3004/accounts-payable' },
-        { id: 'bank-reconciliation', label: 'Bank Reconciliation', icon: Building2, href: 'http://localhost:3004/bank-reconciliation' },
-        { id: 'tax-management', label: 'Tax Management', icon: Shield, href: 'http://localhost:3004/tax-management' },
-        { id: 'budget-management', label: 'Budget Management', icon: Target, href: 'http://localhost:3004/budget-management' },
-        { id: 'reports', label: 'Financial Reports', icon: BarChart3, href: 'http://localhost:3004/reports' },
-        { id: 'settings', label: 'Financial Settings', icon: Settings, href: 'http://localhost:3004/settings' },
-        { id: 'forecasting', label: 'Financial Forecasting', icon: TrendingUp, href: 'http://localhost:3004/forecasting' },
-        { id: 'treasury', label: 'Treasury Management', icon: CreditCard, href: 'http://localhost:3004/treasury' },
-        { id: 'banking', label: 'Banking Management', icon: Building2, href: 'http://localhost:3004/banking' },
-        { id: 'risk', label: 'Risk Management', icon: AlertTriangle, href: 'http://localhost:3004/risk' },
-        { id: 'compliance', label: 'Compliance', icon: Shield, href: 'http://localhost:3004/compliance' },
-        { id: 'chart-of-accounts', label: 'Chart of Accounts', icon: Calculator, href: 'http://localhost:3004/chart-of-accounts' },
-        { id: 'ledger', label: 'General Ledger', icon: FileText, href: 'http://localhost:3004/ledger' },
-        { id: 'journal-entries', label: 'Journal Entries', icon: FileText, href: 'http://localhost:3004/journal-entries' },
-        { id: 'trial-balance', label: 'Trial Balance', icon: Calculator, href: 'http://localhost:3004/trial-balance' },
-        { id: 'budgets', label: 'Budgets', icon: Target, href: 'http://localhost:3004/budgets' },
-        { id: 'tds', label: 'TDS Management', icon: Shield, href: 'http://localhost:3004/tds' },
-        { id: 'pl-statements', label: 'P&L Statements', icon: FileText, href: 'http://localhost:3004/pl-statements' },
-        { id: 'profit-loss', label: 'Profit & Loss', icon: FileText, href: 'http://localhost:3004/profit-loss' }
+        { id: 'financial-dashboard', label: 'Financial Dashboard', icon: BarChart3, href: `${FINANCIAL_URL}` },
+        { id: 'income', label: 'Income Management', icon: TrendingUp, href: `${FINANCIAL_URL}/income` },
+        { id: 'expenses', label: 'Expense Management', icon: TrendingDown, href: `${FINANCIAL_URL}/expenses` },
+        { id: 'accounts-receivable', label: 'Accounts Receivable', icon: Receipt, href: `${FINANCIAL_URL}/accounts-receivable` },
+        { id: 'accounts-payable', label: 'Accounts Payable', icon: Banknote, href: `${FINANCIAL_URL}/accounts-payable` },
+        { id: 'bank-reconciliation', label: 'Bank Reconciliation', icon: Building2, href: `${FINANCIAL_URL}/bank-reconciliation` },
+        { id: 'tax-management', label: 'Tax Management', icon: Shield, href: `${FINANCIAL_URL}/tax-management` },
+        { id: 'budget-management', label: 'Budget Management', icon: Target, href: `${FINANCIAL_URL}/budget-management` },
+        { id: 'reports', label: 'Financial Reports', icon: BarChart3, href: `${FINANCIAL_URL}/reports` },
+        { id: 'settings', label: 'Financial Settings', icon: Settings, href: `${FINANCIAL_URL}/settings` },
+        { id: 'forecasting', label: 'Financial Forecasting', icon: TrendingUp, href: `${FINANCIAL_URL}/forecasting` },
+        { id: 'treasury', label: 'Treasury Management', icon: CreditCard, href: `${FINANCIAL_URL}/treasury` },
+        { id: 'banking', label: 'Banking Management', icon: Building2, href: `${FINANCIAL_URL}/banking` },
+        { id: 'risk', label: 'Risk Management', icon: AlertTriangle, href: `${FINANCIAL_URL}/risk` },
+        { id: 'compliance', label: 'Compliance', icon: Shield, href: `${FINANCIAL_URL}/compliance` },
+        { id: 'chart-of-accounts', label: 'Chart of Accounts', icon: Calculator, href: `${FINANCIAL_URL}/chart-of-accounts` },
+        { id: 'ledger', label: 'General Ledger', icon: FileText, href: `${FINANCIAL_URL}/ledger` },
+        { id: 'journal-entries', label: 'Journal Entries', icon: FileText, href: `${FINANCIAL_URL}/journal-entries` },
+        { id: 'trial-balance', label: 'Trial Balance', icon: Calculator, href: `${FINANCIAL_URL}/trial-balance` },
+        { id: 'budgets', label: 'Budgets', icon: Target, href: `${FINANCIAL_URL}/budgets` },
+        { id: 'tds', label: 'TDS Management', icon: Shield, href: `${FINANCIAL_URL}/tds` },
+        { id: 'pl-statements', label: 'P&L Statements', icon: FileText, href: `${FINANCIAL_URL}/pl-statements` },
+        { id: 'profit-loss', label: 'Profit & Loss', icon: FileText, href: `${FINANCIAL_URL}/profit-loss` }
       ]
     },
     {
@@ -141,12 +149,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Sales & POS',
       icon: ShoppingCart,
       children: [
-        { id: 'sales-dashboard', label: 'Sales Dashboard', icon: BarChart3, href: 'http://localhost:3005' },
-        { id: 'orders', label: 'Orders', icon: ShoppingCart, href: 'http://localhost:3005/orders' },
-        { id: 'customers', label: 'Customers', icon: Users, href: 'http://localhost:3005/customers' },
-        { id: 'products', label: 'Products', icon: Package, href: 'http://localhost:3005/products' },
-        { id: 'pos', label: 'POS System', icon: CreditCard, href: 'http://localhost:3005/pos' },
-        { id: 'reports', label: 'Sales Reports', icon: FileText, href: 'http://localhost:3005/reports' }
+        { id: 'sales-dashboard', label: 'Sales Dashboard', icon: BarChart3, href: `${SALES_URL}` },
+        { id: 'orders', label: 'Orders', icon: ShoppingCart, href: `${SALES_URL}/orders` },
+        { id: 'customers', label: 'Customers', icon: Users, href: `${SALES_URL}/customers` },
+        { id: 'products', label: 'Products', icon: Package, href: `${SALES_URL}/products` },
+        { id: 'pos', label: 'POS System', icon: CreditCard, href: `${SALES_URL}/pos` },
+        { id: 'reports', label: 'Sales Reports', icon: FileText, href: `${SALES_URL}/reports` }
       ]
     },
     {
@@ -154,12 +162,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Admin Panel',
       icon: Settings,
       children: [
-        { id: 'admin-dashboard', label: 'Admin Dashboard', icon: BarChart3, href: 'http://localhost:3006' },
-        { id: 'users', label: 'User Management', icon: Users, href: 'http://localhost:3006/users' },
-        { id: 'roles', label: 'Role Management', icon: Shield, href: 'http://localhost:3006/roles' },
-        { id: 'settings', label: 'System Settings', icon: Settings, href: 'http://localhost:3006/settings' },
-        { id: 'security', label: 'Security', icon: Shield, href: 'http://localhost:3006/security' },
-        { id: 'logs', label: 'System Logs', icon: FileText, href: 'http://localhost:3006/logs' }
+        { id: 'admin-dashboard', label: 'Admin Dashboard', icon: BarChart3, href: `${ADMIN_URL}` },
+        { id: 'users', label: 'User Management', icon: Users, href: `${ADMIN_URL}/users` },
+        { id: 'roles', label: 'Role Management', icon: Shield, href: `${ADMIN_URL}/roles` },
+        { id: 'settings', label: 'System Settings', icon: Settings, href: `${ADMIN_URL}/settings` },
+        { id: 'security', label: 'Security', icon: Shield, href: `${ADMIN_URL}/security` },
+        { id: 'logs', label: 'System Logs', icon: FileText, href: `${ADMIN_URL}/logs` }
       ]
     },
     {
@@ -299,9 +307,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             if (hasChildren && accessibleChildren && accessibleChildren.length > 0) {
               toggleExpanded(item.id)
             } else if (item.href) {
-              // Check if it's a microservice URL (contains localhost:300)
-              if (item.href.includes('localhost:300')) {
-                // Open microservice in new tab
+              // Check if it's an external URL (starts with http:// or https://)
+              if (item.href.startsWith('http://') || item.href.startsWith('https://')) {
+                // Open external/microservice URL in new tab
                 window.open(item.href, '_blank')
               } else {
                 // Navigate within shell

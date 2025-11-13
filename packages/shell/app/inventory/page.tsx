@@ -1,13 +1,46 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { getInventoryUrl } from '@/lib/microservice-urls'
 
 export default function InventoryPage() {
+  const [error, setError] = useState<string | null>(null)
+
   useEffect(() => {
-    // Get Inventory URL from environment variable
-    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-    window.location.href = INVENTORY_URL
+    try {
+      const INVENTORY_URL = getInventoryUrl()
+      
+      if (!INVENTORY_URL || INVENTORY_URL === window.location.origin) {
+        setError('Inventory URL is not configured. Please set NEXT_PUBLIC_INVENTORY_URL environment variable.')
+        console.error('❌ Inventory URL not configured properly:', INVENTORY_URL)
+        return
+      }
+      
+      console.log('Inventory Page - Redirecting to Inventory:', INVENTORY_URL)
+      window.location.href = INVENTORY_URL
+    } catch (err) {
+      console.error('Error redirecting to Inventory:', err)
+      setError('Failed to redirect to Inventory. Please check configuration.')
+    }
   }, [])
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-50 via-rose-50 to-pink-50 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-6">
+          <div className="text-red-600 text-4xl mb-4">⚠️</div>
+          <h2 className="text-xl font-bold text-red-800 mb-2">Configuration Error</h2>
+          <p className="text-red-600 mb-4">{error}</p>
+          <button
+            onClick={() => window.location.href = '/tenant-admin'}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+          >
+            Go to Dashboard
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 flex items-center justify-center">

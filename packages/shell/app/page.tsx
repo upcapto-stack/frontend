@@ -56,11 +56,13 @@ export default function Home() {
           break
         case 'hr':
         case 'hr_manager':
+          const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
           sessionStorage.setItem('hrms_referrer', window.location.href)
-          router.push('http://localhost:3002')
+          window.location.href = HRMS_URL
           break
         case 'accountant':
-          router.push('http://localhost:3004')
+          const FINANCIAL_URL = process.env.NEXT_PUBLIC_FINANCIAL_URL || process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
+          window.location.href = FINANCIAL_URL
           break
       }
     }
@@ -322,8 +324,9 @@ export default function Home() {
                     variant="outline" 
                     className="h-24 flex flex-col space-y-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-500 transition-all border-gray-200 dark:border-gray-700"
                     onClick={() => {
+                      const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
                       sessionStorage.setItem('hrms_referrer', window.location.href)
-                      window.location.href = 'http://localhost:3002'
+                      window.location.href = HRMS_URL
                     }}
                   >
                     <Users className="w-6 h-6 text-blue-500" />
@@ -448,8 +451,9 @@ export default function Home() {
                       className="group p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-lg transition-all cursor-pointer"
                       onClick={() => {
                         if (feature.name === 'HRMS Module') {
+                          const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
                           sessionStorage.setItem('hrms_referrer', window.location.href)
-                          window.location.href = 'http://localhost:3002'
+                          window.location.href = HRMS_URL
                         } else if (feature.name === 'Finance Module') {
                           router.push('/finance')
                         } else if (feature.name === 'CRM Module') {

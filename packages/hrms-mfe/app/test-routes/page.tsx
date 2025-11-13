@@ -13,7 +13,7 @@ export default function TestRoutesPage() {
   const routes = [
     { path: '/', name: 'Home Dashboard', description: 'Main HRMS dashboard' },
     { path: '/employees', name: 'Employee List', description: 'View all employees' },
-    { path: '/employees/add', name: 'Add Employee', description: 'Add new employee form' },
+    { path: '/employees/onboarding', name: 'Employee Onboarding', description: 'Employee onboarding process' },
     { path: '/attendance', name: 'Attendance', description: 'Attendance management' },
     { path: '/leaves', name: 'Leave Management', description: 'Leave requests and approvals' },
     { path: '/payroll', name: 'Payroll', description: 'Salary and payroll processing' },
@@ -21,7 +21,7 @@ export default function TestRoutesPage() {
     { path: '/reports', name: 'Reports', description: 'HR reports and analytics' },
     { path: '/hr', name: 'HR Modules', description: 'HR module selection' },
     { path: '/hr/dashboard', name: 'HR Dashboard', description: 'HR analytics dashboard' },
-    { path: '/hr/employees', name: 'HR Employees', description: 'HR employee management' },
+    { path: '/employees', name: 'Employee Management', description: 'Employee management' },
     { path: '/hr/attendance', name: 'HR Attendance', description: 'HR attendance tracking' },
     { path: '/hr/payroll', name: 'HR Payroll', description: 'HR payroll processing' },
     { path: '/hr/benefits', name: 'HR Benefits', description: 'HR benefits management' },

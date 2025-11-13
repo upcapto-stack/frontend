@@ -15,7 +15,9 @@ export default function Navigation({
   className = ""
 }: NavigationProps) {
   const router = useRouter()
-  const [dashboardUrl, setDashboardUrl] = useState('http://localhost:3000/tenant-admin')
+  // Get Shell URL from environment variable
+  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+  const [dashboardUrl, setDashboardUrl] = useState(`${SHELL_URL}/tenant-admin`)
 
   useEffect(() => {
     // Get user role from localStorage or session
@@ -25,22 +27,22 @@ export default function Navigation({
     // Default to tenant-admin dashboard
     switch (role) {
       case 'super-admin':
-        setDashboardUrl('http://localhost:3000/tenant-admin')
+        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
         break
       case 'admin':
-        setDashboardUrl('http://localhost:3000/tenant-admin')
+        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
         break
       case 'hr-manager':
       case 'hr':
-        setDashboardUrl('http://localhost:3000/tenant-admin')
+        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
         break
       case 'employee':
-        setDashboardUrl('http://localhost:3000/tenant-admin')
+        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
         break
       default:
-        setDashboardUrl('http://localhost:3000/tenant-admin')
+        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
     }
-  }, [])
+  }, [SHELL_URL])
 
   const handleBackNavigation = () => {
     console.log('=== Back Navigation Debug ===')
@@ -59,7 +61,10 @@ export default function Navigation({
     }
     
     // Second priority: Check if we came from the shell app via referrer
-    if (document.referrer && document.referrer.includes('localhost:3000') && !document.referrer.includes('localhost:3002')) {
+    // Check if referrer is from shell (not from HRMS itself)
+    if (document.referrer && 
+        !document.referrer.includes(window.location.hostname) && 
+        (document.referrer.includes(SHELL_URL) || document.referrer.includes('shell'))) {
       console.log('✅ Navigating back to document referrer:', document.referrer)
       window.location.href = document.referrer
       return

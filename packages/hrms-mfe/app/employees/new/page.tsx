@@ -77,7 +77,7 @@ export default function NewEmployeePage() {
         if (result.success) {
           setNotification({ type: 'success', message: 'Employee created successfully' })
           setTimeout(() => {
-            router.push('/hr/employees')
+            router.push('/employees')
           }, 1500)
           return
         } else {
@@ -90,7 +90,7 @@ export default function NewEmployeePage() {
       // Simulate creation for demo
       setNotification({ type: 'success', message: 'Employee created (Demo Mode)' })
       setTimeout(() => {
-        router.push('/hr/employees')
+        router.push('/employees')
       }, 1500)
       
     } catch (error) {
@@ -133,7 +133,7 @@ export default function NewEmployeePage() {
         <div className="px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Link href="/hr/employees" className="flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+              <Link href="/employees" className="flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
                 <ChevronRight className="w-4 h-4 rotate-180" />
                 <span className="text-sm font-medium">Back to Employees</span>
               </Link>
@@ -346,7 +346,7 @@ export default function NewEmployeePage() {
             {/* Action Buttons */}
             <div className="flex items-center justify-end space-x-4">
               <Link
-                href="/hr/employees"
+                href="/employees"
                 className="flex items-center space-x-2 px-6 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
               >
                 <X className="w-4 h-4" />

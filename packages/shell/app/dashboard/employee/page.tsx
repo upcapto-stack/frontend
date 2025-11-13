@@ -437,7 +437,7 @@ export default function EmployeeDashboard() {
               <div>
                 <h3 className="text-xl font-bold mb-2">Total Employee Routes Available</h3>
                 <p className="text-blue-100">All 42+ employee-centric routes from HRMS Micro-Frontend are now accessible from this dashboard</p>
-                <p className="text-blue-200 text-sm mt-2">✅ Using existing HRMS MFE routes (localhost:3002) - No duplicate routes created!</p>
+                <p className="text-blue-200 text-sm mt-2">✅ Using existing HRMS MFE routes - No duplicate routes created!</p>
               </div>
               <Badge variant="secondary" className="bg-white/20 text-white text-lg px-4 py-2">
                 42+ Routes

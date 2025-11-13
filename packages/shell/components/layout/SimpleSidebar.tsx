@@ -209,7 +209,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-green-400',
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
-        { name: 'Financial Dashboard', path: 'http://localhost:3004/financial', icon: LayoutDashboard },
+        { name: 'Financial Dashboard', path: `${FINANCE_URL}/financial`, icon: LayoutDashboard },
         { name: 'Reports', path: '/financial/reports', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },
@@ -453,7 +453,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     const microserviceUrl = getMicroserviceUrl(path)
     if (microserviceUrl) {
       // Store referrer for back navigation (for HRMS specifically)
-      if (microserviceUrl.includes('localhost:3002') || microserviceUrl.includes('hrms')) {
+      if (microserviceUrl.includes('hrms') || path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
         sessionStorage.setItem('hrms_referrer', window.location.href)
       }
       // Use window.location.href for full page navigation to microservice
