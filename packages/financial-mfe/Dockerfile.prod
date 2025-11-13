@@ -22,7 +22,14 @@ RUN apk add --no-cache libc6-compat
 RUN corepack enable
 RUN corepack prepare pnpm@latest --activate
 WORKDIR /app
+
+# Copy node_modules and workspace files from deps stage
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/package.json ./package.json
+COPY --from=deps /app/pnpm-lock.yaml ./pnpm-lock.yaml
+COPY --from=deps /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
+
+# Copy source code
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 COPY packages/shared ./packages/shared
 COPY packages/financial-mfe ./packages/financial-mfe
@@ -31,9 +38,10 @@ COPY packages/financial-mfe ./packages/financial-mfe
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Build the application
-WORKDIR /app/packages/financial-mfe
-RUN pnpm run build
+# Build the application from workspace root
+# pnpm needs to resolve workspace from root, so we use --filter
+WORKDIR /app
+RUN pnpm --filter financial-mfe run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
