@@ -4,8 +4,35 @@
  */
 
 // Get API base URL from environment variables
+// API_BASE_URL should be the backend base URL (e.g., https://backend.azurewebsites.net/api)
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'
-export const CRM_API_URL = process.env.NEXT_PUBLIC_CRM_API_URL || `${API_BASE_URL}/api/crm`
+
+// CRM API URL - if explicitly set, use it; otherwise construct from API_BASE_URL
+// Handle both cases: API_BASE_URL with /api suffix and without
+function getCRMAPIUrl(): string {
+  // If CRM_API_URL is explicitly set, use it
+  if (process.env.NEXT_PUBLIC_CRM_API_URL) {
+    return process.env.NEXT_PUBLIC_CRM_API_URL
+  }
+  
+  // Otherwise, construct from API_BASE_URL
+  const baseUrl = API_BASE_URL.trim()
+  
+  // If API_BASE_URL already ends with /api, just append /crm
+  if (baseUrl.endsWith('/api')) {
+    return `${baseUrl}/crm`
+  }
+  
+  // If API_BASE_URL ends with /api/, append crm
+  if (baseUrl.endsWith('/api/')) {
+    return `${baseUrl}crm`
+  }
+  
+  // Otherwise, append /api/crm
+  return `${baseUrl}/api/crm`
+}
+
+export const CRM_API_URL = getCRMAPIUrl()
 export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10)
 export const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 

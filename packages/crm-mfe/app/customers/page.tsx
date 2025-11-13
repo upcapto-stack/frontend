@@ -34,6 +34,7 @@ import {
   Sun,
   Building2} from 'lucide-react'
 import ProtectedComponent from '@/components/auth/ProtectedComponent'
+import { CRM_ENDPOINTS } from '@/lib/api-config'
 
 interface Customer {
   id: string
@@ -65,8 +66,6 @@ interface Customer {
   loyaltyPoints?: number
   walletBalance?: number
 }
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'
 
 export default function CustomerManagementDashboard() {
   const router = useRouter()
@@ -126,7 +125,7 @@ export default function CustomerManagementDashboard() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch(`${API_BASE_URL}/crm/customers`, {
+      const response = await fetch(CRM_ENDPOINTS.customers, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -246,7 +245,7 @@ export default function CustomerManagementDashboard() {
   const handleCreateCustomer = async () => {
     try {
       setError(null)
-      const response = await fetch(`${API_BASE_URL}/crm/customers`, {
+      const response = await fetch(CRM_ENDPOINTS.customers, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -300,7 +299,7 @@ export default function CustomerManagementDashboard() {
 
     try {
       setError(null)
-      const response = await fetch(`${API_BASE_URL}/crm/customers/${customerId}`, {
+      const response = await fetch(CRM_ENDPOINTS.customer(customerId), {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token') || ''}`

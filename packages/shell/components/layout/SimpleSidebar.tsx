@@ -17,6 +17,14 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const pathname = usePathname()
   const { user } = useAuth()
   
+  // Microservice base URLs - defined at component level for use in menuItems
+  const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+  const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
+  const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
+  const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
+  const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
+  const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+  
   // Auto-detect which section should be expanded based on current pathname
   const getActiveSectionId = (): string | null => {
     if (pathname?.startsWith('/hr') || pathname?.startsWith('/attendance') || pathname?.startsWith('/leaves') || pathname?.startsWith('/payroll')) {
@@ -72,13 +80,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
   // Helper function to map routes to microservice URLs
   const getMicroserviceUrl = (path: string): string | null => {
-    // Microservice base URLs
-    const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-    const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
-    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-    const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
-    const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
-    const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+    // Using component-level microservice URLs defined above
 
     // HRMS routes (port 3002) - Handle all HR-related paths
     if (path.startsWith('/hr') || 
