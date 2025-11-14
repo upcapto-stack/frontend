@@ -13,6 +13,18 @@ export function getMicroserviceUrl(
   defaultPort: number
 ): string {
   try {
+    // Debug logging
+    console.log(`🔍 getMicroserviceUrl(${serviceName}):`, {
+      envVar,
+      envVarType: typeof envVar,
+      envVarLength: envVar?.length,
+      isUndefined: envVar === undefined,
+      isNull: envVar === null,
+      isString: typeof envVar === 'string',
+      trimmed: envVar?.trim(),
+      windowOrigin: typeof window !== 'undefined' ? window.location.origin : 'N/A'
+    })
+    
     // If environment variable is set and valid, use it
     if (envVar && 
         typeof envVar === 'string' &&
@@ -43,6 +55,12 @@ export function getMicroserviceUrl(
       console.warn(`⚠️  ${serviceName} URL format unexpected: ${trimmedUrl}`)
       return trimmedUrl
     }
+    
+    // If envVar is undefined or empty, log detailed error
+    console.error(`❌ ${serviceName} URL (NEXT_PUBLIC_${serviceName.toUpperCase()}_URL) is not set!`)
+    console.error(`   envVar value:`, envVar)
+    console.error(`   envVar type:`, typeof envVar)
+    console.error(`   This variable needs to be set at BUILD TIME in Pipeline Variables, not just App Service Configuration!`)
 
     // Check if we're in browser
     if (typeof window !== 'undefined') {
@@ -181,5 +199,90 @@ export function getShellUrl(): string {
     return window.location.origin
   }
   return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+}
+
+/**
+ * Smart URL constructor that prevents duplicate path prefixes
+ * This is the BEST PRACTICE solution for all route navigation
+ * 
+ * @param baseUrl - The base microservice URL (e.g., "https://example.com/financial")
+ * @param path - The route path (e.g., "/financial/reports")
+ * @returns The correctly constructed URL without duplicates
+ * 
+ * @example
+ * // If baseUrl already has /financial, it removes duplicate
+ * buildMicroserviceUrl("https://example.com/financial", "/financial/reports")
+ * // Returns: "https://example.com/financial/reports"
+ * 
+ * // If baseUrl doesn't have the prefix, it adds the full path
+ * buildMicroserviceUrl("https://example.com", "/financial/reports")
+ * // Returns: "https://example.com/financial/reports"
+ */
+export function buildMicroserviceUrl(baseUrl: string, path: string): string {
+  if (!baseUrl || !path) {
+    return baseUrl || path || ''
+  }
+
+  // Normalize baseUrl - remove trailing slash
+  let normalizedBase = baseUrl.trim()
+  if (normalizedBase.endsWith('/')) {
+    normalizedBase = normalizedBase.slice(0, -1)
+  }
+
+  // Normalize path - ensure it starts with /
+  let normalizedPath = path.trim()
+  if (!normalizedPath.startsWith('/')) {
+    normalizedPath = '/' + normalizedPath
+  }
+
+  // Extract the path segment from baseUrl (everything after the domain)
+  try {
+    const baseUrlObj = new URL(normalizedBase)
+    const basePath = baseUrlObj.pathname // e.g., "/financial" or "/hrms"
+    
+    // If baseUrl has no path (just domain), add the full path
+    if (!basePath || basePath === '/') {
+      return `${normalizedBase}${normalizedPath}`
+    }
+
+    // Extract the first segment of basePath (e.g., "financial" from "/financial")
+    const basePathSegments = basePath.split('/').filter(Boolean)
+    const firstBaseSegment = basePathSegments[0] // e.g., "financial", "hrms", "crm"
+
+    // Extract the first segment of the incoming path
+    const pathSegments = normalizedPath.split('/').filter(Boolean)
+    const firstPathSegment = pathSegments[0] // e.g., "financial", "reports"
+
+    // Check if the first segment of path matches the base path segment
+    // This handles cases like:
+    // - baseUrl: "https://example.com/financial", path: "/financial/reports" → remove duplicate
+    // - baseUrl: "https://example.com/financial", path: "/reports" → keep as is
+    if (firstPathSegment === firstBaseSegment) {
+      // Remove the duplicate prefix from path
+      const remainingPath = '/' + pathSegments.slice(1).join('/')
+      return `${normalizedBase}${remainingPath}`
+    }
+
+    // No duplicate, just append the path
+    return `${normalizedBase}${normalizedPath}`
+  } catch (error) {
+    // If baseUrl is not a valid URL (e.g., relative path), use simple string matching
+    // This handles relative paths like "/financial" or "/hrms"
+    const basePathSegments = normalizedBase.split('/').filter(Boolean)
+    const lastBaseSegment = basePathSegments[basePathSegments.length - 1] // Last segment of base
+    
+    const pathSegments = normalizedPath.split('/').filter(Boolean)
+    const firstPathSegment = pathSegments[0]
+
+    // Check if path starts with the same segment as base ends with
+    if (lastBaseSegment && firstPathSegment === lastBaseSegment) {
+      // Remove duplicate
+      const remainingPath = '/' + pathSegments.slice(1).join('/')
+      return `${normalizedBase}${remainingPath}`
+    }
+
+    // No duplicate, append path
+    return `${normalizedBase}${normalizedPath}`
+  }
 }
 

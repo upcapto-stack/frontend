@@ -133,10 +133,14 @@ const nextConfig = {
     config.resolve.alias = config.resolve.alias || {};
     const sharedPath = require('path').resolve(__dirname, '../shared/src');
     config.resolve.alias['@shared'] = sharedPath;
+    config.resolve.alias['@etelios/shared'] = sharedPath;
     
     // Also add for subpath patterns (for @shared/hooks/... imports)
     if (!config.resolve.alias['@shared/hooks']) {
       config.resolve.alias['@shared/hooks'] = require('path').resolve(__dirname, '../shared/src/hooks');
+    }
+    if (!config.resolve.alias['@etelios/shared/hooks']) {
+      config.resolve.alias['@etelios/shared/hooks'] = require('path').resolve(__dirname, '../shared/src/hooks');
     }
     
     // Fix for "self is not defined" in Next.js internal dependencies

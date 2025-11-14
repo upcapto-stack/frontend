@@ -42,3 +42,4 @@ The project specifies `"packageManager": "pnpm@8.0.0"` in package.json, but we'r
 - Update package.json to `"packageManager": "pnpm@9.15.9"`
 - Or keep using 9.15.9 (it will work fine)
 
+

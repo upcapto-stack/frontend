@@ -20,28 +20,50 @@ export default function HRPage() {
         HRMS_URL_hasPath: HRMS_URL && HRMS_URL !== window.location.origin && (HRMS_URL.includes('/hrms') || HRMS_URL.includes('/hr'))
       })
       
-      // Validate URL before redirecting
-      // Allow same origin if it has a path (path-based routing)
-      const isValidUrl = HRMS_URL && 
-        HRMS_URL.trim() !== '' && 
-        (HRMS_URL !== window.location.origin || HRMS_URL.includes('/hrms') || HRMS_URL.includes('/hr'))
-      
-      if (!isValidUrl) {
+      // Validate and fix URL if needed
+      if (!HRMS_URL || HRMS_URL.trim() === '') {
         setError('HRMS URL is not configured. Please set NEXT_PUBLIC_HRMS_URL environment variable.')
         console.error('❌ HRMS URL not configured properly:', HRMS_URL)
-        console.error('   Expected format: https://your-app-service.azurewebsites.net/hrms')
-        console.error('   Or relative path: /hrms')
         return
+      }
+      
+      let finalHRMS_URL = HRMS_URL.trim()
+      
+      // If URL is same as current origin (no path), add /hrms path
+      if (finalHRMS_URL === window.location.origin) {
+        finalHRMS_URL = `${window.location.origin}/hrms`
+        console.log('⚠️  HRMS URL missing path, auto-adding /hrms:', finalHRMS_URL)
+      }
+      
+      // If URL ends with / but no path segment, add hrms
+      if (finalHRMS_URL.endsWith('/') && !finalHRMS_URL.includes('/hrms') && !finalHRMS_URL.includes('/hr')) {
+        finalHRMS_URL = `${finalHRMS_URL}hrms`
+        console.log('⚠️  HRMS URL ends with /, adding hrms:', finalHRMS_URL)
+      }
+      
+      // Final validation - should have /hrms or /hr in path
+      if (!finalHRMS_URL.includes('/hrms') && !finalHRMS_URL.includes('/hr')) {
+        // If it's a full URL without path, add /hrms
+        if (finalHRMS_URL.startsWith('http://') || finalHRMS_URL.startsWith('https://')) {
+          finalHRMS_URL = `${finalHRMS_URL}/hrms`
+          console.log('⚠️  HRMS URL missing /hrms path, auto-adding:', finalHRMS_URL)
+        } else {
+          setError('HRMS URL is not configured. Please set NEXT_PUBLIC_HRMS_URL environment variable.')
+          console.error('❌ HRMS URL not configured properly:', HRMS_URL)
+          console.error('   Expected format: https://your-app-service.azurewebsites.net/hrms')
+          console.error('   Or relative path: /hrms')
+          return
+        }
       }
       
       // Store the referrer URL (where user came from) for HRMS back button
       // If no referrer, default to tenant-admin
       const referrerUrl = document.referrer || `${SHELL_URL}/tenant-admin`
-      console.log('HR Page - Redirecting to HRMS:', HRMS_URL)
+      console.log('HR Page - Redirecting to HRMS:', finalHRMS_URL)
       console.log('HR Page - Setting hrms_referrer to:', referrerUrl)
       console.log('HR Page - Document referrer:', document.referrer)
       sessionStorage.setItem('hrms_referrer', referrerUrl)
-      window.location.href = HRMS_URL
+      window.location.href = finalHRMS_URL
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
       setError('Failed to redirect to HRMS. Please check configuration.')

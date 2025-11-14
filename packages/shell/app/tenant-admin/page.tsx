@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '@/lib/microservice-urls'
+import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
 import { Building2,
   Users,
   Settings,
@@ -474,24 +474,24 @@ export default function TenantAdminDashboard() {
     if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves')) {
       // Special handling: /hr or /hr/dashboard should go to HRMS root
       if (path === '/hr' || path === '/hr/dashboard') {
-        return `${HRMS_URL}/`
+        return buildMicroserviceUrl(HRMS_URL, '/')
       }
-      return `${HRMS_URL}${path}`
+      return buildMicroserviceUrl(HRMS_URL, path)
     }
     if (path.startsWith('/financial') || path.startsWith('/finance')) {
-      return `${FINANCE_URL}${path}`
+      return buildMicroserviceUrl(FINANCE_URL, path)
     }
     if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
-      return `${INVENTORY_URL}${path}`
+      return buildMicroserviceUrl(INVENTORY_URL, path)
     }
     if (path.startsWith('/sales') || path.startsWith('/pos') || path.startsWith('/orders')) {
-      return `${SALES_URL}${path}`
+      return buildMicroserviceUrl(SALES_URL, path)
     }
     if (path.startsWith('/crm') || path.startsWith('/optical') || path.startsWith('/medical')) {
-      return `${CRM_URL}${path}`
+      return buildMicroserviceUrl(CRM_URL, path)
     }
     if (path.startsWith('/admin')) {
-      return `${ADMIN_URL}${path}`
+      return buildMicroserviceUrl(ADMIN_URL, path)
     }
     return null
   }

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, CheckCircle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
-import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
+import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
 
 interface SidebarProps {
   isOpen: boolean
@@ -79,19 +79,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'HR Management',
       icon: Users,
       children: [
-        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: `${HRMS_URL}` },
-        { id: 'employees', label: 'Employees', icon: Users, href: `${HRMS_URL}/employees` },
-        { id: 'stores', label: 'Stores', icon: Building2, href: `${HRMS_URL}/stores` },
-        { id: 'attendance', label: 'Attendance', icon: Clock, href: `${HRMS_URL}/attendance` },
-        { id: 'geofencing', label: 'Geofencing', icon: Target, href: `${HRMS_URL}/geofencing` },
-        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: `${HRMS_URL}/payroll` },
-        { id: 'deductions', label: 'Deductions', icon: MinusCircle, href: `${HRMS_URL}/payroll/deductions/manage` },
-        { id: 'payslips', label: 'Payslips', icon: FileText, href: `${HRMS_URL}/payslips` },
-        { id: 'performance', label: 'Performance', icon: Target, href: `${HRMS_URL}/performance` },
-        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: `${HRMS_URL}/recruitment` },
-        { id: 'training', label: 'Training', icon: GraduationCap, href: `${HRMS_URL}/training` },
-        { id: 'benefits', label: 'Benefits', icon: Heart, href: `${HRMS_URL}/benefits` },
-        { id: 'compliance', label: 'Compliance', icon: Shield, href: `${HRMS_URL}/compliance` }
+        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/') },
+        { id: 'employees', label: 'Employees', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/employees') },
+        { id: 'stores', label: 'Stores', icon: Building2, href: buildMicroserviceUrl(HRMS_URL, '/stores') },
+        { id: 'attendance', label: 'Attendance', icon: Clock, href: buildMicroserviceUrl(HRMS_URL, '/attendance') },
+        { id: 'geofencing', label: 'Geofencing', icon: Target, href: buildMicroserviceUrl(HRMS_URL, '/geofencing') },
+        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: buildMicroserviceUrl(HRMS_URL, '/payroll') },
+        { id: 'deductions', label: 'Deductions', icon: MinusCircle, href: buildMicroserviceUrl(HRMS_URL, '/payroll/deductions/manage') },
+        { id: 'payslips', label: 'Payslips', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/payslips') },
+        { id: 'performance', label: 'Performance', icon: Target, href: buildMicroserviceUrl(HRMS_URL, '/performance') },
+        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: buildMicroserviceUrl(HRMS_URL, '/recruitment') },
+        { id: 'training', label: 'Training', icon: GraduationCap, href: buildMicroserviceUrl(HRMS_URL, '/training') },
+        { id: 'benefits', label: 'Benefits', icon: Heart, href: buildMicroserviceUrl(HRMS_URL, '/benefits') },
+        { id: 'compliance', label: 'Compliance', icon: Shield, href: buildMicroserviceUrl(HRMS_URL, '/compliance') }
       ]
     },
     {
@@ -99,10 +99,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'CRM & Sales',
       icon: Users,
       children: [
-        { id: 'customers', label: 'Customers', icon: Users, href: `${CRM_URL}/customers` },
-        { id: 'loyalty', label: 'Loyalty Program', icon: Heart, href: `${CRM_URL}/loyalty` },
-        { id: 'orders', label: 'Sales Orders', icon: ShoppingCart, href: `${SALES_URL}/orders` },
-        { id: 'prescriptions', label: 'Prescriptions', icon: FileText, href: `${SALES_URL}/prescriptions` }
+        { id: 'customers', label: 'Customers', icon: Users, href: buildMicroserviceUrl(CRM_URL, '/customers') },
+        { id: 'loyalty', label: 'Loyalty Program', icon: Heart, href: buildMicroserviceUrl(CRM_URL, '/loyalty') },
+        { id: 'orders', label: 'Sales Orders', icon: ShoppingCart, href: buildMicroserviceUrl(SALES_URL, '/orders') },
+        { id: 'prescriptions', label: 'Prescriptions', icon: FileText, href: buildMicroserviceUrl(SALES_URL, '/prescriptions') }
       ]
     },
     {
@@ -110,10 +110,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Inventory',
       icon: Package,
       children: [
-        { id: 'products', label: 'Products', icon: Package, href: `${INVENTORY_URL}/products` },
-        { id: 'stock', label: 'Stock Management', icon: Database, href: `${INVENTORY_URL}/stock` },
-        { id: 'categories', label: 'Categories', icon: Folder, href: `${INVENTORY_URL}/categories` },
-        { id: 'suppliers', label: 'Suppliers', icon: Building2, href: `${INVENTORY_URL}/suppliers` }
+        { id: 'products', label: 'Products', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/products') },
+        { id: 'stock', label: 'Stock Management', icon: Database, href: buildMicroserviceUrl(INVENTORY_URL, '/stock') },
+        { id: 'categories', label: 'Categories', icon: Folder, href: buildMicroserviceUrl(INVENTORY_URL, '/categories') },
+        { id: 'suppliers', label: 'Suppliers', icon: Building2, href: buildMicroserviceUrl(INVENTORY_URL, '/suppliers') }
       ]
     },
     {
@@ -121,29 +121,29 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Financial',
       icon: DollarSign,
       children: [
-        { id: 'financial-dashboard', label: 'Financial Dashboard', icon: BarChart3, href: `${FINANCIAL_URL}` },
-        { id: 'income', label: 'Income Management', icon: TrendingUp, href: `${FINANCIAL_URL}/income` },
-        { id: 'expenses', label: 'Expense Management', icon: TrendingDown, href: `${FINANCIAL_URL}/expenses` },
-        { id: 'accounts-receivable', label: 'Accounts Receivable', icon: Receipt, href: `${FINANCIAL_URL}/accounts-receivable` },
-        { id: 'accounts-payable', label: 'Accounts Payable', icon: Banknote, href: `${FINANCIAL_URL}/accounts-payable` },
-        { id: 'bank-reconciliation', label: 'Bank Reconciliation', icon: Building2, href: `${FINANCIAL_URL}/bank-reconciliation` },
-        { id: 'tax-management', label: 'Tax Management', icon: Shield, href: `${FINANCIAL_URL}/tax-management` },
-        { id: 'budget-management', label: 'Budget Management', icon: Target, href: `${FINANCIAL_URL}/budget-management` },
-        { id: 'reports', label: 'Financial Reports', icon: BarChart3, href: `${FINANCIAL_URL}/reports` },
-        { id: 'settings', label: 'Financial Settings', icon: Settings, href: `${FINANCIAL_URL}/settings` },
-        { id: 'forecasting', label: 'Financial Forecasting', icon: TrendingUp, href: `${FINANCIAL_URL}/forecasting` },
-        { id: 'treasury', label: 'Treasury Management', icon: CreditCard, href: `${FINANCIAL_URL}/treasury` },
-        { id: 'banking', label: 'Banking Management', icon: Building2, href: `${FINANCIAL_URL}/banking` },
-        { id: 'risk', label: 'Risk Management', icon: AlertTriangle, href: `${FINANCIAL_URL}/risk` },
-        { id: 'compliance', label: 'Compliance', icon: Shield, href: `${FINANCIAL_URL}/compliance` },
-        { id: 'chart-of-accounts', label: 'Chart of Accounts', icon: Calculator, href: `${FINANCIAL_URL}/chart-of-accounts` },
-        { id: 'ledger', label: 'General Ledger', icon: FileText, href: `${FINANCIAL_URL}/ledger` },
-        { id: 'journal-entries', label: 'Journal Entries', icon: FileText, href: `${FINANCIAL_URL}/journal-entries` },
-        { id: 'trial-balance', label: 'Trial Balance', icon: Calculator, href: `${FINANCIAL_URL}/trial-balance` },
-        { id: 'budgets', label: 'Budgets', icon: Target, href: `${FINANCIAL_URL}/budgets` },
-        { id: 'tds', label: 'TDS Management', icon: Shield, href: `${FINANCIAL_URL}/tds` },
-        { id: 'pl-statements', label: 'P&L Statements', icon: FileText, href: `${FINANCIAL_URL}/pl-statements` },
-        { id: 'profit-loss', label: 'Profit & Loss', icon: FileText, href: `${FINANCIAL_URL}/profit-loss` }
+        { id: 'financial-dashboard', label: 'Financial Dashboard', icon: BarChart3, href: buildMicroserviceUrl(FINANCIAL_URL, '/') },
+        { id: 'income', label: 'Income Management', icon: TrendingUp, href: buildMicroserviceUrl(FINANCIAL_URL, '/income') },
+        { id: 'expenses', label: 'Expense Management', icon: TrendingDown, href: buildMicroserviceUrl(FINANCIAL_URL, '/expenses') },
+        { id: 'accounts-receivable', label: 'Accounts Receivable', icon: Receipt, href: buildMicroserviceUrl(FINANCIAL_URL, '/accounts-receivable') },
+        { id: 'accounts-payable', label: 'Accounts Payable', icon: Banknote, href: buildMicroserviceUrl(FINANCIAL_URL, '/accounts-payable') },
+        { id: 'bank-reconciliation', label: 'Bank Reconciliation', icon: Building2, href: buildMicroserviceUrl(FINANCIAL_URL, '/bank-reconciliation') },
+        { id: 'tax-management', label: 'Tax Management', icon: Shield, href: buildMicroserviceUrl(FINANCIAL_URL, '/tax-management') },
+        { id: 'budget-management', label: 'Budget Management', icon: Target, href: buildMicroserviceUrl(FINANCIAL_URL, '/budget-management') },
+        { id: 'reports', label: 'Financial Reports', icon: BarChart3, href: buildMicroserviceUrl(FINANCIAL_URL, '/reports') },
+        { id: 'settings', label: 'Financial Settings', icon: Settings, href: buildMicroserviceUrl(FINANCIAL_URL, '/settings') },
+        { id: 'forecasting', label: 'Financial Forecasting', icon: TrendingUp, href: buildMicroserviceUrl(FINANCIAL_URL, '/forecasting') },
+        { id: 'treasury', label: 'Treasury Management', icon: CreditCard, href: buildMicroserviceUrl(FINANCIAL_URL, '/treasury') },
+        { id: 'banking', label: 'Banking Management', icon: Building2, href: buildMicroserviceUrl(FINANCIAL_URL, '/banking') },
+        { id: 'risk', label: 'Risk Management', icon: AlertTriangle, href: buildMicroserviceUrl(FINANCIAL_URL, '/risk') },
+        { id: 'compliance', label: 'Compliance', icon: Shield, href: buildMicroserviceUrl(FINANCIAL_URL, '/compliance') },
+        { id: 'chart-of-accounts', label: 'Chart of Accounts', icon: Calculator, href: buildMicroserviceUrl(FINANCIAL_URL, '/chart-of-accounts') },
+        { id: 'ledger', label: 'General Ledger', icon: FileText, href: buildMicroserviceUrl(FINANCIAL_URL, '/ledger') },
+        { id: 'journal-entries', label: 'Journal Entries', icon: FileText, href: buildMicroserviceUrl(FINANCIAL_URL, '/journal-entries') },
+        { id: 'trial-balance', label: 'Trial Balance', icon: Calculator, href: buildMicroserviceUrl(FINANCIAL_URL, '/trial-balance') },
+        { id: 'budgets', label: 'Budgets', icon: Target, href: buildMicroserviceUrl(FINANCIAL_URL, '/budgets') },
+        { id: 'tds', label: 'TDS Management', icon: Shield, href: buildMicroserviceUrl(FINANCIAL_URL, '/tds') },
+        { id: 'pl-statements', label: 'P&L Statements', icon: FileText, href: buildMicroserviceUrl(FINANCIAL_URL, '/pl-statements') },
+        { id: 'profit-loss', label: 'Profit & Loss', icon: FileText, href: buildMicroserviceUrl(FINANCIAL_URL, '/profit-loss') }
       ]
     },
     {

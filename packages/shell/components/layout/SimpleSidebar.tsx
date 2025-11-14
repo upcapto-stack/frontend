@@ -6,7 +6,7 @@ import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, S
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
-import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
+import { buildMicroserviceUrl } from '../../lib/microservice-urls'
 
 interface SimpleSidebarProps {
   isOpen: boolean
@@ -19,12 +19,12 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const { user } = useAuth()
   
   // Microservice base URLs - defined at component level for use in menuItems
-  const HRMS_URL = getHRMSUrl()
-  const CRM_URL = getCRMUrl()
-  const INVENTORY_URL = getInventoryUrl()
-  const FINANCE_URL = getFinancialUrl()
-  const SALES_URL = getSalesUrl()
-  const ADMIN_URL = getAdminUrl()
+  const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+  const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
+  const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
+  const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
+  const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
+  const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
   
   // Auto-detect which section should be expanded based on current pathname
   const getActiveSectionId = (): string | null => {
@@ -90,23 +90,23 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         path.startsWith('/payroll')) {
       // Special handling: /hr or /hr/dashboard should go to HRMS root
       if (path === '/hr' || path === '/hr/dashboard') {
-        return `${HRMS_URL}/`
+        return buildMicroserviceUrl(HRMS_URL, '/')
       }
-      return `${HRMS_URL}${path}`
+      return buildMicroserviceUrl(HRMS_URL, path)
     }
 
     // Financial routes (port 3004)
     if (path.startsWith('/financial') || path.startsWith('/finance')) {
-      return `${FINANCE_URL}${path}`
+      return buildMicroserviceUrl(FINANCE_URL, path)
     }
 
     // Inventory routes (port 3003)
     if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
       // Special handling: Inventory Dashboard should go to /dashboard instead of /inventory/dashboard
       if (path === '/inventory/dashboard') {
-        return `${INVENTORY_URL}/dashboard`
+        return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
       }
-      return `${INVENTORY_URL}${path}`
+      return buildMicroserviceUrl(INVENTORY_URL, path)
     }
 
     // Sales/POS routes (port 3005)
@@ -114,18 +114,16 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         path.startsWith('/pos') || 
         path.startsWith('/orders') ||
         path.startsWith('/storefront')) {
-      return `${SALES_URL}${path}`
+      return buildMicroserviceUrl(SALES_URL, path)
     }
 
     // CRM routes (port 3001)
     if (path.startsWith('/crm')) {
       // Special handling: /crm should go to CRM root
       if (path === '/crm') {
-        return `${CRM_URL}/`
+        return buildMicroserviceUrl(CRM_URL, '/')
       }
-      // Remove /crm prefix from the path
-      const pathWithoutCrm = path.replace(/^\/crm/, '')
-      return `${CRM_URL}${pathWithoutCrm}`
+      return buildMicroserviceUrl(CRM_URL, path)
     }
 
     // Medical & Optical routes stay in shell (packages/shell/app)
@@ -150,17 +148,17 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
     // Admin routes (port 3006)
     if (path.startsWith('/admin') || path.startsWith('/admin-god')) {
-      return `${ADMIN_URL}${path}`
+      return buildMicroserviceUrl(ADMIN_URL, path)
     }
 
     // Core module redirects - Base paths redirect to microservice root
-    if (path === '/hr') return `${HRMS_URL}/`
-    if (path === '/finance' || path === '/financial') return `${FINANCE_URL}/financial`
-    if (path === '/inventory') return `${INVENTORY_URL}/inventory`
-    if (path === '/sales') return `${SALES_URL}/sales`
-    if (path === '/crm') return `${CRM_URL}/`
-    if (path === '/attendance') return `${HRMS_URL}/attendance`
-    if (path === '/leaves') return `${HRMS_URL}/leaves`
+    if (path === '/hr') return buildMicroserviceUrl(HRMS_URL, '/')
+    if (path === '/finance' || path === '/financial') return buildMicroserviceUrl(FINANCE_URL, '/financial')
+    if (path === '/inventory') return buildMicroserviceUrl(INVENTORY_URL, '/inventory')
+    if (path === '/sales') return buildMicroserviceUrl(SALES_URL, '/sales')
+    if (path === '/crm') return buildMicroserviceUrl(CRM_URL, '/')
+    if (path === '/attendance') return buildMicroserviceUrl(HRMS_URL, '/attendance')
+    if (path === '/leaves') return buildMicroserviceUrl(HRMS_URL, '/leaves')
 
     // Shell routes - stay in shell (return null to use router.push)
     return null
@@ -212,7 +210,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-green-400',
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
-        { name: 'Financial Dashboard', path: '/financial', icon: LayoutDashboard },
+        { name: 'Financial Dashboard', path: `${FINANCE_URL}/financial`, icon: LayoutDashboard },
         { name: 'Reports', path: '/financial/reports', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },

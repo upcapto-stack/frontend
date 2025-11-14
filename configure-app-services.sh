@@ -175,3 +175,4 @@ echo "  az webapp restart --name etelios-hrms-\$service --resource-group $RESOUR
 echo "done"
 echo ""
 
+

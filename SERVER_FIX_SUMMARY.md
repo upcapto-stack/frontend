@@ -64,3 +64,4 @@ The main issue is that **Next.js/Turbopack can't find the Next.js package** in t
 - pnpm hoisting may not be working correctly
 - Need to run `pnpm install` at root
 
+

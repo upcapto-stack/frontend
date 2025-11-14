@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useRouter } from 'next/navigation'
 import AdminNavbar from './AdminNavbar'
 import SimpleSidebar from './SimpleSidebar'
+import AIChatbot from '@shared/components/AIChatbot'
 
 
 interface AdminLayoutProps {
@@ -77,6 +78,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           {children}
         </main>
       </div>
+      
+      {/* AI Chatbot - Available on all admin pages */}
+      <AIChatbot 
+        position="bottom-right"
+        title="AI Assistant"
+        apiEndpoint="/api/chat"
+        placeholder="Ask me anything about your dashboard..."
+      />
     </div>
   )
 }

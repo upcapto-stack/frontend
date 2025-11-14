@@ -1272,3 +1272,4 @@ socket.on('deduction:deleted', (data) => {
 
 Yeh setup complete hone ke baad deduction management module fully functional ho jayega!
 
+

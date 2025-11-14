@@ -21,7 +21,8 @@ import {
   Settings,
   ChevronDown,
   ChevronRight,
-  LogIn
+  LogIn,
+  MinusCircle
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -62,6 +63,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       name: 'Payroll',
       href: '/payroll',
       icon: DollarSign,
+      badge: null
+    },
+    {
+      name: 'Deductions',
+      href: '/payroll/deductions/manage',
+      icon: MinusCircle,
       badge: null
     },
     {
