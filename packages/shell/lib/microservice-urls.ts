@@ -12,50 +12,69 @@ export function getMicroserviceUrl(
   serviceName: string,
   defaultPort: number
 ): string {
-  // If environment variable is set and valid, use it
-  if (envVar && 
-      envVar !== 'undefined' && 
-      envVar !== 'null' &&
-      envVar.trim() !== '' &&
-      (envVar.startsWith('http://') || envVar.startsWith('https://'))) {
-    console.log(`✅ Using ${serviceName} URL from env: ${envVar}`)
-    return envVar.trim()
-  }
+  try {
+    // If environment variable is set and valid, use it
+    if (envVar && 
+        typeof envVar === 'string' &&
+        envVar !== 'undefined' && 
+        envVar !== 'null' &&
+        envVar.trim() !== '' &&
+        (envVar.startsWith('http://') || envVar.startsWith('https://'))) {
+      console.log(`✅ Using ${serviceName} URL from env: ${envVar}`)
+      return envVar.trim()
+    }
 
-  // Check if we're in browser
-  if (typeof window !== 'undefined') {
-    // In browser, try to construct URL from current origin
-    const currentOrigin = window.location.origin
-    const currentPort = window.location.port
-    
-    // If we're on a known port, try to construct the service URL
-    // This is a fallback for local development
-    if (currentPort && !isNaN(Number(currentPort))) {
-      const basePort = Number(currentPort)
-      const servicePort = defaultPort
-      
-      // Only use localhost fallback if we're already on localhost
-      if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
-        const localhostUrl = `http://localhost:${servicePort}`
-        console.warn(`⚠️  ${serviceName} URL not set, using localhost fallback: ${localhostUrl}`)
-        return localhostUrl
+    // Check if we're in browser
+    if (typeof window !== 'undefined') {
+      try {
+        // In browser, try to construct URL from current origin
+        const currentOrigin = window.location.origin
+        const currentPort = window.location.port
+        
+        // If we're on a known port, try to construct the service URL
+        // This is a fallback for local development
+        if (currentPort && !isNaN(Number(currentPort))) {
+          const basePort = Number(currentPort)
+          const servicePort = defaultPort
+          
+          // Only use localhost fallback if we're already on localhost
+          if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
+            const localhostUrl = `http://localhost:${servicePort}`
+            console.warn(`⚠️  ${serviceName} URL not set, using localhost fallback: ${localhostUrl}`)
+            return localhostUrl
+          }
+        }
+        
+        // In production, if env var is not set, log error and return current origin
+        // This prevents redirecting to non-existent localhost URLs
+        console.warn(`⚠️  ${serviceName} URL (NEXT_PUBLIC_${serviceName.toUpperCase()}_URL) is not set!`)
+        console.warn(`   Current origin: ${currentOrigin}`)
+        console.warn(`   Using current origin as fallback. Please set the environment variable in Azure App Service Configuration`)
+        
+        // Return current origin as fallback to prevent 404
+        // The page should handle this case and show an error
+        return currentOrigin || ''
+      } catch (browserError) {
+        console.error(`Error accessing window.location for ${serviceName}:`, browserError)
+        return ''
       }
     }
-    
-    // In production, if env var is not set, log error and return current origin
-    // This prevents redirecting to non-existent localhost URLs
-    console.error(`❌ ${serviceName} URL (NEXT_PUBLIC_${serviceName.toUpperCase()}_URL) is not set!`)
-    console.error(`   Current origin: ${currentOrigin}`)
-    console.error(`   Please set the environment variable in Azure App Service Configuration`)
-    
-    // Return current origin as fallback to prevent 404
-    // The page should handle this case and show an error
-    return currentOrigin
-  }
 
-  // Server-side fallback (should not happen in client components)
-  console.warn(`⚠️  ${serviceName} URL not set, using localhost fallback for server-side`)
-  return `http://localhost:${defaultPort}`
+    // Server-side fallback (should not happen in client components)
+    console.warn(`⚠️  ${serviceName} URL not set, using localhost fallback for server-side`)
+    return `http://localhost:${defaultPort}`
+  } catch (error) {
+    console.error(`Error in getMicroserviceUrl for ${serviceName}:`, error)
+    // Ultimate fallback
+    if (typeof window !== 'undefined') {
+      try {
+        return window.location.origin || ''
+      } catch {
+        return ''
+      }
+    }
+    return ''
+  }
 }
 
 /**
@@ -95,11 +114,21 @@ export function getInventoryUrl(): string {
  * Get Financial URL
  */
 export function getFinancialUrl(): string {
-  return getMicroserviceUrl(
-    process.env.NEXT_PUBLIC_FINANCIAL_URL || process.env.NEXT_PUBLIC_FINANCE_URL,
-    'Financial',
-    3004
-  )
+  try {
+    const envUrl = process.env.NEXT_PUBLIC_FINANCIAL_URL || process.env.NEXT_PUBLIC_FINANCE_URL
+    return getMicroserviceUrl(
+      envUrl,
+      'Financial',
+      3004
+    )
+  } catch (error) {
+    console.error('Error getting Financial URL:', error)
+    // Safe fallback - return current origin if in browser, otherwise empty string
+    if (typeof window !== 'undefined') {
+      return window.location.origin
+    }
+    return ''
+  }
 }
 
 /**
