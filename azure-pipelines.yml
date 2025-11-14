@@ -24,6 +24,9 @@ trigger:
       - package.json
       - pnpm-lock.yaml
 
+# Disable PR triggers to avoid duplicate builds
+pr: none
+
 resources:
   - repo: self
 
