@@ -10,9 +10,25 @@ export default function PayrollRedirect() {
     try {
       const HRMS_URL = getHRMSUrl()
       
-      if (!HRMS_URL || HRMS_URL === window.location.origin) {
+      // Debug logging
+      console.log('🔍 Payroll Page Debug:', {
+        HRMS_URL,
+        currentOrigin: window.location.origin,
+        envVar: process.env.NEXT_PUBLIC_HRMS_URL,
+        HRMS_URL_hasPath: HRMS_URL && HRMS_URL !== window.location.origin && (HRMS_URL.includes('/hrms') || HRMS_URL.includes('/hr'))
+      })
+      
+      // Validate URL before redirecting
+      // Allow same origin if it has a path (path-based routing)
+      const isValidUrl = HRMS_URL && 
+        HRMS_URL.trim() !== '' && 
+        (HRMS_URL !== window.location.origin || HRMS_URL.includes('/hrms') || HRMS_URL.includes('/hr'))
+      
+      if (!isValidUrl) {
         setError('HRMS URL is not configured. Please set NEXT_PUBLIC_HRMS_URL environment variable.')
         console.error('❌ HRMS URL not configured properly:', HRMS_URL)
+        console.error('   Expected format: https://your-app-service.azurewebsites.net/hrms')
+        console.error('   Or relative path: /hrms')
         return
       }
       

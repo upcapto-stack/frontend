@@ -18,10 +18,30 @@ export function getMicroserviceUrl(
         typeof envVar === 'string' &&
         envVar !== 'undefined' && 
         envVar !== 'null' &&
-        envVar.trim() !== '' &&
-        (envVar.startsWith('http://') || envVar.startsWith('https://'))) {
-      console.log(`✅ Using ${serviceName} URL from env: ${envVar}`)
-      return envVar.trim()
+        envVar.trim() !== '') {
+      
+      const trimmedUrl = envVar.trim()
+      
+      // Handle relative paths (starts with /)
+      if (trimmedUrl.startsWith('/')) {
+        if (typeof window !== 'undefined') {
+          const fullUrl = window.location.origin + trimmedUrl
+          console.log(`✅ Using ${serviceName} URL from env (relative path): ${fullUrl}`)
+          return fullUrl
+        }
+        // Server-side: return as is, will be handled by Next.js router
+        return trimmedUrl
+      }
+      
+      // Handle full URLs (http:// or https://)
+      if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
+        console.log(`✅ Using ${serviceName} URL from env: ${trimmedUrl}`)
+        return trimmedUrl
+      }
+      
+      // If it's not a relative path or full URL, log warning but return it
+      console.warn(`⚠️  ${serviceName} URL format unexpected: ${trimmedUrl}`)
+      return trimmedUrl
     }
 
     // Check if we're in browser
