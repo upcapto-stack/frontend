@@ -40,6 +40,8 @@ export default function LoginPage() {
       role = 'super-admin'
     } else if (email.includes('admin')) {
       role = 'admin'
+    } else if (email.includes('moc') || email.includes('module-owner') || email.includes('moduleowner')) {
+      role = 'moc'
     } else if (email.includes('hr')) {
       role = 'hr'
     } else if (email.includes('manager')) {
@@ -416,6 +418,26 @@ export default function LoginPage() {
                     disabled={isLoading}
                   >
                     Employee
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs bg-orange-100 hover:bg-orange-200 dark:bg-orange-900 dark:hover:bg-orange-800 border-orange-400 text-orange-800 dark:text-orange-200"
+                    onClick={() => quickLogin('moc@test.com', 'moc')}
+                    disabled={isLoading}
+                  >
+                    MOC
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900 dark:hover:bg-indigo-800 border-indigo-400 text-indigo-800 dark:text-indigo-200"
+                    onClick={() => quickLogin('tenantadmin@test.com', 'tenant-admin')}
+                    disabled={isLoading}
+                  >
+                    Tenant Admin
                   </Button>
                 </div>
                 <p className="text-xs text-center text-yellow-700 dark:text-yellow-400 mt-2">

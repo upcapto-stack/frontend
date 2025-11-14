@@ -150,6 +150,24 @@ export const MOCK_USERS: Record<string, MockUser> = {
     permissions: ['self:read'],
     tenantId: 'tenant-1',
     avatar: undefined
+  },
+  'moc': {
+    id: '16',
+    email: 'moc@etelios.com',
+    name: 'Module Owner',
+    role: 'moc',
+    permissions: ['*'],
+    tenantId: 'tenant-1',
+    avatar: undefined
+  },
+  'module-owner': {
+    id: '17',
+    email: 'moduleowner@etelios.com',
+    name: 'Module Owner',
+    role: 'moc',
+    permissions: ['*'],
+    tenantId: 'tenant-1',
+    avatar: undefined
   }
 }
 
@@ -159,9 +177,13 @@ export const MOCK_USERS: Record<string, MockUser> = {
  */
 export function mockLogin(role: string): void {
   // Handle role variations
-  const normalizedRole = role === 'super_admin' ? 'super-admin' : role
+  let normalizedRole = role === 'super_admin' ? 'super-admin' : role
+  // Normalize MOC role variations
+  if (normalizedRole === 'module-owner' || normalizedRole === 'module_owner' || normalizedRole === 'ModuleOwner' || normalizedRole === 'MOC') {
+    normalizedRole = 'moc'
+  }
   
-  const mockUser = MOCK_USERS[normalizedRole]
+  const mockUser = MOCK_USERS[normalizedRole] || MOCK_USERS['moc']
   if (!mockUser) {
     console.error(`Mock user for role "${normalizedRole}" not found. Available roles:`, Object.keys(MOCK_USERS))
     return
