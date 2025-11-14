@@ -5,7 +5,7 @@ FROM node:18-alpine AS base
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
 RUN corepack enable
-RUN corepack prepare pnpm@latest --activate
+RUN corepack prepare pnpm@9.12.0 --activate
 WORKDIR /app
 
 # Copy root package files and workspace config for monorepo
@@ -13,14 +13,17 @@ COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
 COPY packages/admin-mfe/package.json ./packages/admin-mfe/
 COPY packages/shared/package.json ./packages/shared/
 
-# Install dependencies
-RUN pnpm install
+# Install dependencies with cache mount for faster builds
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    corepack enable && \
+    corepack prepare pnpm@9.12.0 --activate && \
+    pnpm@9.12.0 install --frozen-lockfile --prod=false
 
 # Rebuild the source code only when needed
 FROM base AS builder
 RUN apk add --no-cache libc6-compat
 RUN corepack enable
-RUN corepack prepare pnpm@latest --activate
+RUN corepack prepare pnpm@9.12.0 --activate
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
@@ -33,7 +36,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Build the application
 WORKDIR /app/packages/admin-mfe
-RUN pnpm run build
+RUN corepack enable && corepack prepare pnpm@9.12.0 --activate && pnpm@9.12.0 run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
