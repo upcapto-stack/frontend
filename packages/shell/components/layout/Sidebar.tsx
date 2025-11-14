@@ -3,9 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, CheckCircle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
+import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, CheckCircle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
+import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 
 interface SidebarProps {
   isOpen: boolean
@@ -28,13 +29,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { user } = useAuth()
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
 
-  // Get microservice URLs from environment variables
-  const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-  const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
-  const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-  const FINANCIAL_URL = process.env.NEXT_PUBLIC_FINANCIAL_URL || process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004'
-  const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
-  const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+  // Get microservice URLs using helper functions
+  const HRMS_URL = getHRMSUrl()
+  const CRM_URL = getCRMUrl()
+  const INVENTORY_URL = getInventoryUrl()
+  const FINANCIAL_URL = getFinancialUrl()
+  const SALES_URL = getSalesUrl()
+  const ADMIN_URL = getAdminUrl()
 
   // Close sidebar when clicking outside
   useEffect(() => {
@@ -84,6 +85,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'attendance', label: 'Attendance', icon: Clock, href: `${HRMS_URL}/attendance` },
         { id: 'geofencing', label: 'Geofencing', icon: Target, href: `${HRMS_URL}/geofencing` },
         { id: 'payroll', label: 'Payroll', icon: DollarSign, href: `${HRMS_URL}/payroll` },
+        { id: 'deductions', label: 'Deductions', icon: MinusCircle, href: `${HRMS_URL}/payroll/deductions/manage` },
         { id: 'payslips', label: 'Payslips', icon: FileText, href: `${HRMS_URL}/payslips` },
         { id: 'performance', label: 'Performance', icon: Target, href: `${HRMS_URL}/performance` },
         { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: `${HRMS_URL}/recruitment` },

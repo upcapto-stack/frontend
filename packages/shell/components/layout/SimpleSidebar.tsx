@@ -6,6 +6,7 @@ import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, S
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
+import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 
 interface SimpleSidebarProps {
   isOpen: boolean
@@ -18,12 +19,12 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const { user } = useAuth()
   
   // Microservice base URLs - defined at component level for use in menuItems
-  const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-  const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
-  const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-  const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
-  const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
-  const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+  const HRMS_URL = getHRMSUrl()
+  const CRM_URL = getCRMUrl()
+  const INVENTORY_URL = getInventoryUrl()
+  const FINANCE_URL = getFinancialUrl()
+  const SALES_URL = getSalesUrl()
+  const ADMIN_URL = getAdminUrl()
   
   // Auto-detect which section should be expanded based on current pathname
   const getActiveSectionId = (): string | null => {

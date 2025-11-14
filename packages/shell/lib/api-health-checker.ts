@@ -4,6 +4,7 @@
  */
 
 import { checkAPIHealth } from '@/lib/api-client'
+import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, getShellUrl } from './microservice-urls'
 
 interface APIStatus {
   service: string
@@ -26,48 +27,50 @@ interface HealthCheckResult {
 }
 
 class APIHealthChecker {
-  private services = [
-    {
-      name: 'Shell Frontend',
-      url: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
-      healthEndpoint: '/api/health'
-    },
-    {
-      name: 'CRM Microservice',
-      url: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001',
-      healthEndpoint: '/api/health'
-    },
-    {
-      name: 'HRMS Microservice',
-      url: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
-      healthEndpoint: '/api/health'
-    },
-    {
-      name: 'Inventory Microservice',
-      url: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003',
-      healthEndpoint: '/api/health'
-    },
-    {
-      name: 'Financial Microservice',
-      url: process.env.NEXT_PUBLIC_FINANCE_URL || 'http://localhost:3004',
-      healthEndpoint: '/api/health'
-    },
-    {
-      name: 'Sales Microservice',
-      url: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005',
-      healthEndpoint: '/api/health'
-    },
-    {
-      name: 'Admin Microservice',
-      url: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006',
-      healthEndpoint: '/api/health'
-    },
-    {
-      name: 'Backend API',
-      url: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000',
-      healthEndpoint: '/api/health'
-    }
-  ]
+  private getServices() {
+    return [
+      {
+        name: 'Shell Frontend',
+        url: getShellUrl(),
+        healthEndpoint: '/api/health'
+      },
+      {
+        name: 'CRM Microservice',
+        url: getCRMUrl(),
+        healthEndpoint: '/api/health'
+      },
+      {
+        name: 'HRMS Microservice',
+        url: getHRMSUrl(),
+        healthEndpoint: '/api/health'
+      },
+      {
+        name: 'Inventory Microservice',
+        url: getInventoryUrl(),
+        healthEndpoint: '/api/health'
+      },
+      {
+        name: 'Financial Microservice',
+        url: getFinancialUrl(),
+        healthEndpoint: '/api/health'
+      },
+      {
+        name: 'Sales Microservice',
+        url: getSalesUrl(),
+        healthEndpoint: '/api/health'
+      },
+      {
+        name: 'Admin Microservice',
+        url: getAdminUrl(),
+        healthEndpoint: '/api/health'
+      },
+      {
+        name: 'Backend API',
+        url: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000',
+        healthEndpoint: '/api/health'
+      }
+    ]
+  }
 
   async checkServiceHealth(service: any): Promise<APIStatus> {
     const startTime = Date.now()
@@ -118,8 +121,9 @@ class APIHealthChecker {
   async checkAllServices(): Promise<HealthCheckResult> {
     console.log('🔍 Starting comprehensive API health check...')
     
+    const servicesList = this.getServices()
     const results = await Promise.allSettled(
-      this.services.map(service => this.checkServiceHealth(service))
+      servicesList.map(service => this.checkServiceHealth(service))
     )
 
     const services: APIStatus[] = results.map((result, index) => {
@@ -127,8 +131,8 @@ class APIHealthChecker {
         return result.value
       } else {
         return {
-          service: this.services[index].name,
-          url: this.services[index].url,
+          service: servicesList[index].name,
+          url: servicesList[index].url,
           status: 'unhealthy',
           error: result.reason?.message || 'Unknown error',
           lastChecked: new Date().toISOString()
