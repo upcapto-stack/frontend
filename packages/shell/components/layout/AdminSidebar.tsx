@@ -69,6 +69,10 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         path.startsWith('/pos') || 
         path.startsWith('/orders') ||
         path.startsWith('/storefront')) {
+      // Special handling: /sales should go to sales microservice root
+      if (path === '/sales') {
+        return buildMicroserviceUrl(SALES_URL, '/')
+      }
       return buildMicroserviceUrl(SALES_URL, path)
     }
 
@@ -107,10 +111,37 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     }
 
     // Core module redirects - Base paths redirect to microservice root
+    // For same origin, return null to use router.push instead
     if (path === '/hr') return buildMicroserviceUrl(HRMS_URL, '/')
-    if (path === '/finance' || path === '/financial') return buildMicroserviceUrl(FINANCE_URL, '/financial')
-    if (path === '/inventory') return buildMicroserviceUrl(INVENTORY_URL, '/inventory')
-    if (path === '/sales') return buildMicroserviceUrl(SALES_URL, '/sales')
+    if (path === '/finance' || path === '/financial') {
+      // Check if same origin - if yes, return null to use router.push
+      try {
+        const financeUrl = new URL(FINANCE_URL, typeof window !== 'undefined' ? window.location.origin : '')
+        if (typeof window !== 'undefined' && window.location.origin === financeUrl.origin) {
+          return null // Use router.push for same origin
+        }
+      } catch {}
+      return buildMicroserviceUrl(FINANCE_URL, '/financial')
+    }
+    if (path === '/inventory') {
+      try {
+        const inventoryUrl = new URL(INVENTORY_URL, typeof window !== 'undefined' ? window.location.origin : '')
+        if (typeof window !== 'undefined' && window.location.origin === inventoryUrl.origin) {
+          return null // Use router.push for same origin
+        }
+      } catch {}
+      return buildMicroserviceUrl(INVENTORY_URL, '/inventory')
+    }
+    if (path === '/sales') {
+      // Check if same origin - if yes, return null to use router.push
+      try {
+        const salesUrl = new URL(SALES_URL, typeof window !== 'undefined' ? window.location.origin : '')
+        if (typeof window !== 'undefined' && window.location.origin === salesUrl.origin) {
+          return null // Use router.push for same origin
+        }
+      } catch {}
+      return buildMicroserviceUrl(SALES_URL, '/')
+    }
     if (path === '/crm') return buildMicroserviceUrl(CRM_URL, '/')
     if (path === '/attendance') return buildMicroserviceUrl(HRMS_URL, '/attendance')
     if (path === '/leaves') return buildMicroserviceUrl(HRMS_URL, '/leaves')

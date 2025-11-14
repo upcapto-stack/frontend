@@ -482,9 +482,24 @@ export default function TenantAdminDashboard() {
       return buildMicroserviceUrl(FINANCE_URL, path)
     }
     if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
+      // Special handling: Inventory Dashboard should go to /dashboard instead of /inventory/dashboard
+      if (path === '/inventory/dashboard') {
+        return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
+      }
       return buildMicroserviceUrl(INVENTORY_URL, path)
     }
     if (path.startsWith('/sales') || path.startsWith('/pos') || path.startsWith('/orders')) {
+      // Special handling: /sales should go to sales microservice root
+      if (path === '/sales') {
+        // Check if same origin - if yes, return null to use router.push
+        try {
+          const salesUrl = new URL(SALES_URL, typeof window !== 'undefined' ? window.location.origin : '')
+          if (typeof window !== 'undefined' && window.location.origin === salesUrl.origin) {
+            return null // Use router.push for same origin
+          }
+        } catch {}
+        return buildMicroserviceUrl(SALES_URL, '/')
+      }
       return buildMicroserviceUrl(SALES_URL, path)
     }
     if (path.startsWith('/crm') || path.startsWith('/optical') || path.startsWith('/medical')) {

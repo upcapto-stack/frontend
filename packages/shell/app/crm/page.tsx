@@ -1,28 +1,58 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { getCRMUrl } from '@/lib/microservice-urls'
 
 export default function CRMPage() {
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     try {
       const CRM_URL = getCRMUrl()
-      
-      if (!CRM_URL || CRM_URL === window.location.origin) {
+
+      if (!CRM_URL) {
         setError('CRM URL is not configured. Please set NEXT_PUBLIC_CRM_URL environment variable.')
         console.error('❌ CRM URL not configured properly:', CRM_URL)
         return
       }
-      
-      console.log('CRM Page - Redirecting to CRM:', CRM_URL)
+
+      const currentUrl = new URL(window.location.href)
+      let crmUrl: URL
+
+      try {
+        crmUrl = new URL(CRM_URL)
+      } catch {
+        // If CRM_URL is not a valid URL, treat it as a path
+        crmUrl = new URL(CRM_URL, window.location.origin)
+      }
+
+      // If same origin, use Next.js router for navigation
+      if (currentUrl.origin === crmUrl.origin) {
+        // Same origin - use router.push for client-side navigation
+        const targetPath = crmUrl.pathname || '/crm'
+        
+        // If already on the target path, do nothing
+        if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/crm')) {
+          // Already on CRM path, let the crm-mfe handle it
+          return
+        }
+        
+        // Navigate using Next.js router (no page reload)
+        console.log('✅ Same origin detected - Using router.push to:', targetPath)
+        router.push(targetPath + crmUrl.search + crmUrl.hash)
+        return
+      }
+
+      // Different origin - redirect to full URL
+      console.log('✅ Different origin - Redirecting to CRM:', CRM_URL)
       window.location.href = CRM_URL
     } catch (err) {
       console.error('Error redirecting to CRM:', err)
       setError('Failed to redirect to CRM. Please check configuration.')
     }
-  }, [])
+  }, [router])
 
   if (error) {
     return (

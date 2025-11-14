@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { getHRMSUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function HRPage() {
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     try {
@@ -56,19 +58,47 @@ export default function HRPage() {
         }
       }
       
-      // Store the referrer URL (where user came from) for HRMS back button
-      // If no referrer, default to tenant-admin
+      const currentUrl = new URL(window.location.href)
+      let hrmsUrl: URL
+
+      try {
+        hrmsUrl = new URL(finalHRMS_URL)
+      } catch {
+        hrmsUrl = new URL(finalHRMS_URL, window.location.origin)
+      }
+
+      // If same origin, use Next.js router for navigation
+      if (currentUrl.origin === hrmsUrl.origin) {
+        // Same origin - use router.push for client-side navigation
+        const targetPath = hrmsUrl.pathname || '/hrms'
+        
+        // If already on the target path, do nothing
+        if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/hrms') || currentUrl.pathname.startsWith('/hr')) {
+          // Already on HRMS path, let the hrms-mfe handle it
+          return
+        }
+        
+        // Store the referrer URL (where user came from) for HRMS back button
+        const referrerUrl = document.referrer || `${SHELL_URL}/tenant-admin`
+        sessionStorage.setItem('hrms_referrer', referrerUrl)
+        
+        // Navigate using Next.js router (no page reload)
+        console.log('✅ Same origin detected - Using router.push to:', targetPath)
+        router.push(targetPath + hrmsUrl.search + hrmsUrl.hash)
+        return
+      }
+
+      // Different origin - redirect to full URL
       const referrerUrl = document.referrer || `${SHELL_URL}/tenant-admin`
       console.log('HR Page - Redirecting to HRMS:', finalHRMS_URL)
       console.log('HR Page - Setting hrms_referrer to:', referrerUrl)
-      console.log('HR Page - Document referrer:', document.referrer)
       sessionStorage.setItem('hrms_referrer', referrerUrl)
       window.location.href = finalHRMS_URL
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
       setError('Failed to redirect to HRMS. Please check configuration.')
     }
-  }, [])
+  }, [router])
 
   if (error) {
     return (

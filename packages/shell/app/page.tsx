@@ -58,17 +58,44 @@ export default function Home() {
         case 'hr':
         case 'hr_manager':
           const HRMS_URL = getHRMSUrl()
-          if (HRMS_URL && HRMS_URL !== window.location.origin) {
-            sessionStorage.setItem('hrms_referrer', window.location.href)
-            window.location.href = HRMS_URL
+          if (HRMS_URL) {
+            try {
+              const currentUrl = new URL(window.location.href)
+              const hrmsUrl = new URL(HRMS_URL, window.location.origin)
+              
+              if (currentUrl.origin === hrmsUrl.origin) {
+                // Same origin - use router.push
+                sessionStorage.setItem('hrms_referrer', window.location.href)
+                router.push(hrmsUrl.pathname || '/hrms')
+              } else {
+                // Different origin - use window.location.href
+                sessionStorage.setItem('hrms_referrer', window.location.href)
+                window.location.href = HRMS_URL
+              }
+            } catch {
+              console.error('❌ HRMS URL not configured properly')
+            }
           } else {
             console.error('❌ HRMS URL not configured properly')
           }
           break
         case 'accountant':
           const FINANCIAL_URL = getFinancialUrl()
-          if (FINANCIAL_URL && FINANCIAL_URL !== window.location.origin) {
-            window.location.href = FINANCIAL_URL
+          if (FINANCIAL_URL) {
+            try {
+              const currentUrl = new URL(window.location.href)
+              const financialUrl = new URL(FINANCIAL_URL, window.location.origin)
+              
+              if (currentUrl.origin === financialUrl.origin) {
+                // Same origin - use router.push
+                router.push(financialUrl.pathname || '/financial')
+              } else {
+                // Different origin - use window.location.href
+                window.location.href = FINANCIAL_URL
+              }
+            } catch {
+              console.error('❌ Financial URL not configured properly')
+            }
           } else {
             console.error('❌ Financial URL not configured properly')
           }
@@ -334,9 +361,23 @@ export default function Home() {
                     className="h-24 flex flex-col space-y-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-500 transition-all border-gray-200 dark:border-gray-700"
                     onClick={() => {
                       const HRMS_URL = getHRMSUrl()
-                      if (HRMS_URL && HRMS_URL !== window.location.origin) {
-                        sessionStorage.setItem('hrms_referrer', window.location.href)
-                        window.location.href = HRMS_URL
+                      if (HRMS_URL) {
+                        try {
+                          const currentUrl = new URL(window.location.href)
+                          const hrmsUrl = new URL(HRMS_URL, window.location.origin)
+                          
+                          if (currentUrl.origin === hrmsUrl.origin) {
+                            // Same origin - use router.push
+                            sessionStorage.setItem('hrms_referrer', window.location.href)
+                            router.push(hrmsUrl.pathname || '/hrms')
+                          } else {
+                            // Different origin - use window.location.href
+                            sessionStorage.setItem('hrms_referrer', window.location.href)
+                            window.location.href = HRMS_URL
+                          }
+                        } catch {
+                          console.error('❌ HRMS URL not configured properly')
+                        }
                       } else {
                         console.error('❌ HRMS URL not configured properly')
                       }
@@ -465,12 +506,26 @@ export default function Home() {
                       onClick={() => {
                         if (feature.name === 'HRMS Module') {
                           const HRMS_URL = getHRMSUrl()
-                          if (!HRMS_URL || HRMS_URL === window.location.origin) {
+                          if (HRMS_URL) {
+                            try {
+                              const currentUrl = new URL(window.location.href)
+                              const hrmsUrl = new URL(HRMS_URL, window.location.origin)
+                              
+                              if (currentUrl.origin === hrmsUrl.origin) {
+                                // Same origin - use router.push
+                                sessionStorage.setItem('hrms_referrer', window.location.href)
+                                router.push(hrmsUrl.pathname || '/hrms')
+                              } else {
+                                // Different origin - use window.location.href
+                                sessionStorage.setItem('hrms_referrer', window.location.href)
+                                window.location.href = HRMS_URL
+                              }
+                            } catch {
+                              console.error('❌ HRMS URL not configured properly')
+                            }
+                          } else {
                             console.error('❌ HRMS URL not configured properly')
-                            return
                           }
-                          sessionStorage.setItem('hrms_referrer', window.location.href)
-                          window.location.href = HRMS_URL
                         } else if (feature.name === 'Finance Module') {
                           router.push('/finance')
                         } else if (feature.name === 'CRM Module') {

@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { getHRMSUrl } from '@/lib/microservice-urls'
 
 export default function PayrollRedirect() {
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     try {
@@ -54,13 +56,40 @@ export default function PayrollRedirect() {
         }
       }
       
+      const currentUrl = new URL(window.location.href)
+      let hrmsUrl: URL
+
+      try {
+        hrmsUrl = new URL(finalHRMS_URL)
+      } catch {
+        hrmsUrl = new URL(finalHRMS_URL, window.location.origin)
+      }
+
+      // If same origin, use Next.js router for navigation
+      if (currentUrl.origin === hrmsUrl.origin) {
+        // Same origin - use router.push for client-side navigation
+        const targetPath = `${hrmsUrl.pathname}/payroll`.replace('//', '/') // Remove double slashes
+        
+        // If already on the target path, do nothing
+        if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/hrms/payroll') || currentUrl.pathname.startsWith('/payroll')) {
+          // Already on payroll path, let the hrms-mfe handle it
+          return
+        }
+        
+        // Navigate using Next.js router (no page reload)
+        console.log('✅ Same origin detected - Using router.push to:', targetPath)
+        router.push(targetPath)
+        return
+      }
+
+      // Different origin - redirect to full URL
       console.log('Payroll Page - Redirecting to HRMS Payroll:', `${finalHRMS_URL}/payroll`)
       window.location.href = `${finalHRMS_URL}/payroll`
     } catch (err) {
       console.error('Error redirecting to Payroll:', err)
       setError('Failed to redirect to Payroll. Please check configuration.')
     }
-  }, [])
+  }, [router])
 
   if (error) {
     return (

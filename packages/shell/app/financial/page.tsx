@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { getFinancialUrl } from '@/lib/microservice-urls'
 
 export default function FinancialPage() {
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     try {
@@ -26,29 +28,31 @@ export default function FinancialPage() {
         financialUrl = new URL(FINANCIAL_URL, window.location.origin)
       }
 
-      // If same origin, check if we're already on the target path
+      // If same origin, use Next.js router for navigation
       if (currentUrl.origin === financialUrl.origin) {
-        // Same origin - if we're already on the target path, do nothing
-        if (currentUrl.pathname === financialUrl.pathname || currentUrl.pathname.startsWith('/financial')) {
+        // Same origin - use router.push for client-side navigation
+        const targetPath = financialUrl.pathname || '/financial'
+        
+        // If already on the target path, do nothing
+        if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/financial')) {
           // Already on financial path, let the financial-mfe handle it
           return
         }
-        // Navigate to the path if we're not already there
-        console.log('✅ Using Financial URL from env:', FINANCIAL_URL)
-        console.log('Financial Page - Navigating to:', financialUrl.pathname)
-        window.location.href = financialUrl.pathname + financialUrl.search + financialUrl.hash
+        
+        // Navigate using Next.js router (no page reload)
+        console.log('✅ Same origin detected - Using router.push to:', targetPath)
+        router.push(targetPath + financialUrl.search + financialUrl.hash)
         return
       }
 
       // Different origin - redirect to full URL
-      console.log('✅ Using Financial URL from env:', FINANCIAL_URL)
-      console.log('Financial Page - Redirecting to Financial:', FINANCIAL_URL)
+      console.log('✅ Different origin - Redirecting to Financial:', FINANCIAL_URL)
       window.location.href = FINANCIAL_URL
     } catch (err) {
       console.error('Error redirecting to Financial:', err)
       setError('Failed to redirect to Financial. Please check configuration.')
     }
-  }, [])
+  }, [router])
 
   if (error) {
     return (

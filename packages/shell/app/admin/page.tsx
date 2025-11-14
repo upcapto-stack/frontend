@@ -1,28 +1,58 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { getAdminUrl } from '@/lib/microservice-urls'
 
 export default function AdminPage() {
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     try {
       const ADMIN_URL = getAdminUrl()
-      
-      if (!ADMIN_URL || ADMIN_URL === window.location.origin) {
+
+      if (!ADMIN_URL) {
         setError('Admin URL is not configured. Please set NEXT_PUBLIC_ADMIN_URL environment variable.')
         console.error('❌ Admin URL not configured properly:', ADMIN_URL)
         return
       }
-      
-      console.log('Admin Page - Redirecting to Admin:', ADMIN_URL)
+
+      const currentUrl = new URL(window.location.href)
+      let adminUrl: URL
+
+      try {
+        adminUrl = new URL(ADMIN_URL)
+      } catch {
+        // If ADMIN_URL is not a valid URL, treat it as a path
+        adminUrl = new URL(ADMIN_URL, window.location.origin)
+      }
+
+      // If same origin, use Next.js router for navigation
+      if (currentUrl.origin === adminUrl.origin) {
+        // Same origin - use router.push for client-side navigation
+        const targetPath = adminUrl.pathname || '/admin'
+        
+        // If already on the target path, do nothing
+        if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/admin')) {
+          // Already on admin path, let the admin-mfe handle it
+          return
+        }
+        
+        // Navigate using Next.js router (no page reload)
+        console.log('✅ Same origin detected - Using router.push to:', targetPath)
+        router.push(targetPath + adminUrl.search + adminUrl.hash)
+        return
+      }
+
+      // Different origin - redirect to full URL
+      console.log('✅ Different origin - Redirecting to Admin:', ADMIN_URL)
       window.location.href = ADMIN_URL
     } catch (err) {
       console.error('Error redirecting to Admin:', err)
       setError('Failed to redirect to Admin. Please check configuration.')
     }
-  }, [])
+  }, [router])
 
   if (error) {
     return (

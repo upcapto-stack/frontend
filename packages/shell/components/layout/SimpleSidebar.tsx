@@ -114,6 +114,17 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         path.startsWith('/pos') || 
         path.startsWith('/orders') ||
         path.startsWith('/storefront')) {
+      // Special handling: /sales should go to sales microservice root
+      if (path === '/sales') {
+        // Check if same origin - if yes, return null to use router.push
+        try {
+          const salesUrl = new URL(SALES_URL, typeof window !== 'undefined' ? window.location.origin : '')
+          if (typeof window !== 'undefined' && window.location.origin === salesUrl.origin) {
+            return null // Use router.push for same origin
+          }
+        } catch {}
+        return buildMicroserviceUrl(SALES_URL, '/')
+      }
       return buildMicroserviceUrl(SALES_URL, path)
     }
 
