@@ -9,13 +9,39 @@ export default function FinancialPage() {
   useEffect(() => {
     try {
       const FINANCIAL_URL = getFinancialUrl()
-      
-      if (!FINANCIAL_URL || FINANCIAL_URL === window.location.origin) {
+
+      if (!FINANCIAL_URL) {
         setError('Financial URL is not configured. Please set NEXT_PUBLIC_FINANCIAL_URL environment variable.')
         console.error('❌ Financial URL not configured properly:', FINANCIAL_URL)
         return
       }
-      
+
+      const currentUrl = new URL(window.location.href)
+      let financialUrl: URL
+
+      try {
+        financialUrl = new URL(FINANCIAL_URL)
+      } catch {
+        // If FINANCIAL_URL is not a valid URL, treat it as a path
+        financialUrl = new URL(FINANCIAL_URL, window.location.origin)
+      }
+
+      // If same origin, check if we're already on the target path
+      if (currentUrl.origin === financialUrl.origin) {
+        // Same origin - if we're already on the target path, do nothing
+        if (currentUrl.pathname === financialUrl.pathname || currentUrl.pathname.startsWith('/financial')) {
+          // Already on financial path, let the financial-mfe handle it
+          return
+        }
+        // Navigate to the path if we're not already there
+        console.log('✅ Using Financial URL from env:', FINANCIAL_URL)
+        console.log('Financial Page - Navigating to:', financialUrl.pathname)
+        window.location.href = financialUrl.pathname + financialUrl.search + financialUrl.hash
+        return
+      }
+
+      // Different origin - redirect to full URL
+      console.log('✅ Using Financial URL from env:', FINANCIAL_URL)
       console.log('Financial Page - Redirecting to Financial:', FINANCIAL_URL)
       window.location.href = FINANCIAL_URL
     } catch (err) {
