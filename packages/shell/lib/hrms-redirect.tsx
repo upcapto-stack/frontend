@@ -27,18 +27,26 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
       return
     }
 
+    if (typeof window === 'undefined') return
+
+    const currentPath = window.location.pathname
+    
     // Prevent infinite loops - check if we're already on HRMS path
-    if (typeof window !== 'undefined') {
-      const currentPath = window.location.pathname
-      // If already on /hrms path, don't redirect again
-      if (currentPath.startsWith('/hrms') || currentPath.startsWith('/hr/')) {
-        console.log('⚠️ Already on HRMS path, skipping redirect:', currentPath)
-        return
-      }
-      
-      // Check if we're already on the target route (prevent redirect loop)
-      if (currentPath === targetRoute && targetRoute !== '/hr' && targetRoute !== '/hr/dashboard') {
-        console.log('⚠️ Already on target route, skipping redirect:', currentPath)
+    // If already on /hrms path, don't redirect again
+    if (currentPath.startsWith('/hrms') || currentPath.startsWith('/hr/')) {
+      console.log('⚠️ Already on HRMS path, skipping redirect:', currentPath)
+      return
+    }
+    
+    // Check if we're already on the target route (prevent redirect loop)
+    // This is critical: if current path equals target route, we're in a loop
+    if (currentPath === targetRoute) {
+      console.log('⚠️ Already on target route, skipping redirect to prevent loop:', currentPath)
+      // Check if there's a sessionStorage flag indicating we've tried to redirect
+      const redirectAttempted = sessionStorage.getItem(`hrms_redirect_attempted_${targetRoute}`)
+      if (redirectAttempted) {
+        console.error('❌ Infinite redirect loop detected! Redirect already attempted for:', targetRoute)
+        setError(`Redirect loop detected for route: ${targetRoute}. Please check HRMS URL configuration.`)
         return
       }
     }
@@ -50,8 +58,9 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
       // Debug logging
       console.log('🔍 HRMS Redirect Debug:', {
         targetRoute,
+        currentPath,
         HRMS_URL,
-        currentOrigin: typeof window !== 'undefined' ? window.location.origin : 'N/A',
+        currentOrigin: window.location.origin,
         envVar: process.env.NEXT_PUBLIC_HRMS_URL,
       })
       
@@ -64,8 +73,6 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
       
       // Build the target URL using the helper function
       const targetUrl = buildMicroserviceUrl(HRMS_URL, targetRoute)
-      
-      if (typeof window === 'undefined') return
       
       const currentUrl = new URL(window.location.href)
       let hrmsUrl: URL
@@ -88,12 +95,35 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
       // Check if same origin (same app service, different paths)
       const isSameOrigin = currentUrl.origin === hrmsUrl.origin
 
-      // buildMicroserviceUrl should have already constructed the correct path
-      // For same origin, finalTargetPath should be like /hrms/attendance (not just /attendance)
+      // CRITICAL: If same origin and finalTargetPath is the same as current path, we have a loop
+      if (isSameOrigin && finalTargetPath === currentPath) {
+        console.error('❌ Redirect loop detected! Same origin and same path:', {
+          currentPath,
+          finalTargetPath,
+          HRMS_URL,
+          targetUrl
+        })
+        
+        // Try to construct a path with /hrms prefix to break the loop
+        const hrmsPrefixPath = `/hrms${targetRoute.startsWith('/') ? targetRoute : '/' + targetRoute}`
+        if (hrmsPrefixPath !== currentPath) {
+          finalTargetPath = hrmsPrefixPath
+          console.log('🔧 Adjusted target path to prevent loop:', finalTargetPath)
+          // Update hrmsUrl to reflect the new path
+          hrmsUrl = new URL(finalTargetPath, window.location.origin)
+        } else {
+          console.error('❌ Cannot construct different path. Loop will occur.')
+          setError(`Redirect loop detected. Current path (${currentPath}) equals target path. Please check HRMS URL configuration. The HRMS_URL should include a path prefix like '/hrms' when using the same origin.`)
+          return
+        }
+      }
 
       // Store the referrer URL (where user came from) for HRMS back button
       const referrerUrl = document.referrer || `${SHELL_URL}/tenant-admin`
       sessionStorage.setItem('hrms_referrer', referrerUrl)
+      
+      // Mark this redirect attempt in sessionStorage to detect loops
+      sessionStorage.setItem(`hrms_redirect_attempted_${targetRoute}`, 'true')
 
       // Mark as redirected to prevent infinite loops
       setHasRedirected(true)
@@ -115,7 +145,7 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
       console.error('Error redirecting to HRMS:', err)
       setError(`Failed to redirect to HRMS route: ${targetRoute}. Please check configuration.`)
     }
-  }, [router, pathname, targetRoute])
+  }, [router, pathname, targetRoute, hasRedirected])
 
   if (error) {
     return (
