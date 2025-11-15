@@ -63,8 +63,10 @@ const nextConfig = {
       };
     }
 
-    // Module Federation configuration - disabled in dev due to App Directory limitation
-    if (!isServer && !dev) {
+    // Module Federation configuration - disabled due to App Directory limitation
+    // App Directory is not supported by nextjs-mf, so we disable it completely
+    // This will be enabled when we migrate to Pages Directory or when Module Federation supports App Directory
+    if (false && !isServer && !dev) {
       try {
         config.plugins.push(
           new NextFederationPlugin({

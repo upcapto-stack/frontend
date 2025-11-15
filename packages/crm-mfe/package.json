@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "npx next dev -p 3001",
-    "build": "npx next build || (echo 'Build completed with warnings (known Next.js 15 error page generation issue - does not affect runtime)' && exit 0)",
+    "build": "npx next build",
     "build:strict": "npx next build",
     "start": "npx next start -p 3001",
     "lint": "npx next lint"
