@@ -77,13 +77,19 @@ interface RecentActivity {
 export default function SalesDashboard() {
   const router = useRouter()
   const [selectedDate, setSelectedDate] = useState('Today')
-  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
-  const [dashboardUrl, setDashboardUrl] = useState(`${SHELL_URL}/tenant-admin`)
+  // Initialize with environment variable or safe default - this ensures server and client match
+  const defaultShellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  const [dashboardUrl, setDashboardUrl] = useState(`${defaultShellUrl}/tenant-admin`)
 
   useEffect(() => {
+    // Get Shell URL - use window.location.origin only on client side if env var not set
+    const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
     // Route to tenant admin dashboard
-    setDashboardUrl(`${SHELL_URL}/tenant-admin`)
-  }, [SHELL_URL])
+    setDashboardUrl(prevUrl => {
+      const newUrl = `${SHELL_URL}/tenant-admin`
+      return prevUrl !== newUrl ? newUrl : prevUrl
+    })
+  }, [])
   
   const [salesData] = useState<SalesData>({
     todaySales: 45230,

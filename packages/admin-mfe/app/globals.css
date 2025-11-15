@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* Ultra-clean CSS - No framework dependencies */
 * {
   margin: 0;

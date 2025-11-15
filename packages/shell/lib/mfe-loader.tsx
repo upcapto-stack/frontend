@@ -71,10 +71,9 @@ class MFEErrorBoundary extends React.Component<
               </Button>
             </CardContent>
           </Card>
-      </div>
-    </div>
-  )
-}
+        </div>
+      )
+    }
 
     return this.props.children
   }
@@ -120,19 +119,36 @@ async function loadRemoteModule(
   modulePath: string
 ): Promise<ComponentType<any>> {
   try {
+    // Check if Module Federation is available
     // @ts-expect-error - Dynamic import
     const container = window[remoteName]
     
     if (!container) {
-      throw new Error(`Remote module "${remoteName}" not found`)
+      throw new Error(`Remote module "${remoteName}" not found. Module Federation may not be configured.`)
+    }
+
+    // Check if webpack share scopes are available
+    // @ts-expect-error - Webpack global
+    if (typeof __webpack_share_scopes__ === 'undefined' || !__webpack_share_scopes__.default) {
+      throw new Error(`Module Federation share scopes not available. Module Federation may be disabled.`)
     }
 
     // Initialize the container
+    // @ts-expect-error - Webpack global
     await container.init(__webpack_share_scopes__.default)
 
     // Get the module
     const factory = await container.get(modulePath)
+    
+    if (typeof factory !== 'function') {
+      throw new Error(`Module factory is not a function. Got: ${typeof factory}`)
+    }
+    
     const Module = factory()
+
+    if (!Module) {
+      throw new Error(`Module factory returned undefined or null`)
+    }
 
     return Module.default || Module
   } catch (error) {
@@ -147,11 +163,69 @@ export function loadMicroFrontend(mfeName: keyof typeof MFE_CONFIG) {
   
   return lazy(async () => {
     try {
+      // Check if Module Federation is available before attempting to load
+      // @ts-expect-error - Dynamic import
+      if (typeof window === 'undefined' || !window[config.scope]) {
+        // Module Federation not available - return a fallback component
+        console.warn(`Module Federation not available for ${mfeName}. Returning fallback component.`)
+        return {
+          default: () => (
+            <div className="flex items-center justify-center min-h-screen">
+              <Card className="w-full max-w-md border-yellow-200 dark:border-yellow-800">
+                <CardContent className="p-12 text-center">
+                  <div className="h-16 w-16 mx-auto mb-4 rounded-full bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
+                    <InfoIcon className="h-8 w-8 text-yellow-600" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-white mb-2">
+                    Module Federation Not Available
+                  </h3>
+                  <p className="text-gray-200 mb-4">
+                    The {mfeName} micro-frontend is not available via Module Federation.
+                    Please ensure Module Federation is properly configured.
+                  </p>
+                  <Button 
+                    onClick={() => window.location.reload()}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600"
+                  >
+                    Reload Page
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )
+        }
+      }
+      
       const Component = await loadRemoteModule(config.scope, config.module)
       return { default: Component }
     } catch (error) {
       console.error(`Failed to load ${mfeName} micro-frontend:`, error)
-      throw error
+      // Return a fallback component instead of throwing
+      return {
+        default: () => (
+          <div className="flex items-center justify-center min-h-screen">
+            <Card className="w-full max-w-md border-red-200 dark:border-red-800">
+              <CardContent className="p-12 text-center">
+                <div className="h-16 w-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                  <XIcon className="h-8 w-8 text-red-600" />
+                </div>
+                <h3 className="text-xl font-semibold text-white mb-2">
+                  Failed to Load Module
+                </h3>
+                <p className="text-gray-200 mb-4">
+                  {error instanceof Error ? error.message : 'An error occurred while loading the module'}
+                </p>
+                <Button 
+                  onClick={() => window.location.reload()}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600"
+                >
+                  Reload Page
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        )
+      }
     }
   })
 }

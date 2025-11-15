@@ -248,26 +248,12 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     normalizedPath = '/' + normalizedPath
   }
 
-  // Special case: If path is just "/" (root), return baseUrl with just "/"
-  // This ensures http://localhost:3002/hrms + "/" = http://localhost:3002/
+  // Special case: If path is just "/" (root), return baseUrl with "/"
+  // This ensures http://localhost:3002/hrms + "/" = http://localhost:3002/hrms/
+  // Or https://example.com/hrms + "/" = https://example.com/hrms/
   if (normalizedPath === '/') {
-    try {
-      const baseUrlObj = new URL(normalizedBase)
-      // Return just the origin (domain + port) with "/"
-      return `${baseUrlObj.origin}/`
-    } catch (error) {
-      // If not a valid URL, try to extract domain
-      // For localhost:3002/hrms, return localhost:3002/
-      const match = normalizedBase.match(/^(https?:\/\/[^\/]+)/)
-      if (match) {
-        return `${match[1]}/`
-      }
-      // Fallback: if baseUrl is relative path like "/hrms", return "/"
-      if (normalizedBase.startsWith('/')) {
-        return '/'
-      }
-      return normalizedBase + '/'
-    }
+    // Return baseUrl with trailing slash to preserve the base path
+    return normalizedBase + '/'
   }
 
   // Extract the path segment from baseUrl (everything after the domain)
@@ -291,15 +277,16 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     // Check if the first segment of path matches the base path segment
     // This handles cases like:
     // - baseUrl: "https://example.com/financial", path: "/financial/reports" → remove duplicate
-    // - baseUrl: "https://example.com/financial", path: "/reports" → keep as is
+    // - baseUrl: "https://example.com/financial", path: "/reports" → append to basePath
     if (firstPathSegment === firstBaseSegment) {
       // Remove the duplicate prefix from path
       const remainingPath = '/' + pathSegments.slice(1).join('/')
       return `${baseUrlObj.origin}${remainingPath}`
     }
 
-    // No duplicate, just append the path to origin (remove basePath)
-    return `${baseUrlObj.origin}${normalizedPath}`
+    // No duplicate, append the path to basePath (not just origin)
+    // e.g., baseUrl: "https://example.com/hrms", path: "/attendance" → "https://example.com/hrms/attendance"
+    return `${baseUrlObj.origin}${basePath}${normalizedPath}`
   } catch (error) {
     // If baseUrl is not a valid URL (e.g., relative path), use simple string matching
     // This handles relative paths like "/financial" or "/hrms"

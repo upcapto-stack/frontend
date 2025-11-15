@@ -19,9 +19,15 @@ export default function Home() {
   const [showDashboard, setShowDashboard] = useState(false)
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    // Set a maximum timeout to prevent infinite loading
+    const maxTimeout = setTimeout(() => {
       setIsCheckingAuth(false)
-    }, 1000)
+    }, 2000) // Increased to 2 seconds max
+
+    // Also set a shorter timeout for better UX
+    const quickTimeout = setTimeout(() => {
+      setIsCheckingAuth(false)
+    }, 500) // Show content after 500ms if auth is ready
 
     // Check if user wants to see dashboard
     if (typeof window !== 'undefined') {
@@ -31,8 +37,18 @@ export default function Home() {
       setShowDashboard(dashboardParam || sessionFlag)
     }
 
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(maxTimeout)
+      clearTimeout(quickTimeout)
+    }
   }, [])
+
+  // Also stop showing loading once auth check is complete
+  useEffect(() => {
+    if (!loading) {
+      setIsCheckingAuth(false)
+    }
+  }, [loading])
 
   // Route to appropriate dashboard based on user role (only for authenticated users)
   // Only redirect if user explicitly navigates (not on initial landing page load)
@@ -555,17 +571,22 @@ export default function Home() {
     )
   }
 
-  // If not authenticated or loading, show landing page
-  if (isCheckingAuth || loading) {
+  // If checking auth, show loading (but with timeout to prevent infinite loading)
+  // Only show loading if we're actually checking AND auth is still loading
+  // The timeout will ensure we don't show loading forever
+  if (isCheckingAuth && loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
-          <p className="text-gray-200">Loading...</p>
+          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
         </div>
       </div>
     )
   }
+  
+  // If loading is stuck, show landing page anyway after timeout
+  // This prevents infinite loading if auth check fails
 
   // Landing page for non-authenticated users
   return (

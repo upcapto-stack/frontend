@@ -36,8 +36,8 @@ const nextConfig = {
         ],
       },
       {
-        // CSS files - set proper MIME type
-        source: '/_next/static/css/(.*)',
+        // CSS files - set proper MIME type (match all CSS files)
+        source: '/_next/static/css/:path*',
         headers: [
           {
             key: 'Content-Type',
@@ -46,8 +46,18 @@ const nextConfig = {
         ],
       },
       {
-        // JavaScript files - set proper MIME type
-        source: '/_next/static/chunks/(.*\\.js)',
+        // JavaScript files - set proper MIME type (match all JS files)
+        source: '/_next/static/chunks/:path*.js',
+        headers: [
+          {
+            key: 'Content-Type',
+            value: 'application/javascript; charset=utf-8',
+          },
+        ],
+      },
+      {
+        // JavaScript files in app directory
+        source: '/_next/static/chunks/app/:path*.js',
         headers: [
           {
             key: 'Content-Type',
@@ -57,7 +67,7 @@ const nextConfig = {
       },
       {
         // JSON files
-        source: '/_next/static/(.*\\.json)',
+        source: '/_next/static/:path*.json',
         headers: [
           {
             key: 'Content-Type',

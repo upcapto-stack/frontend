@@ -15,34 +15,25 @@ export default function Navigation({
   className = ""
 }: NavigationProps) {
   const router = useRouter()
-  // Get Shell URL from environment variable
-  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
-  const [dashboardUrl, setDashboardUrl] = useState(`${SHELL_URL}/tenant-admin`)
+  // Initialize with environment variable or safe default - this ensures server and client match
+  const defaultShellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  const [dashboardUrl, setDashboardUrl] = useState(`${defaultShellUrl}/tenant-admin`)
 
   useEffect(() => {
+    // Get Shell URL - use window.location.origin only on client side if env var not set
+    const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+    
     // Get user role from localStorage or session
     const role = localStorage.getItem('userRole') || 'super-admin'
     
     // Set appropriate shell dashboard URL based on role
     // Default to tenant-admin dashboard
-    switch (role) {
-      case 'super-admin':
-        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
-        break
-      case 'admin':
-        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
-        break
-      case 'hr-manager':
-      case 'hr':
-        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
-        break
-      case 'employee':
-        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
-        break
-      default:
-        setDashboardUrl(`${SHELL_URL}/tenant-admin`)
-    }
-  }, [SHELL_URL])
+    const newDashboardUrl = `${SHELL_URL}/tenant-admin`
+    
+    setDashboardUrl(prevUrl => {
+      return prevUrl !== newDashboardUrl ? newDashboardUrl : prevUrl
+    })
+  }, [])
 
   const handleBackNavigation = () => {
     console.log('=== Back Navigation Debug ===')

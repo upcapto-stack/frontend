@@ -508,35 +508,52 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       onClose()
       return
     }
+    
     const microserviceUrl = getMicroserviceUrl(path)
+    
+    // Check if this is an HRMS route (even if microserviceUrl is null for same-origin)
+    const isHRMSRoute = path.startsWith('/hr') || 
+                       path.startsWith('/attendance') || 
+                       path.startsWith('/leaves') || 
+                       path.startsWith('/payroll') ||
+                       path.startsWith('/employees') ||
+                       path.startsWith('/performance') ||
+                       path.startsWith('/recruitment') ||
+                       path.startsWith('/training') ||
+                       path.startsWith('/benefits') ||
+                       path.startsWith('/compliance') ||
+                       path.startsWith('/stores') ||
+                       path.startsWith('/transfers') ||
+                       path.startsWith('/roster') ||
+                       path.startsWith('/fnf') ||
+                       path.startsWith('/incentive') ||
+                       path.startsWith('/statutory') ||
+                       path.startsWith('/letters') ||
+                       path.startsWith('/audit') ||
+                       path.startsWith('/reports') ||
+                       path.startsWith('/settings')
+    
     if (microserviceUrl) {
-      // Store referrer for back navigation (for HRMS specifically)
-      if (microserviceUrl.includes('hrms') || path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
+      // Different origin or explicit URL - use window.location.href
+      if (isHRMSRoute) {
         sessionStorage.setItem('hrms_referrer', window.location.href)
       }
-      // Use window.location.href for full page navigation to microservice
       window.location.href = microserviceUrl
-    } else {
-      // Navigate within shell using Next.js router (same origin)
-      // For HRMS routes, directly navigate to HRMS microservice port
-      if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
-        const HRMS_URL = getHRMSUrl()
-        // If /hr, go to HRMS root (http://localhost:3002/)
-        if (path === '/hr' || path === '/hr/dashboard') {
-          sessionStorage.setItem('hrms_referrer', window.location.href)
-          window.location.href = HRMS_URL.endsWith('/') ? HRMS_URL : HRMS_URL + '/'
-          return
-        }
-        // For other HRMS routes, build the URL
-        const targetUrl = buildMicroserviceUrl(HRMS_URL, path)
-        sessionStorage.setItem('hrms_referrer', window.location.href)
-        window.location.href = targetUrl
-        return
-      }
-      
-      // For other routes, use router.push
-      router.push(path)
+      onClose()
+      return
     }
+    
+    // Same origin - use router.push
+    // For HRMS routes, navigate to the route (which should have a redirect page)
+    if (isHRMSRoute) {
+      // Use router.push - the route should have a redirect page that handles the redirect
+      router.push(path)
+      onClose()
+      return
+    }
+    
+    // For other routes, use router.push
+    router.push(path)
     onClose()
   }
 

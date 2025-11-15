@@ -4,33 +4,46 @@ import { useEffect, useState } from 'react'
 
 export default function AdminDashboard() {
   const [userRole, setUserRole] = useState('super-admin')
-  // Get Shell URL from environment variable
-  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
-  const [dashboardUrl, setDashboardUrl] = useState(`${SHELL_URL}/admin/super-admin`)
+  // Initialize with environment variable or safe default - this ensures server and client match
+  const defaultShellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  const [dashboardUrl, setDashboardUrl] = useState(`${defaultShellUrl}/admin/super-admin`)
 
   useEffect(() => {
+    // Get Shell URL - use window.location.origin only on client side if env var not set
+    // This ensures we use the correct origin when env var is not set
+    const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+    
     // Get user role from localStorage or session
     const role = localStorage.getItem('userRole') || 'super-admin'
     setUserRole(role)
     
-    // Set appropriate dashboard URL based on role
+    // Build the dashboard URL
+    let newDashboardUrl: string
     switch (role) {
       case 'super-admin':
-        setDashboardUrl(`${SHELL_URL}/admin/super-admin`)
+        newDashboardUrl = `${SHELL_URL}/admin/super-admin`
         break
       case 'admin':
-        setDashboardUrl(`${SHELL_URL}/admin/dashboard`)
+        newDashboardUrl = `${SHELL_URL}/admin/dashboard`
         break
       case 'hr-manager':
-        setDashboardUrl(`${SHELL_URL}/hr/dashboard`)
+        newDashboardUrl = `${SHELL_URL}/hr/dashboard`
         break
       case 'employee':
-        setDashboardUrl(`${SHELL_URL}/employee/dashboard`)
+        newDashboardUrl = `${SHELL_URL}/employee/dashboard`
         break
       default:
-        setDashboardUrl(`${SHELL_URL}/admin/super-admin`)
+        newDashboardUrl = `${SHELL_URL}/admin/super-admin`
     }
-  }, [SHELL_URL])
+    
+    // Only update if the URL actually changed (to avoid unnecessary re-renders)
+    setDashboardUrl(prevUrl => {
+      if (prevUrl !== newDashboardUrl) {
+        return newDashboardUrl
+      }
+      return prevUrl
+    })
+  }, []) // Empty dependency array - only run once on mount
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-slate-50 to-zinc-50 font-inter">
