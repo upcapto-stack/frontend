@@ -35,8 +35,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     return null
   }
 
-  // Check if user has admin access
-  if (!['super-admin', 'admin', 'tenant-admin'].includes(user.role)) {
+  // Check if user has admin access (including moc role for tenant-admin access)
+  if (!['super-admin', 'admin', 'tenant-admin', 'moc'].includes(user.role)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">

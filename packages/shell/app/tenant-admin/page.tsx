@@ -471,43 +471,116 @@ export default function TenantAdminDashboard() {
     const SALES_URL = getSalesUrl()
     const ADMIN_URL = getAdminUrl()
 
-    if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves')) {
+    // HRMS routes (Port 3002)
+    if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || 
+        path.startsWith('/employees') || path.startsWith('/payroll') || path.startsWith('/benefits') ||
+        path.startsWith('/performance') || path.startsWith('/training') || path.startsWith('/recruitment') ||
+        path.startsWith('/compliance') || path.startsWith('/roster') || path.startsWith('/stores') ||
+        path.startsWith('/transfers') || path.startsWith('/fnf') || path.startsWith('/statutory') ||
+        path.startsWith('/letters') || path.startsWith('/audit') || path.startsWith('/reports') ||
+        path.startsWith('/settings')) {
       // Special handling: /hr or /hr/dashboard should go to HRMS root
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
       }
+      // Routes like /employees, /attendance, /leaves go directly to HRMS
       return buildMicroserviceUrl(HRMS_URL, path)
     }
-    if (path.startsWith('/financial') || path.startsWith('/finance')) {
+    
+    // Financial routes (Port 3004)
+    if (path.startsWith('/financial') || path.startsWith('/finance') || path.startsWith('/expenses') ||
+        path.startsWith('/billing') || path.startsWith('/accounts') || path.startsWith('/tax-management') ||
+        path.startsWith('/profit-loss') || path.startsWith('/management-reports') || path.startsWith('/transactions')) {
       return buildMicroserviceUrl(FINANCE_URL, path)
     }
-    if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
-      // Special handling: Inventory Dashboard should go to /dashboard instead of /inventory/dashboard
-      if (path === '/inventory/dashboard') {
+    
+    // Inventory routes (Port 3003)
+    if (path.startsWith('/inventory') || path.startsWith('/purchase') || path.startsWith('/assets') ||
+        path.startsWith('/asset-register') || path.startsWith('/erp') || path.startsWith('/logistics') ||
+        path.startsWith('/product-master') || path.startsWith('/products') || path.startsWith('/categories') ||
+        path.startsWith('/variants') || path.startsWith('/suppliers') || path.startsWith('/warehouse') ||
+        path.startsWith('/stock') || path.startsWith('/low-stock') || path.startsWith('/add-item') ||
+        path.startsWith('/search-filter') || path.startsWith('/reports') || path.startsWith('/analytics') ||
+        path.startsWith('/mobile') || path.startsWith('/prescriptions') || path.startsWith('/dashboard')) {
+      // Special handling: /dashboard should go to inventory dashboard
+      if (path === '/dashboard') {
         return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
+      }
+      // Special handling: /inventory/dashboard should go to /dashboard
+      if (path === '/inventory/dashboard' || path === '/inventory/overview') {
+        return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
+      }
+      // Remove /inventory prefix if present for direct routes
+      if (path.startsWith('/inventory/')) {
+        const remainingPath = path.replace('/inventory', '')
+        return buildMicroserviceUrl(INVENTORY_URL, remainingPath)
       }
       return buildMicroserviceUrl(INVENTORY_URL, path)
     }
-    if (path.startsWith('/sales') || path.startsWith('/pos') || path.startsWith('/orders')) {
-      // Special handling: /sales should go to sales microservice root
+    
+    // Sales routes (Port 3005)
+    if (path.startsWith('/sales') || path.startsWith('/pos') || path.startsWith('/orders') ||
+        path.startsWith('/customers') || path.startsWith('/retail') || path.startsWith('/storefront') ||
+        path.startsWith('/returns') || path.startsWith('/promotions') || path.startsWith('/quotations') ||
+        path.startsWith('/incentive') || path.startsWith('/discount') || path.startsWith('/analytics') ||
+        path.startsWith('/reports') || path === '/') {
+      // Special handling: /sales should go to /sales in sales microservice
       if (path === '/sales') {
-        // Check if same origin - if yes, return null to use router.push
-        try {
-          const salesUrl = new URL(SALES_URL, typeof window !== 'undefined' ? window.location.origin : '')
-          if (typeof window !== 'undefined' && window.location.origin === salesUrl.origin) {
-            return null // Use router.push for same origin
-          }
-        } catch {}
-        return buildMicroserviceUrl(SALES_URL, '/')
+        return buildMicroserviceUrl(SALES_URL, '/sales')
+      }
+      // Special handling: / should go to /sales (sales dashboard)
+      if (path === '/') {
+        return buildMicroserviceUrl(SALES_URL, '/sales')
+      }
+      // Remove /sales prefix if present for direct routes
+      if (path.startsWith('/sales/')) {
+        const remainingPath = path.replace('/sales', '')
+        return buildMicroserviceUrl(SALES_URL, remainingPath)
       }
       return buildMicroserviceUrl(SALES_URL, path)
     }
-    if (path.startsWith('/crm') || path.startsWith('/optical') || path.startsWith('/medical')) {
+    
+    // CRM routes (Port 3001)
+    if (path.startsWith('/crm') || path.startsWith('/optical') || path.startsWith('/medical') ||
+        path.startsWith('/customers') || path.startsWith('/contacts') || path.startsWith('/leads') ||
+        path.startsWith('/appointments') || path.startsWith('/campaigns') || path.startsWith('/loyalty') ||
+        path.startsWith('/wallet') || path.startsWith('/family') || path.startsWith('/communications') ||
+        path.startsWith('/tasks') || path.startsWith('/notes') || path.startsWith('/opportunities') ||
+        path.startsWith('/pipeline') || path.startsWith('/reports') || path.startsWith('/analytics') ||
+        path.startsWith('/automation') || path.startsWith('/calendar') || path.startsWith('/segments') ||
+        path.startsWith('/scoring') || path.startsWith('/engagement') || path.startsWith('/conversion') ||
+        path.startsWith('/feedback') || path.startsWith('/surveys') || path.startsWith('/meetings')) {
+      // Remove /crm prefix if present for direct routes
+      if (path.startsWith('/crm/')) {
+        const remainingPath = path.replace('/crm', '')
+        return buildMicroserviceUrl(CRM_URL, remainingPath)
+      }
+      if (path === '/crm') {
+        return buildMicroserviceUrl(CRM_URL, '/')
+      }
       return buildMicroserviceUrl(CRM_URL, path)
     }
-    if (path.startsWith('/admin')) {
+    
+    // Admin routes (Port 3006)
+    if (path.startsWith('/admin') || path.startsWith('/activity-log') || path.startsWith('/analytics') ||
+        path.startsWith('/audit') || path.startsWith('/domain-mapping') || path.startsWith('/employees') ||
+        path.startsWith('/integration') || path.startsWith('/login-analytics') || path.startsWith('/organizations') ||
+        path.startsWith('/reports') || path.startsWith('/roles') || path.startsWith('/security') ||
+        path.startsWith('/settings') || path.startsWith('/super-admin') || path.startsWith('/system') ||
+        path.startsWith('/tenant') || path.startsWith('/tenant-branding') || path.startsWith('/tenants') ||
+        path.startsWith('/theme-customizer') || path.startsWith('/theme-manager') || path.startsWith('/users')) {
+      // Remove /admin prefix if present for direct routes
+      if (path.startsWith('/admin/')) {
+        const remainingPath = path.replace('/admin', '')
+        return buildMicroserviceUrl(ADMIN_URL, remainingPath)
+      }
+      if (path === '/admin') {
+        return buildMicroserviceUrl(ADMIN_URL, '/')
+      }
+      // Routes like /settings, /employees go directly to Admin
       return buildMicroserviceUrl(ADMIN_URL, path)
     }
+    
     return null
   }
 
@@ -547,7 +620,7 @@ export default function TenantAdminDashboard() {
       title: 'Employee Management',
       description: 'Manage employees, roles, and permissions',
       icon: Users,
-      route: '/hr/employees',
+      route: '/employees', // HRMS: /employees
       color: 'blue'
     },
     {
@@ -555,15 +628,15 @@ export default function TenantAdminDashboard() {
       title: 'Department Setup',
       description: 'Organize departments and teams',
       icon: Building2,
-      route: '/hr/departments',
+      route: '/hr/departments', // HRMS: /hr/departments
       color: 'green'
     },
     {
       id: '3',
-      title: 'Financial Reports',
-      description: 'View financial analytics and reports',
+      title: 'Financial Dashboard',
+      description: 'View financial dashboard',
       icon: BarChart3,
-      route: '/financial/reports',
+      route: '/financial', // Financial: /financial (dashboard)
       color: 'purple'
     },
     {
@@ -571,7 +644,7 @@ export default function TenantAdminDashboard() {
       title: 'Inventory Management',
       description: 'Track products and stock levels',
       icon: Package,
-      route: '/inventory/overview',
+      route: '/inventory/dashboard', // Inventory: /dashboard (via /inventory/dashboard)
       color: 'orange'
     },
     {
@@ -579,7 +652,7 @@ export default function TenantAdminDashboard() {
       title: 'Sales Dashboard',
       description: 'Monitor sales performance',
       icon: ShoppingCart,
-      route: '/sales',
+      route: '/sales', // Sales: /sales (dashboard)
       color: 'teal'
     },
     {
@@ -587,7 +660,7 @@ export default function TenantAdminDashboard() {
       title: 'System Settings',
       description: 'Configure company settings',
       icon: Settings,
-      route: '/admin/settings',
+      route: '/settings', // Admin: /settings (not /admin/settings)
       color: 'gray'
     },
     {
@@ -595,7 +668,7 @@ export default function TenantAdminDashboard() {
       title: 'Attendance Management',
       description: 'Track employee attendance and location',
       icon: Clock,
-      route: '/attendance',
+      route: '/attendance', // HRMS: /attendance
       color: 'teal'
     }
   ]
@@ -1357,7 +1430,7 @@ export default function TenantAdminDashboard() {
                 </Button>
 
                 <Button
-                  onClick={() => handleRouteClick('/financial/dashboard')}
+                  onClick={() => handleRouteClick('/financial')}
                   variant="outline"
                   className="flex flex-col items-center p-3 sm:p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-300 dark:hover:border-green-600 text-gray-700 dark:text-gray-200 hover:text-green-600 dark:hover:text-green-400 transition-all transform hover:scale-105 min-h-[100px] sm:min-h-[120px]"
                 >

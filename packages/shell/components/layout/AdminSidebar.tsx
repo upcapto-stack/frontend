@@ -6,6 +6,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
+import { buildMicroserviceUrl, getHRMSUrl } from '../../lib/microservice-urls'
 import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, Storefront, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck as ClipboardCheckIcon, Monitor, ScanLine } from 'lucide-react'
 
 interface AdminSidebarProps {
@@ -44,6 +45,16 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         path.startsWith('/attendance') || 
         path.startsWith('/leaves') ||
         path.startsWith('/payroll')) {
+      // Check if same origin - if yes, return null to use router.push
+      try {
+        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
+        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
+          // Same origin - use router.push
+          return null // Use router.push with the path (will be handled in handleNavigation)
+        }
+      } catch {}
+      
+      // Different origin - use buildMicroserviceUrl
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
       }
@@ -69,9 +80,14 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         path.startsWith('/pos') || 
         path.startsWith('/orders') ||
         path.startsWith('/storefront')) {
-      // Special handling: /sales should go to sales microservice root
+      // Special handling: /sales should go to /sales in sales microservice (dashboard)
       if (path === '/sales') {
-        return buildMicroserviceUrl(SALES_URL, '/')
+        return buildMicroserviceUrl(SALES_URL, '/sales')
+      }
+      // Remove /sales prefix if present for direct routes
+      if (path.startsWith('/sales/')) {
+        const remainingPath = path.replace('/sales', '')
+        return buildMicroserviceUrl(SALES_URL, remainingPath)
       }
       return buildMicroserviceUrl(SALES_URL, path)
     }
@@ -133,18 +149,30 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       return buildMicroserviceUrl(INVENTORY_URL, '/inventory')
     }
     if (path === '/sales') {
-      // Check if same origin - if yes, return null to use router.push
-      try {
-        const salesUrl = new URL(SALES_URL, typeof window !== 'undefined' ? window.location.origin : '')
-        if (typeof window !== 'undefined' && window.location.origin === salesUrl.origin) {
-          return null // Use router.push for same origin
-        }
-      } catch {}
-      return buildMicroserviceUrl(SALES_URL, '/')
+      // Sales dashboard is at /sales: http://localhost:3005/sales
+      return buildMicroserviceUrl(SALES_URL, '/sales')
     }
     if (path === '/crm') return buildMicroserviceUrl(CRM_URL, '/')
-    if (path === '/attendance') return buildMicroserviceUrl(HRMS_URL, '/attendance')
-    if (path === '/leaves') return buildMicroserviceUrl(HRMS_URL, '/leaves')
+    if (path === '/attendance') {
+      // Check if same origin - if yes, return null to use router.push
+      try {
+        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
+        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
+          return null // Use router.push('/hrms/attendance')
+        }
+      } catch {}
+      return buildMicroserviceUrl(HRMS_URL, '/attendance')
+    }
+    if (path === '/leaves') {
+      // Check if same origin - if yes, return null to use router.push
+      try {
+        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
+        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
+          return null // Use router.push('/hrms/leaves')
+        }
+      } catch {}
+      return buildMicroserviceUrl(HRMS_URL, '/leaves')
+    }
 
     // Shell routes - stay in shell (return null to use router.push)
     return null
@@ -160,10 +188,31 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     
     const microserviceUrl = getMicroserviceUrl(path)
     if (microserviceUrl) {
+      // Store referrer for HRMS routes
+      if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
+        sessionStorage.setItem('hrms_referrer', window.location.href)
+      }
       // Use window.location.href for full page navigation to microservice
       window.location.href = microserviceUrl
     } else {
-      // Navigate within shell using Next.js router
+      // Navigate within shell using Next.js router (same origin)
+      // For HRMS routes, directly navigate to HRMS microservice port
+      if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
+        const HRMS_URL = getHRMSUrl()
+        // If /hr, go to HRMS root (http://localhost:3002/)
+        if (path === '/hr' || path === '/hr/dashboard') {
+          sessionStorage.setItem('hrms_referrer', window.location.href)
+          window.location.href = HRMS_URL.endsWith('/') ? HRMS_URL : HRMS_URL + '/'
+          return
+        }
+        // For other HRMS routes, build the URL
+        const targetUrl = buildMicroserviceUrl(HRMS_URL, path)
+        sessionStorage.setItem('hrms_referrer', window.location.href)
+        window.location.href = targetUrl
+        return
+      }
+      
+      // For other routes, use router.push
       router.push(path)
     }
     onClose()

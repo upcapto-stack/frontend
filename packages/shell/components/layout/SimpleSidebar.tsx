@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, Settings, Building2, Building, Heart, Target, Activity, FileText, Shield, Crown, Globe, Mail, X, ChevronRight, ChevronDown, User, X as XIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Mail as MailIcon, Shield as ShieldIcon, Crown as CrownIcon, Target as TargetIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, LayoutDashboard as LayoutDashboardIcon, Clock, Calculator, UserPlus, Home, Calendar, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserCheck, BookOpen, Award, TrendingUp, TrendingDown, BarChart, LineChart, Layers, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, UserCircle, UsersRound, ClipboardList, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck, Bell, Monitor, ScanLine, Database, Server } from 'lucide-react'
+import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, Settings, Building2, Building, Heart, Target, Activity, FileText, Shield, Crown, Globe, Mail, X, ChevronRight, ChevronDown, User, X as XIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Mail as MailIcon, Shield as ShieldIcon, Crown as CrownIcon, Target as TargetIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, LayoutDashboard as LayoutDashboardIcon, Clock, Calculator, UserPlus, Home, Calendar, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserCheck, BookOpen, Award, TrendingUp, TrendingDown, BarChart, LineChart, Layers, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, UserCircle, UsersRound, ClipboardList, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck, Bell, Monitor, ScanLine, Database, Server, Briefcase } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
-import { buildMicroserviceUrl } from '../../lib/microservice-urls'
+import { buildMicroserviceUrl, getHRMSUrl } from '../../lib/microservice-urls'
 
 interface SimpleSidebarProps {
   isOpen: boolean
@@ -88,6 +88,21 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         path.startsWith('/attendance') || 
         path.startsWith('/leaves') ||
         path.startsWith('/payroll')) {
+      // Check if same origin - if yes, return null to use router.push
+      try {
+        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
+        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
+          // Same origin - use router.push
+          // Special handling: /hr or /hr/dashboard should go to HRMS root (/hrms/)
+          if (path === '/hr' || path === '/hr/dashboard') {
+            return null // Use router.push('/hrms/')
+          }
+          // For other paths like /attendance, /payroll, use router.push directly
+          return null // Use router.push with the path
+        }
+      } catch {}
+      
+      // Different origin - use buildMicroserviceUrl
       // Special handling: /hr or /hr/dashboard should go to HRMS root
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
@@ -114,16 +129,14 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         path.startsWith('/pos') || 
         path.startsWith('/orders') ||
         path.startsWith('/storefront')) {
-      // Special handling: /sales should go to sales microservice root
+      // Special handling: /sales should go to /sales in sales microservice (dashboard)
       if (path === '/sales') {
-        // Check if same origin - if yes, return null to use router.push
-        try {
-          const salesUrl = new URL(SALES_URL, typeof window !== 'undefined' ? window.location.origin : '')
-          if (typeof window !== 'undefined' && window.location.origin === salesUrl.origin) {
-            return null // Use router.push for same origin
-          }
-        } catch {}
-        return buildMicroserviceUrl(SALES_URL, '/')
+        return buildMicroserviceUrl(SALES_URL, '/sales')
+      }
+      // Remove /sales prefix if present for direct routes
+      if (path.startsWith('/sales/')) {
+        const remainingPath = path.replace('/sales', '')
+        return buildMicroserviceUrl(SALES_URL, remainingPath)
       }
       return buildMicroserviceUrl(SALES_URL, path)
     }
@@ -198,19 +211,52 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-purple-400',
       bgColor: 'bg-purple-50 dark:bg-purple-900/20',
       items: [
-        { name: 'HR Dashboard', path: '/hr/dashboard', icon: LayoutDashboard },
-        { name: 'Employees', path: '/hr/employees', icon: Users },
+        { name: 'HR Dashboard', path: '/hr', icon: LayoutDashboard },
+        { name: 'Employees', path: '/employees', icon: Users },
+        { name: 'Employee Onboarding', path: '/employees/onboarding', icon: UserCheck },
         { name: 'Departments', path: '/hr/departments', icon: Building2 },
+        { name: 'Org Chart', path: '/hr/org-chart', icon: Building },
         { name: 'Attendance', path: '/attendance', icon: Clock },
+        { name: 'Attendance List', path: '/attendance/list', icon: Clock },
+        { name: 'Attendance Reports', path: '/attendance/reports', icon: FileText },
         { name: 'Time Tracking', path: '/hr/time-tracking', icon: Clock },
         { name: 'Leaves', path: '/leaves', icon: Calendar },
-        { name: 'Payroll', path: '/hr/payroll', icon: DollarSign },
+        { name: 'Leave Dashboard', path: '/leaves/dashboard', icon: LayoutDashboard },
+        { name: 'Leave Calendar', path: '/leaves/calendar', icon: Calendar },
+        { name: 'Leave Applications', path: '/leaves/applications', icon: FileText },
+        { name: 'Payroll', path: '/payroll', icon: DollarSign },
+        { name: 'Payroll Salaries', path: '/payroll/salaries', icon: DollarSign },
+        { name: 'Payroll Payslips', path: '/payroll/payslips', icon: Receipt },
+        { name: 'Payroll Process', path: '/payroll/process', icon: Calculator },
+        { name: 'Payroll Reports', path: '/payroll/reports', icon: FileText },
         { name: 'Performance', path: '/performance', icon: TrendingUp },
-        { name: 'Recruitment', path: '/hr/recruitment', icon: UserPlus },
-        { name: 'Training', path: '/hr/training', icon: BookOpen },
-        { name: 'Benefits', path: '/hr/benefits', icon: Award },
-        { name: 'Onboarding', path: '/hr/onboarding', icon: UserCheck },
-        { name: 'Org Chart', path: '/hr/org-chart', icon: Building }
+        { name: 'Performance Admin', path: '/performance/admin', icon: Crown },
+        { name: 'Performance HR', path: '/performance/hr', icon: UserCheck },
+        { name: 'Performance Reviews', path: '/performance/reviews', icon: FileText },
+        { name: 'Performance Goals', path: '/performance/goals', icon: Target },
+        { name: 'Recruitment', path: '/recruitment', icon: UserPlus },
+        { name: 'Recruitment Jobs', path: '/recruitment/jobs', icon: Briefcase },
+        { name: 'Recruitment Applications', path: '/recruitment/applications', icon: FileText },
+        { name: 'Recruitment Interviews', path: '/recruitment/interviews', icon: Calendar },
+        { name: 'Training', path: '/training', icon: BookOpen },
+        { name: 'Training Programs', path: '/training/programs', icon: BookOpen },
+        { name: 'Training Progress', path: '/training/progress', icon: TrendingUp },
+        { name: 'Training Reports', path: '/training/reports', icon: FileText },
+        { name: 'Benefits', path: '/benefits', icon: Award },
+        { name: 'Benefits List', path: '/benefits/list', icon: Award },
+        { name: 'Compliance', path: '/compliance', icon: Shield },
+        { name: 'Compliance Policies', path: '/compliance/policies', icon: FileText },
+        { name: 'Compliance Reports', path: '/compliance/reports', icon: FileText },
+        { name: 'Stores', path: '/stores', icon: Store },
+        { name: 'Transfers', path: '/transfers', icon: ArrowRightLeft },
+        { name: 'Roster', path: '/roster', icon: Calendar },
+        { name: 'FNF (Full & Final)', path: '/fnf', icon: FileText },
+        { name: 'Incentive', path: '/incentive', icon: Award },
+        { name: 'Statutory', path: '/statutory', icon: Shield },
+        { name: 'Letters', path: '/letters', icon: FileText },
+        { name: 'Audit', path: '/audit', icon: Shield },
+        { name: 'Reports', path: '/reports', icon: BarChart3 },
+        { name: 'Settings', path: '/settings', icon: Settings }
       ]
     },
     {
@@ -221,7 +267,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       color: 'text-green-400',
       bgColor: 'bg-green-50 dark:bg-green-900/20',
       items: [
-        { name: 'Financial Dashboard', path: `${FINANCE_URL}/financial`, icon: LayoutDashboard },
+        { name: 'Financial Dashboard', path: '/financial', icon: LayoutDashboard },
         { name: 'Reports', path: '/financial/reports', icon: FileText },
         { name: 'Chart of Accounts', path: '/financial/accounts', icon: Layers },
         { name: 'Ledger', path: '/financial/ledger', icon: BookOpen },
@@ -471,7 +517,24 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       // Use window.location.href for full page navigation to microservice
       window.location.href = microserviceUrl
     } else {
-      // Navigate within shell using Next.js router
+      // Navigate within shell using Next.js router (same origin)
+      // For HRMS routes, directly navigate to HRMS microservice port
+      if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
+        const HRMS_URL = getHRMSUrl()
+        // If /hr, go to HRMS root (http://localhost:3002/)
+        if (path === '/hr' || path === '/hr/dashboard') {
+          sessionStorage.setItem('hrms_referrer', window.location.href)
+          window.location.href = HRMS_URL.endsWith('/') ? HRMS_URL : HRMS_URL + '/'
+          return
+        }
+        // For other HRMS routes, build the URL
+        const targetUrl = buildMicroserviceUrl(HRMS_URL, path)
+        sessionStorage.setItem('hrms_referrer', window.location.href)
+        window.location.href = targetUrl
+        return
+      }
+      
+      // For other routes, use router.push
       router.push(path)
     }
     onClose()

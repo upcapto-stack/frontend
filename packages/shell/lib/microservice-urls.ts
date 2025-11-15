@@ -36,12 +36,25 @@ export function getMicroserviceUrl(
       
       // Handle relative paths (starts with /)
       if (trimmedUrl.startsWith('/')) {
+        // In localhost, relative paths mean different ports, not same origin!
         if (typeof window !== 'undefined') {
-          const fullUrl = window.location.origin + trimmedUrl
+          const currentOrigin = window.location.origin
+          // Check if we're on localhost - if yes, use the correct port for the service
+          if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
+            // In localhost, use the default port for this service
+            const localhostUrl = `http://localhost:${defaultPort}`
+            console.log(`✅ Using ${serviceName} URL from env (localhost detected, using port ${defaultPort}): ${localhostUrl}`)
+            return localhostUrl
+          }
+          // In production, relative paths mean same origin with path
+          const fullUrl = currentOrigin + trimmedUrl
           console.log(`✅ Using ${serviceName} URL from env (relative path): ${fullUrl}`)
           return fullUrl
         }
-        // Server-side: return as is, will be handled by Next.js router
+        // Server-side: in localhost, use default port; in production, return as is
+        if (process.env.NODE_ENV !== 'production') {
+          return `http://localhost:${defaultPort}`
+        }
         return trimmedUrl
       }
       
@@ -235,6 +248,28 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     normalizedPath = '/' + normalizedPath
   }
 
+  // Special case: If path is just "/" (root), return baseUrl with just "/"
+  // This ensures http://localhost:3002/hrms + "/" = http://localhost:3002/
+  if (normalizedPath === '/') {
+    try {
+      const baseUrlObj = new URL(normalizedBase)
+      // Return just the origin (domain + port) with "/"
+      return `${baseUrlObj.origin}/`
+    } catch (error) {
+      // If not a valid URL, try to extract domain
+      // For localhost:3002/hrms, return localhost:3002/
+      const match = normalizedBase.match(/^(https?:\/\/[^\/]+)/)
+      if (match) {
+        return `${match[1]}/`
+      }
+      // Fallback: if baseUrl is relative path like "/hrms", return "/"
+      if (normalizedBase.startsWith('/')) {
+        return '/'
+      }
+      return normalizedBase + '/'
+    }
+  }
+
   // Extract the path segment from baseUrl (everything after the domain)
   try {
     const baseUrlObj = new URL(normalizedBase)
@@ -260,11 +295,11 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     if (firstPathSegment === firstBaseSegment) {
       // Remove the duplicate prefix from path
       const remainingPath = '/' + pathSegments.slice(1).join('/')
-      return `${normalizedBase}${remainingPath}`
+      return `${baseUrlObj.origin}${remainingPath}`
     }
 
-    // No duplicate, just append the path
-    return `${normalizedBase}${normalizedPath}`
+    // No duplicate, just append the path to origin (remove basePath)
+    return `${baseUrlObj.origin}${normalizedPath}`
   } catch (error) {
     // If baseUrl is not a valid URL (e.g., relative path), use simple string matching
     // This handles relative paths like "/financial" or "/hrms"
@@ -278,11 +313,21 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     if (lastBaseSegment && firstPathSegment === lastBaseSegment) {
       // Remove duplicate
       const remainingPath = '/' + pathSegments.slice(1).join('/')
-      return `${normalizedBase}${remainingPath}`
+      // Extract domain part if present
+      const match = normalizedBase.match(/^(https?:\/\/[^\/]+)/)
+      if (match) {
+        return `${match[1]}${remainingPath}`
+      }
+      return remainingPath
     }
 
     // No duplicate, append path
-    return `${normalizedBase}${normalizedPath}`
+    // Extract domain part if present
+    const match = normalizedBase.match(/^(https?:\/\/[^\/]+)/)
+    if (match) {
+      return `${match[1]}${normalizedPath}`
+    }
+    return normalizedBase + normalizedPath
   }
 }
 

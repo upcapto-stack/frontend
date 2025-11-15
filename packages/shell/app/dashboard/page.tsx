@@ -37,6 +37,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import Link from 'next/link'
+import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
 
 export default function DashboardPage() {
   const { user, isAuthenticated, loading } = useAuth()
@@ -171,24 +172,31 @@ export default function DashboardPage() {
       color: 'bg-blue-600 hover:bg-blue-700'
     },
     {
-      title: 'CRM Module',
+      title: 'CRM Dashboard',
       description: 'Customer relationship management',
       icon: Users,
-      href: '/crm',
+      href: '/crm', // Will route to CRM microservice root (http://localhost:3001/)
       color: 'bg-green-600 hover:bg-green-700'
     },
     {
-      title: 'Finance Module',
+      title: 'Finance Dashboard',
       description: 'Financial management',
       icon: DollarSign,
-      href: '/finance',
+      href: '/financial', // Will route to Financial microservice /financial (http://localhost:3004/financial)
       color: 'bg-purple-600 hover:bg-purple-700'
+    },
+    {
+      title: 'Sales Dashboard',
+      description: 'Sales management',
+      icon: ShoppingCart,
+      href: '/sales', // Will route to Sales microservice /sales (http://localhost:3005/sales)
+      color: 'bg-teal-600 hover:bg-teal-700'
     },
     {
       title: 'Inventory',
       description: 'Inventory management',
       icon: Package,
-      href: '/inventory',
+      href: '/inventory/dashboard', // Will route to Inventory microservice dashboard
       color: 'bg-orange-600 hover:bg-orange-700'
     }
   ]
@@ -285,8 +293,61 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {quickActions.map((action, index) => {
                 const Icon = action.icon
+                // Helper function to get microservice URL
+                const getMicroserviceUrl = (path: string): string => {
+                  const HRMS_URL = getHRMSUrl()
+                  const CRM_URL = getCRMUrl()
+                  const INVENTORY_URL = getInventoryUrl()
+                  const FINANCE_URL = getFinancialUrl()
+                  const SALES_URL = getSalesUrl()
+                  const ADMIN_URL = getAdminUrl()
+
+                  if (path.startsWith('/crm')) {
+                    // CRM dashboard is at root: http://localhost:3001/
+                    return buildMicroserviceUrl(CRM_URL, path === '/crm' ? '/' : path.replace('/crm', ''))
+                  }
+                  if (path.startsWith('/financial') || path.startsWith('/finance')) {
+                    // Financial dashboard is at /financial: http://localhost:3004/financial
+                    return buildMicroserviceUrl(FINANCE_URL, path)
+                  }
+                  if (path.startsWith('/sales')) {
+                    // Sales dashboard is at /sales: http://localhost:3005/sales
+                    if (path === '/sales') {
+                      return buildMicroserviceUrl(SALES_URL, '/sales')
+                    }
+                    return buildMicroserviceUrl(SALES_URL, path)
+                  }
+                  if (path.startsWith('/inventory')) {
+                    // Special handling: /inventory/dashboard should go to /dashboard in inventory microservice
+                    if (path === '/inventory/dashboard' || path === '/inventory/overview') {
+                      return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
+                    }
+                    // Remove /inventory prefix for other routes
+                    const remainingPath = path.replace('/inventory', '') || '/dashboard'
+                    return buildMicroserviceUrl(INVENTORY_URL, remainingPath)
+                  }
+                  // Shell routes - use as is
+                  return path
+                }
+                
+                const finalHref = getMicroserviceUrl(action.href)
+                const isExternal = finalHref.startsWith('http')
+                
+                if (isExternal) {
+                  return (
+                    <Button 
+                      key={index} 
+                      className={`w-full ${action.color} text-white`}
+                      onClick={() => window.location.href = finalHref}
+                    >
+                      <Icon className="h-4 w-4 mr-2" />
+                      {action.title}
+                    </Button>
+                  )
+                }
+                
                 return (
-                  <Link key={index} href={action.href}>
+                  <Link key={index} href={finalHref}>
                     <Button className={`w-full ${action.color} text-white`}>
                       <Icon className="h-4 w-4 mr-2" />
                       {action.title}

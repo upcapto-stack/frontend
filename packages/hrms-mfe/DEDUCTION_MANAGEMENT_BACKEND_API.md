@@ -856,3 +856,4 @@ router.post('/salary/deductions', authenticate, checkDeductionAccess, createDedu
 Yeh setup complete hone ke baad deduction management feature properly work karega!
 
 
+

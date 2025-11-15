@@ -236,4 +236,3 @@ NEXT_PUBLIC_ADMIN_API_URL=https://etelios-app-service-cxf6hvgjb7gah7dr.centralin
 2. ✅ Update code to handle relative paths
 3. ✅ Test routing for all micro frontends
 4. ✅ Verify API endpoints are accessible
-

@@ -388,3 +388,4 @@ const response = await fetch('/api/chat', {
 **Note**: यह component reusable है और किसी भी page में use किया जा सकता है। Real AI integration के लिए API endpoint setup करना होगा।
 
 
+

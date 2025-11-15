@@ -1,26 +1,28 @@
 'use client'
 
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 
-export default function HomePage() {
-  const router = useRouter()
-
-  useEffect(() => {
-    // Automatically redirect to /financial when someone visits the root page
-    router.push('/financial')
-  }, [router])
+export default function FinancialDashboard() {
+  const [darkMode, setDarkMode] = useState(false)
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Redirecting to Financial Dashboard...
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Please wait while we redirect you to the financial management system.
-        </p>
+    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-gray-50'} transition-colors duration-200`}>
+      <div className="p-6">
+        <div className="max-w-7xl mx-auto">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
+            Financial Dashboard
+          </h1>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+                Financial Management
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400">
+                Welcome to the Financial Management System
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

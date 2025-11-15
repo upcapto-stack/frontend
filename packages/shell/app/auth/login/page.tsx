@@ -17,6 +17,7 @@ import { Eye,
   Key,
   Check} from 'lucide-react'
 import { authService, LoginCredentials, AuthResponse, User } from '@/lib/auth-service'
+import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -141,7 +142,9 @@ export default function LoginPage() {
           redirectPath = '/tenant-admin'
           break
         case 'hr':
-          redirectPath = '/hr'
+          // Direct redirect to HRMS dashboard (http://localhost:3002/)
+          const HRMS_URL = getHRMSUrl()
+          redirectPath = buildMicroserviceUrl(HRMS_URL, '/')
           break
         case 'employee':
           redirectPath = '/employee-dashboard'
@@ -187,7 +190,9 @@ export default function LoginPage() {
           redirectPath = '/tenant-admin'
           break
         case 'hr':
-          redirectPath = '/hr'
+          // Direct redirect to HRMS dashboard (http://localhost:3002/)
+          const HRMS_URL = getHRMSUrl()
+          redirectPath = buildMicroserviceUrl(HRMS_URL, '/')
           break
         case 'employee':
           redirectPath = '/employee-dashboard'

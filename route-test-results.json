@@ -1,0 +1,5476 @@
+{
+  "shell": {
+    "total": 105,
+    "tested": 105,
+    "accessible": 105,
+    "errors": 0,
+    "timeouts": 0,
+    "redirects": 97,
+    "notFound": 0,
+    "serverErrors": 0,
+    "results": [
+      {
+        "route": "/access-denied",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/access-denied",
+        "redirect": false
+      },
+      {
+        "route": "/admin",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/admin",
+        "redirect": true
+      },
+      {
+        "route": "/admin/companies",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/admin/companies",
+        "redirect": true
+      },
+      {
+        "route": "/admin/permissions",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/admin/permissions",
+        "redirect": true
+      },
+      {
+        "route": "/admin/super-admin",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/admin/super-admin",
+        "redirect": true
+      },
+      {
+        "route": "/analytics",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/analytics",
+        "redirect": true
+      },
+      {
+        "route": "/api-health",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/api-health",
+        "redirect": false
+      },
+      {
+        "route": "/auth/2fa",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/2fa",
+        "redirect": true
+      },
+      {
+        "route": "/auth/activity",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/activity",
+        "redirect": true
+      },
+      {
+        "route": "/auth/analytics",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/analytics",
+        "redirect": true
+      },
+      {
+        "route": "/auth/forgot-password",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/forgot-password",
+        "redirect": false
+      },
+      {
+        "route": "/auth/login",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/login",
+        "redirect": false
+      },
+      {
+        "route": "/auth/profile",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/profile",
+        "redirect": true
+      },
+      {
+        "route": "/auth/register",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/register",
+        "redirect": false
+      },
+      {
+        "route": "/auth/roles",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/roles",
+        "redirect": true
+      },
+      {
+        "route": "/auth/security",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/security",
+        "redirect": true
+      },
+      {
+        "route": "/auth/users",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/auth/users",
+        "redirect": true
+      },
+      {
+        "route": "/catalog/products",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/catalog/products",
+        "redirect": true
+      },
+      {
+        "route": "/company-overview",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/company-overview",
+        "redirect": true
+      },
+      {
+        "route": "/crm",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/crm",
+        "redirect": true
+      },
+      {
+        "route": "/crm/appointments/calendar",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/crm/appointments/calendar",
+        "redirect": true
+      },
+      {
+        "route": "/customer-dashboard",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/customer-dashboard",
+        "redirect": true
+      },
+      {
+        "route": "/customer/orders",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/customer/orders",
+        "redirect": true
+      },
+      {
+        "route": "/customer/wallet",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/customer/wallet",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard-overview",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard-overview",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/admin",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/admin",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/employee",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/employee",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/finance",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/finance",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/finance-head",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/finance-head",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/finance-manager",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/finance-manager",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/finance-staff",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/finance-staff",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/hr",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/hr",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/hr-head",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/hr-head",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/hr-manager",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/hr-manager",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/hr-staff",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/hr-staff",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/inventory-head",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/inventory-head",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/manager",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/manager",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/sales-manager",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/sales-manager",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/sales-staff",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/sales-staff",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/store-manager",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/store-manager",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/store-staff",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/store-staff",
+        "redirect": true
+      },
+      {
+        "route": "/dashboard/superadmin",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/dashboard/superadmin",
+        "redirect": true
+      },
+      {
+        "route": "/documents",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/documents",
+        "redirect": true
+      },
+      {
+        "route": "/employee-dashboard",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/employee-dashboard",
+        "redirect": true
+      },
+      {
+        "route": "/finance",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/finance",
+        "redirect": true
+      },
+      {
+        "route": "/finance/invoices",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/finance/invoices",
+        "redirect": true
+      },
+      {
+        "route": "/financial",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/financial",
+        "redirect": true
+      },
+      {
+        "route": "/forgot-password",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/forgot-password",
+        "redirect": false
+      },
+      {
+        "route": "/grocery/batch-expiry",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/grocery/batch-expiry",
+        "redirect": true
+      },
+      {
+        "route": "/grocery/weighted-items",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/grocery/weighted-items",
+        "redirect": true
+      },
+      {
+        "route": "/hr",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/hr",
+        "redirect": true
+      },
+      {
+        "route": "/hr-test",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/hr-test",
+        "redirect": true
+      },
+      {
+        "route": "/inventory",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/inventory",
+        "redirect": true
+      },
+      {
+        "route": "/login",
+        "status": 308,
+        "accessible": true,
+        "url": "http://localhost:3000/login",
+        "redirect": true
+      },
+      {
+        "route": "/medical",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/medical",
+        "redirect": true
+      },
+      {
+        "route": "/medical/doctors",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/medical/doctors",
+        "redirect": true
+      },
+      {
+        "route": "/medical/patients",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/medical/patients",
+        "redirect": true
+      },
+      {
+        "route": "/modules",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/modules",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/alerts",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/alerts",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/applications",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/applications",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/dashboard",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/dashboard",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/database",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/database",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/infrastructure",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/infrastructure",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/logs",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/logs",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/metrics",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/metrics",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/performance",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/performance",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/reports",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/reports",
+        "redirect": true
+      },
+      {
+        "route": "/monitoring/settings",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/monitoring/settings",
+        "redirect": true
+      },
+      {
+        "route": "/notifications",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/analytics",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/analytics",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/history",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/history",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/history/[id]",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/history/[id]",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/integration",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/integration",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/reports",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/reports",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/scheduling",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/scheduling",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/send",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/send",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/settings",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/settings",
+        "redirect": true
+      },
+      {
+        "route": "/notifications/templates",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/notifications/templates",
+        "redirect": true
+      },
+      {
+        "route": "/optical",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/optical",
+        "redirect": true
+      },
+      {
+        "route": "/optical/lens-wizard",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/optical/lens-wizard",
+        "redirect": true
+      },
+      {
+        "route": "/optical/lims",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/optical/lims",
+        "redirect": true
+      },
+      {
+        "route": "/optical/rx-capture",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/optical/rx-capture",
+        "redirect": true
+      },
+      {
+        "route": "/orders",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/orders",
+        "redirect": true
+      },
+      {
+        "route": "/payroll",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/payroll",
+        "redirect": true
+      },
+      {
+        "route": "/prescriptions",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/prescriptions",
+        "redirect": true
+      },
+      {
+        "route": "/procurement/purchase-orders",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/procurement/purchase-orders",
+        "redirect": true
+      },
+      {
+        "route": "/procurement/purchase-orders/create",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/procurement/purchase-orders/create",
+        "redirect": true
+      },
+      {
+        "route": "/profile",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/profile",
+        "redirect": true
+      },
+      {
+        "route": "/qsr/combos",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/qsr/combos",
+        "redirect": true
+      },
+      {
+        "route": "/qsr/kitchen-display",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/qsr/kitchen-display",
+        "redirect": true
+      },
+      {
+        "route": "/qsr/table-service",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/qsr/table-service",
+        "redirect": true
+      },
+      {
+        "route": "/register",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/register",
+        "redirect": false
+      },
+      {
+        "route": "/reset-password",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3000/reset-password",
+        "redirect": false
+      },
+      {
+        "route": "/sales",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/sales",
+        "redirect": true
+      },
+      {
+        "route": "/sales/prescriptions",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/sales/prescriptions",
+        "redirect": true
+      },
+      {
+        "route": "/settings",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/settings",
+        "redirect": true
+      },
+      {
+        "route": "/smart-analytics",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/smart-analytics",
+        "redirect": true
+      },
+      {
+        "route": "/store-dashboard",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/store-dashboard",
+        "redirect": true
+      },
+      {
+        "route": "/storefront",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/storefront",
+        "redirect": true
+      },
+      {
+        "route": "/storefront/cart",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/storefront/cart",
+        "redirect": true
+      },
+      {
+        "route": "/storefront/products",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/storefront/products",
+        "redirect": true
+      },
+      {
+        "route": "/storefront/products/[id]",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/storefront/products/[id]",
+        "redirect": true
+      },
+      {
+        "route": "/tenant-admin",
+        "status": 307,
+        "accessible": true,
+        "url": "http://localhost:3000/tenant-admin",
+        "redirect": true
+      }
+    ]
+  },
+  "crm": {
+    "total": 63,
+    "tested": 63,
+    "accessible": 63,
+    "errors": 0,
+    "timeouts": 0,
+    "redirects": 0,
+    "notFound": 63,
+    "serverErrors": 0,
+    "results": [
+      {
+        "route": "/crm/activities",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/activities",
+        "redirect": false
+      },
+      {
+        "route": "/crm/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/crm/appointments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/appointments",
+        "redirect": false
+      },
+      {
+        "route": "/crm/appointments/all",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/appointments/all",
+        "redirect": false
+      },
+      {
+        "route": "/crm/appointments/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/appointments/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/crm/appointments/schedule",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/appointments/schedule",
+        "redirect": false
+      },
+      {
+        "route": "/crm/appointments/today",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/appointments/today",
+        "redirect": false
+      },
+      {
+        "route": "/crm/automation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/automation",
+        "redirect": false
+      },
+      {
+        "route": "/crm/calendar",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/calendar",
+        "redirect": false
+      },
+      {
+        "route": "/crm/campaigns",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/campaigns",
+        "redirect": false
+      },
+      {
+        "route": "/crm/campaigns/all",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/campaigns/all",
+        "redirect": false
+      },
+      {
+        "route": "/crm/campaigns/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/campaigns/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/crm/campaigns/email",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/campaigns/email",
+        "redirect": false
+      },
+      {
+        "route": "/crm/campaigns/sms",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/campaigns/sms",
+        "redirect": false
+      },
+      {
+        "route": "/crm/campaigns/social",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/campaigns/social",
+        "redirect": false
+      },
+      {
+        "route": "/crm/communication",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/communication",
+        "redirect": false
+      },
+      {
+        "route": "/crm/communication/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/communication/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/crm/communication/compose",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/communication/compose",
+        "redirect": false
+      },
+      {
+        "route": "/crm/communications",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/communications",
+        "redirect": false
+      },
+      {
+        "route": "/crm/contacts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/contacts",
+        "redirect": false
+      },
+      {
+        "route": "/crm/conversion",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/conversion",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/active",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/active",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/add",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/add",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/all",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/all",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/new",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/new",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/segments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/segments",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/settings",
+        "redirect": false
+      },
+      {
+        "route": "/crm/customers/vip",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/customers/vip",
+        "redirect": false
+      },
+      {
+        "route": "/crm/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/crm/engagement",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/engagement",
+        "redirect": false
+      },
+      {
+        "route": "/crm/family",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/family",
+        "redirect": false
+      },
+      {
+        "route": "/crm/feedback",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/feedback",
+        "redirect": false
+      },
+      {
+        "route": "/crm/leads",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/leads",
+        "redirect": false
+      },
+      {
+        "route": "/crm/leads/hot",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/leads/hot",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty/members",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty/members",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty/offers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty/offers",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty/program",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty/program",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty/referral",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty/referral",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty/rewards",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty/rewards",
+        "redirect": false
+      },
+      {
+        "route": "/crm/loyalty/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/loyalty/settings",
+        "redirect": false
+      },
+      {
+        "route": "/crm/meetings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/meetings",
+        "redirect": false
+      },
+      {
+        "route": "/crm/meetings/rooms",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/meetings/rooms",
+        "redirect": false
+      },
+      {
+        "route": "/crm/notes",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/notes",
+        "redirect": false
+      },
+      {
+        "route": "/crm/opportunities",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/opportunities",
+        "redirect": false
+      },
+      {
+        "route": "/crm/pipeline",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/pipeline",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports/custom",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports/custom",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports/export",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports/export",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports/forecasting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports/forecasting",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports/performance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports/performance",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports/scheduling",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports/scheduling",
+        "redirect": false
+      },
+      {
+        "route": "/crm/reports/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/reports/settings",
+        "redirect": false
+      },
+      {
+        "route": "/crm/scoring",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/scoring",
+        "redirect": false
+      },
+      {
+        "route": "/crm/segments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/segments",
+        "redirect": false
+      },
+      {
+        "route": "/crm/surveys",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/surveys",
+        "redirect": false
+      },
+      {
+        "route": "/crm/tasks",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/tasks",
+        "redirect": false
+      },
+      {
+        "route": "/crm/wallet",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3001/crm/wallet",
+        "redirect": false
+      }
+    ]
+  },
+  "hrms": {
+    "total": 178,
+    "tested": 178,
+    "accessible": 178,
+    "errors": 0,
+    "timeouts": 0,
+    "redirects": 0,
+    "notFound": 178,
+    "serverErrors": 0,
+    "results": [
+      {
+        "route": "/hrms/attendance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/approvals",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/approvals",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/bulk",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/bulk",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/list",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/list",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/mark",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/mark",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/attendance/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/attendance/settings",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/audit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/audit",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits/add",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits/add",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits/edit/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits/edit/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits/enroll",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits/enroll",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits/list",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits/list",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits/self-service",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits/self-service",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/benefits/view/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/benefits/view/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance/assign",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance/assign",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance/audit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance/audit",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance/policies",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance/policies",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance/policies/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance/policies/create",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance/settings",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/compliance/tracking",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/compliance/tracking",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/add",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/add",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/new",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/new",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/onboarding",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/onboarding",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/onboarding/bulk",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/onboarding/bulk",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/onboarding/step1",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/onboarding/step1",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/onboarding/step2",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/onboarding/step2",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/onboarding/step3",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/onboarding/step3",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/onboarding/step4",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/onboarding/step4",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/employees/onboarding/step5",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/employees/onboarding/step5",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/fnf",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/fnf",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/fnf/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/fnf/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/fnf/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/fnf/create",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/assets",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/assets",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/attendance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/attendance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/attendance/check-in",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/attendance/check-in",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/benefits",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/benefits",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/compensation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/compensation",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/departments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/departments",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/documents",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/documents",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/employee-self-service",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/employee-self-service",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/employees",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/employees",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/approve/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/approve/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/approved",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/approved",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/bulk-approve",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/bulk-approve",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/calendar",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/calendar",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/expiring-balance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/expiring-balance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/holidays",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/holidays",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/notifications",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/notifications",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/on-leave",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/on-leave",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/pending",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/pending",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/policies",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/policies",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/policies/types/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/policies/types/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/rejected",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/rejected",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/leave/workflow",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/leave/workflow",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/manager-self-service",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/manager-self-service",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/onboarding",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/onboarding",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/org-chart",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/org-chart",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/performance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/performance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/recruitment",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/recruitment",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/stores",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/stores",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/succession",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/succession",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/time-tracking",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/time-tracking",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/training",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/training",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/hr/transfers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/hr/transfers",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/incentive",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/incentive",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/incentive/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/incentive/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/incentive/clawback",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/incentive/clawback",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/incentive/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/incentive/create",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/leaves",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/leaves",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/leaves/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/leaves/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/leaves/applications",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/leaves/applications",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/leaves/apply",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/leaves/apply",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/leaves/balance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/leaves/balance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/leaves/calendar",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/leaves/calendar",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/leaves/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/leaves/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/letters",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/letters",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/analytics/compare",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/analytics/compare",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/approvals",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/approvals",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/deductions/manage",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/deductions/manage",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/employees",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/employees",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/employees/[id]/salary",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/employees/[id]/salary",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/locked",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/locked",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/payslips",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/payslips",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/payslips/[id]/preview",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/payslips/[id]/preview",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/payslips/preview",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/payslips/preview",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/payslips/print/all",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/payslips/print/all",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/payslips/send",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/payslips/send",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/payslips/send/all",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/payslips/send/all",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/performance/preview",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/performance/preview",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/process",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/process",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/process/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/process/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/process/preview",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/process/preview",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/review",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/review",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/salaries",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/salaries",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/salaries/add",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/salaries/add",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/salaries/preview/adjustments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/salaries/preview/adjustments",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/salaries/preview/deductions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/salaries/preview/deductions",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/salaries/preview/deductions/add",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/salaries/preview/deductions/add",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/salaries/preview/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/salaries/preview/edit",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/self-service",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/self-service",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/payroll/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/payroll/settings",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/employees/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/employees/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/incentive-structure",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/incentive-structure",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/notifications",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/notifications",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/reporting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/reporting",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/review-cycles",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/review-cycles",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/rules",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/rules",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/settings",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/admin/stores/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/admin/stores/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/calibration",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/calibration",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/coaching",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/coaching",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/development",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/development",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/employee",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/employee",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/feedback",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/feedback",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/goals",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/goals",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/hr",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/hr",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/improvement",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/improvement",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/incentives",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/incentives",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/kpis",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/kpis",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/mentoring",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/mentoring",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/recognition",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/recognition",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/reviews",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/reviews",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/role-selector",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/role-selector",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/succession",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/succession",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/performance/trends",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/performance/trends",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/applications",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/applications",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/applications/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/applications/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/candidates/search",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/candidates/search",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/decisions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/decisions",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/interviews",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/interviews",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/interviews/schedule",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/interviews/schedule",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/jobs",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/jobs",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/jobs/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/jobs/create",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/offers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/offers",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/recruitment/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/recruitment/settings",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/roster",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/roster",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/settings",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/statutory",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/statutory",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/statutory/generate/[type]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/statutory/generate/[type]",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/stores",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/stores",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/test-api",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/test-api",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/test-css",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/test-css",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/test-routes",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/test-routes",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/assign",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/assign",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/certifications",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/certifications",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/create",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/learner",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/learner",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/programs",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/programs",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/progress",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/progress",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/reports",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/settings",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/training/track",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/training/track",
+        "redirect": false
+      },
+      {
+        "route": "/hrms/transfers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3002/hrms/transfers",
+        "redirect": false
+      }
+    ]
+  },
+  "inventory": {
+    "total": 124,
+    "tested": 124,
+    "accessible": 124,
+    "errors": 0,
+    "timeouts": 0,
+    "redirects": 0,
+    "notFound": 115,
+    "serverErrors": 0,
+    "results": [
+      {
+        "route": "/inventory/add-item",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/add-item",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/analytics",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/asset-register",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/asset-register",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/asset-register/acknowledge",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/asset-register/acknowledge",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/asset-register/documents",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/asset-register/documents",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/asset-register/issue-asset",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/asset-register/issue-asset",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/asset-register/recovery",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/asset-register/recovery",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/asset-register/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/asset-register/reports",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/asset-register/return-asset",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/asset-register/return-asset",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/assets",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/assets",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/assets/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/assets/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/assets/assign",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/assets/assign",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/assets/maintenance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/assets/maintenance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/assets/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/assets/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/assets/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/assets/reports",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/assets/search",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/assets/search",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/categories",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/categories",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/aging",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/aging",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/brands",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/brands",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/categories",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/categories",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/config",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/config",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/inventory/stock/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/inventory/stock/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/logs",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/logs",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/mapping",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/mapping",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/products",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/products",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/reports",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/stock",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/stock",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/stock-aging",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/stock-aging",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/sync",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/sync",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/transfers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/transfers",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/transfers/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/transfers/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/transfers/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/transfers/create",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/erp/variants",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/erp/variants",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/add-item",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/add-item",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/charts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/charts",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/low-stock",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/low-stock",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/product-master",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/product-master",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/product-variants",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/product-variants",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/reports",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory-management/search-filter",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory-management/search-filter",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/add",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/add",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/adjustments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/adjustments",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/assembly",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/assembly",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/barcode",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/barcode",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/categories",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/categories",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/cycle-count",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/cycle-count",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/disassembly",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/disassembly",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/edit/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/edit/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/forecasting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/forecasting",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/low-stock",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/low-stock",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/product-master",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/product-master",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/purchase-orders",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/purchase-orders",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/reports",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/search",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/search",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/serial-numbers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/serial-numbers",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/stock-movement",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/stock-movement",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/supplier-performance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/supplier-performance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/suppliers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/suppliers",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/transfers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/transfers",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/valuation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/valuation",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/variants",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/variants",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/view/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/view/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/warehouse",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/warehouse",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/warehouse/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/warehouse/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/inventory/warehouse/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/inventory/warehouse/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/costs",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/costs",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/documents",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/documents",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/drivers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/drivers",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/fleet",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/fleet",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/fuel",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/fuel",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/insurance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/insurance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/inventory",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/inventory",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/maintenance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/maintenance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/routes",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/routes",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/service",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/service",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/shipping",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/shipping",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/tracking",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/tracking",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/logistics/warehouse",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/logistics/warehouse",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/low-stock",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/low-stock",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/mobile",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/prescriptions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/prescriptions",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/product-master",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/product-master",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/products",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/products",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/approvals",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/approvals",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/budget",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/budget",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/catalog",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/catalog",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/contracts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/contracts",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/forecasting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/forecasting",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/grn/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/grn/create",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/invoices/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/invoices/create",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/negotiations",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/negotiations",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/orders",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/orders",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/orders/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/orders/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/orders/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/orders/create",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/payments/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/payments/create",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/performance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/performance",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/receipts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/receipts",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/returns",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/returns",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/suppliers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/suppliers",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/vendors",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/vendors",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/purchase/vendors/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/purchase/vendors/create",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/reports",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/reports",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/search-filter",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/search-filter",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/stock",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/stock",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/suppliers",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/suppliers",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/variants",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/variants",
+        "redirect": false
+      },
+      {
+        "route": "/inventory/warehouse",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3003/inventory/warehouse",
+        "redirect": false
+      }
+    ]
+  },
+  "financial": {
+    "total": 132,
+    "tested": 132,
+    "accessible": 132,
+    "errors": 0,
+    "timeouts": 0,
+    "redirects": 0,
+    "notFound": 123,
+    "serverErrors": 0,
+    "results": [
+      {
+        "route": "/financial/accounts",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/accounts",
+        "redirect": false
+      },
+      {
+        "route": "/financial/billing/invoices",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/billing/invoices",
+        "redirect": false
+      },
+      {
+        "route": "/financial/billing/payments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/billing/payments",
+        "redirect": false
+      },
+      {
+        "route": "/financial/billing/receipts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/billing/receipts",
+        "redirect": false
+      },
+      {
+        "route": "/financial/billing/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/billing/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/dashboard",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses/approvals",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses/approvals",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses/payments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses/payments",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses/submit",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses/submit",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses/tax",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses/tax",
+        "redirect": false
+      },
+      {
+        "route": "/financial/expenses/vendors",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/expenses/vendors",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/account-heads",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/account-heads",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/customer-vendor",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/customer-vendor",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/journal-entry",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/journal-entry",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/ledger",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/ledger",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/product-integration",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/product-integration",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/settings",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/tax-tracking",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/tax-tracking",
+        "redirect": false
+      },
+      {
+        "route": "/financial/finance/transaction-types",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/finance/transaction-types",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/account-hierarchy",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/account-hierarchy",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/account-validation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/account-validation",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/accounts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/accounts",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/accounts-payable",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/accounts-payable",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/accounts-receivable",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/accounts-receivable",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/aged-payables",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/aged-payables",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/aged-receivables",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/aged-receivables",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/asset-management",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/asset-management",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/audit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/audit",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/balance-sheet",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/balance-sheet",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/bank-reconciliation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/bank-reconciliation",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/banking",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/banking",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budget",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budget",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budget-creation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budget-creation",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budget-dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budget-dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budget-management",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budget-management",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budget-settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budget-settings",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budget-vs-actual",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budget-vs-actual",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budgeting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budgeting",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/budgets",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/budgets",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/capital-budgeting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/capital-budgeting",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/cash-flow",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/cash-flow",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/chart-of-accounts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/chart-of-accounts",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/consolidation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/consolidation",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/cost-center",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/cost-center",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/expenses",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/expenses",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/expenses/approvals",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/expenses/approvals",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/expenses/submit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/expenses/submit",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/expenses/vendors",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/expenses/vendors",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/forecasting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/forecasting",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/income",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/income",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/invoicing",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/invoicing",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/approvals",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/approvals",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/approved",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/approved",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/audit-trail",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/audit-trail",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/auto",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/auto",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/create",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/drafts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/drafts",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/pending",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/pending",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/recurring",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/recurring",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/rejected",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/rejected",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/journal-entries/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/journal-entries/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/ledger",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/ledger",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/ledger/add-entry",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/ledger/add-entry",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/payments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/payments",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/payroll",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/payroll",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/petty-cash",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/petty-cash",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/pl",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/pl",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/pl-statements",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/pl-statements",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/profit-loss",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/profit-loss",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/reports/balance-sheet",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/reports/balance-sheet",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/reports/cash-flow",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/reports/cash-flow",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/reports/income-statement",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/reports/income-statement",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/reports/pl",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/reports/pl",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/reports/profit-loss",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/reports/profit-loss",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/reports/trial-balance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/reports/trial-balance",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/risk",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/risk",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/settings",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/settings/bulk-operations",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/settings/bulk-operations",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/settings/gst-configuration",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/settings/gst-configuration",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tax-management",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tax-management",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tax-management/gst",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tax-management/gst",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tax-management/income-tax",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tax-management/income-tax",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tax-management/tds",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tax-management/tds",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/taxes",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/taxes",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/challans",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/challans",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/entry",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/entry",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/entry/194c",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/entry/194c",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/returns",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/returns",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/vendors",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/vendors",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/tds/vendors/verify",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/tds/vendors/verify",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/treasury",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/treasury",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/treasury/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/treasury/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/treasury/add",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/treasury/add",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/treasury/edit/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/treasury/edit/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/trial-balance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/trial-balance",
+        "redirect": false
+      },
+      {
+        "route": "/financial/financial/variance-analysis",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/financial/variance-analysis",
+        "redirect": false
+      },
+      {
+        "route": "/financial/invoices",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/invoices",
+        "redirect": false
+      },
+      {
+        "route": "/financial/management-reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/management-reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/management-reports/builder",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/management-reports/builder",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss/cogs-calculation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss/cogs-calculation",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss/margin-calculations",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss/margin-calculations",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss/operating-expenses",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss/operating-expenses",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss/period-reporting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss/period-reporting",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss/pl-analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss/pl-analytics",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss/pl-statements",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss/pl-statements",
+        "redirect": false
+      },
+      {
+        "route": "/financial/profit-loss/revenue-tracking",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/profit-loss/revenue-tracking",
+        "redirect": false
+      },
+      {
+        "route": "/financial/reports",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management/gst-rates",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management/gst-rates",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management/gst-rates/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management/gst-rates/create",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management/hsn-codes",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management/hsn-codes",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management/integration",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management/integration",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management/reports",
+        "redirect": false
+      },
+      {
+        "route": "/financial/tax-management/states",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/tax-management/states",
+        "redirect": false
+      },
+      {
+        "route": "/financial/transactions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3004/financial/transactions",
+        "redirect": false
+      }
+    ]
+  },
+  "sales": {
+    "total": 84,
+    "tested": 84,
+    "accessible": 84,
+    "errors": 0,
+    "timeouts": 0,
+    "redirects": 0,
+    "notFound": 76,
+    "serverErrors": 0,
+    "results": [
+      {
+        "route": "/sales/analytics",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/sales/customers",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/customers",
+        "redirect": false
+      },
+      {
+        "route": "/sales/incentive/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/incentive/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/sales/orders",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/orders",
+        "redirect": false
+      },
+      {
+        "route": "/sales/orders/[id]",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/orders/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/billing",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/billing",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/customers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/customers",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/gst-invoices",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/gst-invoices",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/invoice/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/invoice/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/lab-jobs",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/lab-jobs",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/lab-jobs/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/lab-jobs/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/offline-queue",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/offline-queue",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/payment",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/payment",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/print-templates",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/print-templates",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/products",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/products",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/receipt",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/receipt",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/register",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/register",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/reports",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/reports/daily",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/reports/daily",
+        "redirect": false
+      },
+      {
+        "route": "/sales/pos/returns",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/pos/returns",
+        "redirect": false
+      },
+      {
+        "route": "/sales/products",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/products",
+        "redirect": false
+      },
+      {
+        "route": "/sales/promotions",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/promotions",
+        "redirect": false
+      },
+      {
+        "route": "/sales/reports",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/reports",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/catalog",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/catalog",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/ecommerce",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/ecommerce",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/gift-cards",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/gift-cards",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/inventory",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/inventory",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/layout",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/layout",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/loyalty",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/loyalty",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/multi-channel",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/multi-channel",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/pos",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/pos",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/promotions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/promotions",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/returns",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/returns",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/seasonal",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/seasonal",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/service",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/service",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/stores",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/stores",
+        "redirect": false
+      },
+      {
+        "route": "/sales/retail/vendors",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/retail/vendors",
+        "redirect": false
+      },
+      {
+        "route": "/sales/returns",
+        "status": 200,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/returns",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/approvals",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/approvals",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/commissions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/commissions",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/competitors",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/competitors",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/contracts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/contracts",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/contracts/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/contracts/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/contracts/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/contracts/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/contracts/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/contracts/create",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/customers",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/customers",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/customers/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/customers/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/customers/new",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/customers/new",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/discounts",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/discounts",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/forecasting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/forecasting",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/fulfillment",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/fulfillment",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/invoices",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/invoices",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/leads",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/leads",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/leads/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/leads/create",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/mobile",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/mobile",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/opportunities",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/opportunities",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/orders",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/orders",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/orders/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/orders/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/orders/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/orders/create",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/payments",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/payments",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/products",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/products",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/promotions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/promotions",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/purchase-orders",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/purchase-orders",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/quotes",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/quotes",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/quotes/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/quotes/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/quotes/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/quotes/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/quotes/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/quotes/create",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/reports",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/returns",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/returns",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/team",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/team",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/team/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/team/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/team/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/team/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/team/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/team/create",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/territories",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/territories",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/territories/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/territories/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/territories/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/territories/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/sales/sales/territories/create",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/sales/territories/create",
+        "redirect": false
+      },
+      {
+        "route": "/sales/storefront",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3005/sales/storefront",
+        "redirect": false
+      }
+    ]
+  },
+  "admin": {
+    "total": 84,
+    "tested": 84,
+    "accessible": 84,
+    "errors": 0,
+    "timeouts": 0,
+    "redirects": 0,
+    "notFound": 84,
+    "serverErrors": 0,
+    "results": [
+      {
+        "route": "/admin/activity-log",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/activity-log",
+        "redirect": false
+      },
+      {
+        "route": "/admin/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/admin/audit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/audit",
+        "redirect": false
+      },
+      {
+        "route": "/admin/domain-mapping",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/domain-mapping",
+        "redirect": false
+      },
+      {
+        "route": "/admin/employees",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/employees",
+        "redirect": false
+      },
+      {
+        "route": "/admin/employees/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/employees/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/admin/employees/[id]/edit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/employees/[id]/edit",
+        "redirect": false
+      },
+      {
+        "route": "/admin/employees/new",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/employees/new",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/apis",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/apis",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/custom",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/custom",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/deployment",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/deployment",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/docs",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/docs",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/errors",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/errors",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/monitoring",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/monitoring",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/performance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/performance",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/security",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/security",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/sync",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/sync",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/testing",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/testing",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/third-party",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/third-party",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/troubleshooting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/troubleshooting",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/versions",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/versions",
+        "redirect": false
+      },
+      {
+        "route": "/admin/integration/webhooks",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/integration/webhooks",
+        "redirect": false
+      },
+      {
+        "route": "/admin/login-analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/login-analytics",
+        "redirect": false
+      },
+      {
+        "route": "/admin/organizations",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/organizations",
+        "redirect": false
+      },
+      {
+        "route": "/admin/reports",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/reports",
+        "redirect": false
+      },
+      {
+        "route": "/admin/reports/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/reports/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/admin/roles",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/roles",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/access",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/access",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/audit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/audit",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/data-protection",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/data-protection",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/encryption",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/encryption",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/incidents",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/incidents",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/monitoring",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/monitoring",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/penetration",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/penetration",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/policies",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/policies",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/reporting",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/reporting",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/risk",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/risk",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/threats",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/threats",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/training",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/training",
+        "redirect": false
+      },
+      {
+        "route": "/admin/security/vulnerabilities",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/security/vulnerabilities",
+        "redirect": false
+      },
+      {
+        "route": "/admin/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/settings",
+        "redirect": false
+      },
+      {
+        "route": "/admin/super-admin",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/super-admin",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/audit",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/audit",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/backup",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/backup",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/backup-schedule",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/backup-schedule",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/configuration",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/configuration",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/health-check",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/health-check",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/integrations",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/integrations",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/licensing",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/licensing",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/logs",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/logs",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/maintenance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/maintenance",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/monitoring",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/monitoring",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/patches",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/patches",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/performance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/performance",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/restore-points",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/restore-points",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/security",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/security",
+        "redirect": false
+      },
+      {
+        "route": "/admin/system/updates",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/system/updates",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant-branding",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant-branding",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/analytics",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/analytics",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/backup",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/backup",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/billing",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/billing",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/branding",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/branding",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/compliance",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/compliance",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/dashboard",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/dashboard",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/isolation",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/isolation",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/limits",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/limits",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/migration",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/migration",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/onboarding",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/onboarding",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/restore",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/restore",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/scaling",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/scaling",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/security",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/security",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/settings",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/settings",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenant/usage",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenant/usage",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenants",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenants",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenants/[id]",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenants/[id]",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenants/[id]/branding",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenants/[id]/branding",
+        "redirect": false
+      },
+      {
+        "route": "/admin/tenants/new",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/tenants/new",
+        "redirect": false
+      },
+      {
+        "route": "/admin/theme-customizer",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/theme-customizer",
+        "redirect": false
+      },
+      {
+        "route": "/admin/theme-manager",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/theme-manager",
+        "redirect": false
+      },
+      {
+        "route": "/admin/users",
+        "status": 404,
+        "accessible": true,
+        "url": "http://localhost:3006/admin/users",
+        "redirect": false
+      }
+    ]
+  }
+}

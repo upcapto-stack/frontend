@@ -1,0 +1,1255 @@
+{
+  "shell": {
+    "total": 105,
+    "tested": 21,
+    "accessible": 21,
+    "working": 6,
+    "redirects": 15,
+    "notFound": 0,
+    "errors": 0,
+    "results": [
+      {
+        "route": "/access-denied",
+        "url": "http://localhost:3000/access-denied",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/admin",
+        "url": "http://localhost:3000/admin",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/admin/companies",
+        "url": "http://localhost:3000/admin/companies",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/admin/permissions",
+        "url": "http://localhost:3000/admin/permissions",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/admin/super-admin",
+        "url": "http://localhost:3000/admin/super-admin",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/analytics",
+        "url": "http://localhost:3000/analytics",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/api-health",
+        "url": "http://localhost:3000/api-health",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/2fa",
+        "url": "http://localhost:3000/auth/2fa",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/activity",
+        "url": "http://localhost:3000/auth/activity",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/analytics",
+        "url": "http://localhost:3000/auth/analytics",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/forgot-password",
+        "url": "http://localhost:3000/auth/forgot-password",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/login",
+        "url": "http://localhost:3000/auth/login",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/profile",
+        "url": "http://localhost:3000/auth/profile",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/register",
+        "url": "http://localhost:3000/auth/register",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/roles",
+        "url": "http://localhost:3000/auth/roles",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/security",
+        "url": "http://localhost:3000/auth/security",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/auth/users",
+        "url": "http://localhost:3000/auth/users",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/catalog/products",
+        "url": "http://localhost:3000/catalog/products",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/company-overview",
+        "url": "http://localhost:3000/company-overview",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/crm",
+        "url": "http://localhost:3000/crm",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Direct access"
+      },
+      {
+        "route": "/",
+        "url": "http://localhost:3000/",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Root route"
+      }
+    ]
+  },
+  "crm": {
+    "total": 63,
+    "tested": 21,
+    "accessible": 15,
+    "working": 15,
+    "redirects": 0,
+    "notFound": 0,
+    "errors": 6,
+    "results": [
+      {
+        "route": "/activities",
+        "url": "http://localhost:3001/activities",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/analytics",
+        "url": "http://localhost:3001/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/appointments",
+        "url": "http://localhost:3001/appointments",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/appointments/all",
+        "url": "http://localhost:3001/appointments/all",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/appointments/analytics",
+        "url": "http://localhost:3001/appointments/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/appointments/schedule",
+        "url": "http://localhost:3001/appointments/schedule",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/appointments/today",
+        "url": "http://localhost:3001/appointments/today",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/automation",
+        "url": "http://localhost:3001/automation",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/calendar",
+        "url": "http://localhost:3001/calendar",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/campaigns",
+        "url": "http://localhost:3001/campaigns",
+        "status": 500,
+        "accessible": false,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/campaigns/all",
+        "url": "http://localhost:3001/campaigns/all",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/campaigns/analytics",
+        "url": "http://localhost:3001/campaigns/analytics",
+        "status": 500,
+        "accessible": false,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/campaigns/email",
+        "url": "http://localhost:3001/campaigns/email",
+        "status": 500,
+        "accessible": false,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/campaigns/sms",
+        "url": "http://localhost:3001/campaigns/sms",
+        "status": 500,
+        "accessible": false,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/campaigns/social",
+        "url": "http://localhost:3001/campaigns/social",
+        "status": 500,
+        "accessible": false,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/communication",
+        "url": "http://localhost:3001/communication",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/communication/analytics",
+        "url": "http://localhost:3001/communication/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/communication/compose",
+        "url": "http://localhost:3001/communication/compose",
+        "status": 500,
+        "accessible": false,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/communications",
+        "url": "http://localhost:3001/communications",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/contacts",
+        "url": "http://localhost:3001/contacts",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/",
+        "url": "http://localhost:3001/",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Root route"
+      }
+    ]
+  },
+  "hrms": {
+    "total": 178,
+    "tested": 21,
+    "accessible": 21,
+    "working": 21,
+    "redirects": 0,
+    "notFound": 0,
+    "errors": 0,
+    "results": [
+      {
+        "route": "/attendance",
+        "url": "http://localhost:3002/attendance",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/[id]",
+        "url": "http://localhost:3002/attendance/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/[id]/edit",
+        "url": "http://localhost:3002/attendance/[id]/edit",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/approvals",
+        "url": "http://localhost:3002/attendance/approvals",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/bulk",
+        "url": "http://localhost:3002/attendance/bulk",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/list",
+        "url": "http://localhost:3002/attendance/list",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/mark",
+        "url": "http://localhost:3002/attendance/mark",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/reports",
+        "url": "http://localhost:3002/attendance/reports",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/attendance/settings",
+        "url": "http://localhost:3002/attendance/settings",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/audit",
+        "url": "http://localhost:3002/audit",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits",
+        "url": "http://localhost:3002/benefits",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits/add",
+        "url": "http://localhost:3002/benefits/add",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits/analytics",
+        "url": "http://localhost:3002/benefits/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits/edit/[id]",
+        "url": "http://localhost:3002/benefits/edit/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits/enroll",
+        "url": "http://localhost:3002/benefits/enroll",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits/list",
+        "url": "http://localhost:3002/benefits/list",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits/self-service",
+        "url": "http://localhost:3002/benefits/self-service",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/benefits/view/[id]",
+        "url": "http://localhost:3002/benefits/view/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/compliance",
+        "url": "http://localhost:3002/compliance",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/compliance/assign",
+        "url": "http://localhost:3002/compliance/assign",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/",
+        "url": "http://localhost:3002/",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Root route"
+      }
+    ]
+  },
+  "inventory": {
+    "total": 124,
+    "tested": 21,
+    "accessible": 21,
+    "working": 20,
+    "redirects": 1,
+    "notFound": 0,
+    "errors": 0,
+    "results": [
+      {
+        "route": "/add-item",
+        "url": "http://localhost:3003/add-item",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/analytics",
+        "url": "http://localhost:3003/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/asset-register",
+        "url": "http://localhost:3003/asset-register",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/asset-register/acknowledge",
+        "url": "http://localhost:3003/asset-register/acknowledge",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/asset-register/documents",
+        "url": "http://localhost:3003/asset-register/documents",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/asset-register/issue-asset",
+        "url": "http://localhost:3003/asset-register/issue-asset",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/asset-register/recovery",
+        "url": "http://localhost:3003/asset-register/recovery",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/asset-register/reports",
+        "url": "http://localhost:3003/asset-register/reports",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/asset-register/return-asset",
+        "url": "http://localhost:3003/asset-register/return-asset",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/assets",
+        "url": "http://localhost:3003/assets",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/assets/[id]",
+        "url": "http://localhost:3003/assets/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/assets/assign",
+        "url": "http://localhost:3003/assets/assign",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/assets/maintenance",
+        "url": "http://localhost:3003/assets/maintenance",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/assets/mobile",
+        "url": "http://localhost:3003/assets/mobile",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/assets/reports",
+        "url": "http://localhost:3003/assets/reports",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/assets/search",
+        "url": "http://localhost:3003/assets/search",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/categories",
+        "url": "http://localhost:3003/categories",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/dashboard",
+        "url": "http://localhost:3003/dashboard",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/erp",
+        "url": "http://localhost:3003/erp",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/erp/aging",
+        "url": "http://localhost:3003/erp/aging",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/",
+        "url": "http://localhost:3003/",
+        "status": 307,
+        "accessible": true,
+        "redirect": true,
+        "description": "Root route"
+      }
+    ]
+  },
+  "financial": {
+    "total": 132,
+    "tested": 21,
+    "accessible": 21,
+    "working": 21,
+    "redirects": 0,
+    "notFound": 0,
+    "errors": 0,
+    "results": [
+      {
+        "route": "/accounts",
+        "url": "http://localhost:3004/accounts",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/billing/invoices",
+        "url": "http://localhost:3004/billing/invoices",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/billing/payments",
+        "url": "http://localhost:3004/billing/payments",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/billing/receipts",
+        "url": "http://localhost:3004/billing/receipts",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/billing/reports",
+        "url": "http://localhost:3004/billing/reports",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/dashboard",
+        "url": "http://localhost:3004/dashboard",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses",
+        "url": "http://localhost:3004/expenses",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses/analytics",
+        "url": "http://localhost:3004/expenses/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses/approvals",
+        "url": "http://localhost:3004/expenses/approvals",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses/payments",
+        "url": "http://localhost:3004/expenses/payments",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses/reports",
+        "url": "http://localhost:3004/expenses/reports",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses/submit",
+        "url": "http://localhost:3004/expenses/submit",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses/tax",
+        "url": "http://localhost:3004/expenses/tax",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/expenses/vendors",
+        "url": "http://localhost:3004/expenses/vendors",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/finance",
+        "url": "http://localhost:3004/finance",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/finance/account-heads",
+        "url": "http://localhost:3004/finance/account-heads",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/finance/customer-vendor",
+        "url": "http://localhost:3004/finance/customer-vendor",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/finance/journal-entry",
+        "url": "http://localhost:3004/finance/journal-entry",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/finance/ledger",
+        "url": "http://localhost:3004/finance/ledger",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/finance/product-integration",
+        "url": "http://localhost:3004/finance/product-integration",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/",
+        "url": "http://localhost:3004/",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Root route"
+      }
+    ]
+  },
+  "sales": {
+    "total": 84,
+    "tested": 21,
+    "accessible": 21,
+    "working": 21,
+    "redirects": 0,
+    "notFound": 0,
+    "errors": 0,
+    "results": [
+      {
+        "route": "/analytics",
+        "url": "http://localhost:3005/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/customers",
+        "url": "http://localhost:3005/customers",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/incentive/dashboard",
+        "url": "http://localhost:3005/incentive/dashboard",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/orders",
+        "url": "http://localhost:3005/orders",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/orders/[id]",
+        "url": "http://localhost:3005/orders/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos",
+        "url": "http://localhost:3005/pos",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/billing",
+        "url": "http://localhost:3005/pos/billing",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/customers",
+        "url": "http://localhost:3005/pos/customers",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/dashboard",
+        "url": "http://localhost:3005/pos/dashboard",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/gst-invoices",
+        "url": "http://localhost:3005/pos/gst-invoices",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/invoice/[id]",
+        "url": "http://localhost:3005/pos/invoice/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/lab-jobs",
+        "url": "http://localhost:3005/pos/lab-jobs",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/lab-jobs/[id]",
+        "url": "http://localhost:3005/pos/lab-jobs/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/offline-queue",
+        "url": "http://localhost:3005/pos/offline-queue",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/payment",
+        "url": "http://localhost:3005/pos/payment",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/print-templates",
+        "url": "http://localhost:3005/pos/print-templates",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/products",
+        "url": "http://localhost:3005/pos/products",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/receipt",
+        "url": "http://localhost:3005/pos/receipt",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/register",
+        "url": "http://localhost:3005/pos/register",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/pos/reports",
+        "url": "http://localhost:3005/pos/reports",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/",
+        "url": "http://localhost:3005/",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Root route"
+      }
+    ]
+  },
+  "admin": {
+    "total": 84,
+    "tested": 21,
+    "accessible": 21,
+    "working": 21,
+    "redirects": 0,
+    "notFound": 0,
+    "errors": 0,
+    "results": [
+      {
+        "route": "/activity-log",
+        "url": "http://localhost:3006/activity-log",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/analytics",
+        "url": "http://localhost:3006/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/audit",
+        "url": "http://localhost:3006/audit",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/domain-mapping",
+        "url": "http://localhost:3006/domain-mapping",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/employees",
+        "url": "http://localhost:3006/employees",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/employees/[id]",
+        "url": "http://localhost:3006/employees/[id]",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/employees/[id]/edit",
+        "url": "http://localhost:3006/employees/[id]/edit",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/employees/new",
+        "url": "http://localhost:3006/employees/new",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/analytics",
+        "url": "http://localhost:3006/integration/analytics",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/apis",
+        "url": "http://localhost:3006/integration/apis",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/custom",
+        "url": "http://localhost:3006/integration/custom",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/deployment",
+        "url": "http://localhost:3006/integration/deployment",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/docs",
+        "url": "http://localhost:3006/integration/docs",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/errors",
+        "url": "http://localhost:3006/integration/errors",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/monitoring",
+        "url": "http://localhost:3006/integration/monitoring",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/performance",
+        "url": "http://localhost:3006/integration/performance",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/security",
+        "url": "http://localhost:3006/integration/security",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/sync",
+        "url": "http://localhost:3006/integration/sync",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/testing",
+        "url": "http://localhost:3006/integration/testing",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/integration/third-party",
+        "url": "http://localhost:3006/integration/third-party",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Direct access"
+      },
+      {
+        "route": "/",
+        "url": "http://localhost:3006/",
+        "status": 200,
+        "accessible": true,
+        "redirect": false,
+        "description": "Root route"
+      }
+    ]
+  }
+}

@@ -70,10 +70,17 @@ export default function HRPage() {
       // If same origin, use Next.js router for navigation
       if (currentUrl.origin === hrmsUrl.origin) {
         // Same origin - use router.push for client-side navigation
-        const targetPath = hrmsUrl.pathname || '/hrms'
+        // HRMS microservice dashboard is at root, so use /hrms/ (or just /hrms which redirects to /hrms/)
+        let targetPath = hrmsUrl.pathname || '/hrms'
         
-        // If already on the target path, do nothing
-        if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/hrms') || currentUrl.pathname.startsWith('/hr')) {
+        // Ensure target path ends with / for root dashboard, or keep as is for specific pages
+        // If path is just /hrms, it should go to /hrms/ (root of HRMS microservice)
+        if (targetPath === '/hrms' || targetPath === '/hr') {
+          targetPath = '/hrms/'
+        }
+        
+        // If already on HRMS path, do nothing (let HRMS microservice handle it)
+        if (currentUrl.pathname.startsWith('/hrms') || currentUrl.pathname.startsWith('/hr')) {
           // Already on HRMS path, let the hrms-mfe handle it
           return
         }

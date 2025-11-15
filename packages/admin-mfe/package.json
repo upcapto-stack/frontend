@@ -25,6 +25,7 @@
     "tailwindcss": "^3.4.0"
   },
   "devDependencies": {
+    "@module-federation/nextjs-mf": "^8.0.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

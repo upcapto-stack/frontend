@@ -68,7 +68,16 @@ export default function PayrollRedirect() {
       // If same origin, use Next.js router for navigation
       if (currentUrl.origin === hrmsUrl.origin) {
         // Same origin - use router.push for client-side navigation
-        const targetPath = `${hrmsUrl.pathname}/payroll`.replace('//', '/') // Remove double slashes
+        // Payroll is at /payroll in HRMS microservice (not /hrms/payroll)
+        // So if HRMS_URL is /hrms, then payroll should be /hrms/payroll
+        let targetPath = hrmsUrl.pathname || '/hrms'
+        
+        // Build the payroll path
+        if (targetPath.endsWith('/')) {
+          targetPath = `${targetPath}payroll`
+        } else {
+          targetPath = `${targetPath}/payroll`
+        }
         
         // If already on the target path, do nothing
         if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/hrms/payroll') || currentUrl.pathname.startsWith('/payroll')) {

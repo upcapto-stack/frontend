@@ -1,20 +1,29 @@
 'use client'
 
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 
-export default function SalesDashboardRedirect() {
-  const router = useRouter()
+export default function SalesDashboardPage() {
+  const [darkMode, setDarkMode] = useState(false)
 
-  useEffect(() => {
-    // Redirect to main sales dashboard
-    router.replace('/sales')
-  }, [router])
-
-  // Show loading state while redirecting
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F9FAFB]">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2563EB]"></div>
+    <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-gray-50'} transition-colors duration-200`}>
+      <div className="p-6">
+        <div className="max-w-7xl mx-auto">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
+            Sales Dashboard
+          </h1>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+              <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+                Sales Management
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400">
+                Welcome to the Sales Dashboard
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

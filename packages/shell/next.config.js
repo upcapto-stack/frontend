@@ -172,12 +172,20 @@ const nextConfig = {
 
     // Fix for ChunkLoadError - only apply splitChunks on client-side in production
     // Exclude vendors chunk from server-side builds to avoid "self is not defined" errors
+    // Preserve Next.js default CSS handling
     if (!dev && !isServer) {
+      // Preserve existing optimization config and only modify splitChunks
+      const existingOptimization = config.optimization || {};
+      const existingSplitChunks = existingOptimization.splitChunks || {};
+      const existingCacheGroups = existingSplitChunks.cacheGroups || {};
+      
       config.optimization = {
-        ...config.optimization,
+        ...existingOptimization,
         splitChunks: {
+          ...existingSplitChunks,
           chunks: 'all',
           cacheGroups: {
+            ...existingCacheGroups, // Preserve Next.js default cacheGroups (including CSS handling)
             default: {
               minChunks: 1,
               priority: -20,
@@ -191,29 +199,35 @@ const nextConfig = {
             },
           },
         },
-        runtimeChunk: 'single',
+        runtimeChunk: existingOptimization.runtimeChunk || 'single',
       };
     }
 
     return config;
   },
 
-  // API configuration
+  // API configuration and rewrites
   async rewrites() {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+    const rewrites = [];
     
-    // Only add rewrite if API base URL is configured
-    if (!apiBaseUrl) {
-      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API rewrites will be disabled.');
-      return [];
-    }
-    
-    return [
-      {
+    // Add API rewrite if configured
+    if (apiBaseUrl) {
+      rewrites.push({
         source: '/api/:path*',
         destination: `${apiBaseUrl}/:path*`,
-      },
-    ];
+      });
+    } else {
+      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API rewrites will be disabled.');
+    }
+    
+    // Ensure all routes are handled by Next.js
+    rewrites.push({
+      source: '/:path*',
+      destination: '/:path*',
+    });
+    
+    return rewrites;
   },
 };
 
