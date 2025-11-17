@@ -43,7 +43,7 @@ variables:
   # IMPORTANT: This must be an AzureRM service connection, not Docker Registry
   # Create this in Azure DevOps: Project Settings → Service connections → New service connection → Azure Resource Manager
   - name: azureSubscription
-    value: 'eteliosacr-3774'  # Update this with your actual AzureRM service connection name
+    value: 'Azure-Service-Connection'  # AzureRM service connection for App Service deployment
   - name: containerRegistry
     value: 'eteliosacr-hvawabdbgge7e0fu.azurecr.io'
   - name: tag
