@@ -85,27 +85,41 @@ COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next ./.next
 # Copy public folder (standalone doesn't include public by default)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/public ./public
 
-# Verify and fix node_modules location
-# Standalone output should include node_modules, but they might be in nested structure
+# Copy node_modules from standalone output (if it exists in nested structure)
+# Try multiple possible locations where Next.js might place node_modules
+RUN if [ -d "./packages/hrms-mfe/node_modules" ]; then \
+      echo "Found node_modules in nested structure, copying to root..." && \
+      cp -r ./packages/hrms-mfe/node_modules ./node_modules; \
+    fi
+
+# Copy node_modules from builder stage as fallback
+# Next.js standalone should include node_modules, but we copy from builder to ensure they exist
+# Copy from builder's root node_modules (monorepo structure)
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules_builder
+
+# Verify and use node_modules
 RUN if [ ! -d "./node_modules" ] || [ ! -f "./node_modules/next/package.json" ]; then \
-      echo "Checking for node_modules in nested structure..." && \
-      if [ -d "./packages/hrms-mfe/node_modules" ]; then \
-        echo "Found node_modules in nested structure, moving to root..." && \
-        mv ./packages/hrms-mfe/node_modules ./node_modules; \
-      elif [ -d "./node_modules_temp" ]; then \
-        echo "Found node_modules_temp, moving to root..." && \
-        mv ./node_modules_temp ./node_modules; \
+      if [ -d "./node_modules_builder" ] && [ -f "./node_modules_builder/next/package.json" ]; then \
+        echo "Using node_modules from builder..." && \
+        rm -rf ./node_modules 2>/dev/null || true; \
+        mv ./node_modules_builder ./node_modules; \
       else \
-        echo "ERROR: node_modules not found! Listing directory structure:" && \
+        echo "ERROR: node_modules not found in standalone or builder!" && \
+        echo "Listing current directory:" && \
         ls -la && \
-        echo "Checking for nested packages structure:" && \
-        find . -name "node_modules" -type d 2>/dev/null | head -5 && \
+        echo "Checking node_modules_builder:" && \
+        ls -la ./node_modules_builder/ 2>/dev/null | head -20 || echo "node_modules_builder not found" && \
+        echo "Searching for node_modules:" && \
+        find . -name "node_modules" -type d 2>/dev/null | head -10 && \
         exit 1; \
       fi; \
+    else \
+      echo "node_modules found in standalone, removing builder copy..." && \
+      rm -rf ./node_modules_builder 2>/dev/null || true; \
     fi && \
-    echo "Verifying next module exists..." && \
+    echo "Verifying next module..." && \
     if [ ! -f "./node_modules/next/package.json" ]; then \
-      echo "ERROR: next module not found in node_modules!" && \
+      echo "ERROR: next module not found!" && \
       ls -la ./node_modules/ | head -20 && \
       exit 1; \
     else \
