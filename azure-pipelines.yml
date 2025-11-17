@@ -67,6 +67,23 @@ variables:
     value: 'Etelios-Sales-Appservice'
   - name: adminAppServiceName
     value: 'Etelios-Admin-Appservice'
+  # Azure App Service URLs (for build-time environment variables)
+  # These URLs are embedded in Docker images during build
+  # Note: These can also be overridden by Variable Group values
+  - name: shellAppServiceUrl
+    value: 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
+  - name: crmAppServiceUrl
+    value: 'https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net'
+  - name: hrmsAppServiceUrl
+    value: 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
+  - name: inventoryAppServiceUrl
+    value: 'https://etelios-inventory-appservice-h3gpdha9c2htcphy.centralindia-01.azurewebsites.net'
+  - name: financialAppServiceUrl
+    value: 'https://etelios-financial-appservice-grdfd2d9ekd7bhdn.centralindia-01.azurewebsites.net'
+  - name: salesAppServiceUrl
+    value: 'https://etelios-sales-appservice-fqbgh6cvcxdzdngv.centralindia-01.azurewebsites.net'
+  - name: adminAppServiceUrl
+    value: 'https://etelios-admin-appservice-gfgyakdtdcgph6a3.centralindia-01.azurewebsites.net'
   # Resource group name - Updated with actual resource group name
   - name: resourceGroupName
     value: 'Etelios-rg'  # Actual resource group name from Azure Portal
