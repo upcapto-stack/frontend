@@ -54,19 +54,19 @@ variables:
   # Azure App Service names (separate app services for each microservice)
   # Updated with actual App Service names from Azure Portal
   - name: shellAppServiceName
-    value: 'etelios-shell-appservice-ewgde3dpewhubzhs'
+    value: 'Etelios-Shell-Appservice'
   - name: crmAppServiceName
-    value: 'etelios-crm-appservice-ekh3eqbjdbdhhcdb'
+    value: 'Etelios-CRM-Appservice'
   - name: hrmsAppServiceName
-    value: 'etelios-hrms-appservice-b9evgmcugfecgqeb'
+    value: 'Etelios-HRMS-Appservice'
   - name: inventoryAppServiceName
-    value: 'etelios-inventory-appservice-h3gpdha9c2htcphy'
+    value: 'Etelios-Inventory-Appservice'
   - name: financialAppServiceName
-    value: 'etelios-financial-appservice-grdfd2d9ekd7bhdn'
+    value: 'Etelios-Financial-Appservice'
   - name: salesAppServiceName
-    value: 'etelios-sales-appservice-fqbgh6cvcxdzdngv'
+    value: 'Etelios-Sales-Appservice'
   - name: adminAppServiceName
-    value: 'etelios-admin-appservice-gfgyakdtdcgph6a3'
+    value: 'Etelios-Admin-Appservice'
   # Resource group name - Updated with actual resource group name
   - name: resourceGroupName
     value: 'Etelios-rg'  # Actual resource group name from Azure Portal
