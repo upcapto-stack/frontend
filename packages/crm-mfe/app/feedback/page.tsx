@@ -15,20 +15,16 @@ export default function CustomerFeedbackPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new customer feedback...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing customer feedback:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing customer feedback:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting customer feedback:', id)
-  }
+    }
 
   return (
     <Layout>

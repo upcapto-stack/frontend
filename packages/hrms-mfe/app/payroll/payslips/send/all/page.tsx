@@ -167,11 +167,6 @@ export default function SendAllPayslipsPage() {
     }
 
     setLoading(true)
-    console.log('Sending payslips to all employees:', employees.length)
-    console.log('Distribution method:', distributionMethod)
-    console.log('Send to options:', sendToOptions)
-    console.log('Custom message:', customMessage)
-    
     // Simulate API call
     setTimeout(() => {
       setLoading(false)
@@ -191,9 +186,6 @@ export default function SendAllPayslipsPage() {
     }
     
     setLoading(true)
-    console.log('Scheduling payslips for all employees:', scheduledTime)
-    console.log('Distribution method:', distributionMethod)
-    
     setTimeout(() => {
       setLoading(false)
       alert(`Payslips scheduled for ${scheduledTime} to ${employees.length} employees`)

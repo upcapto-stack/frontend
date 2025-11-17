@@ -15,20 +15,16 @@ export default function HealthCheckPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new health check...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing health check:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing health check:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting health check:', id)
-  }
+    }
 
   return (
     <Layout>

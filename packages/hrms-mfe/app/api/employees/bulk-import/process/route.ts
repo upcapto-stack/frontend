@@ -43,8 +43,7 @@ export async function POST(request: NextRequest) {
         })
       }
     } catch (error) {
-      console.log('Backend API not available, using mock response')
-    }
+      }
 
     // Mock response
     return NextResponse.json({
@@ -64,6 +63,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
 
 
 

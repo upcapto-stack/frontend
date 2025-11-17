@@ -270,17 +270,14 @@ const JournalEntrySystem = () => {
   };
 
   const handleSaveDraft = () => {
-    console.log('Saving draft:', currentEntry);
     // Handle save draft logic here
   };
 
   const handleSubmitForApproval = () => {
-    console.log('Submitting for approval:', currentEntry);
     // Handle submission logic here
   };
 
   const handlePostEntry = () => {
-    console.log('Posting entry:', currentEntry);
     // Handle posting logic here
   };
 

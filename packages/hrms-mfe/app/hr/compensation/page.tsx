@@ -15,20 +15,16 @@ export default function CompensationManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new compensation management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing compensation management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing compensation management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting compensation management:', id)
-  }
+    }
 
   return (
     <Layout>

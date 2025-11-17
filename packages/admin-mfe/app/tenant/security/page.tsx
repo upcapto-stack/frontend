@@ -15,20 +15,16 @@ export default function TenantSecurityPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant security...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant security:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant security:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant security:', id)
-  }
+    }
 
   return (
     <Layout>

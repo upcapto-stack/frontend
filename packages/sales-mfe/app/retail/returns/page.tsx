@@ -15,20 +15,16 @@ export default function ReturnsAndExchangesPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new returns & exchanges...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing returns & exchanges:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing returns & exchanges:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting returns & exchanges:', id)
-  }
+    }
 
   return (
     <Layout>

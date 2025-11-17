@@ -11,6 +11,7 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
+      - NEXT_PUBLIC_SHELL_URL=http://shell:3000
       - NEXT_PUBLIC_CRM_URL=http://crm:3001
       - NEXT_PUBLIC_HRMS_URL=http://hrms:3002
       - NEXT_PUBLIC_INVENTORY_URL=http://inventory:3003

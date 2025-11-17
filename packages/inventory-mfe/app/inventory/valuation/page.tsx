@@ -233,7 +233,6 @@ export default function InventoryValuation() {
   }
 
   const runValuation = (itemId: string) => {
-    console.log(`Running valuation for item: ${itemId}`)
     // Implement valuation logic
   }
 

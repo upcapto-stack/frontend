@@ -41,12 +41,10 @@ export default function GSTManagementPage() {
   }
 
   const handleSubmit = () => {
-    console.log('GST data submitted:', gstData)
     alert('GST return submitted successfully!')
   }
 
   const handleDownload = () => {
-    console.log('Downloading GST return')
     alert('GST return downloaded!')
   }
 

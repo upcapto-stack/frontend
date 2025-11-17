@@ -15,20 +15,16 @@ export default function PurchaseContractsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new purchase contracts...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing purchase contracts:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing purchase contracts:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting purchase contracts:', id)
-  }
+    }
 
   return (
     <Layout>

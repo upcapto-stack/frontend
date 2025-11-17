@@ -15,20 +15,16 @@ export default function PerformanceTrendsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new performance trends...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing performance trends:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing performance trends:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting performance trends:', id)
-  }
+    }
 
   return (
     <Layout>

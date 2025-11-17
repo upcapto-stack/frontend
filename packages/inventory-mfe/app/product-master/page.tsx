@@ -163,22 +163,18 @@ export default function ProductMaster() {
   };
 
   const handleAddProduct = () => {
-    console.log('Add new product');
     // Implement add product logic
   };
 
   const handleEditProduct = (productId: string) => {
-    console.log('Edit product:', productId);
     // Implement edit product logic
   };
 
   const handleDeleteProduct = (productId: string) => {
-    console.log('Delete product:', productId);
     // Implement delete product logic
   };
 
   const handleViewProduct = (productId: string) => {
-    console.log('View product:', productId);
     // Implement view product logic
   };
 

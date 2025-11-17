@@ -1,22 +1,21 @@
 const { NextFederationPlugin } = require('@module-federation/nextjs-mf');
 
-// Get basePath from environment - only use in production, not in localhost
-const basePath = process.env.NODE_ENV === 'production' 
-  ? (process.env.NEXT_PUBLIC_BASE_PATH || '/hrms')
-  : '';
-// Get publicPath for Module Federation - use basePath in production, localhost in dev
+// For separate app services, no basePath needed (each service has its own domain)
+// basePath removed - services run on root path of their own domain
+const basePath = undefined;
+// Get publicPath for Module Federation - use localhost in dev, full URL in production
 const publicPath = process.env.NODE_ENV === 'production' 
-  ? (process.env.NEXT_PUBLIC_MFE_URL || basePath || '/hrms')
+  ? (process.env.NEXT_PUBLIC_MFE_URL || 'http://localhost:3002')
   : 'http://localhost:3002';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Use standalone output for production Docker builds
   output: 'standalone',
-  // Set basePath for subpath routing
-  basePath: basePath || undefined,
-  // Set assetPrefix to ensure assets load from correct path
-  assetPrefix: basePath || undefined,
+  // No basePath needed for separate app services
+  basePath: undefined,
+  // No assetPrefix needed for separate app services
+  assetPrefix: undefined,
   eslint: {
     ignoreDuringBuilds: true,
   },

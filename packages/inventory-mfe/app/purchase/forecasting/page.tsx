@@ -15,20 +15,16 @@ export default function ProcurementForecastingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new procurement forecasting...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing procurement forecasting:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing procurement forecasting:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting procurement forecasting:', id)
-  }
+    }
 
   return (
     <Layout>

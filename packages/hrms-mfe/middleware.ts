@@ -11,8 +11,6 @@ export function middleware(request: NextRequest) {
 
   // List of test routes to exclude in production
   const testRoutes = [
-    '/test-routes',
-    '/test-api',
     '/test-css',
     '/test-login',
   ]
@@ -31,8 +29,6 @@ export function middleware(request: NextRequest) {
 // Configure which routes to run middleware on
 export const config = {
   matcher: [
-    '/test-routes/:path*',
-    '/test-api/:path*',
     '/test-css/:path*',
     '/test-login/:path*',
   ],

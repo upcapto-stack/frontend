@@ -21,7 +21,7 @@ export default function AccessDeniedPage() {
             Access Denied
           </CardTitle>
           <CardDescription className="text-base text-gray-600 dark:text-gray-400">
-            You don&apos;t have permission to access this resource.
+            You don't have permission to access this resource.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

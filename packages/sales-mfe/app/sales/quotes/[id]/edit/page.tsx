@@ -241,7 +241,6 @@ export default function EditQuotePage() {
         notes
       }
       
-      console.log('Updating quote:', quoteData)
       // Here you would make an API call
       await new Promise(resolve => setTimeout(resolve, 1000))
       

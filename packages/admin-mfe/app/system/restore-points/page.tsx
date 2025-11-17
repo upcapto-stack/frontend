@@ -15,20 +15,16 @@ export default function RestorePointsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new restore points...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing restore points:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing restore points:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting restore points:', id)
-  }
+    }
 
   return (
     <Layout>

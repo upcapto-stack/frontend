@@ -243,8 +243,7 @@ export default function SuppliersManagement() {
   }
 
   const handleBulkAction = (action: string) => {
-    console.log(`Bulk action: ${action} on suppliers:`, selectedSuppliers)
-  }
+    }
 
   const getStatusColor = (status: string) => {
     switch (status) {

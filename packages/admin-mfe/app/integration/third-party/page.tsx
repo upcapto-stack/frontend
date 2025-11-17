@@ -15,20 +15,16 @@ export default function ThirdPartyIntegrationsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new third-party integrations...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing third-party integrations:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing third-party integrations:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting third-party integrations:', id)
-  }
+    }
 
   return (
     <Layout>

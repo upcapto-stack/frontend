@@ -15,20 +15,16 @@ export default function TenantRestorePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant restore...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant restore:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant restore:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant restore:', id)
-  }
+    }
 
   return (
     <Layout>

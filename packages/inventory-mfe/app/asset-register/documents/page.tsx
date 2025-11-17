@@ -99,20 +99,16 @@ export default function DocumentUploadPage() {
   }
 
   const handleUpload = () => {
-    console.log('Uploading document:', uploadDetails)
-  }
+    }
 
   const handleViewDocument = (docId: string) => {
-    console.log('Viewing document:', docId)
-  }
+    }
 
   const handleDownloadDocument = (docId: string) => {
-    console.log('Downloading document:', docId)
-  }
+    }
 
   const handleDeleteDocument = (docId: string) => {
-    console.log('Deleting document:', docId)
-  }
+    }
 
   const getStatusBadge = (status: string) => {
     switch (status) {

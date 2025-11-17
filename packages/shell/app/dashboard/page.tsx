@@ -55,11 +55,11 @@ export default function DashboardPage() {
       switch (role) {
         case 'super-admin':
         case 'superadmin':
-          redirectPath = '/dashboard/superadmin'
+          redirectPath = '/admin/super-admin'
           break
         case 'admin':
         case 'tenant-admin':
-          redirectPath = '/dashboard/admin'
+          redirectPath = '/tenant-admin'
           break
         case 'hr':
         case 'hr_manager':
@@ -74,7 +74,7 @@ export default function DashboardPage() {
           redirectPath = '/dashboard/manager'
           break
         case 'employee':
-          redirectPath = '/dashboard/employee'
+          redirectPath = '/employee-dashboard'
           break
         default:
           redirectPath = '/dashboard-overview'
@@ -175,21 +175,21 @@ export default function DashboardPage() {
       title: 'CRM Dashboard',
       description: 'Customer relationship management',
       icon: Users,
-      href: '/crm', // Will route to CRM microservice root (http://localhost:3001/)
+      href: '/crm', // Will route to CRM microservice root
       color: 'bg-green-600 hover:bg-green-700'
     },
     {
       title: 'Finance Dashboard',
       description: 'Financial management',
       icon: DollarSign,
-      href: '/financial', // Will route to Financial microservice /financial (http://localhost:3004/financial)
+      href: '/financial', // Will route to Financial microservice /financial
       color: 'bg-purple-600 hover:bg-purple-700'
     },
     {
       title: 'Sales Dashboard',
       description: 'Sales management',
       icon: ShoppingCart,
-      href: '/sales', // Will route to Sales microservice /sales (http://localhost:3005/sales)
+      href: '/sales', // Will route to Sales microservice /sales
       color: 'bg-teal-600 hover:bg-teal-700'
     },
     {
@@ -303,15 +303,15 @@ export default function DashboardPage() {
                   const ADMIN_URL = getAdminUrl()
 
                   if (path.startsWith('/crm')) {
-                    // CRM dashboard is at root: http://localhost:3001/
+                    // CRM dashboard is at root
                     return buildMicroserviceUrl(CRM_URL, path === '/crm' ? '/' : path.replace('/crm', ''))
                   }
                   if (path.startsWith('/financial') || path.startsWith('/finance')) {
-                    // Financial dashboard is at /financial: http://localhost:3004/financial
+                    // Financial dashboard is at /financial
                     return buildMicroserviceUrl(FINANCE_URL, path)
                   }
                   if (path.startsWith('/sales')) {
-                    // Sales dashboard is at /sales: http://localhost:3005/sales
+                    // Sales dashboard is at /sales
                     if (path === '/sales') {
                       return buildMicroserviceUrl(SALES_URL, '/sales')
                     }

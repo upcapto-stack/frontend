@@ -94,7 +94,6 @@ export default function EmployeeManagementPage() {
             })
           }
         } else {
-          console.log('Employees API not available, using empty state:', result.error || result.message)
           setEmployees([])
         }
       } catch (error) {
@@ -151,8 +150,7 @@ export default function EmployeeManagementPage() {
         // In a real implementation, call DELETE API
         // await safeFetch(`/api/employees/${employeeId}`, { method: 'DELETE' })
         // Then refetch employees
-        console.log('Delete employee:', employeeId)
-      } catch (error) {
+        } catch (error) {
         console.error('Error deleting employee:', error)
       }
     }

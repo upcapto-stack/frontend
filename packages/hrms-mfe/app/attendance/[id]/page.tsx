@@ -66,10 +66,10 @@ export default function AttendanceDetailPage() {
           setAttendance(result.data || attendance)
           return
         } else {
-          console.log('API not available, using mock data:', result.error || result.message)
+          // API returned error
         }
-      } catch (apiError) {
-        console.log('API not available, using mock data:', getErrorMessage(apiError))
+      } catch (apiError: unknown) {
+        // Error fetching attendance
       }
       
       // Use mock data for demo
@@ -117,8 +117,8 @@ export default function AttendanceDetailPage() {
             }, 1500)
             return
           }
-        } catch (apiError) {
-          console.log('API not available, simulating attendance deletion')
+        } catch (apiError: unknown) {
+          // Error deleting attendance
         }
         
         // Simulate deletion for demo

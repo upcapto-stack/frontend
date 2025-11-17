@@ -15,20 +15,16 @@ export default function CommunicationsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new communications...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing communications:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing communications:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting communications:', id)
-  }
+    }
 
   return (
     <Layout>

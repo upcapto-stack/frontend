@@ -72,20 +72,16 @@ export default function InventoryHeadDashboard() {
   ]
 
   const handleBell = () => {
-    console.log('Notifications clicked')
-  }
+    }
 
   const handleEye = () => {
-    console.log('View details clicked')
-  }
+    }
 
   const handlePlus = () => {
-    console.log('Add item clicked')
-  }
+    }
 
   const handleSettings = () => {
-    console.log('Settings clicked')
-  }
+    }
 
   return (
     <div className="min-h-screen bg-gray-50">

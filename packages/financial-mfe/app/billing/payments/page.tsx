@@ -223,24 +223,19 @@ export default function PaymentManagement() {
   });
 
   const handleCreatePayment = () => {
-    console.log('Creating new payment');
-  };
+    };
 
   const handleViewPayment = (paymentId: string) => {
-    console.log('Viewing payment:', paymentId);
-  };
+    };
 
   const handleEditPayment = (paymentId: string) => {
-    console.log('Editing payment:', paymentId);
-  };
+    };
 
   const handleDeletePayment = (paymentId: string) => {
-    console.log('Deleting payment:', paymentId);
-  };
+    };
 
   const handleRetryPayment = (paymentId: string) => {
-    console.log('Retrying payment:', paymentId);
-  };
+    };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">

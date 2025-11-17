@@ -10,7 +10,17 @@ import { Printer, Mail, MessageCircle, Download, X, CheckCircle2 } from 'lucide-
 export default function InvoicePage() {
   const router = useRouter()
   const params = useParams()
-  const [invoiceData, setInvoiceData] = useState<any>(null)
+  const [invoiceData, setInvoiceData] = useState<{
+    invoiceId?: string;
+    customer?: { name?: string; email?: string; phone?: string };
+    cart?: Array<{ id?: string; name?: string; price?: number; qty?: number; discount?: number }>;
+    payments?: Array<{ method?: string; amount?: number }>;
+    subtotal?: number;
+    discount?: number;
+    tax?: number;
+    grandTotal?: number;
+    timestamp?: string;
+  } | null>(null)
 
   useEffect(() => {
     // Load invoice data from sessionStorage
@@ -173,7 +183,7 @@ export default function InvoicePage() {
               <div className="mb-4">
                 <h3 className="font-semibold mb-2 text-gray-900 dark:text-white">ITEMS</h3>
                 <div className="space-y-3">
-                  {cart.map((item: any, index: number) => {
+                  {cart.map((item: { id?: string; name?: string; price?: number; qty?: number; discount?: number }, index: number) => {
                     const itemTotal = item.price * item.qty - (item.discount || 0)
                     return (
                       <div key={item.id} className="text-sm">
@@ -240,7 +250,7 @@ export default function InvoicePage() {
                 <h3 className="font-semibold mb-2 text-gray-900 dark:text-white">
                   PAYMENT DETAILS
                 </h3>
-                {payments.map((payment: any, index: number) => (
+                {payments.map((payment: { method?: string; amount?: number }, index: number) => (
                   <div key={index} className="text-sm">
                     <div className="flex justify-between">
                       <span className="capitalize">{payment.method}:</span>

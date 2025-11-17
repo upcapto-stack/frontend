@@ -224,12 +224,10 @@ export default function ExpenseReports() {
   };
 
   const handleDownloadReport = (reportId: string) => {
-    console.log('Downloading report:', reportId);
     alert('Report download started!');
   };
 
   const handleViewReport = (reportId: string) => {
-    console.log('Viewing report:', reportId);
     alert('Opening report...');
   };
 

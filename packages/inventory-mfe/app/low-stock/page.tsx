@@ -154,17 +154,14 @@ export default function LowStockAlerts() {
   };
 
   const handleCreatePurchaseOrder = () => {
-    console.log('Creating purchase order for low stock items');
     // Implement purchase order creation logic
   };
 
   const handleNotifySuppliers = () => {
-    console.log('Notifying suppliers about low stock');
     // Implement supplier notification logic
   };
 
   const handleGenerateReport = () => {
-    console.log('Generating low stock report');
     // Implement report generation logic
   };
 

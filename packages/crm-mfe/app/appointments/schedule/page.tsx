@@ -46,7 +46,6 @@ export default function AppointmentScheduling() {
 
   const handleSchedule = () => {
     // Handle appointment scheduling logic
-    console.log('Scheduling appointment:', formData)
     // Add your scheduling logic here
   }
 

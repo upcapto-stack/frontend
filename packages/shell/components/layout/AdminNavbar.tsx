@@ -288,12 +288,19 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
             </Button>
             
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shadow-lg">
+              <img
+                src="/Etelios.png"
+                alt="Etelios Logo"
+                className="h-8 w-auto object-contain"
+                onError={(e) => {
+                  // Fallback to gradient icon if logo fails to load
+                  e.currentTarget.style.display = 'none'
+                  const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                  if (fallback) fallback.style.display = 'flex'
+                }}
+              />
+              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shadow-lg hidden">
                 <Building2 className="w-5 h-5 text-white" />
-              </div>
-              <div className="hidden sm:block">
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">Etelios ERP</h1>
-                <p className="text-xs text-gray-600 dark:text-gray-300">Multi-Tenant System</p>
               </div>
             </div>
           </div>

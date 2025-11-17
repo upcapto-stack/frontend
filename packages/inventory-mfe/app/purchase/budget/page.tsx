@@ -15,20 +15,16 @@ export default function PurchaseBudgetPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new purchase budget...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing purchase budget:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing purchase budget:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting purchase budget:', id)
-  }
+    }
 
   return (
     <Layout>

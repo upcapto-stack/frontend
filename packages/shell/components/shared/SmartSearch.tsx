@@ -37,19 +37,19 @@ export default function SmartSearch({ isOpen, onClose }: SmartSearchProps) {
     { id: 'p5', type: 'page', title: 'Invoices', subtitle: 'Finance & GST', icon: FileText, action: () => router.push('/finance/invoices'), category: 'Pages' },
     
     // Products
-    { id: 'pr1', type: 'product', title: 'Aviator Sunglasses', subtitle: 'SUN-AVI-001 • ₹2,999', icon: Package, action: () => console.log('View product'), category: 'Products' },
-    { id: 'pr2', type: 'product', title: 'Wayfarer Black', subtitle: 'EYE-WAY-002 • ₹1,999', icon: Package, action: () => console.log('View product'), category: 'Products' },
+    { id: 'pr1', type: 'product', title: 'Aviator Sunglasses', subtitle: 'SUN-AVI-001 • ₹2,999', icon: Package, action: () => , category: 'Products' },
+    { id: 'pr2', type: 'product', title: 'Wayfarer Black', subtitle: 'EYE-WAY-002 • ₹1,999', icon: Package, action: () => , category: 'Products' },
     
     // Customers
-    { id: 'c1', type: 'customer', title: 'Rajesh Kumar', subtitle: '+91 98765 43210 • VIP', icon: Users, action: () => console.log('View customer'), category: 'Customers' },
-    { id: 'c2', type: 'customer', title: 'Priya Sharma', subtitle: '+91 98765 43211 • Regular', icon: Users, action: () => console.log('View customer'), category: 'Customers' },
+    { id: 'c1', type: 'customer', title: 'Rajesh Kumar', subtitle: '+91 98765 43210 • VIP', icon: Users, action: () => , category: 'Customers' },
+    { id: 'c2', type: 'customer', title: 'Priya Sharma', subtitle: '+91 98765 43211 • Regular', icon: Users, action: () => , category: 'Customers' },
     
     // Orders
-    { id: 'o1', type: 'order', title: 'ORD-2024-001234', subtitle: 'Rajesh Kumar • ₹7,897', icon: ShoppingCart, action: () => console.log('View order'), category: 'Orders' },
+    { id: 'o1', type: 'order', title: 'ORD-2024-001234', subtitle: 'Rajesh Kumar • ₹7,897', icon: ShoppingCart, action: () => , category: 'Orders' },
     
     // Actions
-    { id: 'a1', type: 'action', title: 'Create New Product', subtitle: 'Add product to catalog', icon: Plus, action: () => console.log('New product'), category: 'Actions' },
-    { id: 'a2', type: 'action', title: 'New Order', subtitle: 'Create order manually', icon: ShoppingCart, action: () => console.log('New order'), category: 'Actions' }
+    { id: 'a1', type: 'action', title: 'Create New Product', subtitle: 'Add product to catalog', icon: Plus, action: () => , category: 'Actions' },
+    { id: 'a2', type: 'action', title: 'New Order', subtitle: 'Create order manually', icon: ShoppingCart, action: () => , category: 'Actions' }
   ]
 
   const results = query.length > 0 

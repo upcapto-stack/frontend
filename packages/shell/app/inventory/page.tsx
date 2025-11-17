@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { getInventoryUrl } from '@/lib/microservice-urls'
+import { getInventoryUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function InventoryPage() {
   const [error, setError] = useState<string | null>(null)
@@ -40,13 +40,35 @@ export default function InventoryPage() {
         }
         
         // Navigate using Next.js router (no page reload)
-        console.log('✅ Same origin detected - Using router.push to:', targetPath)
         router.push(targetPath + inventoryUrl.search + inventoryUrl.hash)
         return
       }
 
+      // Store referrer for Inventory back button - only if not already set
+      // Priority: 1. Already stored referrer (from sidebar), 2. document.referrer if from shell, 3. current location
+      const SHELL_URL = getShellUrl()
+      let referrerUrl = sessionStorage.getItem('inventory_referrer')
+      if (!referrerUrl) {
+        if (document.referrer) {
+          try {
+            const referrerUrlObj = new URL(document.referrer)
+            const shellUrlObj = new URL(SHELL_URL)
+            // If referrer is from shell, use it
+            if (referrerUrlObj.origin === shellUrlObj.origin || referrerUrlObj.hostname.includes('shell')) {
+              referrerUrl = document.referrer
+            }
+          } catch {
+            // Invalid referrer URL, continue to fallback
+          }
+        }
+        // Fallback to current location if no valid referrer found
+        if (!referrerUrl) {
+          referrerUrl = window.location.href
+        }
+        sessionStorage.setItem('inventory_referrer', referrerUrl)
+      }
+
       // Different origin - redirect to full URL
-      console.log('✅ Different origin - Redirecting to Inventory:', INVENTORY_URL)
       window.location.href = INVENTORY_URL
     } catch (err) {
       console.error('Error redirecting to Inventory:', err)
@@ -62,7 +84,10 @@ export default function InventoryPage() {
           <h2 className="text-xl font-bold text-red-800 mb-2">Configuration Error</h2>
           <p className="text-red-600 mb-4">{error}</p>
           <button
-            onClick={() => window.location.href = '/tenant-admin'}
+            onClick={() => {
+              const SHELL_URL = getShellUrl()
+              window.location.href = `${SHELL_URL}/tenant-admin`
+            }}
             className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
           >
             Go to Dashboard

@@ -15,20 +15,16 @@ export default function MarketingAutomationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new marketing automation...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing marketing automation:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing marketing automation:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting marketing automation:', id)
-  }
+    }
 
   return (
     <Layout>

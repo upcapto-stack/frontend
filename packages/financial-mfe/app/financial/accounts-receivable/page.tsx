@@ -343,7 +343,6 @@ export default function AccountsReceivable() {
       // })
       // const newInvoice = await response.json()
       
-      console.log('Creating invoice:', invoiceForm)
       setShowCreateDialog(false)
       fetchReceivables()
     } catch (error) {
@@ -360,7 +359,6 @@ export default function AccountsReceivable() {
       //   body: JSON.stringify(paymentForm)
       // })
       
-      console.log('Recording payment:', { invoiceId, paymentForm })
       setShowPaymentDialog(false)
       setPaymentForm({
         amount: '',
@@ -385,7 +383,6 @@ export default function AccountsReceivable() {
       //   method: 'DELETE'
       // })
       
-      console.log('Deleting invoice:', invoiceId)
       fetchReceivables()
       fetchStats()
     } catch (error) {
@@ -400,7 +397,6 @@ export default function AccountsReceivable() {
       //   method: 'POST'
       // })
       
-      console.log('Sending invoice:', invoiceId)
       fetchReceivables()
     } catch (error) {
       console.error('Error sending invoice:', error)

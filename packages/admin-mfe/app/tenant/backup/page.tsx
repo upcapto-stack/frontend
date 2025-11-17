@@ -15,20 +15,16 @@ export default function TenantBackupPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant backup...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant backup:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant backup:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant backup:', id)
-  }
+    }
 
   return (
     <Layout>

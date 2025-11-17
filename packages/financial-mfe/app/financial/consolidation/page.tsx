@@ -15,20 +15,16 @@ export default function FinancialConsolidationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new financial consolidation...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing financial consolidation:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing financial consolidation:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting financial consolidation:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -98,7 +98,6 @@ export default function BankReconciliation() {
   }
 
   const completeReconciliation = () => {
-    console.log('Reconciliation completed')
     setShowReconciliation(false)
     setReconciliationData({
       bankStatementDate: '',

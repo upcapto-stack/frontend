@@ -15,20 +15,16 @@ export default function PerformanceMonitoringPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new performance monitoring...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing performance monitoring:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing performance monitoring:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting performance monitoring:', id)
-  }
+    }
 
   return (
     <Layout>

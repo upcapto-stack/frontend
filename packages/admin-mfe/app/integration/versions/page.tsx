@@ -15,20 +15,16 @@ export default function VersionControlPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new version control...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing version control:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing version control:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting version control:', id)
-  }
+    }
 
   return (
     <Layout>

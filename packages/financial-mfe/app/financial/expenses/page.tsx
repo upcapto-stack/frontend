@@ -166,7 +166,6 @@ export default function ExpenseManagement() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Expense added:', formData)
     setShowAddForm(false)
     setFormData({
       type: '',

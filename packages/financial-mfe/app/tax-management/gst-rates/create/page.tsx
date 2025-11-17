@@ -99,7 +99,6 @@ const CreateGSTRatePage = () => {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Handle success
-      console.log('GST Rate created:', formData);
       // Redirect or show success message
     } catch (error) {
       console.error('Error creating GST rate:', error);

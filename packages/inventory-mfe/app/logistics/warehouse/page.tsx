@@ -15,20 +15,16 @@ export default function WarehouseOperationsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new warehouse operations...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing warehouse operations:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing warehouse operations:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting warehouse operations:', id)
-  }
+    }
 
   return (
     <Layout>

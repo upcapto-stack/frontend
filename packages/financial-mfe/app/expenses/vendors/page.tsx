@@ -172,7 +172,6 @@ export default function VendorManagement() {
   };
 
   const handleAddVendor = () => {
-    console.log('Adding new vendor:', newVendor);
     setShowAddVendor(false);
     setNewVendor({
       companyName: '',

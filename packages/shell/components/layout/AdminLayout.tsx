@@ -46,7 +46,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             </svg>
           </div>
           <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
-          <p className="text-gray-200">You don&apos;t have permission to access the admin area.</p>
+          <p className="text-gray-200">You don't have permission to access the admin area.</p>
         </div>
       </div>
     )
@@ -82,7 +82,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       {/* AI Chatbot - Available on all admin pages */}
       <AIChatbot 
         position="bottom-right"
-        title="AI Assistant"
+        title="Etelios Co-Founder"
         apiEndpoint="/api/chat"
         placeholder="Ask me anything about your dashboard..."
       />

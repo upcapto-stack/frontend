@@ -59,8 +59,7 @@ export default function TrainingProgramsPage() {
           setTrainingPrograms(result.data)
           setPagination(result.pagination || pagination)
         } else {
-          console.log('Training programs API not available, using mock data:', result.error || result.message)
-        }
+          }
       } catch (error) {
         console.error('Error fetching training programs:', error)
       } finally {

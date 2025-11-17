@@ -61,14 +61,12 @@ export default function OfflineQueuePage() {
 
   const handleSyncAll = () => {
     // Mock sync all - in real app, sync all pending items
-    console.log('Syncing all items...')
-  }
+    }
 
   const handleDeleteItem = (itemId: string) => {
     if (confirm('Are you sure you want to delete this item from the queue?')) {
       // Delete item from queue
-      console.log('Deleting item:', itemId)
-    }
+      }
   }
 
   const getTypeLabel = (type: string) => {

@@ -15,20 +15,16 @@ export default function StoreAnalyticsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new store analytics...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing store analytics:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing store analytics:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting store analytics:', id)
-  }
+    }
 
   return (
     <Layout>

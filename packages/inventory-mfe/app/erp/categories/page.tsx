@@ -15,20 +15,16 @@ export default function CategoriesPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new categories...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing categories:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing categories:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting categories:', id)
-  }
+    }
 
   return (
     <Layout>

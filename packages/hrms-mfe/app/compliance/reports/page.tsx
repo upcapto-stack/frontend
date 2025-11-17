@@ -154,22 +154,18 @@ export default function ComplianceReportsPage() {
     // Simulate report generation
     await new Promise(resolve => setTimeout(resolve, 2000))
     
-    console.log('Report generated:', formData)
     setIsGenerating(false)
   }
 
   const handleDownloadReport = () => {
-    console.log('Downloading report...')
     // Implement download functionality
   }
 
   const handleEmailReport = () => {
-    console.log('Emailing report...')
     // Implement email functionality
   }
 
   const handlePrintReport = () => {
-    console.log('Printing report...')
     // Implement print functionality
   }
 

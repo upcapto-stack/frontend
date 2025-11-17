@@ -93,7 +93,7 @@ export default function DashboardOverview() {
       role: 'admin',
       icon: Settings,
       color: 'blue',
-      path: '/dashboard/admin',
+      path: '/tenant-admin',
       features: ['Employee Management', 'System Settings', 'Reports'],
       access: 'Admin',
       status: 'active'

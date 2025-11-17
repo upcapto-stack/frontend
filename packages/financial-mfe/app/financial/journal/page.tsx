@@ -15,20 +15,16 @@ export default function JournalEntriesPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new journal entries...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing journal entries:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing journal entries:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting journal entries:', id)
-  }
+    }
 
   return (
     <Layout>

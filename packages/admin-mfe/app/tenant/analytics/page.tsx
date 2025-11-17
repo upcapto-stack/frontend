@@ -15,20 +15,16 @@ export default function TenantAnalyticsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant analytics...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant analytics:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant analytics:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant analytics:', id)
-  }
+    }
 
   return (
     <Layout>

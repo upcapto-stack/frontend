@@ -15,20 +15,16 @@ export default function CompetitorAnalysisPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new competitor analysis...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing competitor analysis:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing competitor analysis:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting competitor analysis:', id)
-  }
+    }
 
   return (
     <Layout>

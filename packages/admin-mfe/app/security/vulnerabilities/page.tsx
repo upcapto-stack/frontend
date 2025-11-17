@@ -15,20 +15,16 @@ export default function VulnerabilityManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new vulnerability management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing vulnerability management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing vulnerability management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting vulnerability management:', id)
-  }
+    }
 
   return (
     <Layout>

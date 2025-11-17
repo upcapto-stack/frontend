@@ -170,7 +170,6 @@ const GeneralLedger = () => {
   };
 
   const handleApplyFilters = () => {
-    console.log('Applying filters:', filters);
     // Handle filter application logic here
   };
 

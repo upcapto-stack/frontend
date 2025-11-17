@@ -15,20 +15,16 @@ export default function MaintenanceSchedulingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new maintenance scheduling...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing maintenance scheduling:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing maintenance scheduling:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting maintenance scheduling:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function Feedback360Page() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new 360 feedback...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing 360 feedback:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing 360 feedback:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting 360 feedback:', id)
-  }
+    }
 
   return (
     <Layout>

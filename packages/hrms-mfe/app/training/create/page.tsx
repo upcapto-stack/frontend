@@ -263,8 +263,6 @@ export default function CreateLessonPage() {
         publishedAt: new Date().toISOString()
       }
       
-      console.log('Publishing lesson:', lessonData)
-      
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1500))
       

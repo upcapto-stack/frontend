@@ -15,20 +15,16 @@ export default function CustomerSegmentsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new customer segments...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing customer segments:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing customer segments:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting customer segments:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function AccessControlPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new access control...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing access control:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing access control:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting access control:', id)
-  }
+    }
 
   return (
     <Layout>

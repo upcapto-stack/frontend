@@ -186,7 +186,6 @@ export default function BankingManagement() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Bank account created:', formData)
     setShowCreateForm(false)
     setFormData({
       bankName: '',

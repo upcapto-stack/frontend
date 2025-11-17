@@ -15,20 +15,16 @@ export default function DisassemblyPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new disassembly...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing disassembly:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing disassembly:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting disassembly:', id)
-  }
+    }
 
   return (
     <Layout>

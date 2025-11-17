@@ -227,22 +227,18 @@ export default function InventoryReports() {
   }
 
   const handleDownloadReport = (reportId: string) => {
-    console.log('Downloading report:', reportId)
     alert('Report download started!')
   }
 
   const handleEmailReport = (reportId: string) => {
-    console.log('Emailing report:', reportId)
     alert('Report email sent!')
   }
 
   const handlePrintReport = (reportId: string) => {
-    console.log('Printing report:', reportId)
     alert('Report sent to printer!')
   }
 
   const handleShareReport = (reportId: string) => {
-    console.log('Sharing report:', reportId)
     alert('Report share link generated!')
   }
 

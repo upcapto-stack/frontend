@@ -94,7 +94,6 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
     e.preventDefault()
     if (searchTerm.trim()) {
       // Implement search functionality
-      console.log('Searching for:', searchTerm)
       // You can add actual search logic here
     }
   }
@@ -279,7 +278,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                     </div>
                     <div className="space-y-1">
                       <button 
-                        onClick={() => console.log('Search in tenants:', searchTerm)}
+                        onClick={() => {}}
                         className="w-full text-left px-3 py-2.5 text-sm text-gray-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20 rounded-lg transition-all duration-200 group"
                       >
                         <div className="flex items-center justify-between">
@@ -291,7 +290,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                         </div>
                       </button>
                       <button 
-                        onClick={() => console.log('Search in users:', searchTerm)}
+                        onClick={() => {}}
                         className="w-full text-left px-3 py-2.5 text-sm text-gray-200 hover:bg-gradient-to-r hover:from-green-50 hover:to-blue-50 dark:hover:from-green-900/20 dark:hover:to-blue-900/20 rounded-lg transition-all duration-200 group"
                       >
                         <div className="flex items-center justify-between">
@@ -303,7 +302,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                         </div>
                       </button>
                       <button 
-                        onClick={() => console.log('Search in analytics:', searchTerm)}
+                        onClick={() => {}}
                         className="w-full text-left px-3 py-2.5 text-sm text-gray-200 hover:bg-gradient-to-r hover:from-purple-50 hover:to-blue-50 dark:hover:from-purple-900/20 dark:hover:to-blue-900/20 rounded-lg transition-all duration-200 group"
                       >
                         <div className="flex items-center justify-between">

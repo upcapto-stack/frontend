@@ -15,20 +15,16 @@ export default function TroubleshootingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new troubleshooting...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing troubleshooting:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing troubleshooting:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting troubleshooting:', id)
-  }
+    }
 
   return (
     <Layout>

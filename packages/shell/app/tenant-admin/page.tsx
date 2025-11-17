@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
+import { apiUtils } from '@/lib/api-client'
 import { Building2,
   Users,
   Settings,
@@ -193,8 +194,8 @@ export default function TenantAdminDashboard() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeriod, setSelectedPeriod] = useState('monthly')
 
-  // Demo data
-  const [companyStats] = useState<CompanyStats>({
+  // State for company stats - will be fetched from API
+  const [companyStats, setCompanyStats] = useState<CompanyStats>({
     totalEmployees: 156,
     activeEmployees: 148,
     departments: 8,
@@ -212,7 +213,7 @@ export default function TenantAdminDashboard() {
     topSalesAmount: 125000
   })
 
-  const [topPerformers] = useState<TopPerformer[]>([
+  const [topPerformers, setTopPerformers] = useState<TopPerformer[]>([
     {
       id: '1',
       name: 'Rajesh Kumar',
@@ -251,7 +252,7 @@ export default function TenantAdminDashboard() {
     }
   ])
 
-  const [topSales] = useState<TopSale[]>([
+  const [topSales, setTopSales] = useState<TopSale[]>([
     {
       id: '1',
       product: 'Premium Product A',
@@ -419,7 +420,7 @@ export default function TenantAdminDashboard() {
     { month: 'Mar 2025', actual: null, forecast: 2780000 }
   ])
 
-  const [recentActivities] = useState<RecentActivity[]>([
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([
     {
       id: '1',
       type: 'employee',
@@ -673,10 +674,99 @@ export default function TenantAdminDashboard() {
     }
   ]
 
+  // Fetch data from backend API - Optimized with parallel calls and timeout
   useEffect(() => {
-    setTimeout(() => {
-      setLoading(false)
-    }, 1000)
+    const fetchDashboardData = async () => {
+      try {
+        setLoading(true)
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
+
+        // Only fetch from API if backend URL is configured
+        if (API_BASE_URL && API_BASE_URL.trim() !== '') {
+          try {
+            // Create a timeout promise (10 seconds for faster failure)
+            const timeoutPromise = new Promise<never>((_, reject) => {
+              setTimeout(() => reject(new Error('Request timeout')), 10000)
+            })
+
+            // Fetch all data in parallel for faster loading
+            const fetchWithTimeout = async <T,>(promise: Promise<T>): Promise<T | null> => {
+              try {
+                return await Promise.race([promise, timeoutPromise])
+              } catch (error) {
+                console.warn('API call timeout or error:', error)
+                return null
+              }
+            }
+
+            // Execute all API calls in parallel
+            const [statsResponse, performersResponse, salesResponse, activitiesResponse] = await Promise.allSettled([
+              fetchWithTimeout(apiUtils.get<CompanyStats>('/dashboard/stats')),
+              fetchWithTimeout(apiUtils.get<TopPerformer[]>('/dashboard/top-performers')),
+              fetchWithTimeout(apiUtils.get<TopSale[]>('/dashboard/top-sales')),
+              fetchWithTimeout(apiUtils.get<RecentActivity[]>('/dashboard/recent-activities'))
+            ])
+
+            // Update state for each successful response
+            if (statsResponse.status === 'fulfilled' && statsResponse.value) {
+              setCompanyStats(statsResponse.value)
+            }
+
+            if (performersResponse.status === 'fulfilled' && performersResponse.value && Array.isArray(performersResponse.value)) {
+              setTopPerformers(performersResponse.value)
+            }
+
+            if (salesResponse.status === 'fulfilled' && salesResponse.value && Array.isArray(salesResponse.value)) {
+              setTopSales(salesResponse.value)
+            }
+
+            if (activitiesResponse.status === 'fulfilled' && activitiesResponse.value && Array.isArray(activitiesResponse.value)) {
+              setRecentActivities(activitiesResponse.value)
+            }
+
+            // Log if any requests failed
+            const failures = [
+              statsResponse.status === 'rejected' && 'stats',
+              performersResponse.status === 'rejected' && 'top-performers',
+              salesResponse.status === 'rejected' && 'top-sales',
+              activitiesResponse.status === 'rejected' && 'recent-activities'
+            ].filter(Boolean)
+
+            if (failures.length > 0) {
+              console.warn('⚠️ Some API calls failed, using mock data for:', failures.join(', '))
+            }
+          } catch (apiError: any) {
+            // If API fails, use mock data (already set as default)
+            const errorStatus = apiError?.response?.status
+            const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Unknown error'
+            
+            if (errorStatus === 500) {
+              console.warn(
+                '⚠️ Backend API returned 500 error. Using mock data for dashboard.',
+                '\nThis is expected if the backend is not fully configured or the endpoint is not available.',
+                '\nError details:', errorMessage
+              )
+            } else {
+              console.warn('⚠️ API fetch failed, using mock data:', {
+                status: errorStatus,
+                message: errorMessage,
+                endpoint: apiError?.config?.url
+              })
+            }
+          }
+        } else {
+          // No backend URL configured, use mock data
+          console.log('No backend URL configured, using mock data')
+        }
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error)
+        // Keep mock data on error
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchDashboardData()
   }, [])
 
   const getStatusColor = (status: string) => {
@@ -714,11 +804,11 @@ export default function TenantAdminDashboard() {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
+          <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
             <p className="mt-4 text-gray-600 dark:text-gray-300">Loading Tenant Dashboard...</p>
+          </div>
         </div>
-      </div>
       </AdminLayout>
     )
   }

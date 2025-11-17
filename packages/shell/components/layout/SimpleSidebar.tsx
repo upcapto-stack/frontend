@@ -6,7 +6,7 @@ import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, S
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
-import { buildMicroserviceUrl, getHRMSUrl } from '../../lib/microservice-urls'
+import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 
 interface SimpleSidebarProps {
   isOpen: boolean
@@ -18,13 +18,14 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const pathname = usePathname()
   const { user } = useAuth()
   
-  // Microservice base URLs - defined at component level for use in menuItems
-  const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-  const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
-  const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-  const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
-  const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
-  const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+  // Microservice base URLs - use helper functions to handle relative paths correctly
+  // These functions convert relative paths like /hrms to full URLs like http://localhost:3002
+  const HRMS_URL = getHRMSUrl()
+  const CRM_URL = getCRMUrl()
+  const INVENTORY_URL = getInventoryUrl()
+  const FINANCE_URL = getFinancialUrl()
+  const SALES_URL = getSalesUrl()
+  const ADMIN_URL = getAdminUrl()
   
   // Auto-detect which section should be expanded based on current pathname
   const getActiveSectionId = (): string | null => {
@@ -79,30 +80,77 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
   const isActive = (path: string) => pathname === path || pathname?.startsWith(path + '/')
 
-  // Helper function to map routes to microservice URLs
-  const getMicroserviceUrl = (path: string): string | null => {
-    // Using component-level microservice URLs defined above
+  // Define shell-only routes (exceptions that should NOT go to microservices)
+  // These routes are explicitly handled in the shell app
+  // NOTE: /settings and /reports are NOT in this list because they exist in HRMS
+  // The routing logic checks microservice patterns FIRST, so HRMS routes will route correctly
+  const SHELL_ONLY_ROUTES = [
+    '/tenant-admin',
+    '/company-overview',
+    '/analytics',
+    '/activity',
+    '/dashboard',
+    '/dashboard-overview',
+    '/modules',
+    '/notifications',
+    '/monitoring',
+    '/qsr',
+    '/grocery',
+    '/catalog',
+    '/procurement',
+    '/storefront', // Shell storefront (not sales storefront)
+    '/medical',
+    '/optical',
+    '/prescriptions', // Shell prescriptions (not sales prescriptions)
+    '/admin/activities',
+    '/admin/analytics',
+    '/admin/settings',
+    '/admin/users',
+    '/admin/modules',
+    '/admin/audit',
+    '/admin/backup',
+    '/admin/companies',
+    '/admin/permissions',
+    '/admin/super-admin',
+  ]
 
-    // HRMS routes (port 3002) - Handle all HR-related paths
+  // Helper function to check if a route should stay in shell
+  const isShellRoute = (path: string): boolean => {
+    return SHELL_ONLY_ROUTES.some(route => path === route || path.startsWith(route + '/'))
+  }
+
+  // Helper function to map routes to microservice URLs
+  // For separate app services, always return full URLs (no same origin checks)
+  // This function is dynamic and pattern-based, not hardcoded
+  // IMPORTANT: Check microservice patterns FIRST, then shell routes
+  // This ensures HRMS routes like /settings go to HRMS, not shell
+  const getMicroserviceUrl = (path: string): string | null => {
+    // FIRST: Check microservice patterns (HRMS, Financial, Inventory, etc.)
+    // This must come before shell route check to prioritize microservice routing
+    
+    // HRMS routes - all HR-related paths go to HRMS
+    // This includes: /hr/*, /attendance/*, /leaves/*, /payroll/*, /employees/*, etc.
+    // Also includes /settings and /reports (HRMS has these routes)
     if (path.startsWith('/hr') || 
         path.startsWith('/attendance') || 
         path.startsWith('/leaves') ||
-        path.startsWith('/payroll')) {
-      // Check if same origin - if yes, return null to use router.push
-      try {
-        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
-        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
-          // Same origin - use router.push
-          // Special handling: /hr or /hr/dashboard should go to HRMS root (/hrms/)
-          if (path === '/hr' || path === '/hr/dashboard') {
-            return null // Use router.push('/hrms/')
-          }
-          // For other paths like /attendance, /payroll, use router.push directly
-          return null // Use router.push with the path
-        }
-      } catch {}
-      
-      // Different origin - use buildMicroserviceUrl
+        path.startsWith('/payroll') ||
+        path.startsWith('/employees') ||
+        path.startsWith('/performance') ||
+        path.startsWith('/recruitment') ||
+        path.startsWith('/training') ||
+        path.startsWith('/benefits') ||
+        path.startsWith('/compliance') ||
+        path.startsWith('/transfers') ||
+        path.startsWith('/stores') ||
+        path.startsWith('/roster') ||
+        path.startsWith('/fnf') ||
+        path.startsWith('/incentive') ||
+        path.startsWith('/statutory') ||
+        path.startsWith('/letters') ||
+        path.startsWith('/audit') ||
+        path === '/settings' ||  // HRMS settings page
+        path === '/reports') {   // HRMS reports page
       // Special handling: /hr or /hr/dashboard should go to HRMS root
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
@@ -110,81 +158,97 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       return buildMicroserviceUrl(HRMS_URL, path)
     }
 
-    // Financial routes (port 3004)
+    // SECOND: Check shell-only routes (exceptions that should NOT go to microservices)
+    // Only check this AFTER microservice patterns to avoid conflicts
+    if (isShellRoute(path)) {
+      return null
+    }
+
+    // Financial routes - ALL /financial/* and /finance/* routes go to Financial MFE
     if (path.startsWith('/financial') || path.startsWith('/finance')) {
+      // For /financial/* routes, remove /financial prefix and send to Financial MFE
+      if (path.startsWith('/financial/')) {
+        const remainingPath = path.replace('/financial', '')
+        return buildMicroserviceUrl(FINANCE_URL, remainingPath)
+      }
+      // For /financial or /finance root, go to Financial MFE root
+      if (path === '/financial' || path === '/finance') {
+        return buildMicroserviceUrl(FINANCE_URL, '/')
+      }
       return buildMicroserviceUrl(FINANCE_URL, path)
     }
 
-    // Inventory routes (port 3003)
+    // Inventory routes - ALL /inventory/* and /purchase/* routes go to Inventory MFE
     if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
-      // Special handling: Inventory Dashboard should go to /dashboard instead of /inventory/dashboard
-      if (path === '/inventory/dashboard') {
-        return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
+      // For /inventory/* routes, remove /inventory prefix and send to Inventory MFE
+      if (path.startsWith('/inventory/')) {
+        const remainingPath = path.replace('/inventory', '')
+        return buildMicroserviceUrl(INVENTORY_URL, remainingPath)
+      }
+      // For /purchase/* routes, remove /purchase prefix and send to Inventory MFE
+      if (path.startsWith('/purchase/')) {
+        const remainingPath = path.replace('/purchase', '')
+        return buildMicroserviceUrl(INVENTORY_URL, remainingPath)
+      }
+      // For /inventory root, go to Inventory MFE root
+      if (path === '/inventory') {
+        return buildMicroserviceUrl(INVENTORY_URL, '/')
+      }
+      // For /purchase root, go to Inventory MFE root
+      if (path === '/purchase') {
+        return buildMicroserviceUrl(INVENTORY_URL, '/')
       }
       return buildMicroserviceUrl(INVENTORY_URL, path)
     }
 
-    // Sales/POS routes (port 3005)
+    // Sales/POS routes - ALL /sales/*, /pos/*, /orders/* routes go to Sales MFE
+    // Note: /storefront is shell route (already checked above)
     if (path.startsWith('/sales') || 
         path.startsWith('/pos') || 
-        path.startsWith('/orders') ||
-        path.startsWith('/storefront')) {
-      // Special handling: /sales should go to /sales in sales microservice (dashboard)
-      if (path === '/sales') {
-        return buildMicroserviceUrl(SALES_URL, '/sales')
-      }
-      // Remove /sales prefix if present for direct routes
+        path.startsWith('/orders')) {
+      // For /sales/* routes, remove /sales prefix and send to Sales MFE
       if (path.startsWith('/sales/')) {
         const remainingPath = path.replace('/sales', '')
         return buildMicroserviceUrl(SALES_URL, remainingPath)
       }
+      // For /pos/* routes, remove /pos prefix and send to Sales MFE
+      if (path.startsWith('/pos/')) {
+        const remainingPath = path.replace('/pos', '')
+        return buildMicroserviceUrl(SALES_URL, remainingPath)
+      }
+      // For /orders/* routes, remove /orders prefix and send to Sales MFE
+      if (path.startsWith('/orders/')) {
+        const remainingPath = path.replace('/orders', '')
+        return buildMicroserviceUrl(SALES_URL, remainingPath)
+      }
+      // For root routes, go to Sales MFE root
+      if (path === '/sales' || path === '/pos' || path === '/orders') {
+        return buildMicroserviceUrl(SALES_URL, '/')
+      }
       return buildMicroserviceUrl(SALES_URL, path)
     }
 
-    // CRM routes (port 3001)
+    // CRM routes - ALL /crm/* routes go to CRM MFE
     if (path.startsWith('/crm')) {
-      // Special handling: /crm should go to CRM root
+      // For /crm/* routes, remove /crm prefix and send to CRM MFE
+      if (path.startsWith('/crm/')) {
+        const remainingPath = path.replace('/crm', '')
+        return buildMicroserviceUrl(CRM_URL, remainingPath)
+      }
+      // For /crm root, go to CRM MFE root
       if (path === '/crm') {
         return buildMicroserviceUrl(CRM_URL, '/')
       }
       return buildMicroserviceUrl(CRM_URL, path)
     }
 
-    // Medical & Optical routes stay in shell (packages/shell/app)
-    if (path.startsWith('/medical') || 
-        path.startsWith('/optical') ||
-        (path.startsWith('/prescriptions') && !path.startsWith('/sales/prescriptions'))) {
-      // Return null to use router.push (stay in shell)
-      return null
-    }
-
-    // Additional shell modules - stay in shell
-    if (path.startsWith('/qsr') ||
-        path.startsWith('/grocery') ||
-        path.startsWith('/catalog') ||
-        path.startsWith('/procurement') ||
-        path.startsWith('/notifications') ||
-        path.startsWith('/monitoring') ||
-        path.startsWith('/storefront')) {
-      // Return null to use router.push (stay in shell)
-      return null
-    }
-
-    // Admin routes (port 3006)
-    if (path.startsWith('/admin') || path.startsWith('/admin-god')) {
+    // Admin routes - Only specific admin routes go to Admin MFE
+    // Shell admin routes are already filtered above
+    if (path.startsWith('/admin')) {
       return buildMicroserviceUrl(ADMIN_URL, path)
     }
 
-    // Core module redirects - Base paths redirect to microservice root
-    if (path === '/hr') return buildMicroserviceUrl(HRMS_URL, '/')
-    if (path === '/finance' || path === '/financial') return buildMicroserviceUrl(FINANCE_URL, '/financial')
-    if (path === '/inventory') return buildMicroserviceUrl(INVENTORY_URL, '/inventory')
-    if (path === '/sales') return buildMicroserviceUrl(SALES_URL, '/sales')
-    if (path === '/crm') return buildMicroserviceUrl(CRM_URL, '/')
-    if (path === '/attendance') return buildMicroserviceUrl(HRMS_URL, '/attendance')
-    if (path === '/leaves') return buildMicroserviceUrl(HRMS_URL, '/leaves')
-
-    // Shell routes - stay in shell (return null to use router.push)
+    // Default: stay in shell (return null to use router.push)
     return null
   }
 
@@ -496,12 +560,59 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         { name: 'User Management', path: '/admin/users', icon: UserCheck },
         { name: 'Module Management', path: '/admin/modules', icon: Package },
         { name: 'Audit Logs', path: '/admin/audit', icon: Shield },
-        { name: 'Backup & Recovery', path: '/admin/backup', icon: FileText }
+        { name: 'Backup & Recovery', path: '/admin/backup', icon: FileText },
+        { name: 'General Settings', path: '/settings', icon: Settings }
       ]
     }
   ]
 
-  const handleNavigation = (path: string) => {
+  // Helper function to determine which microservice a route belongs to (for referrer tracking)
+  const getMicroserviceType = (path: string): string | null => {
+    if (path.startsWith('/hr') || 
+        path.startsWith('/attendance') || 
+        path.startsWith('/leaves') || 
+        path.startsWith('/payroll') ||
+        path.startsWith('/employees') ||
+        path.startsWith('/performance') ||
+        path.startsWith('/recruitment') ||
+        path.startsWith('/training') ||
+        path.startsWith('/benefits') ||
+        path.startsWith('/compliance') ||
+        path.startsWith('/stores') ||
+        path.startsWith('/transfers') ||
+        path.startsWith('/roster') ||
+        path.startsWith('/fnf') ||
+        path.startsWith('/incentive') ||
+        path.startsWith('/statutory') ||
+        path.startsWith('/letters') ||
+        path.startsWith('/audit')) {
+      return 'hrms'
+    }
+    if (path.startsWith('/financial') || path.startsWith('/finance')) {
+      return 'financial'
+    }
+    if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
+      return 'inventory'
+    }
+    if (path.startsWith('/sales') || path.startsWith('/pos') || path.startsWith('/orders')) {
+      return 'sales'
+    }
+    if (path.startsWith('/crm')) {
+      return 'crm'
+    }
+    if (path.startsWith('/admin')) {
+      return 'admin'
+    }
+    return null
+  }
+
+  const handleNavigation = (path: string, event?: React.MouseEvent) => {
+    // Prevent default navigation if event is provided
+    if (event) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    
     // If path is already a full URL (starts with http:// or https://), use it directly
     if (path.startsWith('http://') || path.startsWith('https://')) {
       window.location.href = path
@@ -509,50 +620,47 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       return
     }
     
+    // Check if this is a microservice route FIRST (before checking shell routes)
+    const microserviceType = getMicroserviceType(path)
     const microserviceUrl = getMicroserviceUrl(path)
     
-    // Check if this is an HRMS route (even if microserviceUrl is null for same-origin)
-    const isHRMSRoute = path.startsWith('/hr') || 
-                       path.startsWith('/attendance') || 
-                       path.startsWith('/leaves') || 
-                       path.startsWith('/payroll') ||
-                       path.startsWith('/employees') ||
-                       path.startsWith('/performance') ||
-                       path.startsWith('/recruitment') ||
-                       path.startsWith('/training') ||
-                       path.startsWith('/benefits') ||
-                       path.startsWith('/compliance') ||
-                       path.startsWith('/stores') ||
-                       path.startsWith('/transfers') ||
-                       path.startsWith('/roster') ||
-                       path.startsWith('/fnf') ||
-                       path.startsWith('/incentive') ||
-                       path.startsWith('/statutory') ||
-                       path.startsWith('/letters') ||
-                       path.startsWith('/audit') ||
-                       path.startsWith('/reports') ||
-                       path.startsWith('/settings')
+    // Debug logging
+    console.log('🔍 Navigation Debug:', {
+      path,
+      microserviceUrl,
+      microserviceType,
+      HRMS_URL,
+      CRM_URL,
+      INVENTORY_URL,
+      FINANCE_URL,
+      SALES_URL,
+      currentOrigin: typeof window !== 'undefined' ? window.location.origin : 'server'
+    })
     
     if (microserviceUrl) {
-      // Different origin or explicit URL - use window.location.href
-      if (isHRMSRoute) {
-        sessionStorage.setItem('hrms_referrer', window.location.href)
+      // Microservice route - redirect to full URL (separate app services)
+      // Store referrer for back button navigation (if we know the type)
+      if (microserviceType) {
+        const referrerKey = `${microserviceType}_referrer`
+        sessionStorage.setItem(referrerKey, window.location.href)
       }
+      
+      console.log('✅ Redirecting to microservice:', {
+        path,
+        microserviceType,
+        microserviceUrl,
+        referrerKey: microserviceType ? `${microserviceType}_referrer` : 'none'
+      })
+      
+      // Always use window.location.href for microservice routes (full page navigation)
+      // This ensures we navigate to the correct microservice domain/port
       window.location.href = microserviceUrl
       onClose()
       return
     }
     
-    // Same origin - use router.push
-    // For HRMS routes, navigate to the route (which should have a redirect page)
-    if (isHRMSRoute) {
-      // Use router.push - the route should have a redirect page that handles the redirect
-      router.push(path)
-      onClose()
-      return
-    }
-    
-    // For other routes, use router.push
+    // Shell route - use router.push (stays in shell)
+    console.log('📍 Shell route - staying in shell:', path)
     router.push(path)
     onClose()
   }
@@ -577,7 +685,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       )}>
         {/* Header */}
         <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200/50 dark:border-gray-700/50 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex-shrink-0">
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-3 flex-1 min-w-0">
             <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shadow-lg">
               <Building2 className="h-5 w-5 text-white" />
             </div>
@@ -609,11 +717,11 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
             return (
               <div key={item.id} className="space-y-1">
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
                     if (hasChildren) {
                       toggleSection(item.id)
                     } else {
-                      handleNavigation(item.path)
+                      handleNavigation(item.path, e)
                     }
                   }}
                   className={cn(
@@ -663,14 +771,10 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
                       const SubIcon = subItem.icon || FileText // Fallback to FileText if icon is undefined
                       const isSubActive = isActive(subItem.path)
                       
-                      if (!subItem.icon) {
-                        console.warn(`Missing icon for menu item: ${subItem.name} (${subItem.path})`)
-                      }
-                      
                       return (
                         <button
                           key={subIndex}
-                          onClick={() => handleNavigation(subItem.path)}
+                          onClick={(e) => handleNavigation(subItem.path, e)}
                           className={cn(
                             "w-full flex items-center space-x-2 px-2 py-2 rounded-md text-left transition-all duration-200 text-sm",
                             isSubActive

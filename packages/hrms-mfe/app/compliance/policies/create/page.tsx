@@ -120,7 +120,6 @@ export default function CreateCompliancePolicyPage() {
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 2000))
     
-    console.log('Policy created:', formData)
     setIsSaving(false)
     
     // Redirect to policies list
@@ -128,7 +127,6 @@ export default function CreateCompliancePolicyPage() {
   }
 
   const handleSaveDraft = () => {
-    console.log('Draft saved:', formData)
     // Implement save draft functionality
   }
 

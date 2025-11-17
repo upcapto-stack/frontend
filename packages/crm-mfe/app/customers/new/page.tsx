@@ -11,7 +11,7 @@ import {
   ArrowLeft,
   Save,
   X,
-  Plus
+  UserPlus
 } from 'lucide-react'
 
 export default function NewCustomerPage() {
@@ -150,9 +150,6 @@ export default function NewCustomerPage() {
       
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000))
-      
-      console.log('Customer data:', formData)
-      console.log('Customer saved successfully')
       
       // Redirect to customers list after successful save
       router.push('/crm/customers')

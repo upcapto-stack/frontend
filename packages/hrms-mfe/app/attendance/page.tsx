@@ -36,8 +36,7 @@ export default function AttendanceDashboardPage() {
         if (statsResult.success) {
           setAttendanceStats(statsResult.data.overall)
         } else {
-          console.log('Attendance stats API not available, using mock data:', statsResult.error || statsResult.message)
-        }
+          }
 
         // Fetch today's attendance records
         const attendanceResult = await safeFetch('/api/attendance?page=1&limit=5')
@@ -45,8 +44,7 @@ export default function AttendanceDashboardPage() {
         if (attendanceResult.success) {
           setTodayAttendance(attendanceResult.data)
         } else {
-          console.log('Attendance records API not available, using mock data:', attendanceResult.error || attendanceResult.message)
-        }
+          }
       } catch (error) {
         console.error('Error fetching attendance data:', error)
       } finally {

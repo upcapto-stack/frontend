@@ -37,14 +37,12 @@ export default function PrintTemplatesPage() {
 
   const handleSetDefault = (templateId: string) => {
     // Set template as default
-    console.log('Setting default template:', templateId)
-  }
+    }
 
   const handleDelete = (templateId: string) => {
     if (confirm('Are you sure you want to delete this template?')) {
       // Delete template
-      console.log('Deleting template:', templateId)
-    }
+      }
   }
 
   return (

@@ -59,7 +59,6 @@ export default function RegisterManagementPage() {
       } : null,
     }
 
-    console.log('Closing register:', closeData)
     // TODO: Make API call
     alert('Register closed successfully! Generating report...')
   }

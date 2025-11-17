@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import Navigation from '@/components/Navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Users, 
   Clock, 
@@ -34,17 +35,6 @@ export default function HRMSDashboard() {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
-  useEffect(() => {
-    // Get user role from localStorage or session (client-side only)
-    try {
-      const role = typeof window !== 'undefined' ? (localStorage.getItem('userRole') || 'super-admin') : 'super-admin'
-      setUserRole(role)
-    } catch (error) {
-      console.error('Error accessing localStorage:', error)
-      setUserRole('super-admin')
-    }
-  }, [])
-
   const [stats, setStats] = useState({
     totalEmployees: 1247,
     activeEmployees: 1156,
@@ -62,7 +52,7 @@ export default function HRMSDashboard() {
     satisfaction: 4.6
   })
 
-  const [recentActivities] = useState([
+  const [recentActivities, setRecentActivities] = useState([
     { id: 1, type: 'hire', employee: 'Sarah Johnson', department: 'Optometry', time: '2 hours ago', status: 'completed' },
     { id: 2, type: 'leave', employee: 'Michael Chen', department: 'Sales', time: '4 hours ago', status: 'pending' },
     { id: 3, type: 'promotion', employee: 'Priya Sharma', department: 'HR', time: '1 day ago', status: 'completed' },
@@ -70,7 +60,7 @@ export default function HRMSDashboard() {
     { id: 5, type: 'attendance', employee: 'Lisa Wang', department: 'Finance', time: '3 days ago', status: 'completed' }
   ])
 
-  const [departments] = useState([
+  const [departments, setDepartments] = useState([
     { name: 'Optometry', employees: 156, growth: 12.5, color: 'bg-blue-500' },
     { name: 'Sales', employees: 234, growth: 8.2, color: 'bg-green-500' },
     { name: 'HR', employees: 45, growth: 15.3, color: 'bg-purple-500' },
@@ -154,6 +144,109 @@ export default function HRMSDashboard() {
       stats: { compliance: 95, pending: 5 }
     }
   ]
+
+  useEffect(() => {
+    // Get user role from localStorage or session (client-side only)
+    try {
+      const role = typeof window !== 'undefined' ? (localStorage.getItem('userRole') || 'super-admin') : 'super-admin'
+      setUserRole(role)
+    } catch (error) {
+      console.error('Error accessing localStorage:', error)
+      setUserRole('super-admin')
+    }
+  }, [])
+
+  // Fetch HR dashboard data from backend API
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setIsLoading(true)
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_HRMS_API_URL
+
+        // Only fetch from API if backend URL is configured
+        if (API_BASE_URL && API_BASE_URL.trim() !== '') {
+          try {
+            // Fetch HR dashboard stats
+            const statsResponse = await safeFetch<{
+              totalEmployees?: number
+              activeEmployees?: number
+              newHires?: number
+              attendanceRate?: number
+              totalStores?: number
+              avgSalary?: number
+              pendingLeaves?: number
+              performanceScore?: number
+              totalPrograms?: number
+              activePrograms?: number
+              totalEnrolled?: number
+              avgCoverage?: number
+              totalCost?: number
+              satisfaction?: number
+            }>('/api/hrms/dashboard/stats')
+
+            if (statsResponse.success && statsResponse.data) {
+              setStats(prevStats => ({
+                ...prevStats,
+                ...statsResponse.data
+              }))
+            }
+
+            // Fetch recent activities
+            const activitiesResponse = await safeFetch<Array<{
+              id: number
+              type: string
+              employee: string
+              department: string
+              time: string
+              status: string
+            }>>('/api/hrms/dashboard/recent-activities')
+
+            if (activitiesResponse.success && activitiesResponse.data && Array.isArray(activitiesResponse.data)) {
+              setRecentActivities(activitiesResponse.data)
+            }
+
+            // Fetch department stats
+            const departmentsResponse = await safeFetch<Array<{
+              name: string
+              employees: number
+              growth: number
+              color?: string
+            }>>('/api/hrms/dashboard/departments')
+
+            if (departmentsResponse.success && departmentsResponse.data && Array.isArray(departmentsResponse.data)) {
+              // Preserve colors if not provided by API
+              const colorMap: Record<string, string> = {
+                'Optometry': 'bg-blue-500',
+                'Sales': 'bg-green-500',
+                'HR': 'bg-purple-500',
+                'Technology': 'bg-orange-500',
+                'Finance': 'bg-pink-500',
+                'Marketing': 'bg-indigo-500',
+                'Operations': 'bg-cyan-500'
+              }
+              setDepartments(departmentsResponse.data.map(dept => ({
+                ...dept,
+                color: dept.color || colorMap[dept.name] || 'bg-gray-500'
+              })))
+            }
+          } catch (apiError) {
+            // If API fails, use mock data (already set as default)
+            console.warn('API fetch failed, using mock data:', apiError)
+          }
+        } else {
+          // No backend URL configured, use mock data
+          console.log('No backend URL configured, using mock data')
+        }
+      } catch (error) {
+        console.error('Error fetching HR dashboard data:', error)
+        // Keep mock data on error
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchDashboardData()
+  }, [])
 
   if (isLoading) {
     return (

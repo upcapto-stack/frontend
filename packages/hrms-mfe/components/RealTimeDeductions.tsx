@@ -64,8 +64,6 @@ export default function RealTimeDeductions({
 
         socket.on('connect', () => {
           setIsRealtimeConnected(true)
-          console.log('Real-time deductions: Connected')
-          
           // Join employee-specific room if employeeCode provided
           if (employeeCode) {
             socket.emit('join:employee:deductions', { employeeCode })
@@ -74,8 +72,7 @@ export default function RealTimeDeductions({
 
         socket.on('disconnect', () => {
           setIsRealtimeConnected(false)
-          console.log('Real-time deductions: Disconnected')
-        })
+          })
 
         // Listen for deduction updates
         socket.on('deduction:created', (data: Deduction) => {
@@ -106,7 +103,6 @@ export default function RealTimeDeductions({
           socket.disconnect()
         }
       } catch (error) {
-        console.warn('WebSocket not available, using polling:', error)
         setIsRealtimeConnected(false)
         // Fallback to polling
         const interval = setInterval(() => {
@@ -291,6 +287,7 @@ export default function RealTimeDeductions({
     </Card>
   )
 }
+
 
 
 

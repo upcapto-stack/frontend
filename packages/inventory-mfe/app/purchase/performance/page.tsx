@@ -15,20 +15,16 @@ export default function SupplierPerformancePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new supplier performance...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing supplier performance:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing supplier performance:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting supplier performance:', id)
-  }
+    }
 
   return (
     <Layout>

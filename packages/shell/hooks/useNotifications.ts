@@ -146,11 +146,8 @@ export function useNotifications(options: UseNotificationsOptions): UseNotificat
       return
     }
 
-    console.log('🔔 Setting up notification listeners...')
-
     // General tenant notifications
     const handleTenantNotification = (data: any) => {
-      console.log('📬 Received tenant notification:', data)
       addNotification({
         type: data.type || 'info',
         category: data.category || 'general',

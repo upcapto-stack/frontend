@@ -15,20 +15,16 @@ export default function PurchaseOrdersPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new purchase orders...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing purchase orders:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing purchase orders:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting purchase orders:', id)
-  }
+    }
 
   return (
     <Layout>

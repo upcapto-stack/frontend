@@ -177,12 +177,10 @@ export default function RecruitmentManagementPage() {
   }
 
   const handleViewJob = (job: any) => {
-    console.log('View job:', job)
-  }
+    }
 
   const handleEditJob = (job: any) => {
-    console.log('Edit job:', job)
-  }
+    }
 
   const handleDeleteJob = (job: any) => {
     if (confirm('Are you sure you want to delete this job posting?')) {
@@ -191,20 +189,16 @@ export default function RecruitmentManagementPage() {
   }
 
   const handleViewCandidate = (candidate: any) => {
-    console.log('View candidate:', candidate)
-  }
+    }
 
   const handleScheduleInterview = (candidate: any) => {
-    console.log('Schedule interview for:', candidate)
-  }
+    }
 
   const handleRejectCandidate = (candidate: any) => {
-    console.log('Reject candidate:', candidate)
-  }
+    }
 
   const handleHireCandidate = (candidate: any) => {
-    console.log('Hire candidate:', candidate)
-  }
+    }
 
   const totalJobs = jobs.length
   const activeJobs = jobs.filter(j => j.status === 'ACTIVE').length

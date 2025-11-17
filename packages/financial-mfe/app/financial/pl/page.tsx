@@ -15,20 +15,16 @@ export default function PLStatementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new p&l statement...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing p&l statement:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing p&l statement:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting p&l statement:', id)
-  }
+    }
 
   return (
     <Layout>

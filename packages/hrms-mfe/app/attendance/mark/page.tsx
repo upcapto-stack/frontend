@@ -130,11 +130,11 @@ export default function MarkAttendancePage() {
       setSuccessMessage('')
 
       // Determine status based on attendance type
-      let status = 'Present'
+      const status = 'Present'
       let checkIn = checkInTime || null
       let checkOut = checkOutTime || null
-      let breakStart = breakStartTime || null
-      let breakEnd = breakEndTime || null
+      const breakStart = breakStartTime || null
+      const breakEnd = breakEndTime || null
 
       if (attendanceType === 'check-in') {
         if (!checkIn) {

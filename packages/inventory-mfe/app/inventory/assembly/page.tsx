@@ -271,17 +271,14 @@ export default function AssemblyDisassembly() {
   }
 
   const startAssembly = (id: string) => {
-    console.log(`Starting assembly: ${id}`)
     // Implement start logic
   }
 
   const completeAssembly = (id: string) => {
-    console.log(`Completing assembly: ${id}`)
     // Implement complete logic
   }
 
   const pauseAssembly = (id: string) => {
-    console.log(`Pausing assembly: ${id}`)
     // Implement pause logic
   }
 

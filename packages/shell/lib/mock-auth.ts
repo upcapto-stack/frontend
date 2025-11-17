@@ -200,11 +200,6 @@ export function mockLogin(role: string): void {
       localStorage.setItem('refresh_token', mockRefreshToken)
       localStorage.setItem('user_data', JSON.stringify(mockUser))
       
-      console.log('Stored in localStorage:', {
-        access_token: mockAccessToken,
-        user_data: mockUser
-      })
-      
       // Also set cookies for middleware compatibility
       document.cookie = `access_token=${mockAccessToken}; path=/; max-age=86400; SameSite=lax`
       document.cookie = `refresh_token=${mockRefreshToken}; path=/; max-age=86400; SameSite=lax`
@@ -218,7 +213,7 @@ export function mockLogin(role: string): void {
     window.dispatchEvent(new CustomEvent('auth:mock-login', { detail: mockUser }))
   }
 
-  console.log(`✅ Mock login successful as ${mockUser.name} (${mockUser.role})`)
+  return mockUser
 }
 
 /**
@@ -226,8 +221,9 @@ export function mockLogin(role: string): void {
  */
 export function getRoleFromPath(path: string): string | null {
   const pathMap: Record<string, string> = {
-    '/dashboard/superadmin': 'super-admin',
-    '/dashboard/admin': 'admin',
+    '/admin/super-admin': 'super-admin',
+    '/tenant-admin': 'admin',
+    '/employee-dashboard': 'employee',
     '/dashboard/hr-head': 'hr-head',
     '/dashboard/hr-manager': 'hr-manager',
     '/dashboard/hr': 'hr',
@@ -240,7 +236,6 @@ export function getRoleFromPath(path: string): string | null {
     '/dashboard/store-staff': 'store',
     '/dashboard/inventory-head': 'inventory-head',
     '/dashboard/manager': 'manager',
-    '/dashboard/employee': 'employee',
     '/dashboard/finance-staff': 'finance',
     '/dashboard/hr-staff': 'hr'
   }

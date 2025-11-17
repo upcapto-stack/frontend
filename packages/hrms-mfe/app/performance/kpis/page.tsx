@@ -15,20 +15,16 @@ export default function KPITrackingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new kpi tracking...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing kpi tracking:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing kpi tracking:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting kpi tracking:', id)
-  }
+    }
 
   return (
     <Layout>

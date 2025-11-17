@@ -31,8 +31,7 @@ export async function GET(request: NextRequest) {
         })
       }
     } catch (error) {
-      console.log('Backend API not available, using mock data')
-    }
+      }
 
     // Mock roster data
     const mockRoster = [
@@ -115,8 +114,7 @@ export async function POST(request: NextRequest) {
         })
       }
     } catch (error) {
-      console.log('Backend API not available, using mock response')
-    }
+      }
 
     // Mock response
     const newRoster = {
@@ -174,8 +172,7 @@ export async function PUT(request: NextRequest) {
         })
       }
     } catch (error) {
-      console.log('Backend API not available, using mock response')
-    }
+      }
 
     return NextResponse.json({
       success: true,
@@ -217,8 +214,7 @@ export async function DELETE(request: NextRequest) {
         })
       }
     } catch (error) {
-      console.log('Backend API not available, using mock response')
-    }
+      }
 
     return NextResponse.json({
       success: true,

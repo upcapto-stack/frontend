@@ -15,20 +15,16 @@ export default function PriceNegotiationsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new price negotiations...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing price negotiations:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing price negotiations:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting price negotiations:', id)
-  }
+    }
 
   return (
     <Layout>

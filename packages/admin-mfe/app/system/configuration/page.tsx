@@ -15,20 +15,16 @@ export default function SystemConfigurationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new system configuration...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing system configuration:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing system configuration:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting system configuration:', id)
-  }
+    }
 
   return (
     <Layout>

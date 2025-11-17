@@ -136,17 +136,14 @@ export default function ExpenseApprovalWorkflow() {
   };
 
   const handleApprove = () => {
-    console.log('Approving expense:', expenseDetails.id);
     alert('Expense approved successfully!');
   };
 
   const handleReject = () => {
-    console.log('Rejecting expense:', expenseDetails.id);
     alert('Expense rejected.');
   };
 
   const handleRequestInfo = () => {
-    console.log('Requesting more info for expense:', expenseDetails.id);
     alert('Information request sent.');
   };
 
@@ -155,7 +152,6 @@ export default function ExpenseApprovalWorkflow() {
   };
 
   const handleSubmitComment = () => {
-    console.log('Adding comment:', approvalComment);
     setShowCommentModal(false);
     setApprovalComment('');
     alert('Comment added successfully!');

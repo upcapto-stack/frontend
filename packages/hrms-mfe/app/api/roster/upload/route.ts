@@ -74,8 +74,7 @@ export async function POST(request: NextRequest) {
         })
       }
     } catch (error) {
-      console.log('Backend API not available, using mock response')
-    }
+      }
 
     // Mock response
     return NextResponse.json({
@@ -115,6 +114,7 @@ async function sendRosterNotification(roster: any) {
     console.error('Error sending notification:', error)
   }
 }
+
 
 
 

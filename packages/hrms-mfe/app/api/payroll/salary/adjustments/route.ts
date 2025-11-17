@@ -42,8 +42,7 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        console.warn('Backend API not available, using mock data:', backendError)
-      }
+        }
     }
 
     // Fallback to mock adjustments data
@@ -130,8 +129,7 @@ export async function POST(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        console.warn('Backend API not available, using mock data:', backendError)
-      }
+        }
     }
 
     // Mock add response

@@ -30,7 +30,8 @@ import {
   Receipt,
   Eye,
   Edit,
-  LayoutDashboard
+  LayoutDashboard,
+  ArrowLeft
 } from 'lucide-react'
 import {
   LineChart as ReLineChart,
@@ -237,6 +238,33 @@ export default function SalesDashboard() {
           {/* Page Title Section */}
           <div className="mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center space-x-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  // Check sessionStorage for stored referrer
+                  const storedReferrer = sessionStorage.getItem('sales_referrer')
+                  if (storedReferrer) {
+                    sessionStorage.removeItem('sales_referrer')
+                    window.location.href = storedReferrer
+                    return
+                  }
+                  
+                  // Check document.referrer
+                  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(/:\d+$/, ':3000') : 'http://localhost:3000')
+                  if (document.referrer && (document.referrer.includes(SHELL_URL) || document.referrer.includes('shell'))) {
+                    window.location.href = document.referrer
+                    return
+                  }
+                  
+                  // Fallback to tenant-admin dashboard
+                  window.location.href = dashboardUrl
+                }}
+                className="mr-2"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back
+              </Button>
               <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
                 <BarChart3 className="w-6 h-6 text-white" />
               </div>

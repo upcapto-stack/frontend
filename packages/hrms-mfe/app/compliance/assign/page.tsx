@@ -170,7 +170,6 @@ export default function ComplianceAssignmentPage() {
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 2000))
     
-    console.log('Compliance assigned:', formData)
     setIsAssigning(false)
     
     // Redirect to compliance tracking
@@ -178,7 +177,6 @@ export default function ComplianceAssignmentPage() {
   }
 
   const handlePreview = () => {
-    console.log('Preview assignment:', formData)
     // Implement preview functionality
   }
 

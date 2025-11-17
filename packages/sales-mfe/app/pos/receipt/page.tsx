@@ -17,7 +17,16 @@ import {
 
 export default function ReceiptPage() {
   const router = useRouter()
-  const [invoiceData, setInvoiceData] = useState<any>(null)
+  const [invoiceData, setInvoiceData] = useState<{
+    invoiceId?: string;
+    customer?: { name?: string; email?: string; phone?: string };
+    cart?: Array<{ id?: string; name?: string; price?: number; qty?: number }>;
+    subtotal?: number;
+    discount?: number;
+    tax?: number;
+    grandTotal?: number;
+    timestamp?: string;
+  } | null>(null)
   const [isPrinting, setIsPrinting] = useState(false)
 
   useEffect(() => {
@@ -182,7 +191,7 @@ export default function ReceiptPage() {
               <div className="mb-3">
                 <p className="text-sm font-semibold mb-2">ITEMS</p>
                 <div className="space-y-2">
-                  {invoiceData.cart.map((item: any, index: number) => (
+                  {invoiceData.cart.map((item: { id?: string; name?: string; price?: number; qty?: number }, index: number) => (
                     <div key={item.id} className="text-sm">
                       <p className="font-medium">
                         {index + 1}. {item.name}

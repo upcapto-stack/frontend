@@ -15,20 +15,16 @@ export default function ErrorHandlingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new error handling...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing error handling:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing error handling:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting error handling:', id)
-  }
+    }
 
   return (
     <Layout>

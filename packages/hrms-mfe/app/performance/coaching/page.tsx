@@ -15,20 +15,16 @@ export default function CoachingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new coaching...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing coaching:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing coaching:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting coaching:', id)
-  }
+    }
 
   return (
     <Layout>

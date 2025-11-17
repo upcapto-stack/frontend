@@ -6,7 +6,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
-import { buildMicroserviceUrl, getHRMSUrl } from '../../lib/microservice-urls'
+import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, Storefront, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck as ClipboardCheckIcon, Monitor, ScanLine } from 'lucide-react'
 
 interface AdminSidebarProps {
@@ -30,155 +30,215 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
 
   const isActive = (path: string) => pathname === path
 
-  // Helper function to map routes to microservice URLs
-  const getMicroserviceUrl = (path: string): string | null => {
-    // Microservice base URLs
-    const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
-    const CRM_URL = process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001'
-    const INVENTORY_URL = process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003'
-    const FINANCE_URL = process.env.NEXT_PUBLIC_FINANCE_URL || process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004'
-    const SALES_URL = process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005'
-    const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+  // Define shell-only routes (exceptions that should NOT go to microservices)
+  // NOTE: /settings is NOT in this list because it can be HRMS route (/settings in HRMS)
+  // The routing logic checks microservice patterns FIRST, so HRMS /settings will route correctly
+  const SHELL_ONLY_ROUTES = [
+    '/tenant-admin',
+    '/company-overview',
+    '/analytics',
+    '/activity',
+    '/reports', // Shell reports page (not HRMS /reports)
+    '/dashboard',
+    '/dashboard-overview',
+    '/modules',
+    '/notifications',
+    '/monitoring',
+    '/qsr',
+    '/grocery',
+    '/catalog',
+    '/procurement',
+    '/storefront',
+    '/medical',
+    '/optical',
+    '/prescriptions',
+    '/admin/activities',
+    '/admin/analytics',
+    '/admin/settings',
+    '/admin/users',
+    '/admin/modules',
+    '/admin/audit',
+    '/admin/backup',
+    '/admin/companies',
+    '/admin/permissions',
+    '/admin/super-admin',
+  ]
 
-    // HRMS routes (port 3002)
+  // Helper function to check if a route should stay in shell
+  const isShellRoute = (path: string): boolean => {
+    return SHELL_ONLY_ROUTES.some(route => path === route || path.startsWith(route + '/'))
+  }
+
+  // Helper function to map routes to microservice URLs
+  // For separate app services, always return full URLs (no same origin checks)
+  // This function is dynamic and pattern-based, not hardcoded
+  // IMPORTANT: Check microservice patterns FIRST, then shell routes
+  // This ensures HRMS routes like /settings go to HRMS, not shell
+  const getMicroserviceUrl = (path: string): string | null => {
+    // Microservice base URLs - use helper functions to handle relative paths correctly
+    const HRMS_URL = getHRMSUrl()
+    const CRM_URL = getCRMUrl()
+    const INVENTORY_URL = getInventoryUrl()
+    const FINANCE_URL = getFinancialUrl()
+    const SALES_URL = getSalesUrl()
+    const ADMIN_URL = getAdminUrl()
+
+    // FIRST: Check microservice patterns (HRMS, Financial, Inventory, etc.)
+    // This must come before shell route check to prioritize microservice routing
+    
+    // HRMS routes - all HR-related paths go to HRMS
+    // This includes: /hr/*, /attendance/*, /leaves/*, /payroll/*, /employees/*, etc.
+    // Also includes /settings and /reports (HRMS has these routes)
     if (path.startsWith('/hr') || 
         path.startsWith('/attendance') || 
         path.startsWith('/leaves') ||
-        path.startsWith('/payroll')) {
-      // Check if same origin - if yes, return null to use router.push
-      try {
-        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
-        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
-          // Same origin - use router.push
-          return null // Use router.push with the path (will be handled in handleNavigation)
-        }
-      } catch {}
-      
-      // Different origin - use buildMicroserviceUrl
+        path.startsWith('/payroll') ||
+        path.startsWith('/employees') ||
+        path.startsWith('/performance') ||
+        path.startsWith('/recruitment') ||
+        path.startsWith('/training') ||
+        path.startsWith('/benefits') ||
+        path.startsWith('/compliance') ||
+        path.startsWith('/transfers') ||
+        path.startsWith('/stores') ||
+        path.startsWith('/roster') ||
+        path.startsWith('/fnf') ||
+        path.startsWith('/incentive') ||
+        path.startsWith('/statutory') ||
+        path.startsWith('/letters') ||
+        path.startsWith('/audit') ||
+        path === '/settings' ||  // HRMS settings page
+        path === '/reports') {   // HRMS reports page
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
       }
       return buildMicroserviceUrl(HRMS_URL, path)
     }
 
-    // Financial routes (port 3004)
+    // SECOND: Check shell-only routes (exceptions that should NOT go to microservices)
+    // Only check this AFTER microservice patterns to avoid conflicts
+    if (isShellRoute(path)) {
+      return null
+    }
+
+    // Financial routes - ALL /financial/* and /finance/* routes go to Financial MFE
     if (path.startsWith('/financial') || path.startsWith('/finance')) {
+      if (path.startsWith('/financial/')) {
+        const remainingPath = path.replace('/financial', '')
+        return buildMicroserviceUrl(FINANCE_URL, remainingPath)
+      }
+      if (path === '/financial' || path === '/finance') {
+        return buildMicroserviceUrl(FINANCE_URL, '/')
+      }
       return buildMicroserviceUrl(FINANCE_URL, path)
     }
 
-    // Inventory routes (port 3003)
+    // Inventory routes - ALL /inventory/* and /purchase/* routes go to Inventory MFE
     if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
-      // Special handling: Inventory Dashboard should go to /dashboard instead of /inventory/dashboard
-      if (path === '/inventory/dashboard') {
-        return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
+      if (path.startsWith('/inventory/')) {
+        const remainingPath = path.replace('/inventory', '')
+        return buildMicroserviceUrl(INVENTORY_URL, remainingPath)
+      }
+      if (path.startsWith('/purchase/')) {
+        const remainingPath = path.replace('/purchase', '')
+        return buildMicroserviceUrl(INVENTORY_URL, remainingPath)
+      }
+      if (path === '/inventory' || path === '/purchase') {
+        return buildMicroserviceUrl(INVENTORY_URL, '/')
       }
       return buildMicroserviceUrl(INVENTORY_URL, path)
     }
 
-    // Sales/POS routes (port 3005)
+    // Sales/POS routes - ALL /sales/*, /pos/*, /orders/* routes go to Sales MFE
     if (path.startsWith('/sales') || 
         path.startsWith('/pos') || 
-        path.startsWith('/orders') ||
-        path.startsWith('/storefront')) {
-      // Special handling: /sales should go to /sales in sales microservice (dashboard)
-      if (path === '/sales') {
-        return buildMicroserviceUrl(SALES_URL, '/sales')
-      }
-      // Remove /sales prefix if present for direct routes
+        path.startsWith('/orders')) {
       if (path.startsWith('/sales/')) {
         const remainingPath = path.replace('/sales', '')
         return buildMicroserviceUrl(SALES_URL, remainingPath)
       }
+      if (path.startsWith('/pos/')) {
+        const remainingPath = path.replace('/pos', '')
+        return buildMicroserviceUrl(SALES_URL, remainingPath)
+      }
+      if (path.startsWith('/orders/')) {
+        const remainingPath = path.replace('/orders', '')
+        return buildMicroserviceUrl(SALES_URL, remainingPath)
+      }
+      if (path === '/sales' || path === '/pos' || path === '/orders') {
+        return buildMicroserviceUrl(SALES_URL, '/')
+      }
       return buildMicroserviceUrl(SALES_URL, path)
     }
 
-    // CRM routes (port 3001)
+    // CRM routes - ALL /crm/* routes go to CRM MFE
     if (path.startsWith('/crm')) {
-      // Special handling: /crm should go to CRM root
+      if (path.startsWith('/crm/')) {
+        const remainingPath = path.replace('/crm', '')
+        return buildMicroserviceUrl(CRM_URL, remainingPath)
+      }
       if (path === '/crm') {
         return buildMicroserviceUrl(CRM_URL, '/')
       }
       return buildMicroserviceUrl(CRM_URL, path)
     }
 
-    // Medical & Optical routes stay in shell (packages/shell/app)
-    if (path.startsWith('/medical') || 
-        path.startsWith('/optical') ||
-        (path.startsWith('/prescriptions') && !path.startsWith('/sales/prescriptions'))) {
-      // Return null to use router.push (stay in shell)
-      return null
-    }
-
-    // Additional shell modules - stay in shell
-    if (path.startsWith('/qsr') ||
-        path.startsWith('/grocery') ||
-        path.startsWith('/catalog') ||
-        path.startsWith('/procurement') ||
-        path.startsWith('/notifications') ||
-        path.startsWith('/monitoring') ||
-        path.startsWith('/storefront')) {
-      // Return null to use router.push (stay in shell)
-      return null
-    }
-
-    // Admin routes (port 3006)
-    if (path.startsWith('/admin') || path.startsWith('/admin-god')) {
+    // Admin routes - Only specific admin routes go to Admin MFE
+    if (path.startsWith('/admin')) {
       return buildMicroserviceUrl(ADMIN_URL, path)
     }
 
-    // Core module redirects - Base paths redirect to microservice root
-    // For same origin, return null to use router.push instead
-    if (path === '/hr') return buildMicroserviceUrl(HRMS_URL, '/')
-    if (path === '/finance' || path === '/financial') {
-      // Check if same origin - if yes, return null to use router.push
-      try {
-        const financeUrl = new URL(FINANCE_URL, typeof window !== 'undefined' ? window.location.origin : '')
-        if (typeof window !== 'undefined' && window.location.origin === financeUrl.origin) {
-          return null // Use router.push for same origin
-        }
-      } catch {}
-      return buildMicroserviceUrl(FINANCE_URL, '/financial')
-    }
-    if (path === '/inventory') {
-      try {
-        const inventoryUrl = new URL(INVENTORY_URL, typeof window !== 'undefined' ? window.location.origin : '')
-        if (typeof window !== 'undefined' && window.location.origin === inventoryUrl.origin) {
-          return null // Use router.push for same origin
-        }
-      } catch {}
-      return buildMicroserviceUrl(INVENTORY_URL, '/inventory')
-    }
-    if (path === '/sales') {
-      // Sales dashboard is at /sales: http://localhost:3005/sales
-      return buildMicroserviceUrl(SALES_URL, '/sales')
-    }
-    if (path === '/crm') return buildMicroserviceUrl(CRM_URL, '/')
-    if (path === '/attendance') {
-      // Check if same origin - if yes, return null to use router.push
-      try {
-        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
-        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
-          return null // Use router.push('/hrms/attendance')
-        }
-      } catch {}
-      return buildMicroserviceUrl(HRMS_URL, '/attendance')
-    }
-    if (path === '/leaves') {
-      // Check if same origin - if yes, return null to use router.push
-      try {
-        const hrmsUrl = new URL(HRMS_URL, typeof window !== 'undefined' ? window.location.origin : '')
-        if (typeof window !== 'undefined' && window.location.origin === hrmsUrl.origin) {
-          return null // Use router.push('/hrms/leaves')
-        }
-      } catch {}
-      return buildMicroserviceUrl(HRMS_URL, '/leaves')
-    }
-
-    // Shell routes - stay in shell (return null to use router.push)
+    // Default: stay in shell
     return null
   }
 
-  const handleNavigation = (path: string) => {
+  // Helper function to determine which microservice a route belongs to (for referrer tracking)
+  const getMicroserviceType = (path: string): string | null => {
+    if (path.startsWith('/hr') || 
+        path.startsWith('/attendance') || 
+        path.startsWith('/leaves') || 
+        path.startsWith('/payroll') ||
+        path.startsWith('/employees') ||
+        path.startsWith('/performance') ||
+        path.startsWith('/recruitment') ||
+        path.startsWith('/training') ||
+        path.startsWith('/benefits') ||
+        path.startsWith('/compliance') ||
+        path.startsWith('/stores') ||
+        path.startsWith('/transfers') ||
+        path.startsWith('/roster') ||
+        path.startsWith('/fnf') ||
+        path.startsWith('/incentive') ||
+        path.startsWith('/statutory') ||
+        path.startsWith('/letters') ||
+        path.startsWith('/audit')) {
+      return 'hrms'
+    }
+    if (path.startsWith('/financial') || path.startsWith('/finance')) {
+      return 'financial'
+    }
+    if (path.startsWith('/inventory') || path.startsWith('/purchase')) {
+      return 'inventory'
+    }
+    if (path.startsWith('/sales') || path.startsWith('/pos') || path.startsWith('/orders')) {
+      return 'sales'
+    }
+    if (path.startsWith('/crm')) {
+      return 'crm'
+    }
+    if (path.startsWith('/admin')) {
+      return 'admin'
+    }
+    return null
+  }
+
+  const handleNavigation = (path: string, event?: React.MouseEvent) => {
+    // Prevent default navigation if event is provided
+    if (event) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    
     // If path is already a full URL (starts with http:// or https://), use it directly
     if (path.startsWith('http://') || path.startsWith('https://')) {
       window.location.href = path
@@ -187,34 +247,35 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     }
     
     const microserviceUrl = getMicroserviceUrl(path)
+    const microserviceType = getMicroserviceType(path)
+    
+    // Debug logging
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔍 Navigation Debug:', {
+        path,
+        microserviceUrl,
+        microserviceType,
+        currentOrigin: typeof window !== 'undefined' ? window.location.origin : 'server'
+      })
+    }
+    
     if (microserviceUrl) {
-      // Store referrer for HRMS routes
-      if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
-        sessionStorage.setItem('hrms_referrer', window.location.href)
-      }
-      // Use window.location.href for full page navigation to microservice
-      window.location.href = microserviceUrl
-    } else {
-      // Navigate within shell using Next.js router (same origin)
-      // For HRMS routes, directly navigate to HRMS microservice port
-      if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || path.startsWith('/payroll')) {
-        const HRMS_URL = getHRMSUrl()
-        // If /hr, go to HRMS root (http://localhost:3002/)
-        if (path === '/hr' || path === '/hr/dashboard') {
-          sessionStorage.setItem('hrms_referrer', window.location.href)
-          window.location.href = HRMS_URL.endsWith('/') ? HRMS_URL : HRMS_URL + '/'
-          return
-        }
-        // For other HRMS routes, build the URL
-        const targetUrl = buildMicroserviceUrl(HRMS_URL, path)
-        sessionStorage.setItem('hrms_referrer', window.location.href)
-        window.location.href = targetUrl
-        return
+      // Microservice route - redirect to full URL (separate app services)
+      // Store referrer for back button navigation
+      if (microserviceType) {
+        const referrerKey = `${microserviceType}_referrer`
+        sessionStorage.setItem(referrerKey, window.location.href)
       }
       
-      // For other routes, use router.push
-      router.push(path)
+      // Always use window.location.href for microservice routes (full page navigation)
+      // This ensures we navigate to the correct microservice domain/port
+      window.location.href = microserviceUrl
+      onClose()
+      return
     }
+    
+    // Shell route - use router.push (stays in shell)
+    router.push(path)
     onClose()
   }
 
@@ -579,13 +640,49 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
           {/* Header */}
           <div className="p-6 border-b border-white/20 flex-shrink-0">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
+              {/* Tenant Company Logo */}
+              {(() => {
+                // Get tenant company info from user or localStorage
+                const tenantCompany = (user as any)?.companyName || localStorage.getItem('tenantCompanyName') || null
+                const tenantLogo = (user as any)?.companyLogo || localStorage.getItem('tenantCompanyLogo') || null
+                
+                if (tenantLogo) {
+                  return (
+                    <img
+                      src={tenantLogo}
+                      alt={tenantCompany || 'Company Logo'}
+                      className="h-12 w-12 object-contain rounded-xl bg-white/10 p-1"
+                      onError={(e) => {
+                        // Fallback to Etelios logo if tenant logo fails
+                        e.currentTarget.src = '/Etelios.png'
+                      }}
+                    />
+                  )
+                }
+                
+                // Fallback to Etelios logo if no tenant logo
+                return (
+                  <img
+                    src="/Etelios.png"
+                    alt="Etelios Logo"
+                    className="h-12 w-12 object-contain"
+                    onError={(e) => {
+                      // Final fallback to gradient icon
+                      e.currentTarget.style.display = 'none'
+                      const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                      if (fallback) fallback.style.display = 'flex'
+                    }}
+                  />
+                )
+              })()}
+              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center hidden">
                 <Building2 className="w-6 h-6 text-white" />
               </div>
-              <div>
-                <h2 className="text-xl font-bold text-white">Etelios ERP</h2>
-                <p className="text-sm text-gray-200">Multi-Tenant System</p>
-              </div>
+              {(user as any)?.companyName && (
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-lg font-bold text-white truncate">{(user as any).companyName}</h2>
+                </div>
+              )}
             </div>
           </div>
 
@@ -663,7 +760,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                           key={index}
                           variant={isActive(item.path) ? 'default' : 'ghost'}
                           size="sm"
-                          onClick={() => handleNavigation(item.path)}
+                          onClick={(e) => handleNavigation(item.path, e)}
                           className={`w-full justify-start h-10 ${
                             isActive(item.path) 
                               ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md' 

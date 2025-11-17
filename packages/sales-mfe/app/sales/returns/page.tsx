@@ -15,20 +15,16 @@ export default function SalesReturnsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new sales returns...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing sales returns:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing sales returns:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting sales returns:', id)
-  }
+    }
 
   return (
     <Layout>

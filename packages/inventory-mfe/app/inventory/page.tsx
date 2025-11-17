@@ -247,8 +247,7 @@ export default function InventoryDashboard() {
           method: 'DELETE'
         })
       } catch (error) {
-        console.warn('API delete failed, using local delete:', error)
-      }
+        }
 
       // Remove from local state
       setInventoryItems(prev => {
@@ -286,8 +285,7 @@ export default function InventoryDashboard() {
                 method: 'DELETE'
               })
             } catch (error) {
-              console.warn(`Failed to delete item ${id} via API:`, error)
-            }
+              }
           })
           
           // Remove from local state
@@ -349,8 +347,7 @@ export default function InventoryDashboard() {
       link.click()
       document.body.removeChild(link)
       
-      console.log('✅ Inventory exported successfully!')
-    } catch (error) {
+      } catch (error) {
       console.error('Error exporting inventory:', error)
       alert('Failed to export inventory. Please try again.')
     } finally {

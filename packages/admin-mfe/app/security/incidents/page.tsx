@@ -15,20 +15,16 @@ export default function IncidentResponsePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new incident response...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing incident response:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing incident response:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting incident response:', id)
-  }
+    }
 
   return (
     <Layout>

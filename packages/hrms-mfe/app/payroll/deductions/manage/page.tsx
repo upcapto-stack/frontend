@@ -129,11 +129,8 @@ export default function DeductionManagementPage() {
     
     // Debug logging (remove in production)
     if (process.env.NODE_ENV === 'development') {
-      console.log('Deduction Management Access Check:', {
-        userRole: role,
-        hasAccess: access,
-        allowedRoles: allowedRoles.slice(0, 5) // Show first 5 for reference
-      })
+      // Show first 5 for reference
+      // Debug logging removed
     }
   }, [getUserRole])
   
@@ -200,13 +197,11 @@ export default function DeductionManagementPage() {
 
         socket.on('connect', () => {
           setIsRealtimeConnected(true)
-          console.log('Real-time deductions: Connected')
-        })
+          })
 
         socket.on('disconnect', () => {
           setIsRealtimeConnected(false)
-          console.log('Real-time deductions: Disconnected')
-        })
+          })
 
         // Listen for deduction updates
         socket.on('deduction:created', (data: Deduction) => {
@@ -227,7 +222,6 @@ export default function DeductionManagementPage() {
           socket.disconnect()
         }
       } catch (error) {
-        console.warn('WebSocket not available, using polling:', error)
         setIsRealtimeConnected(false)
         // Fallback to polling
         const interval = setInterval(() => {
@@ -298,7 +292,6 @@ export default function DeductionManagementPage() {
         ])
       }
     } catch (error) {
-      console.warn('Stores API not available, using fallback stores:', error)
       // Fallback stores
       setStores([
         { id: 'mumbai-central', name: 'Mumbai Central', location: 'Mumbai' },
@@ -346,7 +339,6 @@ export default function DeductionManagementPage() {
         setEmployees(mockEmployees)
       }
     } catch (error) {
-      console.warn('Employees API not available, using fallback employees:', error)
       // Fallback: Mock employees for the selected store
       const mockEmployees: Employee[] = [
         { code: 'EMP001', employeeId: 'LENSTRACK-OPT-001', name: 'Dr. Priya Sharma', department: 'Optometry', store: storeId },

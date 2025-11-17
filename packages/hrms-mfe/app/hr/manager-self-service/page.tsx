@@ -15,20 +15,16 @@ export default function ManagerSelfServicePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new manager self service...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing manager self service:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing manager self service:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting manager self service:', id)
-  }
+    }
 
   return (
     <Layout>

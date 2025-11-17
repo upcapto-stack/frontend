@@ -15,20 +15,16 @@ export default function RecognitionPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new recognition...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing recognition:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing recognition:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting recognition:', id)
-  }
+    }
 
   return (
     <Layout>

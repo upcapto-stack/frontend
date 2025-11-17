@@ -15,20 +15,16 @@ export default function FleetManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new fleet management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing fleet management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing fleet management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting fleet management:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function EcommerceIntegrationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new e-commerce integration...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing e-commerce integration:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing e-commerce integration:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting e-commerce integration:', id)
-  }
+    }
 
   return (
     <Layout>

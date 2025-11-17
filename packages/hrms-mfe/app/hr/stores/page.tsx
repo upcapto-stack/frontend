@@ -115,12 +115,10 @@ export default function StoreManagementPage() {
   }
 
   const handleViewStore = (store: any) => {
-    console.log('View store:', store)
-  }
+    }
 
   const handleEditStore = (store: any) => {
-    console.log('Edit store:', store)
-  }
+    }
 
   const handleDeleteStore = (store: any) => {
     if (confirm('Are you sure you want to delete this store?')) {
@@ -129,8 +127,7 @@ export default function StoreManagementPage() {
   }
 
   const handleManageEmployees = (store: any) => {
-    console.log('Manage employees for store:', store)
-  }
+    }
 
   return (
     <AppLayout>

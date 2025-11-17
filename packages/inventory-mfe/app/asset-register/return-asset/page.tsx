@@ -49,12 +49,7 @@ export default function ReturnAssetPage() {
 
   const handleReturnAsset = () => {
     // Handle asset return logic
-    console.log('Returning asset:', {
-      asset: assetDetails,
-      return: returnDetails,
-      condition: conditionAssessment
-    })
-  }
+    }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">

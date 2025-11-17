@@ -15,20 +15,16 @@ export default function DeliveryTrackingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new delivery tracking...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing delivery tracking:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing delivery tracking:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting delivery tracking:', id)
-  }
+    }
 
   return (
     <Layout>

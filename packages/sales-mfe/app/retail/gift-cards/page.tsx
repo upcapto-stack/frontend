@@ -15,20 +15,16 @@ export default function GiftCardsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new gift cards...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing gift cards:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing gift cards:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting gift cards:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function PerformanceTuningPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new performance tuning...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing performance tuning:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing performance tuning:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting performance tuning:', id)
-  }
+    }
 
   return (
     <Layout>

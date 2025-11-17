@@ -298,8 +298,7 @@ export default function FinancialDashboard() {
       title: 'Dashboard',
       icon: Home,
       items: [
-        { name: 'Financial Dashboard', href: '/financial', icon: BarChart3 },
-        { name: 'Finance Dashboard', href: '/finance', icon: DollarSign }
+        { name: 'Financial Dashboard', href: '/financial', icon: BarChart3 }
       ]
     },
     {
@@ -449,7 +448,6 @@ export default function FinancialDashboard() {
       title: 'Finance Module',
       icon: Database,
       items: [
-        { name: 'Finance Dashboard', href: '/finance', icon: Home },
         { name: 'Ledger', href: '/finance/ledger', icon: BookOpen },
         { name: 'Journal Entry', href: '/finance/journal-entry', icon: Edit },
         { name: 'Account Heads', href: '/finance/account-heads', icon: Layers },
@@ -625,7 +623,22 @@ export default function FinancialDashboard() {
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+                      // Check sessionStorage for stored referrer
+                      const storedReferrer = sessionStorage.getItem('financial_referrer')
+                      if (storedReferrer) {
+                        sessionStorage.removeItem('financial_referrer')
+                        window.location.href = storedReferrer
+                        return
+                      }
+                      
+                      // Check document.referrer
+                      const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(/:\d+$/, ':3000') : 'http://localhost:3000')
+                      if (document.referrer && (document.referrer.includes(SHELL_URL) || document.referrer.includes('shell'))) {
+                        window.location.href = document.referrer
+                        return
+                      }
+                      
+                      // Fallback to tenant-admin dashboard
                       window.location.href = `${SHELL_URL}/tenant-admin`
                     }}
                     className="flex items-center gap-2 border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"

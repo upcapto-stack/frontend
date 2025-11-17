@@ -46,8 +46,6 @@ export default function APIHealthCheckPage() {
   const runHealthCheck = async () => {
     setLoading(true)
     try {
-      console.log('🔍 Starting API health check...')
-      
       // Check all microservices
       const result = await checkAllAPIs()
       setHealthResult(result)
@@ -57,8 +55,7 @@ export default function APIHealthCheckPage() {
       setBackendAPIs(backendResults)
       
       setLastChecked(new Date().toISOString())
-      console.log('✅ Health check completed')
-    } catch (error) {
+      } catch (error) {
       console.error('❌ Health check failed:', error)
     } finally {
       setLoading(false)

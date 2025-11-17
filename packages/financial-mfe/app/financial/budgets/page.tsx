@@ -122,7 +122,6 @@ export default function BudgetsPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Budget created:', formData)
     setShowCreateForm(false)
     setFormData({
       budgetName: '',

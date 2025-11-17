@@ -159,7 +159,6 @@ export default function QuoteDetailPage() {
   const handleDelete = () => {
     if (window.confirm('Are you sure you want to delete this quote? This action cannot be undone.')) {
       // In real app, call API to delete
-      console.log('Deleting quote:', quoteId)
       router.push('/sales/quotes')
     }
   }

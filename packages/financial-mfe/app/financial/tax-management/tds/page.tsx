@@ -36,12 +36,10 @@ export default function TDSManagementPage() {
   }
 
   const handleSubmit = () => {
-    console.log('TDS data submitted:', tdsData)
     alert('TDS return submitted successfully!')
   }
 
   const handleDownload = () => {
-    console.log('Downloading TDS return')
     alert('TDS return downloaded!')
   }
 

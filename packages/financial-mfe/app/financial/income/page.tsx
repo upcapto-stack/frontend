@@ -141,7 +141,6 @@ export default function IncomeManagement() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Income added:', formData)
     setShowAddForm(false)
     setFormData({
       type: '',

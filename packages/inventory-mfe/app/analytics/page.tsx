@@ -151,8 +151,7 @@ export default function InventoryAnalytics() {
       document.body.removeChild(link);
       
       // Show success toast (you can replace with a toast library later)
-      console.log('✅ Analytics data exported successfully!');
-    } catch (error) {
+      } catch (error) {
       console.error('Error exporting data:', error);
       alert('Failed to export data. Please try again.');
     } finally {

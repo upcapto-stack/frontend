@@ -39,7 +39,6 @@ export default function MeetingRoomBooking() {
 
   const handleBookRoom = () => {
     // Handle room booking logic
-    console.log('Booking room:', formData)
     // Add your booking logic here
   }
 

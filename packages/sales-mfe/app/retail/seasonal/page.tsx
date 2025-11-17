@@ -15,20 +15,16 @@ export default function SeasonalPlanningPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new seasonal planning...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing seasonal planning:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing seasonal planning:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting seasonal planning:', id)
-  }
+    }
 
   return (
     <Layout>

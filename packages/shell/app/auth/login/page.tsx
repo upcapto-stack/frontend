@@ -74,8 +74,7 @@ export default function LoginPage() {
       document.cookie = `access_token=${mockAccessToken}; path=/; max-age=${maxAge}; SameSite=lax`
       document.cookie = `refresh_token=${mockRefreshToken}; path=/; max-age=${maxAge}; SameSite=lax`
       
-      console.log('✅ Tokens stored in localStorage and cookies')
-    }
+      }
 
     return {
       user: mockUser,
@@ -129,20 +128,18 @@ export default function LoginPage() {
       // Use mock login (works without backend)
       const authResponse = await mockLogin(formData.email, formData.password)
       
-      console.log('Login successful, redirecting...', authResponse.user.role)
-      
       // Determine redirect path based on role
       let redirectPath = '/dashboard'
       switch (authResponse.user.role) {
         case 'super-admin':
         case 'super_admin':
-          redirectPath = '/dashboard/superadmin'
+          redirectPath = '/admin/super-admin'
           break
         case 'admin':
           redirectPath = '/tenant-admin'
           break
         case 'hr':
-          // Direct redirect to HRMS dashboard (http://localhost:3002/)
+          // Direct redirect to HRMS dashboard
           const HRMS_URL = getHRMSUrl()
           redirectPath = buildMicroserviceUrl(HRMS_URL, '/')
           break
@@ -177,20 +174,18 @@ export default function LoginPage() {
       setFormData(prev => ({ ...prev, email, password: 'password123' }))
       const authResponse = await mockLogin(email, 'password123')
       
-      console.log('Quick login successful, redirecting...', authResponse.user.role)
-      
       // Determine redirect path based on role
       let redirectPath = '/dashboard'
       switch (authResponse.user.role) {
         case 'super-admin':
         case 'super_admin':
-          redirectPath = '/dashboard/superadmin'
+          redirectPath = '/admin/super-admin'
           break
         case 'admin':
           redirectPath = '/tenant-admin'
           break
         case 'hr':
-          // Direct redirect to HRMS dashboard (http://localhost:3002/)
+          // Direct redirect to HRMS dashboard
           const HRMS_URL = getHRMSUrl()
           redirectPath = buildMicroserviceUrl(HRMS_URL, '/')
           break
@@ -462,7 +457,6 @@ export default function LoginPage() {
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-400 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
                     onClick={() => {
-                      console.log('Mobile Login clicked')
                       router.push('/auth/2fa')
                     }}
                   >
@@ -473,7 +467,6 @@ export default function LoginPage() {
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400 text-gray-700 dark:text-gray-300 hover:text-green-600 dark:hover:text-green-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
                     onClick={() => {
-                      console.log('Biometric Login clicked')
                       router.push('/auth/2fa')
                     }}
                   >
@@ -484,7 +477,6 @@ export default function LoginPage() {
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:border-purple-400 text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
                     onClick={() => {
-                      console.log('Email OTP clicked')
                       router.push('/auth/2fa')
                     }}
                   >
@@ -495,7 +487,6 @@ export default function LoginPage() {
                     variant="outline" 
                     className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-400 text-gray-700 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
                     onClick={() => {
-                      console.log('SSO Login clicked')
                       alert('SSO Login - Coming Soon!')
                     }}
                   >

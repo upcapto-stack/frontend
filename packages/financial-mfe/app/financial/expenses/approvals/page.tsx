@@ -44,17 +44,14 @@ export default function ExpenseApprovalsPage() {
   }
 
   const handleApprove = (id: number) => {
-    console.log('Approving expense:', id)
     alert('Expense approved!')
   }
 
   const handleReject = (id: number) => {
-    console.log('Rejecting expense:', id)
     alert('Expense rejected!')
   }
 
   const handleView = (id: number) => {
-    console.log('Viewing expense:', id)
     alert('Opening expense details...')
   }
 

@@ -9,10 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { 
   User, 
-  Mail, 
   Phone, 
-  MapPin, 
-  Calendar, 
   Building2, 
   ArrowLeft,
   Plus,
@@ -53,7 +50,7 @@ export default function AddNewEmployee() {
   }
 
   const validateForm = () => {
-    const newErrors: any = {}
+    const newErrors: Record<string, string> = {}
     
     if (!formData.firstName.trim()) newErrors.firstName = 'First name is required'
     if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required'

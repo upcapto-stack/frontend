@@ -2,43 +2,22 @@
 > crm-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/crm-mfe
 > npx next dev -p 3001
 
-   ▲ Next.js 15.5.3
+[1G[0K   [1m[38;2;173;127;168m▲ Next.js 15.5.6[39m[22m
    - Local:        http://localhost:3001
    - Network:      http://192.168.1.5:3001
    - Environments: .env.local
    - Experiments (use with caution):
      · serverActions
 
- ✓ Starting...
- ✓ Ready in 1846ms
- ○ Compiling / ...
- ✓ Compiled / in 901ms (705 modules)
- ⨯ ReferenceError: UserPlus is not defined
-    at CRMDashboard (app/page.tsx:104:16)
-  102 |               darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
-  103 |             }`}>
-> 104 |               <UserPlus className="h-4 w-4" />
-      |                ^
-  105 |               <span className="text-sm">New Customers</span>
-  106 |             </button>
-  107 | {
-  digest: '3556475023'
-}
- GET / 500 in 1277ms
- ✓ Compiled in 155ms (275 modules)
- ✓ Compiled in 645ms (711 modules)
- GET / 200 in 81ms
- ✓ Compiled in 329ms (711 modules)
- GET / 200 in 55ms
- GET / 200 in 123ms
- ✓ Compiled /favicon.ico in 105ms (450 modules)
- GET /favicon.ico 200 in 189ms
- ○ Compiling /customers ...
- ✓ Compiled /customers in 682ms (922 modules)
- GET /customers 200 in 752ms
- ✓ Compiled /customers/all in 295ms (937 modules)
- GET /customers/all 200 in 370ms
- ✓ Compiled in 439ms (951 modules)
- GET /customers/all 200 in 50ms
- ✓ Compiled in 285ms (951 modules)
- GET /customers/all 200 in 39ms
+ [32m[1m✓[22m[39m Starting...
+ [32m[1m✓[22m[39m Ready in 2.2s
+ [37m[1m○[22m[39m Compiling / ...
+ [32m[1m✓[22m[39m Compiled / in 1845ms (711 modules)
+ [32m[1m✓[22m[39m Compiled in 392ms (278 modules)
+ GET / [32m200[39m in 2318ms
+ [37m[1m○[22m[39m Compiling /favicon.ico ...
+ [32m[1m✓[22m[39m Compiled /favicon.ico in 1070ms (450 modules)
+ GET /favicon.ico [32m200[39m in 1163ms
+ GET / [32m200[39m in 225ms
+ [32m[1m✓[22m[39m Compiled /customers/segments in 293ms (708 modules)
+ GET /customers/segments [32m200[39m in 411ms

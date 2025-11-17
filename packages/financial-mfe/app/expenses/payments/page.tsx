@@ -234,12 +234,10 @@ export default function PaymentTracking() {
   };
 
   const handleRetryPayment = (paymentId: string) => {
-    console.log('Retrying payment:', paymentId);
     alert('Retrying payment...');
   };
 
   const handleProcessPayment = (paymentId: string) => {
-    console.log('Processing payment:', paymentId);
     alert('Processing payment...');
   };
 
@@ -469,7 +467,7 @@ export default function PaymentTracking() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => console.log('View payment:', payment.id)}
+                            onClick={() => {}}
                             className="h-8 w-8 p-0 hover:bg-gray-100 dark:hover:bg-gray-700"
                           >
                             <Eye className="h-4 w-4 text-gray-600 dark:text-gray-400" />

@@ -15,20 +15,16 @@ export default function PerformanceAnalyticsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new performance analytics...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing performance analytics:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing performance analytics:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting performance analytics:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -234,11 +234,6 @@ export default function OrderApprovalWorkflow() {
 
   const handleSubmitApproval = () => {
     // Handle approval submission logic here
-    console.log('Approval submitted:', {
-      order: selectedOrder,
-      decision: approvalDecision,
-      comments: approvalComments
-    })
     setShowApprovalModal(false)
     setSelectedOrder(null)
     setApprovalComments('')

@@ -24,13 +24,7 @@ export default function WeightedItemsPage() {
   const totalPrice = selectedProduct ? netWeight * selectedProduct.pricePerKg : 0
 
   const printLabel = () => {
-    console.log('Printing label...', {
-      product: selectedProduct?.name,
-      netWeight,
-      pricePerKg: selectedProduct?.pricePerKg,
-      totalPrice
-    })
-  }
+    }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-900 p-6">

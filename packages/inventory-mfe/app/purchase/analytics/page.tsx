@@ -15,20 +15,16 @@ export default function ProcurementAnalyticsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new procurement analytics...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing procurement analytics:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing procurement analytics:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting procurement analytics:', id)
-  }
+    }
 
   return (
     <Layout>

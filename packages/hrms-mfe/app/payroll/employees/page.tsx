@@ -55,8 +55,7 @@ export default function EmployeeSalaryManagementPage() {
           setEmployees(result.data)
           setPagination(result.pagination || pagination)
         } else {
-          console.log('Payroll employees API not available, using mock data:', result.error || result.message)
-        }
+          }
       } catch (error) {
         console.error('Error fetching employee salaries:', error)
       } finally {

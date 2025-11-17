@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
           success: attendanceResult.success,
           message: attendanceResult.success ? 'Synced successfully' : attendanceResult.error
         })
-      } catch (error: any) {
+      } catch (error: unknown) {
         syncResults.push({
           employeeId: roster.employeeId,
           employeeName: roster.employeeName,
@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
 
 
 

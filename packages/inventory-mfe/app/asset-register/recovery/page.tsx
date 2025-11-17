@@ -107,16 +107,13 @@ export default function RecoveryRequiredPage() {
   }
 
   const handleSendAlerts = () => {
-    console.log('Sending alerts to all overdue employees')
-  }
+    }
 
   const handleCallEmployees = () => {
-    console.log('Initiating phone calls to overdue employees')
-  }
+    }
 
   const handleGenerateReport = () => {
-    console.log('Generating recovery report')
-  }
+    }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">

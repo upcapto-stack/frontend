@@ -15,20 +15,16 @@ export default function StockManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new stock management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing stock management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing stock management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting stock management:', id)
-  }
+    }
 
   return (
     <Layout>

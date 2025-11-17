@@ -15,20 +15,16 @@ export default function SecurityReportingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new security reporting...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing security reporting:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing security reporting:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting security reporting:', id)
-  }
+    }
 
   return (
     <Layout>

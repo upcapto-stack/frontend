@@ -131,7 +131,6 @@ export default function AccountsPayable() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Bill added:', formData)
     setShowAddForm(false)
     setFormData({
       vendor: '',

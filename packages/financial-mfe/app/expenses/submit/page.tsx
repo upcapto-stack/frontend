@@ -165,12 +165,10 @@ export default function ExpenseSubmissionForm() {
   };
 
   const handleSubmit = () => {
-    console.log('Submitting expense:', formData);
     alert('Expense submitted successfully!');
   };
 
   const handleSaveDraft = () => {
-    console.log('Saving draft:', formData);
     alert('Draft saved successfully!');
   };
 

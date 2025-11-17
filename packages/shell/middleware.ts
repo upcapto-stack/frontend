@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server'
 // Define role-based route access
 const roleRoutes = {
   'super-admin': [
-    '/dashboard/superadmin',
+    '/admin/super-admin',
     '/admin',
     '/admin/companies',
     '/admin/permissions',
@@ -13,10 +13,8 @@ const roleRoutes = {
     '/admin/analytics',
     '/analytics',
     '/dashboard',
-    '/dashboard/admin',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/tenant-admin',
     '/hr',
@@ -84,11 +82,10 @@ const roleRoutes = {
     '/settings'
   ],
   'admin': [
-    '/dashboard/admin',
+    '/tenant-admin',
     '/dashboard',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/admin',
     '/admin/permissions',
@@ -163,11 +160,10 @@ const roleRoutes = {
     '/settings'
   ],
   'tenant-admin': [
-    '/dashboard/admin',
+    '/tenant-admin',
     '/dashboard',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/admin',
     '/admin/permissions',
@@ -312,11 +308,10 @@ const roleRoutes = {
     '/documents'
   ],
   'moc': [
-    '/dashboard/admin',
+    '/tenant-admin',
     '/dashboard',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/admin',
     '/admin/permissions',
@@ -457,11 +452,10 @@ const roleRoutes = {
     '/settings'
   ],
   'module-owner': [
-    '/dashboard/admin',
+    '/tenant-admin',
     '/dashboard',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/admin',
     '/admin/permissions',
@@ -558,7 +552,6 @@ const roleRoutes = {
     '/employee/attendance',
     '/employee/leave',
     '/employee/profile',
-    '/dashboard/employee',
     '/dashboard',
     '/profile',
     '/notifications',

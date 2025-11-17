@@ -15,20 +15,16 @@ export default function CustomerSurveysPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new customer surveys...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing customer surveys:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing customer surveys:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting customer surveys:', id)
-  }
+    }
 
   return (
     <Layout>

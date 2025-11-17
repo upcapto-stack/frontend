@@ -52,8 +52,7 @@ export default function ProtectedComponent({
         }
       } catch (error) {
         // If no user data in localStorage, allow access in development mode
-        console.warn('Could not retrieve user data from localStorage:', error)
-      }
+        }
     }
   }, [propUserRole, propUserPermissions])
 
@@ -96,7 +95,7 @@ export default function ProtectedComponent({
           </h2>
           
           <p className="text-gray-600 dark:text-gray-400 mb-6">
-            You don&apos;t have the required permissions to access this resource.
+            You don't have the required permissions to access this resource.
           </p>
           
           <div className="space-y-3">

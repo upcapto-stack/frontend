@@ -137,8 +137,7 @@ export default function DataMapping() {
   }
 
   const handleEditMapping = (id: string) => {
-    console.log(`Edit mapping ${id}`)
-  }
+    }
 
   const handleDeleteMapping = (id: string) => {
     if (confirm('Are you sure you want to delete this field mapping?')) {
@@ -147,8 +146,7 @@ export default function DataMapping() {
   }
 
   const handleEditRule = (id: string) => {
-    console.log(`Edit rule ${id}`)
-  }
+    }
 
   const handleDeleteRule = (id: string) => {
     if (confirm('Are you sure you want to delete this transformation rule?')) {
@@ -175,8 +173,7 @@ export default function DataMapping() {
   const handleResetMapping = () => {
     if (confirm('Are you sure you want to reset all mapping configurations?')) {
       // Reset to default mappings
-      console.log('Resetting mappings...')
-    }
+      }
   }
 
   return (

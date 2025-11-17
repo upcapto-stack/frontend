@@ -107,8 +107,7 @@ const COGSCalculation = () => {
   };
 
   const handleViewDetails = () => {
-    console.log('View COGS details');
-  };
+    };
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">

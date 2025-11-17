@@ -220,7 +220,22 @@ export default function InventoryDashboard() {
             variant="ghost" 
             size="sm" 
             onClick={() => {
-              const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+              // Check sessionStorage for stored referrer
+              const storedReferrer = sessionStorage.getItem('inventory_referrer')
+              if (storedReferrer) {
+                sessionStorage.removeItem('inventory_referrer')
+                window.location.href = storedReferrer
+                return
+              }
+              
+              // Check document.referrer
+              const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(/:\d+$/, ':3000') : 'http://localhost:3000')
+              if (document.referrer && (document.referrer.includes(SHELL_URL) || document.referrer.includes('shell'))) {
+                window.location.href = document.referrer
+                return
+              }
+              
+              // Fallback to tenant-admin dashboard
               window.location.href = `${SHELL_URL}/tenant-admin`
             }}
             className="mb-4"

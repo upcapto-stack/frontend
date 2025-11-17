@@ -66,12 +66,10 @@ const PeriodReporting = () => {
   };
 
   const handleGenerateReport = () => {
-    console.log('Generating report for:', { reportType, selectedPeriod, customFromDate, customToDate });
     // Implement report generation logic
   };
 
   const handleViewDetails = () => {
-    console.log('View details clicked');
     // Implement view details functionality
   };
 

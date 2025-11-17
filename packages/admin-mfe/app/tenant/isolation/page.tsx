@@ -15,20 +15,16 @@ export default function DataIsolationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new data isolation...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing data isolation:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing data isolation:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting data isolation:', id)
-  }
+    }
 
   return (
     <Layout>

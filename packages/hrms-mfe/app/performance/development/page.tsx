@@ -15,20 +15,16 @@ export default function DevelopmentPlansPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new development plans...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing development plans:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing development plans:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting development plans:', id)
-  }
+    }
 
   return (
     <Layout>

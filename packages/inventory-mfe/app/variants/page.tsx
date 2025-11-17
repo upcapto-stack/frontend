@@ -139,7 +139,6 @@ export default function ProductVariants() {
   };
 
   const handleEditVariant = (variantId: string) => {
-    console.log('Edit variant:', variantId);
     // Implement edit logic
   };
 
@@ -148,7 +147,6 @@ export default function ProductVariants() {
   };
 
   const handleViewVariant = (variantId: string) => {
-    console.log('View variant:', variantId);
     // Implement view logic
   };
 

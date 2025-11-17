@@ -36,10 +36,8 @@ class AuthService {
   constructor() {
     this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
     if (!this.baseURL) {
-      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. Auth service will not work.')
-    } else if (!this.baseURL.includes('/api')) {
-      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL should include /api suffix. Example: https://backend.com/api')
-    }
+      } else if (!this.baseURL.includes('/api')) {
+      }
   }
   
   /**
@@ -145,7 +143,7 @@ class AuthService {
         // Silently ignore logout API errors
         // Local state will be cleared below regardless
         if (process.env.NODE_ENV === 'development') {
-          console.warn('Logout API call failed (this is OK):', error)
+          // Logout error (ignored)
         }
       }
     }

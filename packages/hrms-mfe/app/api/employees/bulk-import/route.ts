@@ -123,8 +123,7 @@ export async function POST(request: NextRequest) {
         })
       }
     } catch (error) {
-      console.log('Backend API not available, using local validation')
-    }
+      }
 
     return NextResponse.json({
       success: true,
@@ -149,6 +148,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
 
 
 

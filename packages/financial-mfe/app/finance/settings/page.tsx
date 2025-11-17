@@ -104,7 +104,6 @@ const FinanceSettings = () => {
   };
 
   const handleSaveSettings = () => {
-    console.log('Saving settings:', { generalSettings, taxSettings, approvalSettings });
     // Handle save settings logic here
   };
 

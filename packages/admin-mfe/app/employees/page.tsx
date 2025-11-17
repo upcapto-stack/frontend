@@ -127,7 +127,7 @@ export default function EmployeesList() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-white">Employees</h1>
-            <p className="text-gray-200">Manage your organization's employees</p>
+            <p className="text-gray-200">Manage your organization&apos;s employees</p>
           </div>
           <Button 
             onClick={() => router.push('/admin/employees/new')}

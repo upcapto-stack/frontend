@@ -1,0 +1,23 @@
+
+> financial-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/financial-mfe
+> npx next dev -p 3004
+
+[1G[0K   [1m[38;2;173;127;168m▲ Next.js 15.5.6[39m[22m
+   - Local:        http://localhost:3004
+   - Network:      http://192.168.1.5:3004
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · serverActions
+
+ [32m[1m✓[22m[39m Starting...
+ [32m[1m✓[22m[39m Ready in 2.4s
+ [37m[1m○[22m[39m Compiling / ...
+ [32m[1m✓[22m[39m Compiled / in 1710ms (625 modules)
+ [32m[1m✓[22m[39m Compiled in 344ms (235 modules)
+ GET / [32m200[39m in 2082ms
+ GET / [32m200[39m in 46ms
+ [32m[1m✓[22m[39m Compiled /financial in 170ms (407 modules)
+ [32m[1m✓[22m[39m Compiled in 460ms (300 modules)
+ GET /favicon.ico [32m200[39m in 788ms
+ GET /financial [32m200[39m in 818ms
+ GET /financial [32m200[39m in 18ms

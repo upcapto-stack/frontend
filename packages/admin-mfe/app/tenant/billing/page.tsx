@@ -15,20 +15,16 @@ export default function TenantBillingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant billing...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant billing:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant billing:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant billing:', id)
-  }
+    }
 
   return (
     <Layout>

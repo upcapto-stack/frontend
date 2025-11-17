@@ -15,20 +15,16 @@ export default function LoyaltyProgramsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new loyalty programs...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing loyalty programs:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing loyalty programs:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting loyalty programs:', id)
-  }
+    }
 
   return (
     <Layout>

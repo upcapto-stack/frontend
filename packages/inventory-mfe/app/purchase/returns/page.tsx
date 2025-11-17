@@ -15,20 +15,16 @@ export default function PurchaseReturnsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new purchase returns...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing purchase returns:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing purchase returns:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting purchase returns:', id)
-  }
+    }
 
   return (
     <Layout>

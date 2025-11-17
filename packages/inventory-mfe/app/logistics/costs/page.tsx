@@ -15,20 +15,16 @@ export default function CostManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new cost management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing cost management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing cost management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting cost management:', id)
-  }
+    }
 
   return (
     <Layout>

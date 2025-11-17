@@ -15,20 +15,16 @@ export default function PointofSalePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new point of sale...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing point of sale:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing point of sale:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting point of sale:', id)
-  }
+    }
 
   return (
     <Layout>

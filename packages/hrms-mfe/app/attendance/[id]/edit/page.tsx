@@ -78,8 +78,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
             hrComments: data.hrComments || ''
           })
         } else {
-          console.log('API not available, using default values:', result.error || result.message)
-        }
+          }
       } catch (error) {
         console.error('Error fetching attendance:', error)
       } finally {

@@ -15,20 +15,16 @@ export default function TenantCompliancePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant compliance...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant compliance:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant compliance:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant compliance:', id)
-  }
+    }
 
   return (
     <Layout>

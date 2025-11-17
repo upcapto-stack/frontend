@@ -153,24 +153,19 @@ export default function ReceiptManagement() {
   });
 
   const handleCreateReceipt = () => {
-    console.log('Creating new receipt');
-  };
+    };
 
   const handleViewReceipt = (receiptId: string) => {
-    console.log('Viewing receipt:', receiptId);
-  };
+    };
 
   const handleEditReceipt = (receiptId: string) => {
-    console.log('Editing receipt:', receiptId);
-  };
+    };
 
   const handleDeleteReceipt = (receiptId: string) => {
-    console.log('Deleting receipt:', receiptId);
-  };
+    };
 
   const handlePrintReceipt = (receiptId: string) => {
-    console.log('Printing receipt:', receiptId);
-  };
+    };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">

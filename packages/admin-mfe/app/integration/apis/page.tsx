@@ -15,20 +15,16 @@ export default function APIManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new api management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing api management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing api management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting api management:', id)
-  }
+    }
 
   return (
     <Layout>

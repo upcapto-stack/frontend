@@ -15,20 +15,16 @@ export default function StoreLayoutPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new store layout...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing store layout:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing store layout:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting store layout:', id)
-  }
+    }
 
   return (
     <Layout>

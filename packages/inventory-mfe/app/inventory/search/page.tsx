@@ -199,8 +199,7 @@ export default function InventorySearch() {
   }
 
   const handleBulkAction = (action: string) => {
-    console.log(`Bulk action: ${action} on items:`, selectedItems)
-  }
+    }
 
   const handleResetFilters = () => {
     setFilters({
@@ -215,7 +214,6 @@ export default function InventorySearch() {
   }
 
   const handleSaveSearch = () => {
-    console.log('Saving search with filters:', filters)
     alert('Search saved successfully!')
   }
 

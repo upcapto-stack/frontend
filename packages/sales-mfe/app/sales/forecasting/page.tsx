@@ -15,20 +15,16 @@ export default function SalesForecastingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new sales forecasting...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing sales forecasting:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing sales forecasting:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting sales forecasting:', id)
-  }
+    }
 
   return (
     <Layout>

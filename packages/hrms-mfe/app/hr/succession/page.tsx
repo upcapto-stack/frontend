@@ -15,20 +15,16 @@ export default function SuccessionPlanningPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new succession planning...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing succession planning:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing succession planning:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting succession planning:', id)
-  }
+    }
 
   return (
     <Layout>

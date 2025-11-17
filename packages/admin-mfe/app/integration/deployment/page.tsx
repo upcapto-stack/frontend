@@ -15,20 +15,16 @@ export default function DeploymentPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new deployment...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing deployment:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing deployment:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting deployment:', id)
-  }
+    }
 
   return (
     <Layout>

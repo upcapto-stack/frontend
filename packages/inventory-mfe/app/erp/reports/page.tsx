@@ -129,13 +129,11 @@ export default function ERPReports() {
 
   const handleDownload = (reportId: string) => {
     // Simulate download
-    console.log(`Downloading report ${reportId}`)
-  }
+    }
 
   const handleView = (reportId: string) => {
     // Simulate view
-    console.log(`Viewing report ${reportId}`)
-  }
+    }
 
   const handleDelete = (reportId: string) => {
     setReports(prev => prev.filter(report => report.id !== reportId))

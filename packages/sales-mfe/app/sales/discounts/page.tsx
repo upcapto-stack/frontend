@@ -15,20 +15,16 @@ export default function DiscountManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new discount management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing discount management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing discount management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting discount management:', id)
-  }
+    }
 
   return (
     <Layout>

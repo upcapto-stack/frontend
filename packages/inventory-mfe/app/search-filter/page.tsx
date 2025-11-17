@@ -98,7 +98,6 @@ export default function AdvancedSearchFilter() {
   };
 
   const handleSearch = () => {
-    console.log('Searching with filters:', filters);
     // Implement search logic
   };
 

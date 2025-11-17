@@ -15,20 +15,16 @@ export default function DocumentationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new documentation...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing documentation:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing documentation:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting documentation:', id)
-  }
+    }
 
   return (
     <Layout>

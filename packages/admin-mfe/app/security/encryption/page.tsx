@@ -15,20 +15,16 @@ export default function EncryptionManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new encryption management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing encryption management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing encryption management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting encryption management:', id)
-  }
+    }
 
   return (
     <Layout>

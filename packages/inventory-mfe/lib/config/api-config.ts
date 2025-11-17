@@ -58,7 +58,6 @@ export async function checkApiHealth(): Promise<boolean> {
     clearTimeout(timeoutId);
     return response.ok;
   } catch (error) {
-    console.warn('API health check failed, using mock data:', error);
     return false;
   }
 }
@@ -102,16 +101,15 @@ export async function apiRequest<T>(
         }
         
         // If API returns error status, fallback to mock
-        console.warn(`API request failed for ${endpoint} (status: ${response.status}), falling back to mock data`);
-      } catch (fetchError: any) {
+        // API error, falling back to mock data
+      } catch (fetchError: unknown) {
         // Handle network errors, timeouts, and other fetch failures
-        if (fetchError.name === 'AbortError') {
-          console.warn(`API request timeout for ${endpoint}, falling back to mock data`);
-        } else if (fetchError.message?.includes('Failed to fetch') || fetchError.name === 'TypeError') {
-          console.warn(`API request failed (network error) for ${endpoint}, falling back to mock data:`, fetchError.message);
+        if (fetchError instanceof Error && fetchError.name === 'AbortError') {
+          // Request aborted
+        } else if (fetchError instanceof Error && (fetchError.message?.includes('Failed to fetch') || fetchError.name === 'TypeError')) {
+          // Network error for ${endpoint}, falling back to mock data
         } else {
-          console.warn(`API request error for ${endpoint}, falling back to mock data:`, fetchError.message);
-        }
+          }
         // Continue to fallback logic below
       }
     }

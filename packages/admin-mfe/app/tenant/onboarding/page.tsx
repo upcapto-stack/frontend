@@ -15,20 +15,16 @@ export default function TenantOnboardingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant onboarding...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant onboarding:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant onboarding:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant onboarding:', id)
-  }
+    }
 
   return (
     <Layout>

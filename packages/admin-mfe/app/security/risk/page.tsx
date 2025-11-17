@@ -15,20 +15,16 @@ export default function RiskAssessmentPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new risk assessment...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing risk assessment:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing risk assessment:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting risk assessment:', id)
-  }
+    }
 
   return (
     <Layout>

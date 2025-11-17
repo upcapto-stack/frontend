@@ -15,20 +15,16 @@ export default function MultiChannelPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new multi-channel...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing multi-channel:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing multi-channel:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting multi-channel:', id)
-  }
+    }
 
   return (
     <Layout>

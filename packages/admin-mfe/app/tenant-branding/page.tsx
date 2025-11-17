@@ -18,7 +18,6 @@ export default function TenantBrandingPage() {
 
   const handleSave = () => {
     // Save tenant branding to backend
-    console.log('Saving tenant branding:', tenantConfig)
     alert('Dashboard branding saved! (Login page remains Etelios branded)')
   }
 

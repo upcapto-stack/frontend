@@ -15,20 +15,16 @@ export default function SystemAuditPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new system audit...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing system audit:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing system audit:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting system audit:', id)
-  }
+    }
 
   return (
     <Layout>

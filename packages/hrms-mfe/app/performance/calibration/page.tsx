@@ -15,20 +15,16 @@ export default function PerformanceCalibrationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new performance calibration...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing performance calibration:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing performance calibration:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting performance calibration:', id)
-  }
+    }
 
   return (
     <Layout>

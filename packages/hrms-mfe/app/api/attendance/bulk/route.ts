@@ -44,7 +44,6 @@ export async function POST(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        console.warn('Backend API not available, using mock data:', backendError)
         // Fall through to mock data
       }
     }
@@ -115,7 +114,12 @@ export async function POST(request: NextRequest) {
 }
 
 // Helper functions for bulk operations
-async function markBulkAttendance(employeeId: string, attendanceData: any) {
+async function markBulkAttendance(employeeId: string, attendanceData: {
+  date?: string;
+  checkIn?: string;
+  checkOut?: string;
+  [key: string]: unknown;
+}) {
   // In real implementation, this would update the database
   return {
     employeeId,

@@ -15,20 +15,16 @@ export default function InfrastructurePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new infrastructure...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing infrastructure:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing infrastructure:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting infrastructure:', id)
-  }
+    }
 
   return (
     <Layout>

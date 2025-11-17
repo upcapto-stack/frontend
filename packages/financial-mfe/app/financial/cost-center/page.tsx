@@ -44,12 +44,10 @@ export default function CostCenterPage() {
   }
 
   const handleAddCostCenter = () => {
-    console.log('Adding new cost center')
     alert('Add cost center functionality')
   }
 
   const handleViewDetails = (id: number) => {
-    console.log('Viewing cost center details:', id)
     alert('Cost center details')
   }
 

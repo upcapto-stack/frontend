@@ -241,7 +241,6 @@ export default function CompliancePoliciesPage() {
   }
 
   const handleBulkAction = (action: string) => {
-    console.log(`Bulk action: ${action} on policies:`, selectedPolicies)
     // Implement bulk actions
   }
 

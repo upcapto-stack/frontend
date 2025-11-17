@@ -15,20 +15,16 @@ export default function DataProtectionPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new data protection...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing data protection:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing data protection:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting data protection:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function ProcurementCompliancePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new procurement compliance...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing procurement compliance:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing procurement compliance:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting procurement compliance:', id)
-  }
+    }
 
   return (
     <Layout>

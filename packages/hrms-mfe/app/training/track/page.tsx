@@ -116,7 +116,7 @@ export default function TrackProgressPage() {
     // Show confirmation dialog
     if (confirm(`Send nudge notification to ${count} employee(s)?`)) {
       // In a real app, this would call an API
-      console.log('Sending bulk nudge to:', filtered.map(r => r.employee))
+      // Send nudge notification
       alert(`Nudge notifications sent to ${count} employee(s)`)
     }
   }
@@ -125,7 +125,6 @@ export default function TrackProgressPage() {
   const handleIndividualNudge = (employee: string, employeeId: string) => {
     if (confirm(`Send nudge notification to ${employee}?`)) {
       // In a real app, this would call an API
-      console.log('Sending nudge to:', employee, employeeId)
       alert(`Nudge notification sent to ${employee}`)
     }
   }

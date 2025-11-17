@@ -109,8 +109,7 @@ export async function POST(request: NextRequest) {
 
     // Mock notification sending
     if (body.notifications) {
-      console.log('Sending notifications:', body.notifications)
-    }
+      }
 
     return NextResponse.json({
       success: true,

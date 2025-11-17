@@ -57,62 +57,51 @@ export default function AdminPermissionManagement() {
 
   // Handler functions
   const handleManagePermissions = (user: any) => {
-    console.log('Manage permissions clicked for user:', user.name);
     setSelectedUser(user);
     // TODO: Implement permission management functionality
   };
 
   const handleRefresh = () => {
-    console.log('Refresh clicked');
     setLoading(true);
     // TODO: Implement refresh functionality
     setTimeout(() => setLoading(false), 1000);
   };
 
   const handleSearch = () => {
-    console.log('Search clicked with term:', searchTerm);
     // TODO: Implement search functionality
   };
 
   const handleFilter = () => {
-    console.log('Filter clicked');
     // TODO: Implement filter functionality
   };
 
   const handleDownload = () => {
-    console.log('Download clicked');
     // TODO: Implement download functionality
   };
 
   const handleUpload = () => {
-    console.log('Upload clicked');
     // TODO: Implement upload functionality
   };
 
   const handleAddRole = () => {
-    console.log('Add role clicked');
     // TODO: Implement add role functionality
   };
 
   const handleEditRole = (role: any) => {
-    console.log('Edit role clicked:', role.name);
     // TODO: Implement edit role functionality
   };
 
   const handleDeleteRole = (role: any) => {
-    console.log('Delete role clicked:', role.name);
     // TODO: Implement delete role functionality
   };
 
   const handleSavePermissions = () => {
-    console.log('Save permissions clicked');
     setLoading(true);
     // TODO: Implement save permissions functionality
     setTimeout(() => setLoading(false), 1000);
   };
 
   const handleCancel = () => {
-    console.log('Cancel clicked');
     setSelectedUser(null);
   };
 
@@ -160,24 +149,19 @@ export default function AdminPermissionManagement() {
   ]
 
   const handleBell = () => {
-    console.log('Notifications clicked')
-  }
+    }
 
   const handleEdit = () => {
-    console.log('Edit clicked')
-  }
+    }
 
   const handleSave = () => {
-    console.log('Save clicked')
-  }
+    }
 
   const handleDelete = () => {
-    console.log('Delete clicked')
-  }
+    }
 
   const handleAssignPermission = () => {
-    console.log('Assign permission clicked')
-  }
+    }
 
   // State for selected user
   const [selectedUser, setSelectedUser] = useState<any>(null)

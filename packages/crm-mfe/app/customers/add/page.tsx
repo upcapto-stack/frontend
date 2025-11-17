@@ -96,7 +96,6 @@ export default function AddEditCustomerForm() {
     try {
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000))
-      console.log('Customer saved successfully')
       router.push('/crm/customers')
     } catch (error) {
       console.error('Failed to save customer:', error)

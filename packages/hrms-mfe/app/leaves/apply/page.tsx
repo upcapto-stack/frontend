@@ -505,8 +505,7 @@ export default function ApplyLeavePage() {
               variant="outline"
               onClick={() => {
                 // Save as draft functionality
-                console.log('Saving as draft...')
-              }}
+                }}
               className="dark:bg-gray-700 dark:text-white dark:border-gray-600"
             >
               Save as Draft

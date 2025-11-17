@@ -217,7 +217,6 @@ export default function ChartOfAccounts() {
 
   const handleSaveEdit = () => {
     // Here you would typically make an API call to update the account
-    console.log('Saving account edit:', editFormData)
     // Simulate API call
     setTimeout(() => {
       setShowEditAccountDialog(false)
@@ -357,10 +356,6 @@ export default function ChartOfAccounts() {
   }
 
   const handleExportReport = () => {
-    console.log('Export Report clicked!')
-    console.log('reportData:', reportData)
-    console.log('selectedAccount:', selectedAccount)
-    
     if (!selectedAccount) {
       alert('No account selected. Please select an account first.')
       return
@@ -895,10 +890,8 @@ export default function ChartOfAccounts() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (isEditing) {
-      console.log('Account updated:', formData)
       alert(`Account "${formData.accountName}" has been updated successfully.`)
     } else {
-      console.log('Account created:', formData)
       alert(`Account "${formData.accountName}" has been created successfully.`)
     }
     setShowCreateForm(false)
@@ -930,8 +923,6 @@ export default function ChartOfAccounts() {
   }
 
   const handleSaveDraft = () => {
-    console.log('Saving draft:', formData)
-    
     // Validate required fields for draft
     if (!formData.accountCode || !formData.accountName) {
       alert('Please fill in at least Account Code and Account Name to save as draft.')
@@ -946,7 +937,6 @@ export default function ChartOfAccounts() {
       isDraft: true
     }
     
-    console.log('Draft saved:', draftData)
     alert(`Account "${formData.accountName}" has been saved as draft successfully.`)
     
     // Keep the dialog open for further editing
@@ -1022,7 +1012,6 @@ export default function ChartOfAccounts() {
 
   const handleDeleteAccount = (account: any) => {
     if (confirm(`Are you sure you want to delete account "${account.name}" (${account.code})? This action cannot be undone.`)) {
-      console.log('Deleting account:', account)
       // Here you would implement the actual delete logic
       alert(`Account "${account.name}" has been deleted successfully.`)
     }
@@ -1056,7 +1045,6 @@ export default function ChartOfAccounts() {
     if (file) {
       if (validateFile(file)) {
         setSelectedFile(file)
-        console.log('File selected:', file.name, file.type, file.size)
         alert(`File "${file.name}" selected successfully! (${(file.size / 1024).toFixed(2)} KB)`)
       } else {
         // Reset the input
@@ -1071,7 +1059,6 @@ export default function ChartOfAccounts() {
     if (file) {
       if (validateFile(file)) {
         setSelectedFile(file)
-        console.log('File dropped:', file.name, file.type, file.size)
         alert(`File "${file.name}" dropped successfully! (${(file.size / 1024).toFixed(2)} KB)`)
       }
     }
@@ -3303,9 +3290,6 @@ export default function ChartOfAccounts() {
               <Button 
                 className="bg-green-600 hover:bg-green-700 text-white"
                 onClick={() => {
-                  console.log('Export Report button clicked!')
-                  console.log('reportData exists:', !!reportData)
-                  console.log('selectedAccount exists:', !!selectedAccount)
                   handleExportReport()
                 }}
               >

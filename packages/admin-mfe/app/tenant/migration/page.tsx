@@ -15,20 +15,16 @@ export default function DataMigrationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new data migration...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing data migration:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing data migration:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting data migration:', id)
-  }
+    }
 
   return (
     <Layout>

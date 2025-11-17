@@ -214,7 +214,6 @@ export default function SuppliersManagement() {
   };
 
   const handleEditSupplier = (supplierId: string) => {
-    console.log('Edit supplier:', supplierId);
     // Implement edit logic
   };
 
@@ -223,7 +222,6 @@ export default function SuppliersManagement() {
   };
 
   const handleViewSupplier = (supplierId: string) => {
-    console.log('View supplier:', supplierId);
     // Implement view logic
   };
 

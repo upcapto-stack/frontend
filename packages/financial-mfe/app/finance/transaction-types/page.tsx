@@ -235,7 +235,6 @@ const TransactionTypesManagement = () => {
   };
 
   const handleSaveConfig = () => {
-    console.log('Saving configuration:', config);
     // Handle save configuration logic here
   };
 

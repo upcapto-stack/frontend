@@ -116,12 +116,10 @@ const PLStatements = () => {
   };
 
   const handleGenerateStatement = () => {
-    console.log('Generating P&L statement:', { statementType, selectedPeriod, exportFormat });
     // Implement statement generation logic
   };
 
   const handleExport = (format: string) => {
-    console.log(`Exporting P&L statement as ${format}`);
     // Implement export logic
   };
 

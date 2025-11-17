@@ -15,20 +15,16 @@ export default function UserProfilePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new user profile...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing user profile:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing user profile:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting user profile:', id)
-  }
+    }
 
   return (
     <Layout>

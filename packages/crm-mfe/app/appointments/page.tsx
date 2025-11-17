@@ -137,7 +137,7 @@ export default function AppointmentsMeetingsDashboard() {
 
               <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-lg p-4 border ${darkMode ? 'border-gray-600' : 'border-green-200'}`}>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Today's Appointments</h3>
+                  <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-green-900'}`}>Today&apos;s Appointments</h3>
                   <Clock className={`h-5 w-5 ${darkMode ? 'text-green-400' : 'text-green-600'}`} />
                 </div>
                 <div className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-green-900'}`}>{appointmentStats.todayAppointments}</div>
@@ -250,7 +250,7 @@ export default function AppointmentsMeetingsDashboard() {
         {/* Today's Schedule */}
         <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
           <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Today's Schedule</CardTitle>
+            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Today&apos;s Schedule</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">

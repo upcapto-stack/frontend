@@ -71,7 +71,7 @@ export default function SalesProductsPage() {
       if (response.ok) {
         const data = await response.json()
         // Map inventory items to sales products with mock sales metrics
-        const mappedProducts: Product[] = Array.isArray(data) ? data.map((item: any) => ({
+        const mappedProducts: Product[] = Array.isArray(data) ? data.map((item: { id?: string; sku?: string; name?: string; category?: string | string[]; brand?: string; price?: number; cost?: number; stock?: number; status?: string }) => ({
           id: item.id || item.sku || `prod-${Math.random()}`,
           name: item.name || 'Unknown Product',
           sku: item.sku || 'N/A',

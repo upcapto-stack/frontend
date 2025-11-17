@@ -15,20 +15,16 @@ export default function TenantSettingsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new tenant settings...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing tenant settings:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing tenant settings:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting tenant settings:', id)
-  }
+    }
 
   return (
     <Layout>

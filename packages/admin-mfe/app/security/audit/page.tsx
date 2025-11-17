@@ -15,20 +15,16 @@ export default function AuditTrailsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new audit trails...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing audit trails:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing audit trails:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting audit trails:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -267,12 +267,10 @@ export default function SerialNumberTracking() {
   }
 
   const assignSerialNumber = (id: string) => {
-    console.log(`Assigning serial number: ${id}`)
     // Implement assignment logic
   }
 
   const transferSerialNumber = (id: string) => {
-    console.log(`Transferring serial number: ${id}`)
     // Implement transfer logic
   }
 

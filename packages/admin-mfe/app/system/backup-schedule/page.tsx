@@ -15,20 +15,16 @@ export default function BackupSchedulePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new backup schedule...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing backup schedule:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing backup schedule:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting backup schedule:', id)
-  }
+    }
 
   return (
     <Layout>

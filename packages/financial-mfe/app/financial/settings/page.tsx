@@ -150,7 +150,6 @@ export default function FinancialSettings() {
       // })
       // if (!response.ok) throw new Error('Failed to save settings')
       
-      console.log('Settings saved:', settings)
       setMessage('Settings saved successfully!')
       setShowSuccessMessage(true)
     } catch (error: any) {

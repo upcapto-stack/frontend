@@ -1,0 +1,13 @@
+
+> admin-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe
+> npx next dev -p 3007
+
+[1G[0K   [1m[38;2;173;127;168m▲ Next.js 15.5.6[39m[22m
+   - Local:        http://localhost:3007
+   - Network:      http://192.168.1.5:3007
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · serverActions
+
+ [32m[1m✓[22m[39m Starting...
+ [32m[1m✓[22m[39m Ready in 2.1s

@@ -82,7 +82,6 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       const user = authService.getUser()
       
       if (!token) {
-        console.warn('No auth token found, skipping WebSocket connection')
         setIsConnecting(false)
         isConnectingRef.current = false
         hasConnectedRef.current = false
@@ -128,7 +127,6 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
       // Connection event handlers
       newSocket.on('connect', () => {
-        console.log('✅ WebSocket connected:', newSocket.id)
         setIsConnected(true)
         setIsConnecting(false)
         isConnectingRef.current = false
@@ -138,8 +136,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       newSocket.on('disconnect', (reason) => {
         // Only log if it's not a client-initiated disconnect
         if (reason !== 'io client disconnect') {
-          console.log('❌ WebSocket disconnected:', reason)
-        }
+          }
         setIsConnected(false)
         setIsConnecting(false)
         isConnectingRef.current = false
@@ -180,8 +177,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
           // Backend server not available - silently fail (no console spam)
           // Only show warning once
           if (!hasConnectedRef.current) {
-            console.info('ℹ️ WebSocket server not available. Real-time notifications disabled until backend is ready.')
-          }
+            }
         }
         setIsConnecting(false)
         isConnectingRef.current = false

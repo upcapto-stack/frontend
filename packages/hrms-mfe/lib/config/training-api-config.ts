@@ -93,15 +93,15 @@ export async function trainingApiRequest<T>(
         }
         
         // If API returns error status, fallback to mock
-        console.warn(`Training API request failed for ${endpoint} (status: ${response.status}), falling back to mock data`);
-      } catch (fetchError: any) {
+        // API error, falling back to mock data
+      } catch (fetchError: unknown) {
         // Handle network errors, timeouts, and other fetch failures
-        if (fetchError.name === 'AbortError') {
-          console.warn(`Training API request timeout for ${endpoint}, falling back to mock data`);
-        } else if (fetchError.message?.includes('Failed to fetch') || fetchError.name === 'TypeError') {
-          console.warn(`Training API request failed (network error) for ${endpoint}, falling back to mock data:`, fetchError.message);
+        if (fetchError instanceof Error && fetchError.name === 'AbortError') {
+          // Request aborted
+        } else if (fetchError instanceof Error && (fetchError.message?.includes('Failed to fetch') || fetchError.name === 'TypeError')) {
+          // Network error, falling back to mock data
         } else {
-          console.warn(`Training API request error for ${endpoint}, falling back to mock data:`, fetchError.message);
+          // Other error, falling back to mock data
         }
         // Continue to fallback logic below
       }
@@ -128,7 +128,7 @@ export async function trainingApiRequest<T>(
     }
     
     return await response.json();
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Only log non-network errors to avoid spam
     if (!error?.message?.includes('Failed to fetch') && error?.name !== 'TypeError') {
       console.error(`Error in trainingApiRequest for ${endpoint}:`, error);

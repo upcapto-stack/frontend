@@ -261,17 +261,14 @@ export default function PurchaseOrderManagement() {
   }
 
   const approveOrder = (id: string) => {
-    console.log(`Approving purchase order: ${id}`)
     // Implement approval logic
   }
 
   const sendOrder = (id: string) => {
-    console.log(`Sending purchase order: ${id}`)
     // Implement send logic
   }
 
   const receiveOrder = (id: string) => {
-    console.log(`Receiving purchase order: ${id}`)
     // Implement receive logic
   }
 

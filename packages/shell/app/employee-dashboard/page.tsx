@@ -267,7 +267,6 @@ export default function EmployeeSelfServiceDashboard() {
               break
           }
           
-          console.warn('Geolocation error:', error.code, error.message)
           setLocationError(errorMessage)
           setIsLoadingLocation(false)
         },
@@ -342,8 +341,7 @@ export default function EmployeeSelfServiceDashboard() {
           }
         } catch (permError) {
           // Permissions API might not support 'camera' query, continue anyway
-          console.log('Permission check not available, proceeding with request...')
-        }
+          }
       }
 
       // Request camera access with better error handling

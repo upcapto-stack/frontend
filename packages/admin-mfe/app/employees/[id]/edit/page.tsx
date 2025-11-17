@@ -57,7 +57,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
       setIsLoading(false)
     }
     loadEmployee()
-  }, [params.id])
+  }, [params.id, mockEmployee])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
@@ -75,7 +75,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
   }
 
   const validateForm = () => {
-    const newErrors: any = {}
+    const newErrors: Record<string, string> = {}
     
     if (!formData.firstName.trim()) newErrors.firstName = 'First name is required'
     if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required'
@@ -157,7 +157,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
               <span>Employee Information</span>
             </CardTitle>
             <CardDescription>
-              Update the employee's details and information
+              Update the employee&apos;s details and information
             </CardDescription>
           </CardHeader>
           <CardContent>

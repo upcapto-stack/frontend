@@ -196,7 +196,6 @@ export default function GSTConfiguration() {
 
   const handleSaveConfiguration = () => {
     // Save all GST configuration
-    console.log('Saving GST configuration:', { gstSettings, gstRates, hsnCodes, accountMapping })
     alert('GST Configuration saved successfully!')
   }
 

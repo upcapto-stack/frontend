@@ -171,7 +171,6 @@ export default function ReturnsExchangesPage() {
         returnAmount: calculateReturnAmount(),
       }
 
-      console.log('Processing return:', returnData)
       // TODO: Make API call
 
       alert('Return processed successfully!')

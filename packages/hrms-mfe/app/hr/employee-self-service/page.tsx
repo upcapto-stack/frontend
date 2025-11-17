@@ -15,20 +15,16 @@ export default function EmployeeSelfServicePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new employee self service...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing employee self service:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing employee self service:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting employee self service:', id)
-  }
+    }
 
   return (
     <Layout>

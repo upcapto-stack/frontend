@@ -167,7 +167,6 @@ export function loadMicroFrontend(mfeName: keyof typeof MFE_CONFIG) {
       // @ts-expect-error - Dynamic import
       if (typeof window === 'undefined' || !window[config.scope]) {
         // Module Federation not available - return a fallback component
-        console.warn(`Module Federation not available for ${mfeName}. Returning fallback component.`)
         return {
           default: () => (
             <div className="flex items-center justify-center min-h-screen">
@@ -257,7 +256,6 @@ export async function checkMFEAvailability(mfeName: keyof typeof MFE_CONFIG): Pr
     })
     return true
   } catch (error) {
-    console.warn(`MFE ${mfeName} not available at ${config.url}`)
     return false
   }
 }

@@ -83,7 +83,7 @@ export async function safeFetch<T = any>(
     
     clearTimeout(timeoutId)
     return await safeJsonParse<T>(response)
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (error.name === 'AbortError') {
       return {
         success: false,

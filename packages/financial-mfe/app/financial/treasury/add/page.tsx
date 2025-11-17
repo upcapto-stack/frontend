@@ -42,7 +42,6 @@ export default function AddTreasuryItem() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Form submitted:', formData)
     // In a real app, this would save to an API
     alert('Treasury item added successfully!')
     router.push('/financial/treasury')

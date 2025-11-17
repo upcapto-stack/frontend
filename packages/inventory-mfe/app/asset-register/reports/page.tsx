@@ -101,33 +101,19 @@ export default function AssetRegisterReportsPage() {
   ]
 
   const handleGenerateReport = () => {
-    console.log('Generating report:', {
-      report: selectedReport,
-      period: reportPeriod,
-      format: reportFormat,
-      options: {
-        charts: includeCharts,
-        details: includeDetails,
-        summary: includeSummary
-      }
-    })
-  }
+    }
 
   const handleDownloadReport = () => {
-    console.log('Downloading report')
-  }
+    }
 
   const handleEmailReport = () => {
-    console.log('Emailing report')
-  }
+    }
 
   const handlePrintReport = () => {
-    console.log('Printing report')
-  }
+    }
 
   const handleShareReport = () => {
-    console.log('Sharing report')
-  }
+    }
 
   const getReportColor = (color) => {
     const colors = {

@@ -1,15 +1,18 @@
 # Docker
 # Build and push all microservices images to Azure Container Registry
+# Deploy to separate Azure App Services
 # https://docs.microsoft.com/azure/devops/pipelines/languages/docker
 #
 # This pipeline builds and pushes all 7 microservices in parallel:
-# - Shell (Main Host) - Port 3000
-# - CRM Micro Frontend - Port 3001
-# - HRMS Micro Frontend - Port 3002
-# - Inventory Micro Frontend - Port 3003
-# - Financial Micro Frontend - Port 3004
-# - Sales Micro Frontend - Port 3005
-# - Admin Micro Frontend - Port 3006
+# - Shell (Main Host) - Port 3000 → etelios-hrms-shell App Service
+# - CRM Micro Frontend - Port 3001 → etelios-hrms-crm App Service
+# - HRMS Micro Frontend - Port 3002 → etelios-hrms-hrms App Service
+# - Inventory Micro Frontend - Port 3003 → etelios-hrms-inventory App Service
+# - Financial Micro Frontend - Port 3004 → etelios-hrms-financial App Service
+# - Sales Micro Frontend - Port 3005 → etelios-hrms-sales App Service
+# - Admin Micro Frontend - Port 3006 → etelios-hrms-admin App Service
+#
+# Each service is deployed to its own separate Azure App Service
 
 trigger:
   branches:
@@ -43,6 +46,25 @@ variables:
   # Agent VM image name
   - name: vmImageName
     value: 'ubuntu-latest'
+  # Azure App Service names (separate app services for each microservice)
+  # Updated with actual App Service names from Azure Portal
+  - name: shellAppServiceName
+    value: 'etelios-shell-appservice-ewgde3dpewhubzhs'
+  - name: crmAppServiceName
+    value: 'etelios-crm-appservice-ekh3eqbjdbdhhcdb'
+  - name: hrmsAppServiceName
+    value: 'etelios-hrms-appservice-b9evgmcugfecgqeb'
+  - name: inventoryAppServiceName
+    value: 'etelios-inventory-appservice-h3gpdha9c2htcphy'
+  - name: financialAppServiceName
+    value: 'etelios-financial-appservice-grdfd2d9ekd7bhdn'
+  - name: salesAppServiceName
+    value: 'etelios-sales-appservice-fqbgh6cvcxdzdngv'
+  - name: adminAppServiceName
+    value: 'etelios-admin-appservice-gfgyakdtdcgph6a3'
+  # Resource group name - Update this with your actual resource group name
+  - name: resourceGroupName
+    value: 'etelios-hrms-rg'  # Change this to your actual resource group name
 
 stages:
 - stage: Build
@@ -59,36 +81,43 @@ stages:
           servicePath: 'packages/shell'
           servicePort: '3000'
           imageRepository: 'etelios-hrms-shell'
+          appServiceName: '$(shellAppServiceName)'  # Uses variable defined above
         crm:
           serviceName: 'crm-mfe'
           servicePath: 'packages/crm-mfe'
           servicePort: '3001'
           imageRepository: 'etelios-hrms-crm'
+          appServiceName: '$(crmAppServiceName)'  # Uses variable defined above
         hrms:
           serviceName: 'hrms-mfe'
           servicePath: 'packages/hrms-mfe'
           servicePort: '3002'
           imageRepository: 'etelios-hrms-hrms'
+          appServiceName: '$(hrmsAppServiceName)'  # Uses variable defined above
         inventory:
           serviceName: 'inventory-mfe'
           servicePath: 'packages/inventory-mfe'
           servicePort: '3003'
           imageRepository: 'etelios-hrms-inventory'
+          appServiceName: '$(inventoryAppServiceName)'  # Uses variable defined above
         financial:
           serviceName: 'financial-mfe'
           servicePath: 'packages/financial-mfe'
           servicePort: '3004'
           imageRepository: 'etelios-hrms-financial'
+          appServiceName: '$(financialAppServiceName)'  # Uses variable defined above
         sales:
           serviceName: 'sales-mfe'
           servicePath: 'packages/sales-mfe'
           servicePort: '3005'
           imageRepository: 'etelios-hrms-sales'
+          appServiceName: '$(salesAppServiceName)'  # Uses variable defined above
         admin:
           serviceName: 'admin-mfe'
           servicePath: 'packages/admin-mfe'
           servicePort: '3006'
           imageRepository: 'etelios-hrms-admin'
+          appServiceName: '$(adminAppServiceName)'  # Uses variable defined above
       maxParallel: 7
     steps:
     - task: Docker@2
@@ -107,6 +136,7 @@ stages:
           --build-arg NEXT_PUBLIC_FINANCIAL_URL=$(NEXT_PUBLIC_FINANCIAL_URL)
           --build-arg NEXT_PUBLIC_SALES_URL=$(NEXT_PUBLIC_SALES_URL)
           --build-arg NEXT_PUBLIC_ADMIN_URL=$(NEXT_PUBLIC_ADMIN_URL)
+          --build-arg NEXT_PUBLIC_SHELL_URL=$(NEXT_PUBLIC_SHELL_URL)
         tags: |
           $(tag)
           latest
@@ -121,3 +151,11 @@ stages:
           $(tag)
           latest
           v$(Build.BuildId)
+    - task: AzureWebAppContainer@1
+      displayName: Deploy $(serviceName) to $(appServiceName)
+      inputs:
+        azureSubscription: '$(dockerRegistryServiceConnection)'
+        appName: '$(appServiceName)'
+        containers: '$(containerRegistry)/$(imageRepository):$(tag)'
+        deployToSlotOrASE: false
+        resourceGroupName: '$(resourceGroupName)'

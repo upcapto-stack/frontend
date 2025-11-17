@@ -15,20 +15,16 @@ export default function ComplianceManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new compliance management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing compliance management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing compliance management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting compliance management:', id)
-  }
+    }
 
   return (
     <Layout>

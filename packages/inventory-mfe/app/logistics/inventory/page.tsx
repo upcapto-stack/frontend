@@ -15,20 +15,16 @@ export default function InventoryManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new inventory management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing inventory management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing inventory management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting inventory management:', id)
-  }
+    }
 
   return (
     <Layout>

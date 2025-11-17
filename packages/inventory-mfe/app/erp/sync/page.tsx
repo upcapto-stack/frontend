@@ -171,13 +171,11 @@ export default function ERPSyncStatus() {
 
   const handlePauseSync = () => {
     // Simulate pause sync
-    console.log('Pausing sync...')
-  }
+    }
 
   const handleResumeSync = () => {
     // Simulate resume sync
-    console.log('Resuming sync...')
-  }
+    }
 
   const toggleStoreSelection = (storeId: string) => {
     setSelectedStores(prev => 

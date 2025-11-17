@@ -144,8 +144,7 @@ export async function GET(
           })
         }
       } catch (backendError) {
-        console.warn('Backend API not available, using mock data:', backendError)
-      }
+        }
     }
 
     // Fallback to mock data
@@ -206,8 +205,7 @@ export async function PUT(
           })
         }
       } catch (backendError) {
-        console.warn('Backend API not available, using mock update:', backendError)
-      }
+        }
     }
 
     // Mock update
@@ -261,8 +259,7 @@ export async function DELETE(
           })
         }
       } catch (backendError) {
-        console.warn('Backend API not available, using mock delete:', backendError)
-      }
+        }
     }
 
     // Mock delete
@@ -278,6 +275,7 @@ export async function DELETE(
     )
   }
 }
+
 
 
 

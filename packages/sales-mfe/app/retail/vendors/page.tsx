@@ -15,20 +15,16 @@ export default function VendorManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new vendor management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing vendor management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing vendor management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting vendor management:', id)
-  }
+    }
 
   return (
     <Layout>

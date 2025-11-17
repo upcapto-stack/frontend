@@ -130,7 +130,6 @@ export default function CreateQuotePage() {
         notes
       }
       
-      console.log('Creating quote:', quoteData)
       // Here you would make an API call
       await new Promise(resolve => setTimeout(resolve, 1000))
       

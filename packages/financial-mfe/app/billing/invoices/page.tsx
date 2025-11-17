@@ -171,24 +171,19 @@ export default function InvoiceManagement() {
   });
 
   const handleCreateInvoice = () => {
-    console.log('Creating new invoice');
-  };
+    };
 
   const handleViewInvoice = (invoiceId: string) => {
-    console.log('Viewing invoice:', invoiceId);
-  };
+    };
 
   const handleEditInvoice = (invoiceId: string) => {
-    console.log('Editing invoice:', invoiceId);
-  };
+    };
 
   const handleDeleteInvoice = (invoiceId: string) => {
-    console.log('Deleting invoice:', invoiceId);
-  };
+    };
 
   const handleSendInvoice = (invoiceId: string) => {
-    console.log('Sending invoice:', invoiceId);
-  };
+    };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">

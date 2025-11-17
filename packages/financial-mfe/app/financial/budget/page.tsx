@@ -15,20 +15,16 @@ export default function BudgetPlanningPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new budget planning...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing budget planning:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing budget planning:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting budget planning:', id)
-  }
+    }
 
   return (
     <Layout>

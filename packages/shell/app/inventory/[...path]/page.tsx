@@ -1,0 +1,83 @@
+'use client'
+
+import { useEffect } from 'react'
+import { usePathname } from 'next/navigation'
+import { getInventoryUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+
+export default function InventoryCatchAll() {
+  const pathname = usePathname()
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    try {
+      const INVENTORY_URL = getInventoryUrl()
+      const SHELL_URL = getShellUrl()
+
+      if (!INVENTORY_URL || INVENTORY_URL.trim() === '') {
+        console.error('❌ Inventory URL not configured properly:', INVENTORY_URL)
+        window.location.href = `${SHELL_URL}/tenant-admin`
+        return
+      }
+
+      // Get the full path
+      const fullPath = pathname || '/inventory'
+      
+      // Remove /inventory prefix if present
+      const remainingPath = fullPath.startsWith('/inventory') 
+        ? fullPath.replace('/inventory', '') || '/'
+        : fullPath
+      
+      // Store referrer for Inventory back button - only if not already set
+      // Priority: 1. Already stored referrer (from sidebar), 2. document.referrer if from shell, 3. current location
+      let referrerUrl = sessionStorage.getItem('inventory_referrer')
+      if (!referrerUrl) {
+        if (document.referrer) {
+          try {
+            const referrerUrlObj = new URL(document.referrer)
+            const shellUrlObj = new URL(SHELL_URL)
+            // If referrer is from shell, use it
+            if (referrerUrlObj.origin === shellUrlObj.origin || referrerUrlObj.hostname.includes('shell')) {
+              referrerUrl = document.referrer
+            }
+          } catch {
+            // Invalid referrer URL, continue to fallback
+          }
+        }
+        // Fallback to current location if no valid referrer found
+        if (!referrerUrl) {
+          referrerUrl = window.location.href
+        }
+        sessionStorage.setItem('inventory_referrer', referrerUrl)
+      }
+
+      // Build the target URL
+      const targetUrl = buildMicroserviceUrl(INVENTORY_URL, remainingPath)
+      
+      console.log('🔍 Inventory Catch-All Redirect:', {
+        pathname,
+        fullPath,
+        remainingPath,
+        INVENTORY_URL,
+        targetUrl
+      })
+
+      // Redirect to Inventory microservice
+      window.location.href = targetUrl
+    } catch (err) {
+      console.error('Error redirecting to Inventory:', err)
+      const SHELL_URL = getShellUrl()
+      window.location.href = `${SHELL_URL}/tenant-admin`
+    }
+  }, [pathname])
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-600 mx-auto mb-4"></div>
+        <p className="text-orange-600 font-medium">Redirecting to Inventory...</p>
+      </div>
+    </div>
+  )
+}
+

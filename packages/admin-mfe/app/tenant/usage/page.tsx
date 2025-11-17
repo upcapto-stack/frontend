@@ -15,20 +15,16 @@ export default function UsageTrackingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new usage tracking...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing usage tracking:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing usage tracking:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting usage tracking:', id)
-  }
+    }
 
   return (
     <Layout>

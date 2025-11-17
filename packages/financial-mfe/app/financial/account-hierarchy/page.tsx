@@ -355,13 +355,11 @@ export default function AccountHierarchy() {
 
   const handleMoveAccount = () => {
     // Implement account move logic here
-    console.log('Moving account:', moveData)
     setShowMoveDialog(false)
     setMoveData({ accountId: '', newParentId: '', newParentName: '' })
   }
 
   const handleAddAccount = () => {
-    console.log('Adding account:', newAccount)
     setShowAddAccount(false)
     setNewAccount({
       code: '',
@@ -386,7 +384,6 @@ export default function AccountHierarchy() {
   }
 
   const confirmDelete = () => {
-    console.log('Deleting account:', selectedAccount)
     setShowDeleteConfirm(false)
     setSelectedAccount(null)
   }

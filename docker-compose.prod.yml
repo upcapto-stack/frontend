@@ -14,12 +14,15 @@ services:
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
-      - NEXT_PUBLIC_CRM_URL=http://crm:3001
-      - NEXT_PUBLIC_HRMS_URL=http://hrms:3002
-      - NEXT_PUBLIC_INVENTORY_URL=http://inventory:3003
-      - NEXT_PUBLIC_FINANCIAL_URL=http://financial:3004
-      - NEXT_PUBLIC_SALES_URL=http://sales:3005
-      - NEXT_PUBLIC_ADMIN_URL=http://admin:3006
+      # For separate app services, use full URLs (not container names)
+      # Set these environment variables when creating App Services
+      - NEXT_PUBLIC_CRM_URL=${NEXT_PUBLIC_CRM_URL}
+      - NEXT_PUBLIC_HRMS_URL=${NEXT_PUBLIC_HRMS_URL}
+      - NEXT_PUBLIC_INVENTORY_URL=${NEXT_PUBLIC_INVENTORY_URL}
+      - NEXT_PUBLIC_FINANCIAL_URL=${NEXT_PUBLIC_FINANCIAL_URL}
+      - NEXT_PUBLIC_SALES_URL=${NEXT_PUBLIC_SALES_URL}
+      - NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL}
+      - NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
       - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
     depends_on:
       - crm

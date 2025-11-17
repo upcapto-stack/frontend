@@ -160,8 +160,7 @@ export default function ERPConfiguration() {
   }
 
   const handleEditStore = (storeId: string) => {
-    console.log(`Edit store ${storeId}`)
-  }
+    }
 
   const handleDeleteStore = (storeId: string) => {
     if (confirm('Are you sure you want to delete this store mapping?')) {

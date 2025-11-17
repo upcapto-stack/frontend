@@ -200,22 +200,18 @@ export default function BulkOperations() {
   }
 
   const handleImport = () => {
-    console.log('Importing accounts:', importData)
     setShowImportDialog(false)
   }
 
   const handleExport = () => {
-    console.log('Exporting accounts:', exportData)
     setShowExportDialog(false)
   }
 
   const handleBulkAction = () => {
-    console.log('Performing bulk action:', bulkActions)
     setShowBulkManagement(false)
   }
 
   const handleTemplateImport = (template: any) => {
-    console.log('Importing template:', template)
     setShowTemplates(false)
   }
 

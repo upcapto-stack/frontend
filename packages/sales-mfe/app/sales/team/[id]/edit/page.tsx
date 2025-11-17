@@ -73,8 +73,6 @@ export default function EditTeamMemberPage() {
 
     try {
       // Here you would make an API call to update the team member
-      console.log('Updating team member:', memberId, formData)
-      
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1000))
       

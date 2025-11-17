@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
+import { getHRMSUrl } from '../../lib/microservice-urls'
 import { 
   DollarSign,
   Loader2,
@@ -35,8 +36,10 @@ interface RealTimeDeductionsProps {
 export default function RealTimeDeductions({ 
   employeeCode, 
   showHeader = true,
-  hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+  hrmsUrl
 }: RealTimeDeductionsProps) {
+  // Use helper function if hrmsUrl prop is not provided
+  const effectiveHrmsUrl = hrmsUrl || getHRMSUrl()
   const [loading, setLoading] = useState(true)
   const [deductions, setDeductions] = useState<Deduction[]>([])
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false)
@@ -49,7 +52,7 @@ export default function RealTimeDeductions({
     return () => {
       // Cleanup
     }
-  }, [employeeCode, hrmsUrl])
+  }, [employeeCode, effectiveHrmsUrl])
 
   const setupRealtimeConnection = () => {
     // Check if WebSocket is available
@@ -65,8 +68,6 @@ export default function RealTimeDeductions({
 
         socket.on('connect', () => {
           setIsRealtimeConnected(true)
-          console.log('Real-time deductions: Connected')
-          
           // Join employee-specific room if employeeCode provided
           if (employeeCode) {
             socket.emit('join:employee:deductions', { employeeCode })
@@ -75,8 +76,7 @@ export default function RealTimeDeductions({
 
         socket.on('disconnect', () => {
           setIsRealtimeConnected(false)
-          console.log('Real-time deductions: Disconnected')
-        })
+          })
 
         // Listen for deduction updates
         socket.on('deduction:created', (data: Deduction) => {
@@ -107,7 +107,6 @@ export default function RealTimeDeductions({
           socket.disconnect()
         }
       } catch (error) {
-        console.warn('WebSocket not available, using polling:', error)
         setIsRealtimeConnected(false)
         // Fallback to polling
         const interval = setInterval(() => {
@@ -137,7 +136,7 @@ export default function RealTimeDeductions({
       params.append('year', now.getFullYear().toString())
 
       // Use HRMS MFE API endpoint
-      const response = await fetch(`${hrmsUrl}/api/payroll/salary/deductions?${params}`)
+      const response = await fetch(`${effectiveHrmsUrl}/api/payroll/salary/deductions?${params}`)
       const data = await response.json()
 
       if (data.success) {

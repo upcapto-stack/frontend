@@ -15,20 +15,16 @@ export default function SecurityMonitoringPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new security monitoring...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing security monitoring:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing security monitoring:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting security monitoring:', id)
-  }
+    }
 
   return (
     <Layout>

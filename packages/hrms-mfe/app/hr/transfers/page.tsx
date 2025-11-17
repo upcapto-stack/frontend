@@ -109,24 +109,19 @@ export default function TransferManagementPage() {
   }
 
   const handleViewTransfer = (transfer: any) => {
-    console.log('View transfer:', transfer)
-  }
+    }
 
   const handleEditTransfer = (transfer: any) => {
-    console.log('Edit transfer:', transfer)
-  }
+    }
 
   const handleApproveTransfer = (transfer: any) => {
-    console.log('Approve transfer:', transfer)
-  }
+    }
 
   const handleRejectTransfer = (transfer: any) => {
-    console.log('Reject transfer:', transfer)
-  }
+    }
 
   const handleExecuteTransfer = (transfer: any) => {
-    console.log('Execute transfer:', transfer)
-  }
+    }
 
   const handleDeleteTransfer = (transfer: any) => {
     if (confirm('Are you sure you want to delete this transfer request?')) {

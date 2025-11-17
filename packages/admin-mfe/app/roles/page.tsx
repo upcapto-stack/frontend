@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Shield, Users, Building2, DollarSign, Package, ShoppingCart, Settings } from 'lucide-react'
+import { Shield, Users, Building2, DollarSign, Package, ShoppingCart, Settings, Save } from 'lucide-react'
 
 interface Permission {
   id: string
@@ -266,7 +266,6 @@ export default function RolesPage() {
                   <Button 
                     className="bg-blue-600 hover:bg-blue-700 text-white px-8"
                     onClick={() => {
-                      console.log('Saving permissions for role:', selectedRole, permissions)
                       // Add save logic here
                     }}
                   >

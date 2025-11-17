@@ -15,20 +15,16 @@ export default function SecurityDashboardPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new security dashboard...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing security dashboard:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing security dashboard:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting security dashboard:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function StoreManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new store management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing store management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing store management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting store management:', id)
-  }
+    }
 
   return (
     <Layout>

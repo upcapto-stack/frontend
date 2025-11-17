@@ -266,7 +266,6 @@ export default function InventoryForecasting() {
   }
 
   const runForecast = (itemId: string) => {
-    console.log(`Running forecast for item: ${itemId}`)
     // Implement forecast logic
   }
 

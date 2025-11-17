@@ -28,7 +28,7 @@ apiClient.interceptors.request.use(
     // Add request timestamp
     config.metadata = { startTime: new Date() }
     
-    console.log(`🚀 API Request: ${config.method?.toUpperCase()} ${config.url}`)
+    } ${config.url}`)
     return config
   },
   (error) => {
@@ -41,7 +41,7 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
     const duration = new Date().getTime() - response.config.metadata?.startTime?.getTime()
-    console.log(`✅ API Response: ${response.config.method?.toUpperCase()} ${response.config.url} (${duration}ms)`)
+    } ${response.config.url} (${duration}ms)`)
     return response
   },
   (error) => {

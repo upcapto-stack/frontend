@@ -91,14 +91,13 @@ export class PerformanceMonitor {
   static end(label: string): number {
     const startTime = this.marks.get(label)
     if (!startTime) {
-      console.warn(`No start mark found for: ${label}`)
       return 0
     }
 
     const duration = performance.now() - startTime
     this.marks.delete(label)
     
-    console.log(`⏱️ ${label}: ${duration.toFixed(2)}ms`)
+    }ms`)
     return duration
   }
 
@@ -181,8 +180,6 @@ export function preconnect(origin: string): void {
 
 // Web Vitals logging
 export function logWebVitals(metric: any): void {
-  console.log(metric)
-  
   // Send to analytics
   if (typeof window !== 'undefined' && (window as any).gtag) {
     (window as any).gtag('event', metric.name, {
@@ -198,8 +195,7 @@ export function logWebVitals(metric: any): void {
 export function analyzeBundleSize(): void {
   if (process.env.NODE_ENV === 'development') {
     import('webpack-bundle-analyzer').then(({ BundleAnalyzerPlugin }) => {
-      console.log('Bundle analysis available at http://localhost:8888')
-    })
+      })
   }
 }
 

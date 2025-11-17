@@ -15,20 +15,16 @@ export default function SystemUpdatesPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new system updates...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing system updates:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing system updates:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting system updates:', id)
-  }
+    }
 
   return (
     <Layout>

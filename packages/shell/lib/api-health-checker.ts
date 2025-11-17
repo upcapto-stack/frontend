@@ -5,6 +5,7 @@
 
 import { checkAPIHealth } from '@/lib/api-client'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, getShellUrl } from './microservice-urls'
+import { getAllMicroserviceConfigs, getMicroserviceDisplayName } from './microservice-config'
 
 interface APIStatus {
   service: string
@@ -28,42 +29,49 @@ interface HealthCheckResult {
 
 class APIHealthChecker {
   private getServices() {
+    // Get all microservice configs and map to service objects
+    const microserviceConfigs = getAllMicroserviceConfigs()
+    
+    // Map microservice configs to service objects with URLs
+    const microservices = microserviceConfigs.map(config => {
+      let url: string
+      switch (config.name) {
+        case 'shell':
+          url = getShellUrl()
+          break
+        case 'crm':
+          url = getCRMUrl()
+          break
+        case 'hrms':
+          url = getHRMSUrl()
+          break
+        case 'inventory':
+          url = getInventoryUrl()
+          break
+        case 'financial':
+          url = getFinancialUrl()
+          break
+        case 'sales':
+          url = getSalesUrl()
+          break
+        case 'admin':
+          url = getAdminUrl()
+          break
+        default:
+          url = `http://localhost:${config.defaultPort}`
+      }
+      
+      return {
+        name: config.displayName,
+        url,
+        healthEndpoint: '/api/health',
+        config
+      }
+    })
+    
+    // Add Backend API
     return [
-      {
-        name: 'Shell Frontend',
-        url: getShellUrl(),
-        healthEndpoint: '/api/health'
-      },
-      {
-        name: 'CRM Microservice',
-        url: getCRMUrl(),
-        healthEndpoint: '/api/health'
-      },
-      {
-        name: 'HRMS Microservice',
-        url: getHRMSUrl(),
-        healthEndpoint: '/api/health'
-      },
-      {
-        name: 'Inventory Microservice',
-        url: getInventoryUrl(),
-        healthEndpoint: '/api/health'
-      },
-      {
-        name: 'Financial Microservice',
-        url: getFinancialUrl(),
-        healthEndpoint: '/api/health'
-      },
-      {
-        name: 'Sales Microservice',
-        url: getSalesUrl(),
-        healthEndpoint: '/api/health'
-      },
-      {
-        name: 'Admin Microservice',
-        url: getAdminUrl(),
-        healthEndpoint: '/api/health'
-      },
+      ...microservices,
       {
         name: 'Backend API',
         url: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000',
@@ -119,8 +127,6 @@ class APIHealthChecker {
   }
 
   async checkAllServices(): Promise<HealthCheckResult> {
-    console.log('🔍 Starting comprehensive API health check...')
-    
     const servicesList = this.getServices()
     const results = await Promise.allSettled(
       servicesList.map(service => this.checkServiceHealth(service))
@@ -164,8 +170,6 @@ class APIHealthChecker {
   }
 
   async checkBackendAPIs(): Promise<APIStatus[]> {
-    console.log('🔍 Checking backend API endpoints...')
-    
     const backendAPIs = [
       {
         name: 'Authentication API',
@@ -236,29 +240,18 @@ class APIHealthChecker {
   }
 
   printResults(result: HealthCheckResult) {
-    console.log('\n📊 API HEALTH CHECK RESULTS')
-    console.log('=' .repeat(50))
-    
-    console.log(`\n🎯 Overall Status: ${result.overall.toUpperCase()}`)
-    console.log(`📈 Summary: ${result.summary.healthy}/${result.summary.total} services healthy`)
-    
-    console.log('\n📋 Service Details:')
+    // Print health check results
     result.services.forEach(service => {
       const statusIcon = service.status === 'healthy' ? '✅' : '❌'
       const responseTime = service.responseTime ? `(${service.responseTime}ms)` : ''
       const error = service.error ? ` - ${service.error}` : ''
       
-      console.log(`${statusIcon} ${service.service}: ${service.status} ${responseTime}${error}`)
-      console.log(`   URL: ${service.url}`)
-    })
+      })
 
     if (result.overall === 'unhealthy') {
-      console.log('\n🚨 All services are down! Check your backend and microservices.')
-    } else if (result.overall === 'partial') {
-      console.log('\n⚠️  Some services are down. Check the unhealthy services above.')
-    } else {
-      console.log('\n🎉 All services are healthy!')
-    }
+      } else if (result.overall === 'partial') {
+      } else {
+      }
   }
 }
 
@@ -279,12 +272,10 @@ export async function runHealthCheck(): Promise<void> {
     apiHealthChecker.printResults(result)
     
     // Also check backend APIs specifically
-    console.log('\n🔍 Backend API Check:')
     const backendResults = await checkBackendAPIs()
     backendResults.forEach(api => {
       const statusIcon = api.status === 'healthy' ? '✅' : '❌'
-      console.log(`${statusIcon} ${api.service}: ${api.status}`)
-    })
+      })
     
     return result
   } catch (error) {

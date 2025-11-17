@@ -173,7 +173,7 @@ export default function CustomerEngagement() {
   }
 
   // Use template
-  const useTemplate = async (templateId: string) => {
+  const handleUseTemplate = async (templateId: string) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/engagement/templates/${templateId}/use`, {
         method: 'POST',
@@ -459,7 +459,7 @@ export default function CustomerEngagement() {
                       <td className="py-3 px-4">
                         <div className="flex items-center space-x-2">
                           <button
-                            onClick={() => useTemplate(template.id)}
+                            onClick={() => handleUseTemplate(template.id)}
                             className="p-1 text-blue-600 hover:text-blue-800 transition-colors"
                             title="Use Template"
                           >

@@ -15,20 +15,16 @@ export default function ThreatIntelligencePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new threat intelligence...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing threat intelligence:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing threat intelligence:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting threat intelligence:', id)
-  }
+    }
 
   return (
     <Layout>

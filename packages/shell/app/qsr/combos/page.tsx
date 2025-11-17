@@ -318,7 +318,6 @@ export default function CombosPage() {
                           size="sm"
                           className="w-full"
                           onClick={() => {
-                            console.log('Orders:', orders)
                             alert(`Total ${orders.length} orders added. Total: ₹${orders.reduce((sum, o) => sum + o.total, 0)}`)
                           }}
                         >

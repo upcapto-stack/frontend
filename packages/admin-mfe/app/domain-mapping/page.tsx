@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Globe, Plus, Shield, Lock, Edit, X, Info, Check } from 'lucide-react'
+import { Globe, Plus, Lock } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -89,7 +89,7 @@ export default function DomainMappingPage() {
       key: 'domain',
       header: 'Domain',
       sortable: true,
-      render: (value: string, row: any) => (
+      render: (value: string, row: { isPrimary?: boolean }) => (
         <div className="flex items-center gap-3">
           <Globe className="h-5 w-5 text-blue-400" />
           <div>

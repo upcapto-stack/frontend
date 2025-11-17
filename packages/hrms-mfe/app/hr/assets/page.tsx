@@ -132,24 +132,19 @@ export default function AssetManagementPage() {
   }
 
   const handleViewAsset = (asset: any) => {
-    console.log('View asset:', asset)
-  }
+    }
 
   const handleEditAsset = (asset: any) => {
-    console.log('Edit asset:', asset)
-  }
+    }
 
   const handleAssignAsset = (asset: any) => {
-    console.log('Assign asset:', asset)
-  }
+    }
 
   const handleMaintenanceAsset = (asset: any) => {
-    console.log('Maintenance asset:', asset)
-  }
+    }
 
   const handleDisposeAsset = (asset: any) => {
-    console.log('Dispose asset:', asset)
-  }
+    }
 
   const handleDeleteAsset = (asset: any) => {
     if (confirm('Are you sure you want to delete this asset?')) {

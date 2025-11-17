@@ -28,7 +28,6 @@ export default function AddEntryPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Form submitted:', formData)
     // Handle form submission logic here
     alert('Entry added successfully!')
   }

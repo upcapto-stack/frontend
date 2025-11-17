@@ -15,20 +15,16 @@ export default function VendorPerformancePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new vendor performance...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing vendor performance:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing vendor performance:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting vendor performance:', id)
-  }
+    }
 
   return (
     <Layout>

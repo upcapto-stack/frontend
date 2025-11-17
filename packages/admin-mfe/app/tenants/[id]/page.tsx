@@ -139,7 +139,7 @@ export default function TenantDetailsPage({ params }: TenantDetailsPageProps) {
             <Building2 className="mx-auto h-12 w-12 text-gray-200" />
             <h3 className="mt-2 text-sm font-medium text-white">Tenant not found</h3>
             <p className="mt-1 text-sm text-gray-200">
-              The tenant you&apos;re looking for doesn&apos;t exist.
+              The tenant you're looking for doesn't exist.
             </p>
             <div className="mt-6">
               <Button onClick={() => router.back()}>

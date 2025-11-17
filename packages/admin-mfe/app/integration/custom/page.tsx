@@ -15,20 +15,16 @@ export default function CustomIntegrationsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new custom integrations...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing custom integrations:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing custom integrations:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting custom integrations:', id)
-  }
+    }
 
   return (
     <Layout>

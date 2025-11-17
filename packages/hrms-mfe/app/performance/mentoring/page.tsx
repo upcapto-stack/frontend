@@ -15,20 +15,16 @@ export default function MentoringPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new mentoring...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing mentoring:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing mentoring:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting mentoring:', id)
-  }
+    }
 
   return (
     <Layout>

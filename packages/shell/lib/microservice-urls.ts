@@ -13,17 +13,7 @@ export function getMicroserviceUrl(
   defaultPort: number
 ): string {
   try {
-    // Debug logging
-    console.log(`🔍 getMicroserviceUrl(${serviceName}):`, {
-      envVar,
-      envVarType: typeof envVar,
-      envVarLength: envVar?.length,
-      isUndefined: envVar === undefined,
-      isNull: envVar === null,
-      isString: typeof envVar === 'string',
-      trimmed: envVar?.trim(),
-      windowOrigin: typeof window !== 'undefined' ? window.location.origin : 'N/A'
-    })
+    // Debug logging removed for production
     
     // If environment variable is set and valid, use it
     if (envVar && 
@@ -43,12 +33,10 @@ export function getMicroserviceUrl(
           if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
             // In localhost, use the default port for this service
             const localhostUrl = `http://localhost:${defaultPort}`
-            console.log(`✅ Using ${serviceName} URL from env (localhost detected, using port ${defaultPort}): ${localhostUrl}`)
             return localhostUrl
           }
           // In production, relative paths mean same origin with path
           const fullUrl = currentOrigin + trimmedUrl
-          console.log(`✅ Using ${serviceName} URL from env (relative path): ${fullUrl}`)
           return fullUrl
         }
         // Server-side: in localhost, use default port; in production, return as is
@@ -60,12 +48,10 @@ export function getMicroserviceUrl(
       
       // Handle full URLs (http:// or https://)
       if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
-        console.log(`✅ Using ${serviceName} URL from env: ${trimmedUrl}`)
         return trimmedUrl
       }
       
       // If it's not a relative path or full URL, log warning but return it
-      console.warn(`⚠️  ${serviceName} URL format unexpected: ${trimmedUrl}`)
       return trimmedUrl
     }
     
@@ -91,17 +77,12 @@ export function getMicroserviceUrl(
           // Only use localhost fallback if we're already on localhost
           if (currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')) {
             const localhostUrl = `http://localhost:${servicePort}`
-            console.warn(`⚠️  ${serviceName} URL not set, using localhost fallback: ${localhostUrl}`)
             return localhostUrl
           }
         }
         
         // In production, if env var is not set, log error and return current origin
         // This prevents redirecting to non-existent localhost URLs
-        console.warn(`⚠️  ${serviceName} URL (NEXT_PUBLIC_${serviceName.toUpperCase()}_URL) is not set!`)
-        console.warn(`   Current origin: ${currentOrigin}`)
-        console.warn(`   Using current origin as fallback. Please set the environment variable in Azure App Service Configuration`)
-        
         // Return current origin as fallback to prevent 404
         // The page should handle this case and show an error
         return currentOrigin || ''
@@ -112,7 +93,6 @@ export function getMicroserviceUrl(
     }
 
     // Server-side fallback (should not happen in client components)
-    console.warn(`⚠️  ${serviceName} URL not set, using localhost fallback for server-side`)
     return `http://localhost:${defaultPort}`
   } catch (error) {
     console.error(`Error in getMicroserviceUrl for ${serviceName}:`, error)
@@ -208,32 +188,37 @@ export function getAdminUrl(): string {
  * Get Shell URL
  */
 export function getShellUrl(): string {
-  if (typeof window !== 'undefined') {
-    return window.location.origin
-  }
-  return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  return getMicroserviceUrl(
+    process.env.NEXT_PUBLIC_SHELL_URL,
+    'Shell',
+    3000
+  )
 }
 
 /**
- * Smart URL constructor that prevents duplicate path prefixes
- * This is the BEST PRACTICE solution for all route navigation
+ * Simple URL constructor for separate app services
+ * For separate app services, baseUrl is the full domain (e.g., "https://hrms-app.azurewebsites.net")
+ * Path is the route within that service (e.g., "/attendance")
  * 
- * @param baseUrl - The base microservice URL (e.g., "https://example.com/financial")
- * @param path - The route path (e.g., "/financial/reports")
- * @returns The correctly constructed URL without duplicates
+ * @param baseUrl - The base microservice URL (e.g., "https://hrms-app.azurewebsites.net" or "http://localhost:3002")
+ * @param path - The route path (e.g., "/attendance" or "/payroll")
+ * @returns The correctly constructed URL
  * 
  * @example
- * // If baseUrl already has /financial, it removes duplicate
- * buildMicroserviceUrl("https://example.com/financial", "/financial/reports")
- * // Returns: "https://example.com/financial/reports"
+ * // Separate app service (production)
+ * buildMicroserviceUrl("https://hrms-app.azurewebsites.net", "/attendance")
+ * // Returns: "https://hrms-app.azurewebsites.net/attendance"
  * 
- * // If baseUrl doesn't have the prefix, it adds the full path
- * buildMicroserviceUrl("https://example.com", "/financial/reports")
- * // Returns: "https://example.com/financial/reports"
+ * // Localhost (development)
+ * buildMicroserviceUrl("http://localhost:3002", "/attendance")
+ * // Returns: "http://localhost:3002/attendance"
  */
 export function buildMicroserviceUrl(baseUrl: string, path: string): string {
-  if (!baseUrl || !path) {
-    return baseUrl || path || ''
+  if (!baseUrl) {
+    return path || ''
+  }
+  if (!path) {
+    return baseUrl
   }
 
   // Normalize baseUrl - remove trailing slash
@@ -248,73 +233,8 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     normalizedPath = '/' + normalizedPath
   }
 
-  // Special case: If path is just "/" (root), return baseUrl with "/"
-  // This ensures http://localhost:3002/hrms + "/" = http://localhost:3002/hrms/
-  // Or https://example.com/hrms + "/" = https://example.com/hrms/
-  if (normalizedPath === '/') {
-    // Return baseUrl with trailing slash to preserve the base path
-    return normalizedBase + '/'
-  }
-
-  // Extract the path segment from baseUrl (everything after the domain)
-  try {
-    const baseUrlObj = new URL(normalizedBase)
-    const basePath = baseUrlObj.pathname // e.g., "/financial" or "/hrms"
-    
-    // If baseUrl has no path (just domain), add the full path
-    if (!basePath || basePath === '/') {
-      return `${normalizedBase}${normalizedPath}`
-    }
-
-    // Extract the first segment of basePath (e.g., "financial" from "/financial")
-    const basePathSegments = basePath.split('/').filter(Boolean)
-    const firstBaseSegment = basePathSegments[0] // e.g., "financial", "hrms", "crm"
-
-    // Extract the first segment of the incoming path
-    const pathSegments = normalizedPath.split('/').filter(Boolean)
-    const firstPathSegment = pathSegments[0] // e.g., "financial", "reports"
-
-    // Check if the first segment of path matches the base path segment
-    // This handles cases like:
-    // - baseUrl: "https://example.com/financial", path: "/financial/reports" → remove duplicate
-    // - baseUrl: "https://example.com/financial", path: "/reports" → append to basePath
-    if (firstPathSegment === firstBaseSegment) {
-      // Remove the duplicate prefix from path
-      const remainingPath = '/' + pathSegments.slice(1).join('/')
-      return `${baseUrlObj.origin}${remainingPath}`
-    }
-
-    // No duplicate, append the path to basePath (not just origin)
-    // e.g., baseUrl: "https://example.com/hrms", path: "/attendance" → "https://example.com/hrms/attendance"
-    return `${baseUrlObj.origin}${basePath}${normalizedPath}`
-  } catch (error) {
-    // If baseUrl is not a valid URL (e.g., relative path), use simple string matching
-    // This handles relative paths like "/financial" or "/hrms"
-    const basePathSegments = normalizedBase.split('/').filter(Boolean)
-    const lastBaseSegment = basePathSegments[basePathSegments.length - 1] // Last segment of base
-    
-    const pathSegments = normalizedPath.split('/').filter(Boolean)
-    const firstPathSegment = pathSegments[0]
-
-    // Check if path starts with the same segment as base ends with
-    if (lastBaseSegment && firstPathSegment === lastBaseSegment) {
-      // Remove duplicate
-      const remainingPath = '/' + pathSegments.slice(1).join('/')
-      // Extract domain part if present
-      const match = normalizedBase.match(/^(https?:\/\/[^\/]+)/)
-      if (match) {
-        return `${match[1]}${remainingPath}`
-      }
-      return remainingPath
-    }
-
-    // No duplicate, append path
-    // Extract domain part if present
-    const match = normalizedBase.match(/^(https?:\/\/[^\/]+)/)
-    if (match) {
-      return `${match[1]}${normalizedPath}`
-    }
-    return normalizedBase + normalizedPath
-  }
+  // Simple concatenation - for separate app services, baseUrl is the full domain
+  // No need for complex path prefix handling
+  return `${normalizedBase}${normalizedPath}`
 }
 

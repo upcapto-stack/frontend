@@ -15,20 +15,16 @@ export default function SupplierManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new supplier management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing supplier management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing supplier management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting supplier management:', id)
-  }
+    }
 
   return (
     <Layout>

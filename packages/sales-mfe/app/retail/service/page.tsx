@@ -15,20 +15,16 @@ export default function CustomerServicePage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new customer service...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing customer service:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing customer service:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting customer service:', id)
-  }
+    }
 
   return (
     <Layout>

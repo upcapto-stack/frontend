@@ -202,7 +202,7 @@ export default function CRMDashboard() {
               darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
             }`}>
               <Clock className="h-4 w-4" />
-              <span className="text-sm">Today's Schedule</span>
+              <span className="text-sm">Today&apos;s Schedule</span>
             </button>
 
             <button onClick={() => handleModuleClick('/meetings')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
@@ -357,7 +357,7 @@ export default function CRMDashboard() {
             {/* 📊 REPORTS & ANALYTICS */}
             <h3 className={`text-sm font-semibold mb-3 mt-6 ${darkMode ? 'text-white' : 'text-gray-900'}`}>📊 Reports & Analytics</h3>
 
-            <button onClick={() => handleModuleClick('/dashboard')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
+            <button onClick={() => handleModuleClick('/analytics')} className={`flex items-center space-x-3 p-2 rounded-lg transition-colors w-full text-left ${
               darkMode ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'
             }`}>
               <BarChart3 className="h-4 w-4" />
@@ -409,7 +409,22 @@ export default function CRMDashboard() {
                 variant="ghost" 
                 size="sm" 
                 onClick={() => {
-                  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+                  // Check sessionStorage for stored referrer
+                  const storedReferrer = sessionStorage.getItem('crm_referrer')
+                  if (storedReferrer) {
+                    sessionStorage.removeItem('crm_referrer')
+                    window.location.href = storedReferrer
+                    return
+                  }
+                  
+                  // Check document.referrer
+                  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(/:\d+$/, ':3000') : 'http://localhost:3000')
+                  if (document.referrer && (document.referrer.includes(SHELL_URL) || document.referrer.includes('shell'))) {
+                    window.location.href = document.referrer
+                    return
+                  }
+                  
+                  // Fallback to tenant-admin dashboard
                   window.location.href = `${SHELL_URL}/tenant-admin`
                 }}
                 className={`${darkMode ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-700 hover:text-gray-900 hover:bg-gray-100'}`}
@@ -568,7 +583,7 @@ export default function CRMDashboard() {
             <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border rounded-lg p-6 transition-colors duration-200 shadow-sm hover:shadow-md`}>
               <div className="flex items-center justify-between mb-4">
                 <h3 className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-600'} transition-colors`}>
-                  Today's Appointments
+                  Today&apos;s Appointments
                 </h3>
                 <Calendar className={`h-5 w-5 ${darkMode ? 'text-pink-400' : 'text-pink-600'} transition-colors`} />
               </div>

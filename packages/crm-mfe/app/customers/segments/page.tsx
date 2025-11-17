@@ -28,7 +28,6 @@ export default function CustomerSegments() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Creating Segment:', newSegment)
     alert('Segment Created!')
     setNewSegment({ name: '', description: '', rules: '' })
   }

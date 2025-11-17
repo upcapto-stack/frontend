@@ -15,20 +15,16 @@ export default function PerformanceImprovementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new performance improvement...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing performance improvement:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing performance improvement:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting performance improvement:', id)
-  }
+    }
 
   return (
     <Layout>

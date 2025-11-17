@@ -149,7 +149,6 @@ const ProductIntegration = () => {
   };
 
   const handleProcessTransaction = () => {
-    console.log('Processing transaction with products:', selectedProducts);
     // Handle transaction processing logic here
   };
 

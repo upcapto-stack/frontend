@@ -324,7 +324,7 @@ export default function LoginPage() {
               <div className="p-6">
                 <div className="grid grid-cols-2 gap-3">
                   <Button
-                    onClick={() => router.push('/dashboard/superadmin')}
+                    onClick={() => router.push('/admin/super-admin')}
                     className="flex flex-col items-center p-4 h-auto bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
                   >
                     <Crown className="h-6 w-6 mb-2" />

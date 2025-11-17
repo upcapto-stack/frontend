@@ -15,20 +15,16 @@ export default function MonitoringPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new monitoring...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing monitoring:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing monitoring:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting monitoring:', id)
-  }
+    }
 
   return (
     <Layout>

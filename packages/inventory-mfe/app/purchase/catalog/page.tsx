@@ -15,20 +15,16 @@ export default function SupplierCatalogPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new supplier catalog...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing supplier catalog:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing supplier catalog:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting supplier catalog:', id)
-  }
+    }
 
   return (
     <Layout>

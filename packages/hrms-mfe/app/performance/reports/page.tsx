@@ -15,20 +15,16 @@ export default function PerformanceReportsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new performance reports...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing performance reports:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing performance reports:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting performance reports:', id)
-  }
+    }
 
   return (
     <Layout>

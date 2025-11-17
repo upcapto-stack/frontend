@@ -15,20 +15,16 @@ export default function LicenseManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new license management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing license management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing license management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting license management:', id)
-  }
+    }
 
   return (
     <Layout>

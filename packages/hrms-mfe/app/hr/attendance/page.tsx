@@ -132,20 +132,16 @@ export default function AttendanceManagementPage() {
   }
 
   const handleViewAttendance = (record: any) => {
-    console.log('View attendance:', record)
-  }
+    }
 
   const handleEditAttendance = (record: any) => {
-    console.log('Edit attendance:', record)
-  }
+    }
 
   const handleApproveAttendance = (record: any) => {
-    console.log('Approve attendance:', record)
-  }
+    }
 
   const handleRejectAttendance = (record: any) => {
-    console.log('Reject attendance:', record)
-  }
+    }
 
   const handleDeleteAttendance = (record: any) => {
     if (confirm('Are you sure you want to delete this attendance record?')) {

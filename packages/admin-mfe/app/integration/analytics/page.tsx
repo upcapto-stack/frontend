@@ -15,20 +15,16 @@ export default function IntegrationAnalyticsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new integration analytics...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing integration analytics:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing integration analytics:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting integration analytics:', id)
-  }
+    }
 
   return (
     <Layout>

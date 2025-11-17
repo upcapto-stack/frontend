@@ -72,20 +72,16 @@ export default function FinanceHeadDashboard() {
   ]
 
   const handleBell = () => {
-    console.log('Notifications clicked')
-  }
+    }
 
   const handleEye = () => {
-    console.log('View details clicked')
-  }
+    }
 
   const handleCheckCircle = () => {
-    console.log('Approve clicked')
-  }
+    }
 
   const handleSettings = () => {
-    console.log('Settings clicked')
-  }
+    }
 
   return (
     <div className="min-h-screen bg-gray-50">

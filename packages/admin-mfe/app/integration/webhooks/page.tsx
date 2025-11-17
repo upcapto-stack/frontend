@@ -15,20 +15,16 @@ export default function WebhookManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new webhook management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing webhook management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing webhook management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting webhook management:', id)
-  }
+    }
 
   return (
     <Layout>

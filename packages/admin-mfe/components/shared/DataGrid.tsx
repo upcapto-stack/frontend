@@ -2,9 +2,15 @@
 
 import React from 'react'
 
+interface Column {
+  key: string
+  header: string
+  render?: (value: unknown, row: Record<string, unknown>) => React.ReactNode
+}
+
 interface DataGridProps {
-  data: any[]
-  columns: any[]
+  data: Record<string, unknown>[]
+  columns: Column[]
   className?: string
 }
 

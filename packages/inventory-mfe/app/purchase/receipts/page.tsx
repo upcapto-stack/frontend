@@ -15,20 +15,16 @@ export default function GoodsReceiptPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new goods receipt...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing goods receipt:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing goods receipt:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting goods receipt:', id)
-  }
+    }
 
   return (
     <Layout>

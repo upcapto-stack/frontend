@@ -23,7 +23,6 @@ export default function SalesForecasting() {
   ]
 
   const handleRefresh = () => {
-    console.log('Refresh clicked')
     // TODO: Implement refresh functionality
   }
 

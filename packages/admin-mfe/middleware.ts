@@ -9,26 +9,12 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const isProduction = process.env.NODE_ENV === 'production'
 
-  // List of test routes to exclude in production
-  const testRoutes = [
-    '/integration/testing',
-  ]
-
-  // Block test routes in production
-  if (isProduction && testRoutes.some(route => pathname.startsWith(route))) {
-    return NextResponse.json(
-      { error: 'Test pages are not available in production' },
-      { status: 404 }
-    )
-  }
-
+  // No test routes to exclude (all test pages have been removed)
   return NextResponse.next()
 }
 
 // Configure which routes to run middleware on
 export const config = {
-  matcher: [
-    '/integration/testing/:path*',
-  ],
+  matcher: [],
 }
 

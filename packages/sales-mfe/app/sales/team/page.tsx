@@ -29,7 +29,6 @@ export default function SalesTeamPage() {
   const handleDelete = (id: string) => {
     if (confirm('Are you sure you want to delete this team member? This action cannot be undone.')) {
       // TODO: Implement actual delete API call
-      console.log('Deleting team member:', id)
       // After successful deletion, you might want to refresh the list or show a notification
     }
   }

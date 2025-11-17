@@ -15,20 +15,16 @@ export default function DriverManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new driver management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing driver management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing driver management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting driver management:', id)
-  }
+    }
 
   return (
     <Layout>

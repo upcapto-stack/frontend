@@ -137,7 +137,6 @@ export default function LabJobDetailsPage() {
       return
     }
 
-    console.log('Updating status:', { jobId, nextStatus, qcNotes })
     // TODO: Make API call
     alert('Status updated successfully!')
   }

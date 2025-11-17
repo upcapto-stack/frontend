@@ -137,7 +137,6 @@ export default function EditTreasuryItem() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Form submitted:', formData)
     // In a real app, this would update via API
     alert('Treasury item updated successfully!')
     router.push('/financial/treasury')

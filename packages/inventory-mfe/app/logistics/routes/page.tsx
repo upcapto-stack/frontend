@@ -15,20 +15,16 @@ export default function RoutePlanningPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new route planning...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing route planning:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing route planning:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting route planning:', id)
-  }
+    }
 
   return (
     <Layout>

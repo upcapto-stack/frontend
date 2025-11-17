@@ -113,7 +113,6 @@ export default function FinancialReports() {
   }
 
   const generateReport = () => {
-    console.log('Generating report:', selectedReport, reportFilters)
     // Report generation logic would go here
   }
 

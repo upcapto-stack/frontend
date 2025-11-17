@@ -222,12 +222,10 @@ export default function StockAdjustments() {
   }
 
   const approveAdjustment = (id: string) => {
-    console.log(`Approving adjustment: ${id}`)
     // Implement approval logic
   }
 
   const rejectAdjustment = (id: string) => {
-    console.log(`Rejecting adjustment: ${id}`)
     // Implement rejection logic
   }
 

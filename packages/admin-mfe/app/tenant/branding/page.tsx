@@ -15,20 +15,16 @@ export default function WhiteLabelBrandingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new white-label branding...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing white-label branding:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing white-label branding:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting white-label branding:', id)
-  }
+    }
 
   return (
     <Layout>

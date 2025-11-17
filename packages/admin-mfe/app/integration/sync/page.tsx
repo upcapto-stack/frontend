@@ -15,20 +15,16 @@ export default function DataSynchronizationPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new data synchronization...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing data synchronization:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing data synchronization:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting data synchronization:', id)
-  }
+    }
 
   return (
     <Layout>

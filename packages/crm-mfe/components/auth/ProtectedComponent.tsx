@@ -53,8 +53,7 @@ export default function ProtectedComponent({
         }
       } catch (error) {
         // If no user data available, allow access in development mode
-        console.warn('Could not retrieve user data:', error)
-      }
+        }
     }
   }, [propUserRole, propUserPermissions])
 

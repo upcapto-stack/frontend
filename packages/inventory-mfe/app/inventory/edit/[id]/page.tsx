@@ -86,8 +86,7 @@ export default function EditInventoryItem() {
           body: JSON.stringify(formData)
         })
       } catch (error) {
-        console.warn('API update failed, using local update:', error)
-      }
+        }
 
       alert('Item updated successfully!')
       router.push('/inventory')

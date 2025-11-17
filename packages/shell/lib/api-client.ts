@@ -12,10 +12,8 @@ import { authService } from './auth-service'
 // All endpoints should be relative paths starting with /api/...
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 if (!API_BASE_URL) {
-  console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API calls will fail.')
-} else if (!API_BASE_URL.includes('/api')) {
-  console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL should include /api suffix. Example: https://backend.com/api')
-}
+  } else if (!API_BASE_URL.includes('/api')) {
+  }
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000') // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3')
 
@@ -51,7 +49,7 @@ apiClient.interceptors.request.use(
     }
     
     // Get access token
-    let token = authService.getAccessToken()
+    const token = authService.getAccessToken()
     
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
@@ -78,7 +76,7 @@ apiClient.interceptors.response.use(
   (response) => {
     // Log successful requests in development
     if (process.env.NODE_ENV === 'development') {
-      console.log(`✅ API Success: ${response.config.method?.toUpperCase()} ${response.config.url}`)
+      // Request successful
     }
     return response
   },
@@ -116,28 +114,47 @@ apiClient.interceptors.response.use(
     // Handle other errors
     if (error.response) {
       const status = error.response.status
-      const message = (error.response.data as any)?.message || 'An error occurred'
+      const responseData = error.response.data as any
+      const endpoint = originalRequest?.url || 'unknown endpoint'
+      
+      // Extract error message with fallbacks
+      let message = responseData?.message || responseData?.error || responseData?.detail || 'An error occurred'
+      
+      // Include additional error details if available
+      const errorDetails = responseData?.errors ? JSON.stringify(responseData.errors) : null
+      const fullMessage = errorDetails ? `${message} (Details: ${errorDetails})` : message
 
       switch (status) {
         case 400:
-          console.error('❌ Bad Request:', message)
+          console.error(`❌ Bad Request [${endpoint}]:`, fullMessage)
           break
         case 403:
-          console.error('❌ Forbidden:', message)
+          console.error(`❌ Forbidden [${endpoint}]:`, fullMessage)
           break
         case 404:
-          console.error('❌ Not Found:', message)
+          console.error(`❌ Not Found [${endpoint}]:`, fullMessage)
           break
         case 500:
-          console.error('❌ Server Error:', message)
+          console.error(`❌ Server Error [${endpoint}]:`, fullMessage)
+          // Log additional server error details in development
+          if (process.env.NODE_ENV === 'development') {
+            console.error('Response data:', responseData)
+            console.error('Request config:', {
+              url: originalRequest?.url,
+              method: originalRequest?.method,
+              baseURL: originalRequest?.baseURL
+            })
+          }
           break
         default:
-          console.error('❌ API Error:', message)
+          console.error(`❌ API Error [${endpoint}] (${status}):`, fullMessage)
       }
     } else if (error.request) {
-      console.error('❌ Network Error: No response received')
+      const endpoint = originalRequest?.url || 'unknown endpoint'
+      console.error(`❌ Network Error [${endpoint}]: No response received from server. Check if the backend is running and accessible.`)
     } else {
-      console.error('❌ Request Error:', error.message)
+      const endpoint = originalRequest?.url || 'unknown endpoint'
+      console.error(`❌ Request Error [${endpoint}]:`, error.message)
     }
 
     return Promise.reject(error)
@@ -255,21 +272,17 @@ export const offlineUtils = {
       
       if (queuedRequests.length === 0) return
 
-      console.log(`🔄 Syncing ${queuedRequests.length} offline requests...`)
-
       for (const request of queuedRequests) {
         try {
           await apiClient(request)
-          console.log(`✅ Synced request: ${request.method} ${request.url}`)
-        } catch (error) {
+          } catch (error) {
           console.error(`❌ Failed to sync request: ${request.method} ${request.url}`, error)
         }
       }
 
       // Clear queued requests after processing
       localStorage.removeItem('offline_requests')
-      console.log('✅ All offline requests synced')
-    } catch (error) {
+      } catch (error) {
       console.error('Failed to sync offline requests:', error)
     }
   },

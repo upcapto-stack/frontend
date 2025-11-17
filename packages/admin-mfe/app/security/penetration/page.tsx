@@ -15,20 +15,16 @@ export default function PenetrationTestingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new penetration testing...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing penetration testing:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing penetration testing:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting penetration testing:', id)
-  }
+    }
 
   return (
     <Layout>

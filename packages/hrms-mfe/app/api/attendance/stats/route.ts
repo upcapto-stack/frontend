@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
     const store = searchParams.get('store')
 
     // In real implementation, calculate stats based on filters
-    let filteredStats = { ...attendanceStats }
+    const filteredStats = { ...attendanceStats }
     let filteredDepartmentBreakdown = [...departmentBreakdown]
     let filteredStoreBreakdown = [...storeBreakdown]
 

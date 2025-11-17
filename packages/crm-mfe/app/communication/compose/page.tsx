@@ -51,29 +51,15 @@ export default function MessageComposer() {
 
   const handleSend = () => {
     // Handle send logic
-    console.log('Sending message:', {
-      type: messageType,
-      recipients,
-      cc,
-      bcc,
-      subject,
-      content,
-      priority,
-      attachments,
-      scheduleDate,
-      scheduleTime
-    });
-  };
+    };
 
   const handleSaveDraft = () => {
     // Handle save draft logic
-    console.log('Saving draft');
-  };
+    };
 
   const handleSchedule = () => {
     // Handle schedule logic
-    console.log('Scheduling message');
-  };
+    };
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">

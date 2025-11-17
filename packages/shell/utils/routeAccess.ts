@@ -3,7 +3,7 @@
 
 const roleRoutes: Record<string, string[]> = {
   'super-admin': [
-    '/dashboard/superadmin',
+    '/admin/super-admin',
     '/admin',
     '/admin/companies',
     '/admin/permissions',
@@ -12,10 +12,8 @@ const roleRoutes: Record<string, string[]> = {
     '/admin/analytics',
     '/analytics',
     '/dashboard',
-    '/dashboard/admin',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/tenant-admin',
     '/hr',
@@ -83,11 +81,10 @@ const roleRoutes: Record<string, string[]> = {
     '/settings'
   ],
   'admin': [
-    '/dashboard/admin',
+    '/tenant-admin',
     '/dashboard',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/admin',
     '/admin/permissions',
@@ -162,11 +159,10 @@ const roleRoutes: Record<string, string[]> = {
     '/settings'
   ],
   'tenant-admin': [
-    '/dashboard/admin',
+    '/tenant-admin',
     '/dashboard',
     '/dashboard/hr',
     '/dashboard/manager',
-    '/dashboard/employee',
     '/dashboard/finance',
     '/admin',
     '/admin/permissions',
@@ -333,7 +329,6 @@ const roleRoutes: Record<string, string[]> = {
     '/employee/attendance',
     '/employee/leave',
     '/employee/profile',
-    '/dashboard/employee',
     '/dashboard',
     '/profile',
     '/notifications',

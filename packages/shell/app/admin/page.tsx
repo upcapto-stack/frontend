@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { getAdminUrl } from '@/lib/microservice-urls'
+import { getAdminUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function AdminPage() {
   const [error, setError] = useState<string | null>(null)
@@ -40,13 +40,35 @@ export default function AdminPage() {
         }
         
         // Navigate using Next.js router (no page reload)
-        console.log('✅ Same origin detected - Using router.push to:', targetPath)
         router.push(targetPath + adminUrl.search + adminUrl.hash)
         return
       }
 
+      // Store referrer for Admin back button - only if not already set
+      // Priority: 1. Already stored referrer (from sidebar), 2. document.referrer if from shell, 3. current location
+      const SHELL_URL = getShellUrl()
+      let referrerUrl = sessionStorage.getItem('admin_referrer')
+      if (!referrerUrl) {
+        if (document.referrer) {
+          try {
+            const referrerUrlObj = new URL(document.referrer)
+            const shellUrlObj = new URL(SHELL_URL)
+            // If referrer is from shell, use it
+            if (referrerUrlObj.origin === shellUrlObj.origin || referrerUrlObj.hostname.includes('shell')) {
+              referrerUrl = document.referrer
+            }
+          } catch {
+            // Invalid referrer URL, continue to fallback
+          }
+        }
+        // Fallback to current location if no valid referrer found
+        if (!referrerUrl) {
+          referrerUrl = window.location.href
+        }
+        sessionStorage.setItem('admin_referrer', referrerUrl)
+      }
+
       // Different origin - redirect to full URL
-      console.log('✅ Different origin - Redirecting to Admin:', ADMIN_URL)
       window.location.href = ADMIN_URL
     } catch (err) {
       console.error('Error redirecting to Admin:', err)
@@ -62,7 +84,10 @@ export default function AdminPage() {
           <h2 className="text-xl font-bold text-red-800 mb-2">Configuration Error</h2>
           <p className="text-red-600 mb-4">{error}</p>
           <button
-            onClick={() => window.location.href = '/tenant-admin'}
+            onClick={() => {
+              const SHELL_URL = getShellUrl()
+              window.location.href = `${SHELL_URL}/tenant-admin`
+            }}
             className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
           >
             Go to Dashboard

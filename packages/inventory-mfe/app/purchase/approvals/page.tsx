@@ -15,20 +15,16 @@ export default function PurchaseApprovalsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new purchase approvals...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing purchase approvals:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing purchase approvals:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting purchase approvals:', id)
-  }
+    }
 
   return (
     <Layout>

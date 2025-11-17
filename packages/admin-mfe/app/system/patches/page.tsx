@@ -15,20 +15,16 @@ export default function SecurityPatchesPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new security patches...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing security patches:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing security patches:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting security patches:', id)
-  }
+    }
 
   return (
     <Layout>

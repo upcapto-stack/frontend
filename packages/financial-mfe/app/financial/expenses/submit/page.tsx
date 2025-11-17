@@ -27,7 +27,6 @@ export default function ExpenseSubmitPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Expense submitted:', formData)
     alert('Expense submitted successfully!')
   }
 

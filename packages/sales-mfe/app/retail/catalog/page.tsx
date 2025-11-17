@@ -15,20 +15,16 @@ export default function ProductCatalogPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new product catalog...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing product catalog:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing product catalog:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting product catalog:', id)
-  }
+    }
 
   return (
     <Layout>

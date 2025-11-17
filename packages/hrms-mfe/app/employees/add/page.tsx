@@ -42,7 +42,6 @@ export default function AddEmployeePage() {
     try {
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000))
-      console.log('Employee data:', formData)
       alert('Employee added successfully!')
     } catch (error) {
       console.error('Error adding employee:', error)

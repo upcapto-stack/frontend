@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { getCRMUrl } from '@/lib/microservice-urls'
+import { getCRMUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function CRMPage() {
   const [error, setError] = useState<string | null>(null)
@@ -11,42 +11,38 @@ export default function CRMPage() {
   useEffect(() => {
     try {
       const CRM_URL = getCRMUrl()
+      const SHELL_URL = getShellUrl()
 
-      if (!CRM_URL) {
+      if (!CRM_URL || CRM_URL.trim() === '') {
         setError('CRM URL is not configured. Please set NEXT_PUBLIC_CRM_URL environment variable.')
         console.error('❌ CRM URL not configured properly:', CRM_URL)
         return
       }
 
-      const currentUrl = new URL(window.location.href)
-      let crmUrl: URL
-
-      try {
-        crmUrl = new URL(CRM_URL)
-      } catch {
-        // If CRM_URL is not a valid URL, treat it as a path
-        crmUrl = new URL(CRM_URL, window.location.origin)
-      }
-
-      // If same origin, use Next.js router for navigation
-      if (currentUrl.origin === crmUrl.origin) {
-        // Same origin - use router.push for client-side navigation
-        const targetPath = crmUrl.pathname || '/crm'
-        
-        // If already on the target path, do nothing
-        if (currentUrl.pathname === targetPath || currentUrl.pathname.startsWith('/crm')) {
-          // Already on CRM path, let the crm-mfe handle it
-          return
+      // Store referrer for CRM back button - only if not already set
+      // Priority: 1. Already stored referrer (from sidebar), 2. document.referrer if from shell, 3. current location
+      let referrerUrl = sessionStorage.getItem('crm_referrer')
+      if (!referrerUrl) {
+        if (document.referrer) {
+          try {
+            const referrerUrlObj = new URL(document.referrer)
+            const shellUrlObj = new URL(SHELL_URL)
+            // If referrer is from shell, use it
+            if (referrerUrlObj.origin === shellUrlObj.origin || referrerUrlObj.hostname.includes('shell')) {
+              referrerUrl = document.referrer
+            }
+          } catch {
+            // Invalid referrer URL, continue to fallback
+          }
         }
-        
-        // Navigate using Next.js router (no page reload)
-        console.log('✅ Same origin detected - Using router.push to:', targetPath)
-        router.push(targetPath + crmUrl.search + crmUrl.hash)
-        return
+        // Fallback to current location if no valid referrer found
+        if (!referrerUrl) {
+          referrerUrl = window.location.href
+        }
+        sessionStorage.setItem('crm_referrer', referrerUrl)
       }
 
-      // Different origin - redirect to full URL
-      console.log('✅ Different origin - Redirecting to CRM:', CRM_URL)
+      // Always redirect to full URL (separate app services = different origins)
       window.location.href = CRM_URL
     } catch (err) {
       console.error('Error redirecting to CRM:', err)
@@ -62,7 +58,10 @@ export default function CRMPage() {
           <h2 className="text-xl font-bold text-red-800 mb-2">Configuration Error</h2>
           <p className="text-red-600 mb-4">{error}</p>
           <button
-            onClick={() => window.location.href = '/tenant-admin'}
+            onClick={() => {
+              const SHELL_URL = getShellUrl()
+              window.location.href = `${SHELL_URL}/tenant-admin`
+            }}
             className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
           >
             Go to Dashboard

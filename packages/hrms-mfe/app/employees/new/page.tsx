@@ -83,8 +83,8 @@ export default function NewEmployeePage() {
         } else {
           setNotification({ type: 'error', message: result.message || result.error || 'Failed to create employee' })
         }
-      } catch (apiError) {
-        console.log('API not available, simulating employee creation')
+      } catch (apiError: unknown) {
+        // Error creating employee
       }
       
       // Simulate creation for demo

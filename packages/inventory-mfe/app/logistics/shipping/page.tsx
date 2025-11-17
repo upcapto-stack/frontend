@@ -15,20 +15,16 @@ export default function ShippingReceivingPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new shipping & receiving...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing shipping & receiving:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing shipping & receiving:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting shipping & receiving:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function SecurityPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new security...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing security:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing security:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting security:', id)
-  }
+    }
 
   return (
     <Layout>

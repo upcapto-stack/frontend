@@ -15,20 +15,16 @@ export default function FinancialAuditPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new financial audit...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing financial audit:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing financial audit:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting financial audit:', id)
-  }
+    }
 
   return (
     <Layout>

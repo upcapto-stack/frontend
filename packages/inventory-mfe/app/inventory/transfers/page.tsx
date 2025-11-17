@@ -242,22 +242,18 @@ export default function InventoryTransfers() {
   }
 
   const approveTransfer = (id: string) => {
-    console.log(`Approving transfer: ${id}`)
     // Implement approval logic
   }
 
   const startTransfer = (id: string) => {
-    console.log(`Starting transfer: ${id}`)
     // Implement start logic
   }
 
   const completeTransfer = (id: string) => {
-    console.log(`Completing transfer: ${id}`)
     // Implement complete logic
   }
 
   const cancelTransfer = (id: string) => {
-    console.log(`Cancelling transfer: ${id}`)
     // Implement cancel logic
   }
 

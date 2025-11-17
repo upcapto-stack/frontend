@@ -237,7 +237,6 @@ const AccountHeadsManagement = () => {
   };
 
   const handleAddAccount = () => {
-    console.log('Adding new account:', newAccount);
     setShowAddForm(false);
     setNewAccount({
       name: '',

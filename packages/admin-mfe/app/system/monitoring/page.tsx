@@ -15,20 +15,16 @@ export default function SystemMonitoringPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new system monitoring...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing system monitoring:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing system monitoring:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting system monitoring:', id)
-  }
+    }
 
   return (
     <Layout>

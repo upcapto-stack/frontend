@@ -91,20 +91,16 @@ export default function CustomerDashboard() {
   ]
 
   const handleBell = () => {
-    console.log('Notifications clicked')
-  }
+    }
 
   const handleEye = () => {
-    console.log('View details clicked')
-  }
+    }
 
   const handleEdit = () => {
-    console.log('Edit clicked')
-  }
+    }
 
   const handleSettings = () => {
-    console.log('Settings clicked')
-  }
+    }
 
   return (
     <div className="min-h-screen bg-gray-50">

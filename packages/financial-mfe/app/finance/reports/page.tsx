@@ -165,12 +165,10 @@ const FinancialReports = () => {
     if (reportId === '1') {
       setShowTrialBalance(true);
     }
-    console.log('Generating report:', reportId);
-  };
+    };
 
   const handleExportReport = (format: string) => {
-    console.log('Exporting report in format:', format);
-  };
+    };
 
   const totalDebits = trialBalanceData.reduce((sum, item) => sum + item.debitBalance, 0);
   const totalCredits = trialBalanceData.reduce((sum, item) => sum + item.creditBalance, 0);

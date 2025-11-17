@@ -119,10 +119,10 @@ export default function RoleBasedLogin() {
         // Redirect based on role
         switch (selectedRole) {
           case 'admin':
-            router.push('/dashboard/admin')
+            router.push('/tenant-admin')
             break
           case 'employee':
-            router.push('/dashboard/employee')
+            router.push('/employee-dashboard')
             break
           case 'store':
             router.push('/pos')

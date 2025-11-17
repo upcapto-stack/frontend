@@ -60,12 +60,10 @@ export default function VendorManagementPage() {
   }
 
   const handleEdit = (id: number) => {
-    console.log('Editing vendor:', id)
     alert('Edit vendor functionality')
   }
 
   const handleDelete = (id: number) => {
-    console.log('Deleting vendor:', id)
     alert('Delete vendor functionality')
   }
 

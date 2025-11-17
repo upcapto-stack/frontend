@@ -24,7 +24,13 @@ import {
 export default function EmployeeView({ params }: { params: { id: string } }) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
-  const [employee, setEmployee] = useState<any>(null)
+  const [employee, setEmployee] = useState<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    [key: string]: unknown;
+  } | null>(null)
 
   // Mock employee data
   const mockEmployee = {
@@ -68,7 +74,7 @@ export default function EmployeeView({ params }: { params: { id: string } }) {
       setIsLoading(false)
     }
     loadEmployee()
-  }, [params.id])
+  }, [params.id, mockEmployee])
 
   if (isLoading) {
     return (
@@ -277,7 +283,7 @@ export default function EmployeeView({ params }: { params: { id: string } }) {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {employee.recentActivity.map((activity: any, index: number) => (
+              {employee.recentActivity.map((activity: { type: string; description: string; date: string }, index: number) => (
                 <div key={index} className="flex items-center space-x-4 p-3 rounded-lg hover:bg-white/10 transition-colors">
                   <div className={`w-2 h-2 rounded-full ${
                     activity.type === 'achievement' ? 'bg-green-400' :

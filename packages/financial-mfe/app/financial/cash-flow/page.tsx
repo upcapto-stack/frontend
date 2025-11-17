@@ -15,20 +15,16 @@ export default function CashFlowPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new cash flow...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing cash flow:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing cash flow:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting cash flow:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -15,20 +15,16 @@ export default function SecurityPoliciesPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new security policies...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing security policies:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing security policies:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting security policies:', id)
-  }
+    }
 
   return (
     <Layout>

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useAuth } from '../../../hooks/useAuth'
 import AdminLayout from '../../../components/layout/AdminLayout'
-import { buildMicroserviceUrl } from '../../../lib/microservice-urls'
+import { buildMicroserviceUrl, getHRMSUrl } from '../../../lib/microservice-urls'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card'
 import { Button } from '../../../components/ui/button'
 import { Badge } from '../../../components/ui/badge'
@@ -20,8 +20,8 @@ export default function EmployeeDashboard() {
   const { user } = useAuth()
   const router = useRouter()
   
-  // HRMS MFE Base URL
-  const HRMS_URL = process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002'
+  // HRMS MFE Base URL - use helper function for consistency
+  const HRMS_URL = getHRMSUrl()
   
   // Helper function to get HRMS MFE route
   const getHRMSRoute = (path: string) => buildMicroserviceUrl(HRMS_URL, path)

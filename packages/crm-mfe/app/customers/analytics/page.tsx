@@ -24,7 +24,7 @@ import {
 export default function CustomerAnalytics() {
   const router = useRouter()
   const [darkMode, setDarkMode] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const [, setMounted] = useState(false)
   const [timeRange, setTimeRange] = useState('30d')
   const [isLoading, setIsLoading] = useState(false)
 
@@ -487,7 +487,7 @@ export default function CustomerAnalytics() {
                       </tr>
                     </thead>
                     <tbody>
-                      {topCustomers.map((customer, index) => (
+                      {topCustomers.map((customer: { name: string; revenue: number; orders: number; avgOrder: number; status: string }, index: number) => (
                         <tr 
                           key={index} 
                           className={`border-b ${darkMode ? 'border-gray-700' : 'border-gray-200'} ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-50'} transition-colors cursor-pointer`}

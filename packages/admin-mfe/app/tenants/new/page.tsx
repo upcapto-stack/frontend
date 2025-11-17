@@ -27,8 +27,6 @@ function AddTenantContent() {
     await new Promise(resolve => setTimeout(resolve, 1000))
     
     // Handle form submission
-    console.log('Adding tenant:', formData)
-    
     setLoading(false)
     router.push('/admin/super-admin')
   }

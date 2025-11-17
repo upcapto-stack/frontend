@@ -15,20 +15,16 @@ export default function PromotionalCampaignsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new promotional campaigns...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing promotional campaigns:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing promotional campaigns:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting promotional campaigns:', id)
-  }
+    }
 
   return (
     <Layout>

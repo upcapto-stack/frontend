@@ -142,7 +142,6 @@ export default function StoreManagementPage() {
     setIsLoading(true)
     try {
       await new Promise(resolve => setTimeout(resolve, 2000))
-      console.log('Store data:', formData)
       // Reset form
       setFormData({
         storeName: '',

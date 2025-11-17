@@ -61,7 +61,7 @@ export default function TodaySchedule() {
             </Button>
             <div>
               <h1 className={`text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                📅 Today's Schedule
+                📅 Today&apos;s Schedule
               </h1>
               <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
                 Real-time daily schedule management
@@ -86,7 +86,7 @@ export default function TodaySchedule() {
         {/* Today's Overview */}
         <Card className={`mb-8 ${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
           <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Today's Overview</CardTitle>
+            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Today&apos;s Overview</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
@@ -125,7 +125,7 @@ export default function TodaySchedule() {
         {/* Timeline */}
         <Card className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
           <CardHeader>
-            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Today's Timeline</CardTitle>
+            <CardTitle className={`${darkMode ? 'text-white' : 'text-gray-900'}`}>Today&apos;s Timeline</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">

@@ -15,20 +15,16 @@ export default function BrandManagementPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new brand management...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing brand management:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing brand management:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting brand management:', id)
-  }
+    }
 
   return (
     <Layout>

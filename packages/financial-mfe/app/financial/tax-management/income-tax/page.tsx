@@ -54,12 +54,10 @@ export default function IncomeTaxPage() {
   }
 
   const handleSubmit = () => {
-    console.log('Income tax data submitted:', taxData)
     alert('Income tax return submitted successfully!')
   }
 
   const handleDownload = () => {
-    console.log('Downloading income tax return')
     alert('Income tax return downloaded!')
   }
 

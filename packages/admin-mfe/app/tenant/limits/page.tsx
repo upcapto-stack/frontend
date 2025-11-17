@@ -15,20 +15,16 @@ export default function ResourceLimitsPage() {
   }
 
   const handleAdd = () => {
-    console.log('Adding new resource limits...')
-  }
+    }
 
   const handleView = (id: string) => {
-    console.log('Viewing resource limits:', id)
-  }
+    }
 
   const handleEdit = (id: string) => {
-    console.log('Editing resource limits:', id)
-  }
+    }
 
   const handleDelete = (id: string) => {
-    console.log('Deleting resource limits:', id)
-  }
+    }
 
   return (
     <Layout>

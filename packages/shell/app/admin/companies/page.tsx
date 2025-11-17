@@ -203,48 +203,39 @@ export default function CompanyManagement() {
   }
 
   const handleEditCompany = (company: Company) => {
-    console.log('Edit company clicked:', company.name)
     setSelectedCompany(company)
     // TODO: Implement edit functionality
   }
 
   const handleDeleteCompany = (company: Company) => {
-    console.log('Delete company clicked:', company.name)
     // TODO: Implement delete functionality with confirmation
   }
 
   const handleViewCompany = (company: Company) => {
-    console.log('View company clicked:', company.name)
     router.push(`/admin/companies/${company.id}`)
   }
 
   const handleRefresh = () => {
-    console.log('Refresh clicked')
     loadCompanies()
   }
 
   const handleExport = () => {
-    console.log('Export clicked')
     // TODO: Implement export functionality
   }
 
   const handleFilter = () => {
-    console.log('Filter clicked')
     // TODO: Implement filter functionality
   }
 
   const handleSearch = () => {
-    console.log('Search clicked')
     // TODO: Implement search functionality
   }
 
   const handleBulkAction = () => {
-    console.log('Bulk action clicked')
     // TODO: Implement bulk action functionality
   }
 
   const handleSettings = () => {
-    console.log('Settings clicked')
     router.push('/admin/settings')
   }
 

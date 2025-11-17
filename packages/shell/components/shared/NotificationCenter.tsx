@@ -131,7 +131,7 @@ export default function NotificationCenter({
                 <div className="flex flex-col items-center justify-center py-12 text-gray-200">
                   <Bell className="h-16 w-16 mb-3 opacity-30" />
                   <p className="text-lg font-semibold">No notifications</p>
-                  <p className="text-sm">You&apos;re all caught up!</p>
+                  <p className="text-sm">You're all caught up!</p>
                 </div>
               ) : (
                 <div className="divide-y divide-gray-200 dark:divide-gray-700">

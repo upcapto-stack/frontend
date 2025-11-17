@@ -125,7 +125,6 @@ export default function HRLettersPage() {
     setIsLoading(true)
     try {
       await new Promise(resolve => setTimeout(resolve, 2000))
-      console.log('Letter generation:', formData)
       // Reset form
       setFormData({
         letterType: '',

@@ -66,12 +66,30 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <a 
-                href={dashboardUrl}
+              <button
+                onClick={() => {
+                  // Check sessionStorage for stored referrer
+                  const storedReferrer = sessionStorage.getItem('admin_referrer')
+                  if (storedReferrer) {
+                    sessionStorage.removeItem('admin_referrer')
+                    window.location.href = storedReferrer
+                    return
+                  }
+                  
+                  // Check document.referrer
+                  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(/:\d+$/, ':3000') : 'http://localhost:3000')
+                  if (document.referrer && (document.referrer.includes(SHELL_URL) || document.referrer.includes('shell'))) {
+                    window.location.href = document.referrer
+                    return
+                  }
+                  
+                  // Fallback to tenant-admin dashboard
+                  window.location.href = dashboardUrl
+                }}
                 className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold no-underline transition-all duration-300 shadow-lg hover:bg-blue-700 hover:scale-105"
               >
                 ← Back
-              </a>
+              </button>
             </div>
           </div>
         </div>
