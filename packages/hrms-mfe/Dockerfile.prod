@@ -85,23 +85,31 @@ COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next ./.next
 # Copy public folder (standalone doesn't include public by default)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/public ./public
 
-# Copy node_modules from builder as fallback if standalone doesn't include them
-# First, try to copy from standalone nested structure (if it exists)
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/standalone/packages/hrms-mfe/node_modules ./node_modules_temp 2>/dev/null || true
-
-# If node_modules don't exist in current location, use the temp copy or copy from root node_modules
+# Verify and fix node_modules location
+# Standalone output should include node_modules, but they might be in nested structure
 RUN if [ ! -d "./node_modules" ] || [ ! -f "./node_modules/next/package.json" ]; then \
-      if [ -d "./node_modules_temp" ]; then \
-        echo "Copying node_modules from standalone nested structure..." && \
+      echo "Checking for node_modules in nested structure..." && \
+      if [ -d "./packages/hrms-mfe/node_modules" ]; then \
+        echo "Found node_modules in nested structure, moving to root..." && \
+        mv ./packages/hrms-mfe/node_modules ./node_modules; \
+      elif [ -d "./node_modules_temp" ]; then \
+        echo "Found node_modules_temp, moving to root..." && \
         mv ./node_modules_temp ./node_modules; \
       else \
-        echo "WARNING: node_modules not found in standalone output!" && \
-        echo "This may cause runtime errors. Please check Next.js build output." && \
+        echo "ERROR: node_modules not found! Listing directory structure:" && \
         ls -la && \
+        echo "Checking for nested packages structure:" && \
+        find . -name "node_modules" -type d 2>/dev/null | head -5 && \
         exit 1; \
       fi; \
+    fi && \
+    echo "Verifying next module exists..." && \
+    if [ ! -f "./node_modules/next/package.json" ]; then \
+      echo "ERROR: next module not found in node_modules!" && \
+      ls -la ./node_modules/ | head -20 && \
+      exit 1; \
     else \
-      rm -rf ./node_modules_temp 2>/dev/null || true; \
+      echo "✓ next module found successfully"; \
     fi
 
 USER nextjs
