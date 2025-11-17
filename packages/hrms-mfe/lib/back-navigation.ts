@@ -8,9 +8,47 @@
  */
 function getShellUrl(): string {
   if (typeof window !== 'undefined') {
-    return process.env.NEXT_PUBLIC_SHELL_URL || window.location.origin.replace(/:\d+$/, ':3000')
+    // Get shell URL from environment variable
+    const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
+    
+    // Check if it's a valid URL (not a template variable or undefined)
+    if (shellUrl && 
+        shellUrl !== '$(NEXT_PUBLIC_SHELL_URL)' && 
+        !shellUrl.includes('${') && 
+        !shellUrl.includes('$(') &&
+        (shellUrl.startsWith('http://') || shellUrl.startsWith('https://'))) {
+      return shellUrl
+    }
+    
+    // Fallback: Try to construct from current origin
+    // If we're on HRMS, replace with shell URL pattern
+    const currentOrigin = window.location.origin
+    if (currentOrigin.includes('hrms')) {
+      return currentOrigin.replace(/hrms[^.]*/, 'shell-appservice-ewgde3dpewhubzhs')
+    }
+    if (currentOrigin.includes('azurewebsites')) {
+      // Extract base domain and construct shell URL
+      const match = currentOrigin.match(/https?:\/\/([^.]+)\.([^/]+)/)
+      if (match) {
+        return `https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net`
+      }
+    }
+    
+    // Last fallback: default port replacement
+    return currentOrigin.replace(/:\d+$/, ':3000')
   }
-  return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  
+  // Server-side fallback
+  const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
+  if (shellUrl && 
+      shellUrl !== '$(NEXT_PUBLIC_SHELL_URL)' && 
+      !shellUrl.includes('${') && 
+      !shellUrl.includes('$(') &&
+      (shellUrl.startsWith('http://') || shellUrl.startsWith('https://'))) {
+    return shellUrl
+  }
+  
+  return 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
 }
 
 /**
