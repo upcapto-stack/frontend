@@ -67,9 +67,9 @@ variables:
     value: 'etelios-sales-appservice-fqbgh6cvcxdzdngv'
   - name: adminAppServiceName
     value: 'etelios-admin-appservice-gfgyakdtdcgph6a3'
-  # Resource group name - Update this with your actual resource group name
+  # Resource group name - Updated with actual resource group name
   - name: resourceGroupName
-    value: 'etelios-hrms-rg'  # Change this to your actual resource group name
+    value: 'Etelios-rg'  # Actual resource group name from Azure Portal
 
 stages:
 - stage: Build
