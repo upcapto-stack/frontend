@@ -66,22 +66,43 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Copy standalone output - handle both flat and nested monorepo structures
+# Copy standalone output - Next.js standalone includes all dependencies
+# The standalone output structure is: .next/standalone/packages/hrms-mfe/
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/standalone ./
 
-# Handle nested structure: if server.js is in packages/hrms-mfe/, move it to root
-RUN if [ -f "./packages/hrms-mfe/server.js" ]; then \
+# Handle standalone output structure
+# Standalone output may have nested structure: standalone/packages/hrms-mfe/
+# Move contents to root if nested structure exists
+RUN if [ -d "./packages/hrms-mfe" ]; then \
       cp -r ./packages/hrms-mfe/* ./ && \
-      rm -rf ./packages && \
-      chown -R nextjs:nodejs .; \
+      cp -r ./packages/hrms-mfe/.next ./.next 2>/dev/null || true; \
+      rm -rf ./packages; \
     fi
 
-# Copy the complete .next folder structure (including BUILD_ID and other required files)
-# This ensures Next.js can find the production build
+# Ensure .next folder exists (copy from builder if not already in standalone)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next ./.next
 
-# Copy public folder
+# Copy public folder (standalone doesn't include public by default)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/public ./public
+
+# Copy node_modules from builder as fallback if standalone doesn't include them
+# First, try to copy from standalone nested structure (if it exists)
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/standalone/packages/hrms-mfe/node_modules ./node_modules_temp 2>/dev/null || true
+
+# If node_modules don't exist in current location, use the temp copy or copy from root node_modules
+RUN if [ ! -d "./node_modules" ] || [ ! -f "./node_modules/next/package.json" ]; then \
+      if [ -d "./node_modules_temp" ]; then \
+        echo "Copying node_modules from standalone nested structure..." && \
+        mv ./node_modules_temp ./node_modules; \
+      else \
+        echo "WARNING: node_modules not found in standalone output!" && \
+        echo "This may cause runtime errors. Please check Next.js build output." && \
+        ls -la && \
+        exit 1; \
+      fi; \
+    else \
+      rm -rf ./node_modules_temp 2>/dev/null || true; \
+    fi
 
 USER nextjs
 
@@ -90,5 +111,5 @@ EXPOSE 3002
 ENV PORT=3002
 ENV HOSTNAME="0.0.0.0"
 
-# Use sh to handle path resolution
-CMD ["sh", "-c", "if [ -f ./server.js ]; then node ./server.js; elif [ -f ./packages/hrms-mfe/server.js ]; then node ./packages/hrms-mfe/server.js; else node server.js; fi"]
+# Run server.js from current directory
+CMD ["node", "server.js"]
