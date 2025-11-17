@@ -39,9 +39,9 @@ NEXT_PUBLIC_ADMIN_URL = https://etelios-admin-appservice-gfgyakdtdcgph6a3.centra
 ```
 
 **⚠️ Important Notes:**
+- ✅ **Backend API Gateway:** `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net` (Operational)
 - Remove trailing slashes (`/`) from URLs
 - Use HTTPS (not HTTP)
-- Replace `your-backend-api.azurewebsites.net` with actual backend API URL
 - All URLs are case-sensitive
 
 ---

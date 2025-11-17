@@ -67,7 +67,7 @@ ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}  ✅ ADDED
 
 | Variable | Value (Actual URLs) |
 |----------|---------------------|
-| `NEXT_PUBLIC_API_BASE_URL` | `https://your-backend-api.azurewebsites.net/api` |
+| `NEXT_PUBLIC_API_BASE_URL` | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api` |
 | `NEXT_PUBLIC_SHELL_URL` | `https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net` |
 | `NEXT_PUBLIC_CRM_URL` | `https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net` |
 | `NEXT_PUBLIC_HRMS_URL` | `https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net` |

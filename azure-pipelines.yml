@@ -36,9 +36,14 @@ resources:
 variables:
   # Variable group for build-time environment variables
   - group: frontend-build-variables-prod
-  # Container registry service connection established during pipeline creation
+  # Container registry service connection (Docker Registry type) - for building and pushing images
   - name: dockerRegistryServiceConnection
     value: 'e46d6136-8e5a-489e-8b54-340a3e6d8f4b'
+  # Azure Resource Manager service connection (AzureRM type) - for deploying to App Services
+  # IMPORTANT: This must be an AzureRM service connection, not Docker Registry
+  # Create this in Azure DevOps: Project Settings → Service connections → New service connection → Azure Resource Manager
+  - name: azureSubscription
+    value: 'eteliosacr-3774'  # Update this with your actual AzureRM service connection name
   - name: containerRegistry
     value: 'eteliosacr-hvawabdbgge7e0fu.azurecr.io'
   - name: tag
@@ -154,7 +159,7 @@ stages:
     - task: AzureWebAppContainer@1
       displayName: Deploy $(serviceName) to $(appServiceName)
       inputs:
-        azureSubscription: '$(dockerRegistryServiceConnection)'
+        azureSubscription: '$(azureSubscription)'  # Must be AzureRM service connection, not Docker Registry
         appName: '$(appServiceName)'
         containers: '$(containerRegistry)/$(imageRepository):$(tag)'
         deployToSlotOrASE: false

@@ -1,4 +1,4 @@
-# ✅ Deployment Readiness Check
+ek baar build karke # ✅ Deployment Readiness Check
 ## Separate App Service Deployment Verification
 
 **Date:** 2025-01-27  

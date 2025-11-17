@@ -10,7 +10,7 @@
 
 | Variable Name | Actual Value | Description |
 |--------------|--------------|-------------|
-| `NEXT_PUBLIC_API_BASE_URL` | `https://your-backend-api.azurewebsites.net/api` | Backend API base URL (UPDATE THIS) |
+| `NEXT_PUBLIC_API_BASE_URL` | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api` | Backend API base URL ✅ |
 | `NEXT_PUBLIC_SHELL_URL` | `https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net` | Shell App Service URL |
 | `NEXT_PUBLIC_CRM_URL` | `https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net` | CRM App Service URL |
 | `NEXT_PUBLIC_HRMS_URL` | `https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net` | HRMS App Service URL |
