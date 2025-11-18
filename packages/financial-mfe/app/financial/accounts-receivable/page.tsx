@@ -101,7 +101,7 @@ interface PaymentRecord {
   notes?: string
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_FINANCIAL_API_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/financial'
+const API_BASE_URL = process.env.NEXT_PUBLIC_FINANCIAL_API_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/financial'
 
 export default function AccountsReceivable() {
   const router = useRouter()

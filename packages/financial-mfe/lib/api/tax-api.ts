@@ -106,7 +106,7 @@ export interface TaxReport {
 
 // API Base Configuration
 // API Configuration - use environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_FINANCE_API_URL || process.env.NEXT_PUBLIC_FINANCIAL_API_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_FINANCE_API_URL || process.env.NEXT_PUBLIC_FINANCIAL_API_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net';
 const FINANCE_API_URL = process.env.NEXT_PUBLIC_FINANCE_API_URL || process.env.NEXT_PUBLIC_FINANCIAL_API_URL || `${API_BASE_URL}/api/finance`;
 
 class TaxAPIService {

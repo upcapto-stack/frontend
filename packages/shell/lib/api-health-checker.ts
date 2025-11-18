@@ -74,7 +74,7 @@ class APIHealthChecker {
       ...microservices,
       {
         name: 'Backend API',
-        url: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api',
+        url: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api',
         healthEndpoint: '/api/health'
       }
     ]

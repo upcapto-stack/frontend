@@ -1403,3 +1403,4 @@ Require stack:
 ⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'missing', userRole: undefined }
 ✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
  GET /super-admin [32m200[39m in 78ms
+[?25h

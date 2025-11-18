@@ -5,7 +5,7 @@ import { defaultTheme } from './defaultTheme';
  */
 export class ThemeService {
     constructor(baseUrl) {
-        this.baseUrl = baseUrl || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        this.baseUrl = baseUrl || process.env.NEXT_PUBLIC_API_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net';
     }
     /**
      * Fetch tenant theme by tenant ID

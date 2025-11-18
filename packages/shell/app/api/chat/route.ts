@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     // 2. Azure AI Search में vector search करेगा
     // 3. Relevant chunks retrieve करेगा
     // 4. GPT-4o से answer generate करेगा
-    const AI_BACKEND_URL = process.env.AI_BACKEND_URL || 'http://localhost:8000/api/chat'
+    const AI_BACKEND_URL = process.env.AI_BACKEND_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/chat'
     const AI_API_KEY = process.env.AI_BACKEND_API_KEY || ''
 
     // Request format - आपके backend के अनुसार

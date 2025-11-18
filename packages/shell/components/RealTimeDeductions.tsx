@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
-import { getHRMSUrl } from '../../lib/microservice-urls'
+import { getHRMSUrl } from '../lib/microservice-urls'
 import { 
   DollarSign,
   Loader2,
@@ -59,7 +59,7 @@ export default function RealTimeDeductions({
     if (typeof window !== 'undefined' && (window as any).io) {
       try {
         const io = (window as any).io
-        const socketUrl = process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || 'http://localhost:8000'
+        const socketUrl = process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
         
         const socket = io(socketUrl, {
           transports: ['websocket', 'polling'],

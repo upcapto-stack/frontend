@@ -1,10 +1,10 @@
 // API Configuration and Client
 // Production Backend Services:
-// - Main API Gateway: http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net
-// - HR Service: http://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net
+// - Main API Gateway: https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net
+// - HR Service: https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net
 // - Auth Service: https://etelios-auth-service-h8btakd4byhncmgc.centralindia-01.azurewebsites.net
-// API Base URL: http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+// API Base URL: https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
 // Admin API URL - uses /api/admin prefix on base URL
 // If not set, construct from API_BASE_URL
 const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || (() => {
@@ -13,7 +13,7 @@ const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || (() => {
   return `${base}/api/admin`
 })()
 // HR Service URL (for HR-specific admin operations if needed)
-const HR_SERVICE_URL = process.env.NEXT_PUBLIC_HR_SERVICE_URL || 'http://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net'
+const HR_SERVICE_URL = process.env.NEXT_PUBLIC_HR_SERVICE_URL || 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net'
 
 // API Client with authentication
 class ApiClient {

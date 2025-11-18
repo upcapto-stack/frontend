@@ -10,7 +10,7 @@ import { authService } from './auth-service'
 // IMPORTANT: API_BASE_URL should include /api suffix
 // Example: https://your-backend.azurewebsites.net/api
 // All endpoints should be relative paths starting with /api/...
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
 if (!API_BASE_URL) {
   } else if (!API_BASE_URL.includes('/api')) {
   }

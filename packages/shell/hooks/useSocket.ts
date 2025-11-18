@@ -54,7 +54,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
   const getSocketUrl = useCallback(() => {
     return process.env.NEXT_PUBLIC_WS_URL || 
            process.env.NEXT_PUBLIC_WS_SERVER_URL || 
-           'http://localhost:8000' // Default backend URL
+           'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net' // Default backend URL
   }, [])
 
   // Connect to WebSocket server

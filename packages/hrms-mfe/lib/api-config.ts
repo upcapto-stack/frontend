@@ -4,16 +4,16 @@
  */
 
 // Get API base URL from environment variables
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
-export const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+export const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/hrms`
 export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10)
 export const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Payroll Service URLs
-export const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || 'http://localhost:3004/api/payroll'
-export const HR_SERVICE_URL = process.env.NEXT_PUBLIC_HR_SERVICE_URL || 'http://localhost:3002/api/hr'
-export const ATTENDANCE_SERVICE_URL = process.env.NEXT_PUBLIC_ATTENDANCE_SERVICE_URL || 'http://localhost:3003/api/attendance'
-export const FINANCIAL_SERVICE_URL = process.env.NEXT_PUBLIC_FINANCIAL_SERVICE_URL || 'http://localhost:3009/api/financial'
+export const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/payroll'
+export const HR_SERVICE_URL = process.env.NEXT_PUBLIC_HR_SERVICE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/hr'
+export const ATTENDANCE_SERVICE_URL = process.env.NEXT_PUBLIC_ATTENDANCE_SERVICE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/attendance'
+export const FINANCIAL_SERVICE_URL = process.env.NEXT_PUBLIC_FINANCIAL_SERVICE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/financial'
 
 /**
  * API Endpoints for HRMS Module
@@ -85,7 +85,7 @@ export const HRMS_ENDPOINTS = {
   timeTrackingReports: `${HRMS_API_URL}/time-tracking/reports`,
   
   // Health Check
-  health: `${API_BASE_URL}/api/health`,
+  health: `${API_BASE_URL}/health`,
 }
 
 /**

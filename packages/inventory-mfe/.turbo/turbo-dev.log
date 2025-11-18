@@ -11,3 +11,7 @@
 
  [32m[1m✓[22m[39m Starting...
  [32m[1m✓[22m[39m Ready in 2.8s
+ [37m[1m○[22m[39m Compiling /_not-found ...
+ [32m[1m✓[22m[39m Compiled /_not-found in 1884ms (666 modules)
+ GET /api/hrms/dashboard/recent-activities [33m404[39m in 2134ms
+ [32m[1m✓[22m[39m Compiled in 124ms (258 modules)
