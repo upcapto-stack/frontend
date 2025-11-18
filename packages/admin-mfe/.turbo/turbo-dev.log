@@ -1145,3 +1145,252 @@ Error: ENOENT: no such file or directory, open '/Users/yuvrajsingh/Documents/hrm
  [32m[1m✓[22m[39m Compiled in 131ms (543 modules)
  [32m[1m✓[22m[39m Compiled in 138ms (543 modules)
  [32m[1m✓[22m[39m Compiled in 374ms (543 modules)
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ GET /super-admin [32m200[39m in 614ms
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/tenants/new', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/tenants/new', userRole: undefined }
+ [37m[1m○[22m[39m Compiling /tenants/new ...
+ [32m[1m✓[22m[39m Compiled /tenants/new in 1071ms (819 modules)
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+ GET /tenants/new [32m200[39m in 1492ms
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/tenants/new', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/tenants/new', userRole: undefined }
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'3158793153'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+ [31m[1m⨯[22m[39m [TypeError: __webpack_modules__[moduleId] is not a function] {
+  digest: [32m'635504475'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3134893107'[39m
+}
+[TypeError: __webpack_modules__[moduleId] is not a function]
+ [31m[1m⨯[22m[39m [TypeError: __webpack_modules__[moduleId] is not a function]
+ [31m[1m⨯[22m[39m [TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: [32m'/tenants/new'[39m
+}
+ [31m[1m⨯[22m[39m Error: Cannot find module './4157.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/app/tenants/new/page.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:327)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:374) {
+  code: [32m'MODULE_NOT_FOUND'[39m,
+  requireStack: [36m[Array][39m
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ [31m[1m⨯[22m[39m [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: [32m'/tenants/new'[39m
+}
+ [31m[1m⨯[22m[39m Error: Cannot find module './4157.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/app/tenants/new/page.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:327)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:374) {
+  code: [32m'MODULE_NOT_FOUND'[39m,
+  requireStack: [36m[Array][39m
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ [31m[1m⨯[22m[39m [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ GET /tenants/new [31m500[39m in 1671ms
+ GET /tenants/new [31m500[39m in 115ms
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/tenants/new', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/tenants/new', userRole: undefined }
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'3158793153'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>)
+    at stringify (<anonymous>) {
+  digest: [32m'2599128395'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3840301963'[39m
+}
+ [31m[1m⨯[22m[39m [TypeError: __webpack_modules__[moduleId] is not a function] {
+  digest: [32m'635504475'[39m
+}
+ [31m[1m⨯[22m[39m Error: Could not find the module "/Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js#SegmentViewNode" in the React Client Manifest. This is probably a bug in the React Server Components bundler.
+    at stringify (<anonymous>) {
+  digest: [32m'3134893107'[39m
+}
+[TypeError: __webpack_modules__[moduleId] is not a function]
+ [31m[1m⨯[22m[39m [TypeError: __webpack_modules__[moduleId] is not a function]
+ [31m[1m⨯[22m[39m [TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: [32m'/super-admin'[39m
+}
+ [31m[1m⨯[22m[39m Error: Cannot find module './4157.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/app/tenants/new/page.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:327)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:374) {
+  code: [32m'MODULE_NOT_FOUND'[39m,
+  requireStack: [36m[Array][39m
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ [31m[1m⨯[22m[39m [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: __webpack_modules__[moduleId] is not a function] {
+  page: [32m'/super-admin'[39m
+}
+ [31m[1m⨯[22m[39m Error: Cannot find module './4157.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/.next/server/app/tenants/new/page.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:1:327)
+    at Object.<anonymous> (.next/server/pages/_document.js:1:374) {
+  code: [32m'MODULE_NOT_FOUND'[39m,
+  requireStack: [36m[Array][39m
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ [31m[1m⨯[22m[39m [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ GET /super-admin [31m500[39m in 1424ms
+ GET /super-admin [31m500[39m in 25ms
+ [32m[1m✓[22m[39m Compiled in 1029ms (1339 modules)
+ [32m[1m✓[22m[39m Compiled in 201ms (1339 modules)
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ GET /super-admin [32m200[39m in 194ms
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ GET /super-admin [32m200[39m in 28ms
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ GET /super-admin [32m200[39m in 65ms
+ [32m[1m✓[22m[39m Compiled in 634ms (1339 modules)
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ GET /super-admin [32m200[39m in 123ms
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ GET /super-admin [32m200[39m in 73ms
+⚠️ Admin MFE: No authentication found, allowing access for testing { pathname: '/super-admin', token: 'present', userRole: undefined }
+✅ Admin MFE: Authorized access { pathname: '/super-admin', userRole: undefined }
+ GET /super-admin [32m200[39m in 77ms

@@ -256,3 +256,91 @@ Require stack:
   syscall: [32m'open'[39m,
   path: [32m'/Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/prerender-manifest.json'[39m
 }
+ [31m[1m⨯[22m[39m Error: Cannot find module './9346.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/pages/_document.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/app/auth/login/page.js:2:8187)
+    at Object.<anonymous> (.next/server/app/auth/login/page.js:2:8249) {
+  code: [32m'MODULE_NOT_FOUND'[39m,
+  requireStack: [36m[Array][39m,
+  page: [32m'/auth/login'[39m
+}
+ GET /auth/login?returnUrl=http%3A%2F%2Flocalhost%3A3007%2Fsuper-admin [31m500[39m in 342ms
+ [31m[1m⨯[22m[39m Error: Cannot find module './9346.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/pages/_document.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/app/auth/login/page.js:2:8187)
+    at Object.<anonymous> (.next/server/app/auth/login/page.js:2:8249) {
+  code: [32m'MODULE_NOT_FOUND'[39m,
+  requireStack: [36m[Array][39m,
+  page: [32m'/auth/login'[39m
+}
+ GET /auth/login?returnUrl=http%3A%2F%2Flocalhost%3A3007%2Fsuper-admin [31m500[39m in 300ms
+ [32m[1m✓[22m[39m Compiled in 693ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 311ms (487 modules)
+ [31m[1m⨯[22m[39m Error: Cannot find module './9346.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/pages/_document.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/app/auth/login/page.js:2:8187)
+    at Object.<anonymous> (.next/server/app/auth/login/page.js:2:8249) {
+  code: [32m'MODULE_NOT_FOUND'[39m,
+  requireStack: [36m[Array][39m,
+  page: [32m'/auth/login'[39m
+}
+ [32m[1m✓[22m[39m Compiled /_error in 152ms (1173 modules)
+ GET /auth/login?returnUrl=http%3A%2F%2Flocalhost%3A3007%2Fsuper-admin [31m500[39m in 475ms
+ [32m[1m✓[22m[39m Compiled /favicon.ico in 129ms (716 modules)
+ GET /favicon.ico [32m200[39m in 230ms
+ [31m[1m⨯[22m[39m Error: ENOENT: no such file or directory, open '/Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/vendor-chunks/lucide-react@0.460.0_react@19.1.0.js'
+    at <unknown> (.next/server/app/auth/login/page.js:452:47)
+    at Object.<anonymous> (.next/server/app/auth/login/page.js:455:3) {
+  errno: [33m-2[39m,
+  code: [32m'ENOENT'[39m,
+  syscall: [32m'open'[39m,
+  path: [32m'/Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/vendor-chunks/lucide-react@0.460.0_react@19.1.0.js'[39m,
+  page: [32m'/auth/login'[39m
+}
+ GET /auth/login?returnUrl=http%3A%2F%2Flocalhost%3A3007%2Fsuper-admin [31m500[39m in 279ms
+ [31m[1m⨯[22m[39m Error: ENOENT: no such file or directory, open '/Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/vendor-chunks/lucide-react@0.460.0_react@19.1.0.js'
+    at <unknown> (.next/server/app/auth/login/page.js:452:47)
+    at Object.<anonymous> (.next/server/app/auth/login/page.js:455:3) {
+  errno: [33m-2[39m,
+  code: [32m'ENOENT'[39m,
+  syscall: [32m'open'[39m,
+  path: [32m'/Users/yuvrajsingh/Documents/hrms-frontend/packages/shell/.next/server/vendor-chunks/lucide-react@0.460.0_react@19.1.0.js'[39m,
+  page: [32m'/auth/login'[39m
+}
+ GET /auth/login?returnUrl=http%3A%2F%2Flocalhost%3A3007%2Fsuper-admin [31m500[39m in 241ms

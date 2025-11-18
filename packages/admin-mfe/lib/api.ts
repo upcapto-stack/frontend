@@ -4,7 +4,7 @@
 // - HR Service: http://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net
 // - Auth Service: https://etelios-auth-service-h8btakd4byhncmgc.centralindia-01.azurewebsites.net
 // API Base URL: http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
 // Admin API URL - uses /api/admin prefix on base URL
 // If not set, construct from API_BASE_URL
 const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || (() => {

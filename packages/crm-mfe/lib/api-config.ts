@@ -5,7 +5,7 @@
 
 // Get API base URL from environment variables
 // API_BASE_URL should be the backend base URL (e.g., https://backend.azurewebsites.net/api)
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
 
 // CRM API URL - if explicitly set, use it; otherwise construct from API_BASE_URL
 // Handle both cases: API_BASE_URL with /api suffix and without
