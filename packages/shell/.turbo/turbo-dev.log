@@ -344,3 +344,20 @@ Require stack:
   page: [32m'/auth/login'[39m
 }
  GET /auth/login?returnUrl=http%3A%2F%2Flocalhost%3A3007%2Fsuper-admin [31m500[39m in 241ms
+ [32m[1m✓[22m[39m Compiled in 1044ms (1047 modules)
+ [32m[1m✓[22m[39m Compiled in 494ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 232ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 279ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 510ms (1047 modules)
+ [32m[1m✓[22m[39m Compiled in 500ms (1047 modules)
+ [32m[1m✓[22m[39m Compiled in 267ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 215ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 253ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 566ms (1047 modules)
+ [32m[1m✓[22m[39m Compiled in 227ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 529ms (1047 modules)
+ [32m[1m✓[22m[39m Compiled in 292ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 378ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 266ms (487 modules)
+ [32m[1m✓[22m[39m Compiled in 391ms (1047 modules)
+ [32m[1m✓[22m[39m Compiled in 368ms (487 modules)

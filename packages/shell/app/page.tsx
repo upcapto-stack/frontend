@@ -63,7 +63,7 @@ export default function Home() {
         case 'super-admin':
         case 'superadmin':
           // Redirect to Admin MFE
-          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3007'
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
           window.location.href = `${adminMfeUrl}/super-admin`
           return
           break

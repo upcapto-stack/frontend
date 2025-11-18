@@ -130,7 +130,7 @@ export default function LoginPage() {
       
       // Get Admin MFE URL for super-admin
       const getAdminMfeUrl = () => {
-        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3007'
+        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL
       }
       
       // Determine redirect path based on role
@@ -181,7 +181,7 @@ export default function LoginPage() {
       
       // Get Admin MFE URL for super-admin
       const getAdminMfeUrl = () => {
-        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3007'
+        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL
       }
       
       // Determine redirect path based on role
