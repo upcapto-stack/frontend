@@ -106,11 +106,11 @@ export default function EmployeesList() {
   })
 
   const handleEdit = (employeeId: number) => {
-    router.push(`/admin/employees/${employeeId}/edit`)
+    router.push(`/employees/${employeeId}/edit`)
   }
 
   const handleView = (employeeId: number) => {
-    router.push(`/admin/employees/${employeeId}`)
+    router.push(`/employees/${employeeId}`)
   }
 
   const handleDelete = (employeeId: number) => {
@@ -122,43 +122,47 @@ export default function EmployeesList() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white">Employees</h1>
-            <p className="text-gray-200">Manage your organization&apos;s employees</p>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        <div className="space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+                <Users className="h-8 w-8 mr-3 text-blue-600" />
+                Employees
+              </h1>
+              <p className="text-gray-600 dark:text-gray-300">Manage your organization&apos;s employees</p>
+            </div>
+            <Button 
+              onClick={() => router.push('/employees/new')}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add New Employee
+            </Button>
           </div>
-          <Button 
-            onClick={() => router.push('/admin/employees/new')}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Add New Employee
-          </Button>
-        </div>
 
         {/* Search and Filters */}
-        <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-gray-200 dark:border-gray-700 shadow-lg">
           <CardContent className="p-6">
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-200 h-4 w-4" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                   <Input
                     placeholder="Search employees..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 bg-white/20 border-white/30 text-white placeholder-gray-300"
+                    className="pl-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
                   />
                 </div>
               </div>
               <div className="flex items-center space-x-2">
-                <Filter className="h-4 w-4 text-gray-200" />
+                <Filter className="h-4 w-4 text-gray-600 dark:text-gray-400" />
                 <select
                   value={filterDepartment}
                   onChange={(e) => setFilterDepartment(e.target.value)}
-                  className="px-3 py-2 border border-white/30 rounded-md bg-white/20 text-white"
+                  className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                 >
                   {departments.map(dept => (
                     <option key={dept} value={dept}>
@@ -174,7 +178,7 @@ export default function EmployeesList() {
         {/* Employees Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredEmployees.map((employee) => (
-            <Card key={employee.id} className="hover:shadow-lg transition-shadow bg-white/10 backdrop-blur-sm border-white/20">
+            <Card key={employee.id} className="hover:shadow-xl transition-all duration-200 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-gray-200 dark:border-gray-700 shadow-lg">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
@@ -184,36 +188,36 @@ export default function EmployeesList() {
                       </span>
                     </div>
                     <div>
-                      <CardTitle className="text-lg text-white">
+                      <CardTitle className="text-lg text-gray-900 dark:text-white">
                         {employee.firstName} {employee.lastName}
                       </CardTitle>
-                      <CardDescription className="text-gray-200">{employee.position}</CardDescription>
+                      <CardDescription className="text-gray-600 dark:text-gray-300">{employee.position}</CardDescription>
                     </div>
                   </div>
-                  <Badge variant="secondary" className="bg-green-400/20 text-green-300 border-green-400/30">
+                  <Badge variant="secondary" className="bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400 border-green-300 dark:border-green-700">
                     {employee.status}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="space-y-2">
-                  <div className="flex items-center space-x-2 text-sm text-gray-200">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300">
                     <Mail className="h-4 w-4" />
                     <span>{employee.email}</span>
                   </div>
-                  <div className="flex items-center space-x-2 text-sm text-gray-200">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300">
                     <Phone className="h-4 w-4" />
                     <span>{employee.phone}</span>
                   </div>
-                  <div className="flex items-center space-x-2 text-sm text-gray-200">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300">
                     <Building2 className="h-4 w-4" />
                     <span>{employee.department}</span>
                   </div>
-                  <div className="flex items-center space-x-2 text-sm text-gray-200">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300">
                     <Calendar className="h-4 w-4" />
                     <span>Started: {new Date(employee.startDate).toLocaleDateString()}</span>
                   </div>
-                  <div className="flex items-center space-x-2 text-sm text-gray-200">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-300">
                     <DollarSign className="h-4 w-4" />
                     <span>{employee.salary}</span>
                   </div>
@@ -278,6 +282,7 @@ export default function EmployeesList() {
             </CardContent>
           </Card>
         )}
+        </div>
       </div>
     </AdminLayout>
   )

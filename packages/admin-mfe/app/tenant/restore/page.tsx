@@ -1,6 +1,6 @@
 'use client'
 
-import Layout from '@/components/layout/Layout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -27,8 +27,9 @@ export default function TenantRestorePage() {
     }
 
   return (
-    <Layout>
-      <div className="space-y-6">
+    <AdminLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
@@ -187,7 +188,8 @@ export default function TenantRestorePage() {
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
-    </Layout>
+    </AdminLayout>
   )
 }

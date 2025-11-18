@@ -55,7 +55,10 @@ export default function DashboardPage() {
       switch (role) {
         case 'super-admin':
         case 'superadmin':
-          redirectPath = '/admin/super-admin'
+          // Redirect to Admin MFE
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3007'
+          window.location.href = `${adminMfeUrl}/super-admin`
+          return
           break
         case 'admin':
         case 'tenant-admin':

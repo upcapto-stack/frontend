@@ -28,7 +28,7 @@
 **Copy these exact values to Azure DevOps Variable Group:**
 
 ```
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -57,7 +57,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3000
 WEBSITES_PORT = 3000
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -74,7 +74,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3001
 WEBSITES_PORT = 3001
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -91,7 +91,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3002
 WEBSITES_PORT = 3002
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -108,7 +108,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3003
 WEBSITES_PORT = 3003
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -125,7 +125,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3004
 WEBSITES_PORT = 3004
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -142,7 +142,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3005
 WEBSITES_PORT = 3005
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -159,7 +159,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3006
 WEBSITES_PORT = 3006
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-crm-appservice-ekh3eqbjdbdhhcdb.centralindia-01.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net
@@ -223,12 +223,12 @@ curl https://etelios-admin-appservice-gfgyakdtdcgph6a3.centralindia-01.azurewebs
 - [ ] Variable Group `frontend-build-variables-prod` created/updated in Azure DevOps
 - [ ] All 8 variables added to Variable Group with correct URLs
 - [ ] All 7 App Services configured with Application Settings
-- [ ] Backend API URL updated (replace `your-backend-api.azurewebsites.net`)
+- [x] Backend API URL updated: `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api`
 - [ ] Pipeline executed successfully
 - [ ] All services deployed and accessible
 - [ ] Health checks passing
 
 ---
 
-**Note:** Don't forget to replace `your-backend-api.azurewebsites.net` with your actual backend API URL!
+**Note:** ✅ Backend API URL is already configured: `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api`
 

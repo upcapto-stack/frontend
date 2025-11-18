@@ -11,4 +11,22 @@
      · optimizePackageImports
 
  [32m[1m✓[22m[39m Starting...
- [32m[1m✓[22m[39m Ready in 2.2s
+ [32m[1m✓[22m[39m Ready in 3.1s
+ [37m[1m○[22m[39m Compiling /_not-found ...
+ [32m[1m✓[22m[39m Compiled /_not-found in 1533ms (620 modules)
+ GET /super-admin [33m404[39m in 1746ms
+ [32m[1m✓[22m[39m Compiled in 116ms (233 modules)
+ GET /super-admin [33m404[39m in 44ms
+ [32m[1m✓[22m[39m Compiled /favicon.ico in 148ms (404 modules)
+ GET /favicon.ico [32m200[39m in 235ms
+ GET /super-admin [33m404[39m in 100ms
+ GET /favicon.ico [32m200[39m in 11ms
+ GET /super-admin [33m404[39m in 34ms
+ GET /favicon.ico [32m200[39m in 11ms
+ GET /super-admin [33m404[39m in 26ms
+ GET /favicon.ico [32m200[39m in 11ms
+ [32m[1m✓[22m[39m Compiled / in 449ms (632 modules)
+ GET / [32m200[39m in 602ms
+ [37m[1m○[22m[39m Compiling /sales ...
+ [32m[1m✓[22m[39m Compiled /sales in 1417ms (2093 modules)
+ GET /sales [32m200[39m in 1586ms

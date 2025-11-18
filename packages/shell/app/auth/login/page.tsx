@@ -128,12 +128,17 @@ export default function LoginPage() {
       // Use mock login (works without backend)
       const authResponse = await mockLogin(formData.email, formData.password)
       
+      // Get Admin MFE URL for super-admin
+      const getAdminMfeUrl = () => {
+        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3007'
+      }
+      
       // Determine redirect path based on role
       let redirectPath = '/dashboard'
       switch (authResponse.user.role) {
         case 'super-admin':
         case 'super_admin':
-          redirectPath = '/admin/super-admin'
+          redirectPath = `${getAdminMfeUrl()}/super-admin`
           break
         case 'admin':
           redirectPath = '/tenant-admin'
@@ -174,12 +179,17 @@ export default function LoginPage() {
       setFormData(prev => ({ ...prev, email, password: 'password123' }))
       const authResponse = await mockLogin(email, 'password123')
       
+      // Get Admin MFE URL for super-admin
+      const getAdminMfeUrl = () => {
+        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3007'
+      }
+      
       // Determine redirect path based on role
       let redirectPath = '/dashboard'
       switch (authResponse.user.role) {
         case 'super-admin':
         case 'super_admin':
-          redirectPath = '/admin/super-admin'
+          redirectPath = `${getAdminMfeUrl()}/super-admin`
           break
         case 'admin':
           redirectPath = '/tenant-admin'

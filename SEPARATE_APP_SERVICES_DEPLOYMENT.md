@@ -237,7 +237,7 @@ The following tasks are **NOT** completed in code and must be done by the DevOps
 
    | Variable Name | Value | Example | Notes |
    |--------------|-------|---------|-------|
-   | `NEXT_PUBLIC_API_BASE_URL` | Backend API URL | `https://api.etelios.com/api` | Backend API endpoint |
+   | `NEXT_PUBLIC_API_BASE_URL` | Backend API URL | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api` | Backend API endpoint |
    | `NEXT_PUBLIC_CRM_URL` | CRM App Service URL | `https://etelios-hrms-crm.azurewebsites.net` | From Task 1 |
    | `NEXT_PUBLIC_HRMS_URL` | HRMS App Service URL | `https://etelios-hrms-hrms.azurewebsites.net` | From Task 1 |
    | `NEXT_PUBLIC_INVENTORY_URL` | Inventory App Service URL | `https://etelios-hrms-inventory.azurewebsites.net` | From Task 1 |
@@ -340,7 +340,7 @@ For **each of the 7 App Services**, perform the following:
    PORT = 3000
    WEBSITES_PORT = 3000
    HOSTNAME = 0.0.0.0
-   NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+   NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
    NEXT_PUBLIC_CRM_URL = https://etelios-hrms-crm.azurewebsites.net
    NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-hrms.azurewebsites.net
    NEXT_PUBLIC_INVENTORY_URL = https://etelios-hrms-inventory.azurewebsites.net
@@ -357,7 +357,7 @@ For **each of the 7 App Services**, perform the following:
    PORT = 3001
    WEBSITES_PORT = 3001
    HOSTNAME = 0.0.0.0
-   NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+   NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
    NEXT_PUBLIC_CRM_URL = https://etelios-hrms-crm.azurewebsites.net
    NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
    ```
@@ -369,9 +369,9 @@ For **each of the 7 App Services**, perform the following:
    PORT = 3002
    WEBSITES_PORT = 3002
    HOSTNAME = 0.0.0.0
-   NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+   NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
    NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-hrms.azurewebsites.net
-   NEXT_PUBLIC_HRMS_API_URL = https://your-backend-api.azurewebsites.net/api/hrms
+   NEXT_PUBLIC_HRMS_API_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/hrms
    NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
    ```
 
@@ -382,7 +382,7 @@ For **each of the 7 App Services**, perform the following:
    PORT = 3003
    WEBSITES_PORT = 3003
    HOSTNAME = 0.0.0.0
-   NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+   NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
    NEXT_PUBLIC_INVENTORY_URL = https://etelios-hrms-inventory.azurewebsites.net
    NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
    ```
@@ -394,7 +394,7 @@ For **each of the 7 App Services**, perform the following:
    PORT = 3004
    WEBSITES_PORT = 3004
    HOSTNAME = 0.0.0.0
-   NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+   NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
    NEXT_PUBLIC_FINANCIAL_URL = https://etelios-hrms-financial.azurewebsites.net
    NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
    ```
@@ -406,7 +406,7 @@ For **each of the 7 App Services**, perform the following:
    PORT = 3005
    WEBSITES_PORT = 3005
    HOSTNAME = 0.0.0.0
-   NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+   NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
    NEXT_PUBLIC_SALES_URL = https://etelios-hrms-sales.azurewebsites.net
    NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
    ```
@@ -418,7 +418,7 @@ For **each of the 7 App Services**, perform the following:
    PORT = 3006
    WEBSITES_PORT = 3006
    HOSTNAME = 0.0.0.0
-   NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+   NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
    NEXT_PUBLIC_ADMIN_URL = https://etelios-hrms-admin.azurewebsites.net
    NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
    ```

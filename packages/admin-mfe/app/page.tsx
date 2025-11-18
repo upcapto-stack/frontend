@@ -83,8 +83,9 @@ export default function AdminDashboard() {
                     return
                   }
                   
-                  // Fallback to tenant-admin dashboard
-                  window.location.href = dashboardUrl
+                  // Fallback to Shell tenant-admin dashboard
+                  const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+                  window.location.href = `${shellUrl}/tenant-admin`
                 }}
                 className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold no-underline transition-all duration-300 shadow-lg hover:bg-blue-700 hover:scale-105"
               >

@@ -107,7 +107,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
       alert('Employee updated successfully!')
       
       // Redirect to employees list
-      router.push('/admin/employees')
+      router.push('/employees')
     } catch {
       alert('Error updating employee. Please try again.')
     } finally {
@@ -121,7 +121,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-200">Loading employee data...</p>
+            <p className="text-gray-600 dark:text-gray-200">Loading employee data...</p>
           </div>
         </div>
       </AdminLayout>
@@ -130,7 +130,8 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
@@ -143,8 +144,11 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
               <span>Back</span>
             </Button>
             <div>
-              <h1 className="text-3xl font-bold text-white">Edit Employee</h1>
-              <p className="text-gray-200">Update employee information</p>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+                <User className="h-8 w-8 mr-3 text-blue-600" />
+                Edit Employee
+              </h1>
+              <p className="text-gray-600 dark:text-gray-200">Update employee information</p>
             </div>
           </div>
         </div>
@@ -356,6 +360,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
             </form>
           </CardContent>
         </Card>
+        </div>
       </div>
     </AdminLayout>
   )

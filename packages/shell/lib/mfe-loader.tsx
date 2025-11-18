@@ -107,7 +107,7 @@ const MFE_CONFIG = {
     module: './Dashboard'
   },
   admin: {
-    url: process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3006',
+    url: process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3007',
     scope: 'admin',
     module: './Dashboard'
   }

@@ -10,14 +10,4 @@
      · serverActions
 
  [32m[1m✓[22m[39m Starting...
- [32m[1m✓[22m[39m Ready in 2.2s
- [37m[1m○[22m[39m Compiling / ...
- [32m[1m✓[22m[39m Compiled / in 1845ms (711 modules)
- [32m[1m✓[22m[39m Compiled in 392ms (278 modules)
- GET / [32m200[39m in 2318ms
- [37m[1m○[22m[39m Compiling /favicon.ico ...
- [32m[1m✓[22m[39m Compiled /favicon.ico in 1070ms (450 modules)
- GET /favicon.ico [32m200[39m in 1163ms
- GET / [32m200[39m in 225ms
- [32m[1m✓[22m[39m Compiled /customers/segments in 293ms (708 modules)
- GET /customers/segments [32m200[39m in 411ms
+ [32m[1m✓[22m[39m Ready in 3s

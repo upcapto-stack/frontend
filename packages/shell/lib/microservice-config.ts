@@ -64,7 +64,7 @@ export const MICROSERVICE_CONFIG: Record<string, MicroserviceConfig> = {
   admin: {
     name: 'admin',
     displayName: 'Admin Microservice',
-    defaultPort: 3006,
+    defaultPort: 3007,
     envVarName: 'NEXT_PUBLIC_ADMIN_URL',
     description: 'Administration and System Management'
   }
@@ -124,6 +124,6 @@ export const DEVELOPMENT_URLS = {
   inventory: 'http://localhost:3003',
   financial: 'http://localhost:3004',
   sales: 'http://localhost:3005',
-  admin: 'http://localhost:3006'
+  admin: 'http://localhost:3007'
 } as const
 

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ import {
 import { Input } from '@/components/ui/input'
 
 export default function TenantsPage() {
+  const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('All Status')
 
@@ -78,6 +80,26 @@ export default function TenantsPage() {
     return matchesSearch && matchesStatus
   })
 
+  // Button handlers
+  const handleAddTenant = () => {
+    router.push('/tenants/new')
+  }
+
+  const handleViewTenant = (tenantId: string) => {
+    router.push(`/tenants/${tenantId}`)
+  }
+
+  const handleEditTenant = (tenantId: string) => {
+    router.push(`/tenants/${tenantId}/edit`)
+  }
+
+  const handleDeleteTenant = (tenantId: string, tenantName: string) => {
+    if (confirm(`Are you sure you want to delete tenant "${tenantName}"?`)) {
+      // Handle delete logic here
+      alert('Tenant deleted successfully!')
+    }
+  }
+
   return (
     <AdminLayout>
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
@@ -88,7 +110,10 @@ export default function TenantsPage() {
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">🏢 Tenants</h1>
               <p className="text-gray-600 dark:text-gray-400 mt-1">Manage multi-tenant organizations</p>
             </div>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button 
+              onClick={handleAddTenant}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add Tenant
             </Button>
@@ -214,15 +239,30 @@ export default function TenantsPage() {
                     </div>
                   </div>
                   <div className="flex items-center space-x-2 pt-4 border-t">
-                    <Button variant="outline" size="sm" className="flex-1">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="flex-1"
+                      onClick={() => handleViewTenant(tenant.id)}
+                    >
                       <Eye className="h-4 w-4 mr-2" />
                       View
                     </Button>
-                    <Button variant="outline" size="sm" className="flex-1">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="flex-1"
+                      onClick={() => handleEditTenant(tenant.id)}
+                    >
                       <Edit className="h-4 w-4 mr-2" />
                       Edit
                     </Button>
-                    <Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => handleDeleteTenant(tenant.id, tenant.name)}
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -243,7 +283,10 @@ export default function TenantsPage() {
                   }
                 </p>
                 {!searchTerm && selectedStatus === 'All Status' && (
-                  <Button className="bg-blue-600 hover:bg-blue-700">
+                  <Button 
+                    onClick={handleAddTenant}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+                  >
                     <Plus className="h-4 w-4 mr-2" />
                     Add First Tenant
                   </Button>

@@ -23,11 +23,11 @@
 
 | Variable Name | Example Value | Description |
 |--------------|---------------|-------------|
-| `NEXT_PUBLIC_HRMS_API_URL` | `https://your-backend-api.azurewebsites.net/api/hrms` | HRMS-specific API endpoint |
-| `NEXT_PUBLIC_PAYROLL_API_URL` | `https://your-backend-api.azurewebsites.net/api/payroll` | Payroll service API (optional) |
-| `NEXT_PUBLIC_HR_SERVICE_URL` | `https://your-backend-api.azurewebsites.net/api/hr` | HR service API (optional) |
-| `NEXT_PUBLIC_ATTENDANCE_SERVICE_URL` | `https://your-backend-api.azurewebsites.net/api/attendance` | Attendance service API (optional) |
-| `NEXT_PUBLIC_FINANCIAL_SERVICE_URL` | `https://your-backend-api.azurewebsites.net/api/financial` | Financial service API (optional) |
+| `NEXT_PUBLIC_HRMS_API_URL` | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/hrms` | HRMS-specific API endpoint |
+| `NEXT_PUBLIC_PAYROLL_API_URL` | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/payroll` | Payroll service API (optional) |
+| `NEXT_PUBLIC_HR_SERVICE_URL` | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/hr` | HR service API (optional) |
+| `NEXT_PUBLIC_ATTENDANCE_SERVICE_URL` | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/attendance` | Attendance service API (optional) |
+| `NEXT_PUBLIC_FINANCIAL_SERVICE_URL` | `https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/financial` | Financial service API (optional) |
 
 **Important Notes:**
 - ✅ Sabhi URLs **full HTTPS URLs** hain (no trailing slash)
@@ -144,7 +144,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3000
 WEBSITES_PORT = 3000
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
 NEXT_PUBLIC_CRM_URL = https://etelios-hrms-crm.azurewebsites.net
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-hrms.azurewebsites.net
@@ -163,7 +163,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3001
 WEBSITES_PORT = 3001
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_CRM_URL = https://etelios-hrms-crm.azurewebsites.net
 NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
 ```
@@ -177,9 +177,9 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3002
 WEBSITES_PORT = 3002
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_HRMS_URL = https://etelios-hrms-hrms.azurewebsites.net
-NEXT_PUBLIC_HRMS_API_URL = https://your-backend-api.azurewebsites.net/api/hrms
+  NEXT_PUBLIC_HRMS_API_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/hrms
 NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
 ```
 
@@ -192,7 +192,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3003
 WEBSITES_PORT = 3003
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_INVENTORY_URL = https://etelios-hrms-inventory.azurewebsites.net
 NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
 ```
@@ -206,7 +206,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3004
 WEBSITES_PORT = 3004
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_FINANCIAL_URL = https://etelios-hrms-financial.azurewebsites.net
 NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
 ```
@@ -220,7 +220,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3005
 WEBSITES_PORT = 3005
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_SALES_URL = https://etelios-hrms-sales.azurewebsites.net
 NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
 ```
@@ -234,7 +234,7 @@ NEXT_TELEMETRY_DISABLED = 1
 PORT = 3006
 WEBSITES_PORT = 3006
 HOSTNAME = 0.0.0.0
-NEXT_PUBLIC_API_BASE_URL = https://your-backend-api.azurewebsites.net/api
+NEXT_PUBLIC_API_BASE_URL = https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
 NEXT_PUBLIC_ADMIN_URL = https://etelios-hrms-admin.azurewebsites.net
 NEXT_PUBLIC_SHELL_URL = https://etelios-hrms-shell.azurewebsites.net
 ```

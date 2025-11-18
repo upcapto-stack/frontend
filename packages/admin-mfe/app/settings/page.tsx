@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { Settings, Globe, Bell, Lock, Mail, Smartphone, Database, Shield, Check, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Lock as LockIcon, Database as DatabaseIcon, Smartphone as SmartphoneIcon, Globe as GlobeIcon, Check as CheckIcon } from 'lucide-react'
 
 export default function SettingsPage() {
@@ -14,16 +15,20 @@ export default function SettingsPage() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+    <AdminLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-white">Settings</h1>
-        <p className="text-gray-200 mt-1">Configure system settings and preferences</p>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+          <Settings className="h-8 w-8 mr-3 text-blue-600" />
+          Settings
+        </h1>
+        <p className="text-gray-600 dark:text-gray-300 mt-1">Configure system settings and preferences</p>
       </div>
 
       <div className="grid grid-cols-12 gap-6">
         {/* Sidebar */}
         <div className="col-span-3">
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-sm border border-white/20 p-4">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4">
             <nav className="space-y-1">
               {tabs.map((tab) => (
                 <button
@@ -31,8 +36,8 @@ export default function SettingsPage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
                     activeTab === tab.id
-                      ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-400'
-                      : 'text-gray-200 hover:bg-white/10'
+                      ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                   }`}
                 >
                   <tab.icon className="h-5 w-5" />
@@ -45,14 +50,14 @@ export default function SettingsPage() {
 
         {/* Content */}
         <div className="col-span-9">
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-sm border border-white/20 p-6">
+          <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
             {activeTab === 'general' && (
               <div className="space-y-6">
-                <h2 className="text-xl font-bold text-white">General Settings</h2>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">General Settings</h2>
                 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-200 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Company Name
                     </label>
                     <input
@@ -63,7 +68,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-200 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Business Email
                     </label>
                     <input
@@ -74,7 +79,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-200 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Time Zone
                     </label>
                     <select className="w-full px-4 py-2 border border-white/30 rounded-lg bg-white/20 text-white">
@@ -85,7 +90,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-200 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                       Currency
                     </label>
                     <select className="w-full px-4 py-2 border border-white/30 rounded-lg bg-white/20 text-white">
@@ -262,7 +267,8 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </AdminLayout>
   )
 }
 

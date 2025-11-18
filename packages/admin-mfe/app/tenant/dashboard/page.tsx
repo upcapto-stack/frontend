@@ -111,7 +111,7 @@ export default function TenantDashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-300">Failed to load tenant data</p>
+          <p className="text-gray-600 dark:text-gray-300">Failed to load tenant data</p>
           <Button onClick={() => window.location.reload()} className="mt-4">
             <RefreshCw className="w-4 h-4 mr-2" />
             Retry

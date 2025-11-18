@@ -28,11 +28,14 @@ export default function AuditLogsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-white">Audit Logs</h1>
-          <p className="text-gray-200 mt-1">Track all system activities and changes</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+            <Shield className="h-8 w-8 mr-3 text-blue-600" />
+            Audit Logs
+          </h1>
+          <p className="text-gray-600 dark:text-gray-300 mt-1">Track all system activities and changes</p>
         </div>
         <button className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
           <Filter className="h-5 w-5" />

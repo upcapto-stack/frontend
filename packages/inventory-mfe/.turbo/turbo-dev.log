@@ -10,20 +10,4 @@
      · serverActions
 
  [32m[1m✓[22m[39m Starting...
- [32m[1m✓[22m[39m Ready in 2.2s
- [37m[1m○[22m[39m Compiling /dashboard ...
- [32m[1m✓[22m[39m Compiled /dashboard in 2.3s (753 modules)
- [32m[1m✓[22m[39m Compiled in 424ms (300 modules)
- GET /dashboard [32m200[39m in 2773ms
- [32m[1m✓[22m[39m Compiled /logistics/analytics in 300ms (749 modules)
- GET /logistics/analytics [32m200[39m in 520ms
- [32m[1m✓[22m[39m Compiled /logistics/fleet in 166ms (756 modules)
- GET /logistics/fleet [32m200[39m in 306ms
- [32m[1m✓[22m[39m Compiled /logistics/fuel in 207ms (763 modules)
- GET /logistics/fuel [32m200[39m in 300ms
- [32m[1m✓[22m[39m Compiled /logistics/compliance in 192ms (770 modules)
- GET /logistics/compliance [32m200[39m in 300ms
- GET /logistics/compliance [32m200[39m in 80ms
- [32m[1m✓[22m[39m Compiled /favicon.ico in 266ms (487 modules)
- GET /favicon.ico [32m200[39m in 358ms
- GET /dashboard [32m200[39m in 192ms
+ [32m[1m✓[22m[39m Ready in 2.8s

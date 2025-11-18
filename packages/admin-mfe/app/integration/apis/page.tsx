@@ -1,6 +1,6 @@
 'use client'
 
-import Layout from '@/components/layout/Layout'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -27,8 +27,9 @@ export default function APIManagementPage() {
     }
 
   return (
-    <Layout>
-      <div className="space-y-6">
+    <AdminLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
@@ -41,8 +42,11 @@ export default function APIManagementPage() {
               Back
             </Button>
             <div>
-              <h1 className="text-3xl font-bold text-black dark:text-white">API Management</h1>
-              <p className="text-black dark:text-white">api management management and tracking</p>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+                <Globe className="h-8 w-8 mr-3 text-blue-600" />
+                API Management
+              </h1>
+              <p className="text-gray-600 dark:text-gray-300">API management and tracking</p>
             </div>
           </div>
           <Button 
@@ -187,7 +191,8 @@ export default function APIManagementPage() {
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
-    </Layout>
+    </AdminLayout>
   )
 }

@@ -106,7 +106,7 @@ export default function AdminReports() {
     : reports.filter(report => report.module === modules.find(m => m.id === selectedModule)?.name)
 
   const handleViewReport = (reportId: number) => {
-    router.push(`/admin/reports/${reportId}`)
+    router.push(`/reports/${reportId}`)
   }
 
   const handleDownloadReport = (reportId: number) => {
@@ -120,42 +120,46 @@ export default function AdminReports() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white">Reports Dashboard</h1>
-            <p className="text-gray-200">Generate and manage reports from all modules</p>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        <div className="space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+                <FileText className="h-8 w-8 mr-3 text-blue-600" />
+                Reports Dashboard
+              </h1>
+              <p className="text-gray-600 dark:text-gray-300">Generate and manage reports from all modules</p>
+            </div>
+            <div className="flex items-center space-x-3">
+              <select
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+              >
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+                <option value="1y">Last year</option>
+              </select>
+              <Button 
+                onClick={() => handleGenerateReport(selectedModule)}
+                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Generate Report
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center space-x-3">
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="px-3 py-2 border border-white/30 rounded-md bg-white/20 text-white"
-            >
-              <option value="7d">Last 7 days</option>
-              <option value="30d">Last 30 days</option>
-              <option value="90d">Last 90 days</option>
-              <option value="1y">Last year</option>
-            </select>
-            <Button 
-              onClick={() => handleGenerateReport(selectedModule)}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              <FileText className="h-4 w-4 mr-2" />
-              Generate Report
-            </Button>
-          </div>
-        </div>
 
         {/* Module Selection */}
-        <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-gray-200 dark:border-gray-700 shadow-lg">
           <CardHeader>
-            <CardTitle className="flex items-center space-x-2 text-white">
+            <CardTitle className="flex items-center space-x-2 text-gray-900 dark:text-white">
               <Filter className="h-5 w-5" />
               <span>Select Module</span>
             </CardTitle>
-            <CardDescription className="text-gray-200">Choose a module to view its reports or generate new ones</CardDescription>
+            <CardDescription className="text-gray-600 dark:text-gray-300">Choose a module to view its reports or generate new ones</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -166,11 +170,11 @@ export default function AdminReports() {
                   className={`p-4 rounded-lg border-2 transition-all ${
                     selectedModule === module.id
                       ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                      : 'border-white/20 hover:border-gray-300 dark:hover:border-gray-600'
+                      : 'border-gray-300 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500 bg-white dark:bg-gray-800'
                   }`}
                 >
                   <module.icon className={`h-6 w-6 mx-auto mb-2 ${module.color}`} />
-                  <p className="text-sm font-medium text-white">{module.name}</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">{module.name}</p>
                 </button>
               ))}
             </div>
@@ -180,37 +184,37 @@ export default function AdminReports() {
         {/* Reports List */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-white">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
               {selectedModule === 'all' ? 'All Reports' : `${modules.find(m => m.id === selectedModule)?.name} Reports`}
             </h2>
-            <span className="text-sm text-gray-200">
+            <span className="text-sm text-gray-600 dark:text-gray-300">
               {filteredReports.length} report{filteredReports.length !== 1 ? 's' : ''}
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredReports.map((report) => (
-              <Card key={report.id} className="hover:shadow-lg transition-shadow bg-white/10 backdrop-blur-sm border-white/20">
+              <Card key={report.id} className="hover:shadow-xl transition-all duration-200 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-gray-200 dark:border-gray-700 shadow-lg">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <FileText className="h-5 w-5 text-blue-400" />
-                      <Badge variant="secondary" className="text-xs text-white bg-white/20 border-white/30">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                      <Badge variant="secondary" className="text-xs text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 border-gray-300 dark:border-gray-600">
                         {report.module}
                       </Badge>
                     </div>
                     <Badge 
                       variant={report.status === 'ready' ? 'default' : 'secondary'}
-                      className={report.status === 'ready' ? 'bg-green-400/20 text-green-300 border-green-400/30' : 'text-white bg-white/20 border-white/30'}
+                      className={report.status === 'ready' ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400 border-green-300 dark:border-green-700' : 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400 border-yellow-300 dark:border-yellow-700'}
                     >
                       {report.status}
                     </Badge>
                   </div>
-                  <CardTitle className="text-lg text-white">{report.title}</CardTitle>
-                  <CardDescription className="text-gray-200">{report.description}</CardDescription>
+                  <CardTitle className="text-lg text-gray-900 dark:text-white">{report.title}</CardTitle>
+                  <CardDescription className="text-gray-600 dark:text-gray-300">{report.description}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="space-y-2 text-sm text-gray-200">
+                  <div className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
                     <div className="flex items-center space-x-2">
                       <Calendar className="h-4 w-4" />
                       <span>Last generated: {new Date(report.lastGenerated).toLocaleDateString()}</span>
@@ -334,6 +338,7 @@ export default function AdminReports() {
               </div>
             </CardContent>
           </Card>
+        </div>
         </div>
       </div>
     </AdminLayout>

@@ -4,3 +4,214 @@
 
 turbo 2.6.0
 
+• Packages in scope: @etelios/shared, admin-mfe, crm-mfe, financial-mfe, hrms-mfe, inventory-mfe, sales-mfe, shell
+• Running build in 8 packages
+• Remote caching disabled
+hrms-mfe:build: cache miss, executing 260a7c49576ec3bd
+crm-mfe:build: cache miss, executing e95c91a5d4c38c5c
+inventory-mfe:build: cache miss, executing c303473cf63a2986
+admin-mfe:build: cache miss, executing b147a26e249ea98e
+sales-mfe:build: cache miss, executing 1d18b5ec607eff58
+shell:build: cache miss, executing 9f67649ebf396de9
+financial-mfe:build: cache miss, executing a4f08102df91dbd5
+@etelios/shared:build: cache hit, replaying logs 6ac1920531ad1b8d
+@etelios/shared:build: 
+@etelios/shared:build: > @etelios/shared@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/shared
+@etelios/shared:build: > npx tsc
+@etelios/shared:build: 
+hrms-mfe:build: 
+hrms-mfe:build: > hrms-mfe@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe
+hrms-mfe:build: > npx next build
+hrms-mfe:build: 
+crm-mfe:build: 
+crm-mfe:build: > crm-mfe@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/crm-mfe
+crm-mfe:build: > npx next build
+crm-mfe:build: 
+admin-mfe:build: 
+admin-mfe:build: > admin-mfe@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe
+admin-mfe:build: > npx next build
+admin-mfe:build: 
+shell:build: 
+shell:build: > shell@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/shell
+shell:build: > npx next build
+shell:build: 
+financial-mfe:build: 
+financial-mfe:build: > financial-mfe@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/financial-mfe
+financial-mfe:build: > npx next build
+financial-mfe:build: 
+inventory-mfe:build: 
+inventory-mfe:build: > inventory-mfe@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/inventory-mfe
+inventory-mfe:build: > npx next build
+inventory-mfe:build: 
+sales-mfe:build: 
+sales-mfe:build: > sales-mfe@1.0.0 build /Users/yuvrajsingh/Documents/hrms-frontend/packages/sales-mfe
+sales-mfe:build: > npx next build
+sales-mfe:build: 
+shell:build:    ▲ Next.js 15.5.6
+shell:build:    - Environments: .env.local
+shell:build:    - Experiments (use with caution):
+shell:build:      · serverActions
+shell:build:      · optimizePackageImports
+shell:build: 
+crm-mfe:build:    ▲ Next.js 15.5.6
+crm-mfe:build:    - Environments: .env.local
+crm-mfe:build:    - Experiments (use with caution):
+crm-mfe:build:      · serverActions
+crm-mfe:build: 
+sales-mfe:build:    ▲ Next.js 15.5.6
+sales-mfe:build:    - Environments: .env.local
+sales-mfe:build:    - Experiments (use with caution):
+sales-mfe:build:      · serverActions
+sales-mfe:build:      · optimizePackageImports
+sales-mfe:build: 
+hrms-mfe:build:    ▲ Next.js 15.5.6
+hrms-mfe:build:    - Environments: .env.local
+hrms-mfe:build:    - Experiments (use with caution):
+hrms-mfe:build:      · serverActions
+hrms-mfe:build: 
+inventory-mfe:build:    ▲ Next.js 15.5.6
+inventory-mfe:build:    - Environments: .env.local
+inventory-mfe:build:    - Experiments (use with caution):
+inventory-mfe:build:      · serverActions
+inventory-mfe:build: 
+financial-mfe:build:    ▲ Next.js 15.5.6
+financial-mfe:build:    - Environments: .env.local
+financial-mfe:build:    - Experiments (use with caution):
+financial-mfe:build:      · serverActions
+financial-mfe:build: 
+admin-mfe:build:    ▲ Next.js 15.5.6
+admin-mfe:build:    - Environments: .env.local
+admin-mfe:build:    - Experiments (use with caution):
+admin-mfe:build:      · serverActions
+admin-mfe:build: 
+shell:build:    Creating an optimized production build ...
+crm-mfe:build:    Creating an optimized production build ...
+sales-mfe:build:    Creating an optimized production build ...
+financial-mfe:build:    Creating an optimized production build ...
+hrms-mfe:build:    Creating an optimized production build ...
+inventory-mfe:build:    Creating an optimized production build ...
+admin-mfe:build:    Creating an optimized production build ...
+admin-mfe:build: Failed to compile.
+admin-mfe:build: 
+admin-mfe:build: ./app/employees/new/page.tsx
+admin-mfe:build: Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+admin-mfe:build:      ,-[[36;1;4m/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/app/employees/new/page.tsx[0m:422:1]
+admin-mfe:build:  [2m419[0m |       </div>
+admin-mfe:build:  [2m420[0m |     </AdminLayout>
+admin-mfe:build:  [2m421[0m |   )
+admin-mfe:build:  [2m422[0m | }
+admin-mfe:build:      : [35;1m^[0m
+admin-mfe:build:      `----
+admin-mfe:build:   [31mx[0m Expected '</', got 'jsx text (
+admin-mfe:build:   [31m|[0m   )
+admin-mfe:build:   [31m|[0m })'
+admin-mfe:build:      ,-[[36;1;4m/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/app/employees/new/page.tsx[0m:420:1]
+admin-mfe:build:  [2m417[0m |             </Card>
+admin-mfe:build:  [2m418[0m |             </div>
+admin-mfe:build:  [2m419[0m |           </div>
+admin-mfe:build:  [2m420[0m | [35;1m,[0m[35;1m-[0m[35;1m>[0m     </AdminLayout>
+admin-mfe:build:  [2m421[0m | [35;1m|[0m     )
+admin-mfe:build:  [2m422[0m | [35;1m`[0m[35;1m-[0m[35;1m>[0m }
+admin-mfe:build:      `----
+admin-mfe:build: 
+admin-mfe:build: Caused by:
+admin-mfe:build:     Syntax Error
+admin-mfe:build: 
+admin-mfe:build: Import trace for requested module:
+admin-mfe:build: ./app/employees/new/page.tsx
+admin-mfe:build: 
+admin-mfe:build: ./app/employees/page.tsx
+admin-mfe:build: Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+admin-mfe:build:      ,-[[36;1;4m/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/app/employees/page.tsx[0m:288:1]
+admin-mfe:build:  [2m285[0m |       </div>
+admin-mfe:build:  [2m286[0m |     </AdminLayout>
+admin-mfe:build:  [2m287[0m |   )
+admin-mfe:build:  [2m288[0m | }
+admin-mfe:build:      : [35;1m^[0m
+admin-mfe:build:      `----
+admin-mfe:build:   [31mx[0m Expected '</', got 'jsx text (
+admin-mfe:build:   [31m|[0m   )
+admin-mfe:build:   [31m|[0m })'
+admin-mfe:build:      ,-[[36;1;4m/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/app/employees/page.tsx[0m:286:1]
+admin-mfe:build:  [2m283[0m |               </Card>
+admin-mfe:build:  [2m284[0m |             )}
+admin-mfe:build:  [2m285[0m |           </div>
+admin-mfe:build:  [2m286[0m | [35;1m,[0m[35;1m-[0m[35;1m>[0m     </AdminLayout>
+admin-mfe:build:  [2m287[0m | [35;1m|[0m     )
+admin-mfe:build:  [2m288[0m | [35;1m`[0m[35;1m-[0m[35;1m>[0m }
+admin-mfe:build:      `----
+admin-mfe:build: 
+admin-mfe:build: Caused by:
+admin-mfe:build:     Syntax Error
+admin-mfe:build: 
+admin-mfe:build: Import trace for requested module:
+admin-mfe:build: ./app/employees/page.tsx
+admin-mfe:build: 
+admin-mfe:build: ./app/organizations/page.tsx
+admin-mfe:build: Error:   [31mx[0m Expected '</', got 'jsx text (
+admin-mfe:build:   [31m|[0m
+admin-mfe:build:   [31m|[0m         )'
+admin-mfe:build:      ,-[[36;1;4m/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/app/organizations/page.tsx[0m:114:1]
+admin-mfe:build:  [2m111[0m |                     <Building2 className="h-6 w-6 text-blue-600" />
+admin-mfe:build:  [2m112[0m |                 </div>
+admin-mfe:build:  [2m113[0m |               </div>
+admin-mfe:build:  [2m114[0m | [35;1m,[0m[35;1m-[0m[35;1m>[0m         </div>
+admin-mfe:build:  [2m115[0m | [35;1m|[0m   
+admin-mfe:build:  [2m116[0m | [35;1m`[0m[35;1m-[0m[35;1m>[0m         <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 shadow-sm border border-white/20">
+admin-mfe:build:  [2m117[0m |               <div className="flex items-center justify-between">
+admin-mfe:build:  [2m118[0m |                 <div>
+admin-mfe:build:  [2m119[0m |                   <p className="text-sm text-gray-200">Total Employees</p>
+admin-mfe:build:      `----
+admin-mfe:build: 
+admin-mfe:build: Caused by:
+admin-mfe:build:     Syntax Error
+admin-mfe:build: 
+admin-mfe:build: Import trace for requested module:
+admin-mfe:build: ./app/organizations/page.tsx
+admin-mfe:build: 
+admin-mfe:build: ./app/reports/page.tsx
+admin-mfe:build: Error:   [31mx[0m Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+admin-mfe:build:      ,-[[36;1;4m/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/app/reports/page.tsx[0m:345:1]
+admin-mfe:build:  [2m342[0m |       </div>
+admin-mfe:build:  [2m343[0m |     </AdminLayout>
+admin-mfe:build:  [2m344[0m |   )
+admin-mfe:build:  [2m345[0m | }
+admin-mfe:build:      : [35;1m^[0m
+admin-mfe:build:      `----
+admin-mfe:build:   [31mx[0m Expected '</', got 'jsx text (
+admin-mfe:build:   [31m|[0m   )
+admin-mfe:build:   [31m|[0m })'
+admin-mfe:build:      ,-[[36;1;4m/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe/app/reports/page.tsx[0m:343:1]
+admin-mfe:build:  [2m340[0m |               </Card>
+admin-mfe:build:  [2m341[0m |             </div>
+admin-mfe:build:  [2m342[0m |           </div>
+admin-mfe:build:  [2m343[0m | [35;1m,[0m[35;1m-[0m[35;1m>[0m     </AdminLayout>
+admin-mfe:build:  [2m344[0m | [35;1m|[0m     )
+admin-mfe:build:  [2m345[0m | [35;1m`[0m[35;1m-[0m[35;1m>[0m }
+admin-mfe:build:      `----
+admin-mfe:build: 
+admin-mfe:build: Caused by:
+admin-mfe:build:     Syntax Error
+admin-mfe:build: 
+admin-mfe:build: Import trace for requested module:
+admin-mfe:build: ./app/reports/page.tsx
+admin-mfe:build: 
+admin-mfe:build: 
+admin-mfe:build: > Build failed because of webpack errors
+admin-mfe:build:  ELIFECYCLE  Command failed with exit code 1.
+admin-mfe:build: ERROR: command finished with error: command (/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe) /Users/yuvrajsingh/.nvm/versions/node/v20.19.5/bin/pnpm run build exited (1)
+sales-mfe:build:  ELIFECYCLE  Command failed with exit code 130.
+financial-mfe:build:  ELIFECYCLE  Command failed with exit code 130.
+hrms-mfe:build:  ELIFECYCLE  Command failed with exit code 130.
+shell:build:  ELIFECYCLE  Command failed with exit code 130.
+crm-mfe:build:  ELIFECYCLE  Command failed with exit code 130.
+inventory-mfe:build:  ELIFECYCLE  Command failed with exit code 130.
+admin-mfe#build: command (/Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe) /Users/yuvrajsingh/.nvm/versions/node/v20.19.5/bin/pnpm run build exited (1)
+
+ Tasks:    1 successful, 8 total
+Cached:    1 cached, 8 total
+  Time:    10.416s 
+Failed:    admin-mfe#build
+
+ ERROR  run failed: command  exited (1)
+ ELIFECYCLE  Command failed with exit code 1.

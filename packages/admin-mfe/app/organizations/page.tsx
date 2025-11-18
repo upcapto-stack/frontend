@@ -1,9 +1,16 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import AdminLayout from '@/components/layout/AdminLayout'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { Plus, Search, Building2, Edit, Trash2, Users, Settings, Eye, Filter, User } from 'lucide-react'
 
 export default function OrganizationsPage() {
+  const router = useRouter()
   const [searchQuery, setSearchQuery] = useState('')
   const [organizations, setOrganizations] = useState([
     {
@@ -46,39 +53,66 @@ export default function OrganizationsPage() {
     org.code.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
+  // Button handlers
+  const handleAddOrganization = () => {
+    router.push('/organizations/new')
+  }
+
+  const handleViewOrganization = (orgId: string) => {
+    router.push(`/organizations/${orgId}`)
+  }
+
+  const handleEditOrganization = (orgId: string) => {
+    router.push(`/organizations/${orgId}/edit`)
+  }
+
+  const handleDeleteOrganization = (orgId: string, orgName: string) => {
+    if (confirm(`Are you sure you want to delete organization "${orgName}"?`)) {
+      setOrganizations(prev => prev.filter(org => org.id !== orgId))
+      alert('Organization deleted successfully!')
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
-      {/* Header */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white">
-              Organizations
-            </h1>
-            <p className="text-gray-200 mt-1">
-              Manage your business units and organizations
-            </p>
+    <AdminLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        {/* Header */}
+        <div className="mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+                <Building2 className="h-8 w-8 mr-3 text-blue-600" />
+                Organizations
+              </h1>
+              <p className="text-gray-600 dark:text-gray-300 mt-1">
+                Manage your business units and organizations
+              </p>
+            </div>
+            <Button 
+              onClick={handleAddOrganization}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              Add Organization
+            </Button>
           </div>
-          <button className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-            <Plus className="h-5 w-5" />
-            <span>Add Organization</span>
-          </button>
         </div>
-      </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 shadow-sm border border-white/20">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-200">Total Organizations</p>
-              <p className="text-2xl font-bold text-white mt-1">{organizations.length}</p>
+        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-gray-200 dark:border-gray-700 shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-300">Total Organizations</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{organizations.length}</p>
+              </div>
+              <div className="p-3 bg-blue-100 dark:bg-blue-900/20 rounded-lg">
+                <Building2 className="h-6 w-6 text-blue-600" />
+              </div>
             </div>
-            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-              <Building2 className="h-6 w-6 text-blue-400" />
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 shadow-sm border border-white/20">
           <div className="flex items-center justify-between">
@@ -209,7 +243,8 @@ export default function OrganizationsPage() {
           </div>
         ))}
       </div>
-    </div>
+      </div>
+    </AdminLayout>
   )
 }
 

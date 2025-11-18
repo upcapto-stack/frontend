@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import AdminLayout from '@/components/layout/AdminLayout'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Activity, Search, Calendar, User, Clock, AlertTriangle, CheckCircle, XCircle, Info, Globe } from 'lucide-react'
 
 export default function ActivityLogPage() {
+  const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
   const [filterUser, setFilterUser] = useState('')
   const [filterAction, setFilterAction] = useState('')
@@ -142,7 +145,8 @@ export default function ActivityLogPage() {
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 flex items-center justify-center p-4">
+    <AdminLayout>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-7xl">
         {/* Main Container */}
         <div className="bg-gradient-to-br from-white/90 to-white/70 dark:from-slate-800/90 dark:to-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 rounded-2xl shadow-2xl overflow-hidden">
@@ -317,6 +321,7 @@ export default function ActivityLogPage() {
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </AdminLayout>
   )
 }

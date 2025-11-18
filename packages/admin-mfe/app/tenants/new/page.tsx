@@ -1,213 +1,314 @@
 'use client'
 
-import { useState, Suspense } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Building2, ArrowLeft, X, Loader2 } from 'lucide-react'
+import { ArrowLeft, Building2, Globe, Mail, Phone, MapPin, CreditCard, Package, Save, X } from 'lucide-react'
+import { apiClient } from '@/lib/api'
 
-function AddTenantContent() {
+interface TenantFormData {
+  name: string
+  domain: string
+  email: string
+  phone: string
+  address: string
+  city: string
+  country: string
+  plan: 'basic' | 'premium' | 'enterprise'
+  modules: string[]
+  storageLimit: number
+  primaryColor: string
+  secondaryColor: string
+}
+
+export default function NewTenantPage() {
   const router = useRouter()
-  const [formData, setFormData] = useState({
+  const [loading, setLoading] = useState(false)
+  const [formData, setFormData] = useState<TenantFormData>({
     name: '',
     domain: '',
     email: '',
+    phone: '',
+    address: '',
+    city: '',
+    country: '',
     plan: 'basic',
-    status: 'active'
+    modules: [],
+    storageLimit: 25,
+    primaryColor: '#3B82F6',
+    secondaryColor: '#1E40AF'
   })
-  const [loading, setLoading] = useState(false)
+
+  const availableModules = [
+    { id: 'hrms', name: 'HRMS', description: 'Human Resource Management' },
+    { id: 'crm', name: 'CRM', description: 'Customer Relationship Management' },
+    { id: 'financial', name: 'Financial', description: 'Financial Management' },
+    { id: 'inventory', name: 'Inventory', description: 'Inventory Management' },
+    { id: 'sales', name: 'Sales', description: 'Sales Management' }
+  ]
+
+  const plans = [
+    { id: 'basic', name: 'Basic', price: '$29/month', storage: '25GB', users: '10 users' },
+    { id: 'premium', name: 'Premium', price: '$99/month', storage: '100GB', users: '50 users' },
+    { id: 'enterprise', name: 'Enterprise', price: '$299/month', storage: '500GB', users: 'Unlimited' }
+  ]
+
+  const handleInputChange = (field: keyof TenantFormData, value: any) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }))
+  }
+
+  const handleModuleToggle = (moduleId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      modules: prev.modules.includes(moduleId)
+        ? prev.modules.filter(m => m !== moduleId)
+        : [...prev.modules, moduleId]
+    }))
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
-    // Handle form submission
-    setLoading(false)
-    router.push('/admin/super-admin')
-  }
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
+    try {
+      await apiClient.createTenant(formData)
+      router.push('/super-admin?tab=tenants')
+    } catch (error) {
+      console.error('Error creating tenant:', error)
+      alert('Error creating tenant. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
     <AdminLayout>
-      <div className="p-4 sm:p-6 lg:p-8">
-        {/* Header */}
-        <div className="mb-6 lg:mb-8">
-          <div className="flex items-center space-x-4 mb-4">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="mb-6">
             <Button
               variant="outline"
               onClick={() => router.back()}
-              className="flex items-center space-x-2"
+              className="mb-4"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back</span>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
             </Button>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+              Create New Tenant
+            </h1>
+            <p className="text-gray-600 dark:text-gray-300">
+              Set up a new tenant organization with modules and configuration
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white">
-            Add New Tenant
-          </h1>
-          <p className="text-gray-200 mt-2">
-            Create a new tenant company in the system
-          </p>
-        </div>
 
-        {/* Form */}
-        <div className="max-w-2xl">
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-6">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Company Information */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white">
-                  Company Information
-                </h3>
-                
-                <div>
-                  <Label htmlFor="name" className="text-sm font-medium text-gray-200">
-                    Company Name *
-                  </Label>
-                  <Input
-                    id="name"
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                    placeholder="Enter company name"
-                    className="mt-1 bg-white/20 border-white/30 text-white"
-                    required
-                  />
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Basic Information */}
+            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Building2 className="h-5 w-5 mr-2 text-blue-500" />
+                  Basic Information
+                </CardTitle>
+                <CardDescription>
+                  Enter the basic details for the new tenant
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="name">Organization Name *</Label>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      onChange={(e) => handleInputChange('name', e.target.value)}
+                      placeholder="Enter organization name"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="domain">Domain *</Label>
+                    <div className="flex">
+                      <Input
+                        id="domain"
+                        value={formData.domain}
+                        onChange={(e) => handleInputChange('domain', e.target.value)}
+                        placeholder="company-name"
+                        required
+                      />
+                      <span className="flex items-center px-3 bg-gray-100 dark:bg-gray-700 border border-l-0 rounded-r-md text-sm text-gray-600 dark:text-gray-400">
+                        .etelios.com
+                      </span>
+                    </div>
+                  </div>
                 </div>
+              </CardContent>
+            </Card>
 
-                <div>
-                  <Label htmlFor="domain" className="text-sm font-medium text-gray-200">
-                    Domain *
-                  </Label>
-                  <Input
-                    id="domain"
-                    type="text"
-                    value={formData.domain}
-                    onChange={(e) => handleInputChange('domain', e.target.value)}
-                    placeholder="company.etelios.com"
-                    className="mt-1 bg-white/20 border-white/30 text-white"
-                    required
-                  />
+            {/* Contact Information */}
+            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Mail className="h-5 w-5 mr-2 text-green-500" />
+                  Contact Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="email">Email Address *</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => handleInputChange('email', e.target.value)}
+                      placeholder="admin@company.com"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      value={formData.phone}
+                      onChange={(e) => handleInputChange('phone', e.target.value)}
+                      placeholder="+1-555-0123"
+                    />
+                  </div>
                 </div>
-
-                <div>
-                  <Label htmlFor="email" className="text-sm font-medium text-gray-200">
-                    Contact Email *
-                  </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    placeholder="admin@company.com"
-                    className="mt-1 bg-white/20 border-white/30 text-white"
-                    required
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="address">Address</Label>
+                    <Input
+                      id="address"
+                      value={formData.address}
+                      onChange={(e) => handleInputChange('address', e.target.value)}
+                      placeholder="123 Business St"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="city">City</Label>
+                    <Input
+                      id="city"
+                      value={formData.city}
+                      onChange={(e) => handleInputChange('city', e.target.value)}
+                      placeholder="New York"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="country">Country</Label>
+                    <Input
+                      id="country"
+                      value={formData.country}
+                      onChange={(e) => handleInputChange('country', e.target.value)}
+                      placeholder="USA"
+                    />
+                  </div>
                 </div>
-              </div>
+              </CardContent>
+            </Card>
 
-              {/* Plan Selection */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white">
+            {/* Plan Selection */}
+            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <CreditCard className="h-5 w-5 mr-2 text-purple-500" />
                   Subscription Plan
-                </h3>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {[
-                    { id: 'basic', name: 'Basic', price: '$29/month', features: ['Up to 10 users', 'Basic features'] },
-                    { id: 'premium', name: 'Premium', price: '$99/month', features: ['Up to 50 users', 'Advanced features'] },
-                    { id: 'enterprise', name: 'Enterprise', price: '$299/month', features: ['Unlimited users', 'All features'] }
-                  ].map((plan) => (
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {plans.map((plan) => (
                     <div
                       key={plan.id}
-                      className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                      className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
                         formData.plan === plan.id
                           ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                          : 'border-white/30 hover:border-gray-400 dark:hover:border-gray-500'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
                       }`}
                       onClick={() => handleInputChange('plan', plan.id)}
                     >
-                      <div className="text-center">
-                        <h4 className="font-semibold text-white">{plan.name}</h4>
-                        <p className="text-sm text-gray-200">{plan.price}</p>
-                        <ul className="mt-2 text-xs text-gray-200">
-                          {plan.features.map((feature, index) => (
-                            <li key={index}>{feature}</li>
-                          ))}
-                        </ul>
-                      </div>
+                      <h3 className="font-semibold text-lg">{plan.name}</h3>
+                      <p className="text-2xl font-bold text-blue-600 my-2">{plan.price}</p>
+                      <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                        <li>• {plan.storage} storage</li>
+                        <li>• {plan.users}</li>
+                      </ul>
                     </div>
                   ))}
                 </div>
-              </div>
+              </CardContent>
+            </Card>
 
-              {/* Status */}
-              <div>
-                <Label htmlFor="status" className="text-sm font-medium text-gray-200">
-                  Initial Status
-                </Label>
-                <select
-                  id="status"
-                  value={formData.status}
-                  onChange={(e) => handleInputChange('status', e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white/20 text-white"
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="suspended">Suspended</option>
-                </select>
-              </div>
+            {/* Module Selection */}
+            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Package className="h-5 w-5 mr-2 text-orange-500" />
+                  Modules
+                </CardTitle>
+                <CardDescription>
+                  Select the modules to enable for this tenant
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {availableModules.map((module) => (
+                    <div
+                      key={module.id}
+                      className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                        formData.modules.includes(module.id)
+                          ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300'
+                      }`}
+                      onClick={() => handleModuleToggle(module.id)}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="font-semibold">{module.name}</h3>
+                        {formData.modules.includes(module.id) && (
+                          <Badge className="bg-green-500 text-white">Enabled</Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {module.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
 
-              {/* Actions */}
-              <div className="flex justify-end space-x-3 pt-6 border-t border-white/20">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.back()}
-                  className="text-gray-200"
-                >
-                  <X className="h-4 w-4 mr-2" />
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  {loading ? 'Creating...' : 'Create Tenant'}
-                </Button>
-              </div>
-            </form>
-          </div>
+            {/* Actions */}
+            <div className="flex items-center justify-end space-x-4 pt-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.back()}
+              >
+                <X className="h-4 w-4 mr-2" />
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={loading || !formData.name || !formData.domain || !formData.email}
+                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                {loading ? 'Creating...' : 'Create Tenant'}
+              </Button>
+            </div>
+          </form>
         </div>
       </div>
     </AdminLayout>
-  )
-}
-
-export default function AddTenantPage() {
-  return (
-    <Suspense fallback={
-      <AdminLayout>
-        <div className="p-4 sm:p-6 lg:p-8">
-          <div className="flex items-center justify-center min-h-[400px]">
-            <div className="flex flex-col items-center">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-4" />
-              <p className="text-gray-600 dark:text-gray-300">Loading...</p>
-            </div>
-          </div>
-        </div>
-      </AdminLayout>
-    }>
-      <AddTenantContent />
-    </Suspense>
   )
 }

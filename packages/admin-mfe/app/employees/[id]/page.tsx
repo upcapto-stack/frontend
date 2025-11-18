@@ -82,7 +82,7 @@ export default function EmployeeView({ params }: { params: { id: string } }) {
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-200">Loading employee data...</p>
+            <p className="text-gray-600 dark:text-gray-200">Loading employee data...</p>
           </div>
         </div>
       </AdminLayout>
@@ -93,10 +93,10 @@ export default function EmployeeView({ params }: { params: { id: string } }) {
     return (
       <AdminLayout>
         <div className="text-center py-12">
-          <User className="h-16 w-16 text-gray-200 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-white mb-2">Employee Not Found</h2>
-          <p className="text-gray-200 mb-4">The requested employee could not be found.</p>
-          <Button onClick={() => router.push('/admin/employees')}>
+          <User className="h-16 w-16 text-gray-400 dark:text-gray-200 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Employee Not Found</h2>
+          <p className="text-gray-600 dark:text-gray-200 mb-4">The requested employee could not be found.</p>
+          <Button onClick={() => router.push('/employees')}>
             Back to Employees
           </Button>
         </div>
@@ -106,27 +106,29 @@ export default function EmployeeView({ params }: { params: { id: string } }) {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button 
-              variant="outline" 
-              onClick={() => router.back()}
-              className="flex items-center space-x-2"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back</span>
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-white">
-                {employee.firstName} {employee.lastName}
-              </h1>
-              <p className="text-gray-200">{employee.position} • {employee.department}</p>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 p-6">
+        <div className="space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <Button 
+                variant="outline" 
+                onClick={() => router.back()}
+                className="flex items-center space-x-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back</span>
+              </Button>
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
+                  <User className="h-8 w-8 mr-3 text-blue-600" />
+                  {employee.firstName} {employee.lastName}
+                </h1>
+                <p className="text-gray-600 dark:text-gray-200">{employee.position} • {employee.department}</p>
+              </div>
             </div>
-          </div>
-          <Button 
-            onClick={() => router.push(`/admin/employees/${employee.id}/edit`)}
+            <Button 
+              onClick={() => router.push(`/employees/${employee.id}/edit`)}
             className="bg-blue-600 hover:bg-blue-700"
           >
             <Edit className="h-4 w-4 mr-2" />
@@ -303,6 +305,7 @@ export default function EmployeeView({ params }: { params: { id: string } }) {
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
     </AdminLayout>
   )
