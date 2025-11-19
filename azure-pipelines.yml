@@ -142,27 +142,71 @@ stages:
           appServiceName: '$(adminAppServiceName)'  # Uses variable defined above
       maxParallel: 7
     steps:
-    - task: Docker@2
-      displayName: Build $(serviceName) image
+    # Login to ACR first (required for pushing images)
+    - task: AzureCLI@2
+      displayName: Login to ACR
       inputs:
-        command: build
-        repository: $(imageRepository)
-        dockerfile: '$(Build.SourcesDirectory)/$(servicePath)/Dockerfile.prod'
-        containerRegistry: $(dockerRegistryServiceConnection)
-        buildContext: '$(Build.SourcesDirectory)'
-        arguments: |
-          --build-arg NEXT_PUBLIC_API_BASE_URL=$(NEXT_PUBLIC_API_BASE_URL)
-          --build-arg NEXT_PUBLIC_CRM_URL=$(NEXT_PUBLIC_CRM_URL)
-          --build-arg NEXT_PUBLIC_HRMS_URL=$(NEXT_PUBLIC_HRMS_URL)
-          --build-arg NEXT_PUBLIC_INVENTORY_URL=$(NEXT_PUBLIC_INVENTORY_URL)
-          --build-arg NEXT_PUBLIC_FINANCIAL_URL=$(NEXT_PUBLIC_FINANCIAL_URL)
-          --build-arg NEXT_PUBLIC_SALES_URL=$(NEXT_PUBLIC_SALES_URL)
-          --build-arg NEXT_PUBLIC_ADMIN_URL=$(NEXT_PUBLIC_ADMIN_URL)
-          --build-arg NEXT_PUBLIC_SHELL_URL=$(NEXT_PUBLIC_SHELL_URL)
-        tags: |
-          $(tag)
-          latest
-          v$(Build.BuildId)
+        azureSubscription: '$(azureSubscription)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az acr login --name eteliosacr-hvawabdbgge7e0fu
+    # Build with retry logic to handle Docker Hub rate limits
+    - task: Bash@3
+      displayName: Build $(serviceName) image with retry
+      inputs:
+        targetType: 'inline'
+        script: |
+          set +e  # Don't exit on error, we'll handle retries
+          MAX_RETRIES=5
+          RETRY_DELAY=60
+          RETRY_COUNT=0
+          BUILD_SUCCESS=false
+          
+          while [ $RETRY_COUNT -lt $MAX_RETRIES ] && [ "$BUILD_SUCCESS" != "true" ]; do
+            RETRY_COUNT=$((RETRY_COUNT + 1))
+            echo "=========================================="
+            echo "Build attempt $RETRY_COUNT of $MAX_RETRIES"
+            echo "=========================================="
+            
+            # Build the image
+            docker build \
+              --file $(Build.SourcesDirectory)/$(servicePath)/Dockerfile.prod \
+              --build-arg NEXT_PUBLIC_API_BASE_URL=$(NEXT_PUBLIC_API_BASE_URL) \
+              --build-arg NEXT_PUBLIC_CRM_URL=$(NEXT_PUBLIC_CRM_URL) \
+              --build-arg NEXT_PUBLIC_HRMS_URL=$(NEXT_PUBLIC_HRMS_URL) \
+              --build-arg NEXT_PUBLIC_INVENTORY_URL=$(NEXT_PUBLIC_INVENTORY_URL) \
+              --build-arg NEXT_PUBLIC_FINANCIAL_URL=$(NEXT_PUBLIC_FINANCIAL_URL) \
+              --build-arg NEXT_PUBLIC_SALES_URL=$(NEXT_PUBLIC_SALES_URL) \
+              --build-arg NEXT_PUBLIC_ADMIN_URL=$(NEXT_PUBLIC_ADMIN_URL) \
+              --build-arg NEXT_PUBLIC_SHELL_URL=$(NEXT_PUBLIC_SHELL_URL) \
+              --tag $(containerRegistry)/$(imageRepository):$(tag) \
+              --tag $(containerRegistry)/$(imageRepository):latest \
+              --tag $(containerRegistry)/$(imageRepository):v$(Build.BuildId) \
+              $(Build.SourcesDirectory)
+            
+            BUILD_EXIT_CODE=$?
+            
+            if [ $BUILD_EXIT_CODE -eq 0 ]; then
+              echo "✅ Build successful!"
+              BUILD_SUCCESS=true
+            else
+              echo "❌ Build failed with exit code $BUILD_EXIT_CODE"
+              if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
+                echo "⏳ Waiting ${RETRY_DELAY}s before retry (exponential backoff)..."
+                sleep $RETRY_DELAY
+                RETRY_DELAY=$((RETRY_DELAY + 30))  # Increase delay by 30s each time
+              fi
+            fi
+          done
+          
+          if [ "$BUILD_SUCCESS" != "true" ]; then
+            echo "❌ Build failed after $MAX_RETRIES attempts"
+            exit 1
+          fi
+          
+          exit 0
+      continueOnError: false
     - task: Docker@2
       displayName: Push $(serviceName) image
       inputs:
