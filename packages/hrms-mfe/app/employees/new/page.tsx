@@ -51,16 +51,110 @@ export default function NewEmployeePage() {
     { value: 'Operations', label: 'Operations' }
   ]
 
+  const formatPhone = (value: string) => {
+    // Remove all non-digit characters
+    const numbers = value.replace(/\D/g, '')
+    
+    // Handle different input scenarios
+    if (numbers.length === 0) return ''
+    
+    // If starts with 91 and has 12 digits total (91 + 10 digit number)
+    if (numbers.startsWith('91') && numbers.length === 12) {
+      const phoneNumber = numbers.slice(2)
+      return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+    }
+    
+    // If it's a 10-digit number (most common case)
+    if (numbers.length === 10 && /^[6-9]/.test(numbers)) {
+      return `+91 ${numbers.slice(0, 5)} ${numbers.slice(5)}`
+    }
+    
+    // If it's 11 digits and starts with 0 (remove leading 0)
+    if (numbers.length === 11 && numbers.startsWith('0')) {
+      const phoneNumber = numbers.slice(1)
+      if (/^[6-9]/.test(phoneNumber)) {
+        return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+      }
+    }
+    
+    // For partial input, just return the numbers (for better UX while typing)
+    if (numbers.length <= 10) {
+      return numbers
+    }
+    
+    // If none of the above, return original value
+    return value
+  }
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }))
+    
+    // Special handling for phone number formatting
+    if (name === 'phone') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: formatPhone(value)
+      }))
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }))
+    }
+  }
+
+  const validateForm = () => {
+    const errors: string[] = []
+    
+    if (!formData.name.trim()) {
+      errors.push('Name is required')
+    }
+    
+    if (!formData.email.trim()) {
+      errors.push('Email is required')
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      errors.push('Please enter a valid email address')
+    }
+    
+    if (!formData.phone.trim()) {
+      errors.push('Phone number is required')
+    } else {
+      // Extract only digits from phone number
+      const phoneDigits = formData.phone.replace(/\D/g, '')
+      
+      // Check if it's a valid Indian mobile number
+      const isValid10Digit = /^[6-9]\d{9}$/.test(phoneDigits)
+      const isValid12Digit = /^91[6-9]\d{9}$/.test(phoneDigits)
+      
+      if (!isValid10Digit && !isValid12Digit) {
+        errors.push('Please enter a valid Indian mobile number (10 digits starting with 6-9)')
+      }
+    }
+    
+    if (!formData.position.trim()) {
+      errors.push('Position is required')
+    }
+    
+    if (!formData.location.trim()) {
+      errors.push('Location is required')
+    }
+    
+    return errors
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    // Validate form
+    const validationErrors = validateForm()
+    if (validationErrors.length > 0) {
+      setNotification({ 
+        type: 'error', 
+        message: validationErrors.join(', ') 
+      })
+      return
+    }
+    
     setIsLoading(true)
     
     try {
@@ -263,7 +357,7 @@ export default function NewEmployeePage() {
                       onChange={handleInputChange}
                       required
                       className="w-full pl-10 pr-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                      placeholder="Enter phone number"
+                      placeholder="Enter 10-digit mobile number"
                     />
                   </div>
                 </div>

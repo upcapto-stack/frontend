@@ -107,8 +107,19 @@ export default function OnboardingStep1Page() {
     }
     if (!formData.phone) {
       newErrors.phone = 'Phone is required'
-    } else if (!/^\+?[91]?[6-9]\d{9}$/.test(formData.phone.replace(/[\s-]/g, ''))) {
-      newErrors.phone = 'Invalid phone number (should be 10 digits)'
+    } else {
+      // Extract only digits from phone number
+      const phoneDigits = formData.phone.replace(/\D/g, '')
+      
+      // Check if it's a valid Indian mobile number
+      // Should be 10 digits starting with 6, 7, 8, or 9
+      // OR 12 digits starting with 91 followed by valid 10-digit number
+      const isValid10Digit = /^[6-9]\d{9}$/.test(phoneDigits)
+      const isValid12Digit = /^91[6-9]\d{9}$/.test(phoneDigits)
+      
+      if (!isValid10Digit && !isValid12Digit) {
+        newErrors.phone = 'Please enter a valid Indian mobile number (10 digits starting with 6-9)'
+      }
     }
     if (!formData.date_of_birth) newErrors.date_of_birth = 'Date of Birth is required'
     if (!formData.current_address.address_line_1) newErrors['current_address.address_line_1'] = 'Address Line 1 is required'
@@ -169,12 +180,37 @@ export default function OnboardingStep1Page() {
   }
 
   const formatPhone = (value: string) => {
+    // Remove all non-digit characters
     const numbers = value.replace(/\D/g, '')
-    if (numbers.startsWith('91')) {
-      return `+91 ${numbers.slice(2, 7)} ${numbers.slice(7)}`
-    } else if (numbers.length === 10) {
+    
+    // Handle different input scenarios
+    if (numbers.length === 0) return ''
+    
+    // If starts with 91 and has 12 digits total (91 + 10 digit number)
+    if (numbers.startsWith('91') && numbers.length === 12) {
+      const phoneNumber = numbers.slice(2)
+      return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+    }
+    
+    // If it's a 10-digit number (most common case)
+    if (numbers.length === 10 && /^[6-9]/.test(numbers)) {
       return `+91 ${numbers.slice(0, 5)} ${numbers.slice(5)}`
     }
+    
+    // If it's 11 digits and starts with 0 (remove leading 0)
+    if (numbers.length === 11 && numbers.startsWith('0')) {
+      const phoneNumber = numbers.slice(1)
+      if (/^[6-9]/.test(phoneNumber)) {
+        return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+      }
+    }
+    
+    // For partial input, just return the numbers (for better UX while typing)
+    if (numbers.length <= 10) {
+      return numbers
+    }
+    
+    // If none of the above, return original value
     return value
   }
 
@@ -386,7 +422,7 @@ export default function OnboardingStep1Page() {
                       value={formData.phone}
                       onChange={(e) => handleInputChange('phone', formatPhone(e.target.value))}
                       className={errors.phone ? 'border-[#EF4444]' : ''}
-                      placeholder="+91 98765 43210"
+                      placeholder="Enter 10-digit mobile number"
                     />
                     {errors.phone && <p className="text-sm text-[#EF4444]">{errors.phone}</p>}
                   </div>

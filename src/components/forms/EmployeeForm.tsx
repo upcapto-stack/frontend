@@ -62,8 +62,48 @@ export function EmployeeForm({ employee, onSave, onCancel, loading = false }: Em
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  const formatPhone = (value: string) => {
+    // Remove all non-digit characters
+    const numbers = value.replace(/\D/g, '')
+    
+    // Handle different input scenarios
+    if (numbers.length === 0) return ''
+    
+    // If starts with 91 and has 12 digits total (91 + 10 digit number)
+    if (numbers.startsWith('91') && numbers.length === 12) {
+      const phoneNumber = numbers.slice(2)
+      return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+    }
+    
+    // If it's a 10-digit number (most common case)
+    if (numbers.length === 10 && /^[6-9]/.test(numbers)) {
+      return `+91 ${numbers.slice(0, 5)} ${numbers.slice(5)}`
+    }
+    
+    // If it's 11 digits and starts with 0 (remove leading 0)
+    if (numbers.length === 11 && numbers.startsWith('0')) {
+      const phoneNumber = numbers.slice(1)
+      if (/^[6-9]/.test(phoneNumber)) {
+        return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+      }
+    }
+    
+    // For partial input, just return the numbers (for better UX while typing)
+    if (numbers.length <= 10) {
+      return numbers
+    }
+    
+    // If none of the above, return original value
+    return value
+  }
+
   const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    // Special handling for phone number formatting
+    if (field === 'phone') {
+      setFormData(prev => ({ ...prev, [field]: formatPhone(value) }));
+    } else {
+      setFormData(prev => ({ ...prev, [field]: value }));
+    }
     
     // Clear error when user starts typing
     if (errors[field]) {
@@ -90,8 +130,17 @@ export function EmployeeForm({ employee, onSave, onCancel, loading = false }: Em
     }
 
     // Phone validation
-    if (formData.phone && !/^[6-9]\d{9}$/.test(formData.phone.replace(/\D/g, ''))) {
-      newErrors.phone = 'Please enter a valid 10-digit phone number';
+    if (formData.phone) {
+      // Extract only digits from phone number
+      const phoneDigits = formData.phone.replace(/\D/g, '')
+      
+      // Check if it's a valid Indian mobile number
+      const isValid10Digit = /^[6-9]\d{9}$/.test(phoneDigits)
+      const isValid12Digit = /^91[6-9]\d{9}$/.test(phoneDigits)
+      
+      if (!isValid10Digit && !isValid12Digit) {
+        newErrors.phone = 'Please enter a valid Indian mobile number (10 digits starting with 6-9)'
+      }
     }
 
     setErrors(newErrors);

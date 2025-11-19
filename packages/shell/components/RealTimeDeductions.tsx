@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { getHRMSUrl } from '../lib/microservice-urls'
+import { getEndpointUrl, getWebSocketUrl } from '../lib/microservice-registry'
 import { 
   DollarSign,
   Loader2,
@@ -59,7 +60,7 @@ export default function RealTimeDeductions({
     if (typeof window !== 'undefined' && (window as any).io) {
       try {
         const io = (window as any).io
-        const socketUrl = process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+        const socketUrl = getWebSocketUrl()
         
         const socket = io(socketUrl, {
           transports: ['websocket', 'polling'],
@@ -135,8 +136,9 @@ export default function RealTimeDeductions({
       params.append('month', (now.getMonth() + 1).toString())
       params.append('year', now.getFullYear().toString())
 
-      // Use HRMS MFE API endpoint
-      const response = await fetch(`${effectiveHrmsUrl}/api/payroll/salary/deductions?${params}`)
+      // Use centralized endpoint resolution
+      const endpointUrl = getEndpointUrl(`/api/payroll/salary/deductions?${params}`)
+      const response = await fetch(endpointUrl)
       const data = await response.json()
 
       if (data.success) {

@@ -34,12 +34,57 @@ export default function AddNewEmployee() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState({})
 
+  const formatPhone = (value: string) => {
+    // Remove all non-digit characters
+    const numbers = value.replace(/\D/g, '')
+    
+    // Handle different input scenarios
+    if (numbers.length === 0) return ''
+    
+    // If starts with 91 and has 12 digits total (91 + 10 digit number)
+    if (numbers.startsWith('91') && numbers.length === 12) {
+      const phoneNumber = numbers.slice(2)
+      return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+    }
+    
+    // If it's a 10-digit number (most common case)
+    if (numbers.length === 10 && /^[6-9]/.test(numbers)) {
+      return `+91 ${numbers.slice(0, 5)} ${numbers.slice(5)}`
+    }
+    
+    // If it's 11 digits and starts with 0 (remove leading 0)
+    if (numbers.length === 11 && numbers.startsWith('0')) {
+      const phoneNumber = numbers.slice(1)
+      if (/^[6-9]/.test(phoneNumber)) {
+        return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+      }
+    }
+    
+    // For partial input, just return the numbers (for better UX while typing)
+    if (numbers.length <= 10) {
+      return numbers
+    }
+    
+    // If none of the above, return original value
+    return value
+  }
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }))
+    
+    // Special handling for phone number formatting
+    if (name === 'phone') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: formatPhone(value)
+      }))
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }))
+    }
+    
     // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
@@ -56,7 +101,21 @@ export default function AddNewEmployee() {
     if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required'
     if (!formData.email.trim()) newErrors.email = 'Email is required'
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Email is invalid'
-    if (!formData.phone.trim()) newErrors.phone = 'Phone number is required'
+    
+    if (!formData.phone.trim()) {
+      newErrors.phone = 'Phone number is required'
+    } else {
+      // Extract only digits from phone number
+      const phoneDigits = formData.phone.replace(/\D/g, '')
+      
+      // Check if it's a valid Indian mobile number
+      const isValid10Digit = /^[6-9]\d{9}$/.test(phoneDigits)
+      const isValid12Digit = /^91[6-9]\d{9}$/.test(phoneDigits)
+      
+      if (!isValid10Digit && !isValid12Digit) {
+        newErrors.phone = 'Please enter a valid Indian mobile number (10 digits starting with 6-9)'
+      }
+    }
     if (!formData.department.trim()) newErrors.department = 'Department is required'
     if (!formData.position.trim()) newErrors.position = 'Position is required'
     if (!formData.startDate) newErrors.startDate = 'Start date is required'
@@ -245,7 +304,7 @@ export default function AddNewEmployee() {
                         value={formData.phone}
                         onChange={handleInputChange}
                         className={`w-full px-4 py-3 bg-gradient-to-r from-white/20 to-white/10 border-2 border-white/30 text-white placeholder-gray-300 rounded-xl shadow-lg backdrop-blur-sm transition-all duration-300 hover:from-white/30 hover:to-white/20 hover:border-white/50 focus:from-white/30 focus:to-white/20 focus:border-blue-400 focus:shadow-blue-500/25 focus:shadow-xl ${errors.phone ? 'border-red-400 shadow-red-500/25' : ''}`}
-                        placeholder="Enter phone number"
+                        placeholder="Enter 10-digit mobile number"
                       />
                       <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 to-emerald-500/10 rounded-xl pointer-events-none"></div>
                     </div>

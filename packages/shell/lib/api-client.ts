@@ -5,11 +5,15 @@
 
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
 import { authService } from './auth-service'
+import { serviceRegistry, getEndpointUrl, initializeRegistry } from './microservice-registry'
 
-// API Configuration
-// IMPORTANT: API_BASE_URL should include /api suffix
-// Example: https://your-backend.azurewebsites.net/api
-// All endpoints should be relative paths starting with /api/...
+// Initialize microservice registry
+if (typeof window !== 'undefined') {
+  initializeRegistry().catch(console.warn)
+}
+
+// API Configuration - Now uses centralized microservice registry
+// The registry automatically handles all microservice URLs
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
 if (!API_BASE_URL) {
   } else if (!API_BASE_URL.includes('/api')) {
@@ -17,18 +21,23 @@ if (!API_BASE_URL) {
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000') // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3')
 
-// Helper function to ensure endpoint starts with /api/
-function ensureApiEndpoint(endpoint: string): string {
-  // If endpoint already starts with /api/, return as is
-  if (endpoint.startsWith('/api/')) {
-    return endpoint
+// Helper function to resolve endpoint URL using microservice registry
+function resolveEndpointUrl(endpoint: string): string {
+  try {
+    // Use microservice registry to get the correct URL
+    return getEndpointUrl(endpoint)
+  } catch (error) {
+    console.warn('Failed to resolve endpoint URL, using fallback:', error)
+    
+    // Fallback to old logic
+    if (endpoint.startsWith('/api/')) {
+      return endpoint
+    }
+    if (endpoint.startsWith('/')) {
+      return `/api${endpoint}`
+    }
+    return `/api/${endpoint}`
   }
-  // If endpoint starts with / but not /api/, prepend /api
-  if (endpoint.startsWith('/')) {
-    return `/api${endpoint}`
-  }
-  // If endpoint doesn't start with /, prepend /api/
-  return `/api/${endpoint}`
 }
 
 // Create axios instance
@@ -43,9 +52,17 @@ const apiClient: AxiosInstance = axios.create({
 // Request interceptor - Add auth token and handle token refresh
 apiClient.interceptors.request.use(
   async (config) => {
-    // Ensure endpoint uses /api/ prefix if not already present
+    // Resolve endpoint URL using microservice registry
     if (config.url && !config.url.startsWith('http')) {
-      config.url = ensureApiEndpoint(config.url)
+      const resolvedUrl = resolveEndpointUrl(config.url)
+      
+      // If resolved URL is a full URL, use it directly
+      if (resolvedUrl.startsWith('http')) {
+        config.baseURL = ''
+        config.url = resolvedUrl
+      } else {
+        config.url = resolvedUrl
+      }
     }
     
     // Get access token
