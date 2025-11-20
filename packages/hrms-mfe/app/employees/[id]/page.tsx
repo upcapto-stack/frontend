@@ -9,53 +9,75 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2 } from 'lucide-react'
+import { safeFetch } from '@/lib/api-utils'
 
 export default function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
   const router = useRouter()
   const [employee, setEmployee] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // Simulate API call
+    // Fetch employee data from API
     const fetchEmployee = async () => {
-      setLoading(true)
-      // Mock employee data
-      const mockEmployee = {
-        id: resolvedParams.id,
-        name: 'Rajesh Kumar',
-        employeeId: 'EMP001',
-        email: 'rajesh.kumar@company.com',
-        phone: '+91 98765 43210',
-        department: 'Sales',
-        position: 'Sales Manager',
-        store: 'Store A - Mumbai',
-        status: 'Active',
-        joinDate: '2022-01-15',
-        avatar: '👤',
-        address: '123, Bandra West, Mumbai, Maharashtra 400050',
-        manager: 'Priya Sharma',
-        salary: '₹85,000',
-        performance: 4.3,
-        attendance: 94.2,
-        leaves: 12,
-        training: 8,
-        benefits: ['Health Insurance', 'Life Insurance', 'PF'],
-        documents: ['Offer Letter', 'ID Card', 'Contract'],
-        emergencyContact: {
-          name: 'Meera Kumar',
-          relationship: 'Spouse',
-          phone: '+91 98765 43211'
+      try {
+        setLoading(true)
+        setError(null)
+        
+        const result = await safeFetch(`/api/employees/${resolvedParams.id}`)
+        
+        if (result.success && result.data) {
+          // Transform API data to match component expectations
+          const apiEmployee = result.data
+          const transformedEmployee = {
+            id: apiEmployee.id || resolvedParams.id,
+            name: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || 'N/A',
+            employeeId: apiEmployee.employeeId || 'N/A',
+            email: apiEmployee.email || 'N/A',
+            phone: apiEmployee.phone || 'N/A',
+            department: apiEmployee.department || 'N/A',
+            position: apiEmployee.designation || apiEmployee.position || 'N/A',
+            store: apiEmployee.workLocation?.storeName || apiEmployee.store || 'N/A',
+            status: apiEmployee.status === 'ACTIVE' ? 'Active' : 
+                    apiEmployee.status === 'INACTIVE' ? 'Inactive' :
+                    apiEmployee.status === 'ON_LEAVE' ? 'On Leave' :
+                    apiEmployee.status === 'TERMINATED' ? 'Terminated' : apiEmployee.status || 'Active',
+            joinDate: apiEmployee.doj || apiEmployee.joinDate || 'N/A',
+            avatar: '👤',
+            address: apiEmployee.currentAddress?.lines || 
+                    (apiEmployee.currentAddress ? 
+                      `${apiEmployee.currentAddress.city || ''}, ${apiEmployee.currentAddress.state || ''} ${apiEmployee.currentAddress.pincode || ''}`.trim() 
+                      : 'N/A') || 'N/A',
+            manager: apiEmployee.reportingManager || 'N/A',
+            salary: apiEmployee.salary || '₹0',
+            performance: apiEmployee.performance || 4.3,
+            attendance: apiEmployee.attendance || 94.2,
+            leaves: apiEmployee.leaves || 12,
+            training: apiEmployee.training || 8,
+            benefits: apiEmployee.benefits || ['Health Insurance', 'Life Insurance', 'PF'],
+            documents: apiEmployee.documents || ['Offer Letter', 'ID Card', 'Contract'],
+            emergencyContact: apiEmployee.emergencyContact || {
+              name: 'N/A',
+              relationship: 'N/A',
+              phone: 'N/A'
+            }
+          }
+          setEmployee(transformedEmployee)
+        } else {
+          setError(result.error || 'Failed to fetch employee details')
         }
-      }
-      
-      setTimeout(() => {
-        setEmployee(mockEmployee)
+      } catch (err) {
+        console.error('Error fetching employee:', err)
+        setError('Failed to fetch employee details')
+      } finally {
         setLoading(false)
-      }, 1000)
+      }
     }
 
-    fetchEmployee()
+    if (resolvedParams.id) {
+      fetchEmployee()
+    }
   }, [resolvedParams.id])
 
   const handleBack = () => {
@@ -90,12 +112,14 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
     )
   }
 
-  if (!employee) {
+  if (error || (!loading && !employee)) {
     return (
       <AppLayout>
         <div className="text-center py-8 sm:py-12 px-4">
           <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4">Employee Not Found</h2>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-6">The employee you're looking for doesn't exist.</p>
+          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-6">
+            {error || "The employee you're looking for doesn't exist."}
+          </p>
           <Button onClick={handleBack} variant="outline" className="w-full sm:w-auto">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Go Back

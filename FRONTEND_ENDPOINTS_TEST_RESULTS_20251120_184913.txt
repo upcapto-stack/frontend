@@ -1,0 +1,144 @@
+==========================================
+Frontend Endpoints Test
+Frontend URL: https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net
+==========================================
+
+=== SHELL DASHBOARD ENDPOINTS ===
+GET /api/dashboard/stats                                               # Shell dashboard stats
+  ✅ Status: 200 OK
+  Response: {\"totalEmployees\":156,\"activeEmployees\":148,\"departments\":8,\"locations\":3,\"monthlyRevenue\":2450000,\"monthlyExpenses\":1800750,\"profitMargin\":26.5,\"growthRate\":12.3,\"totalCustomers\":1247,\"newCustomers\":...
+
+GET /api/dashboard/recent-activities                                   # Shell recent activities
+  ✅ Status: 200 OK (Actual Data)
+  Response: [{\"id\":\"1\",\"type\":\"employee\",\"action\":\"New employee onboarded\",\"user\":\"HR Team\",\"timestamp\":\"2025-11-20T10:22:17.426Z\",\"status\":\"success\"},{\"id\":\"2\",\"type\":\"financial\",\"action\":\"Monthly payroll proces...
+
+GET /api/dashboard/top-performers                                      # Shell top performers
+  ✅ Status: 200 OK (Actual Data)
+  Response: [{\"id\":\"1\",\"name\":\"Rajesh Kumar\",\"role\":\"Sales Manager\",\"department\":\"Sales\",\"sales\":485000,\"targets\":450000,\"achievement\":107.8},{\"id\":\"2\",\"name\":\"Priya Sharma\",\"role\":\"Sales Executive\",\"department\":...
+
+GET /api/dashboard/top-sales                                           # Shell top sales
+  ✅ Status: 200 OK (Actual Data)
+  Response: [{\"id\":\"1\",\"product\":\"Premium Widget Pro\",\"category\":\"Electronics\",\"quantity\":245,\"amount\":125000,\"date\":\"2024-01-15\",\"customer\":\"TechCorp Industries\"},{\"id\":\"2\",\"product\":\"Business Suite Enterprise\",...
+
+
+=== HRMS DASHBOARD ENDPOINTS ===
+GET /api/hr/dashboard/stats                                            # HRMS dashboard stats
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/hr/dashboard/recent-activities                                # HRMS recent activities
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/hr/dashboard/departments                                      # HRMS departments
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== HR EMPLOYEE ENDPOINTS ===
+GET /api/hr/employees                                                  # Get all employees
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/hr/employees?page=1&limit=10                                  # Get employees with pagination
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== HR STORES ENDPOINTS ===
+GET /api/hr/stores                                                     # Get all stores
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== HR LEAVE ENDPOINTS ===
+GET /api/hr/leave/requests                                             # Get all leave requests
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/hr/leave/balance                                              # Get leave balance
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== HR PAYROLL ENDPOINTS ===
+GET /api/hr/payroll/runs                                               # Get all payroll runs
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/hr/payroll/payslips                                           # Get payslips
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== TRANSFERS ENDPOINTS ===
+GET /api/transfers                                                     # Get all transfers
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== ATTENDANCE ENDPOINTS ===
+GET /api/attendance                                                    # Get attendance records
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== HR REPORTS ENDPOINTS ===
+GET /api/hr/reports/employee                                           # Employee report
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/hr/reports/attendance                                         # Attendance report
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/hr/reports/payroll                                            # Payroll report
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== BENEFITS ENDPOINTS ===
+GET /api/benefits                                                      # Get all benefits
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/benefits/stats                                                # Get benefits stats
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/benefits/analytics                                            # Get benefits analytics
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== ROSTER ENDPOINTS ===
+GET /api/roster                                                        # Get roster
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+=== TIME TRACKING ENDPOINTS ===
+GET /api/time-tracking                                                 # Get time tracking
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+GET /api/time-tracking/stats                                           # Get time tracking stats
+  ❌ Status: 404 Not Found
+  Response: {\"error\":\"Not Found\",\"message\":\"The requested resource was not found\",\"path\":\"/\",\"method\":\"GET\"}...
+
+
+==========================================
+TEST SUMMARY
+==========================================
+Total Endpoints Tested: 25
+✅ Success (200/201): 4
+  - Gateway Info: 0
+  - Actual Data: 3
+❌ Not Found (404): 21
+⚠️  Service Unavailable (503): 0
+❌ Failed/Error: 0
+==========================================
+
+📊 Success Rate: 16%
+📊 Actual Data Rate: 12%
+==========================================

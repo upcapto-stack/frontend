@@ -134,10 +134,8 @@ export interface OnboardingData {
  * Register new employee (Step 1)
  */
 export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
-  // API_BASE_URL already includes /api, so use it directly
-  const url = process.env.NEXT_PUBLIC_AUTH_API_URL 
-    ? `${process.env.NEXT_PUBLIC_AUTH_API_URL}/register`
-    : `${API_BASE_URL}/auth/register`
+  // Use Next.js API route handler
+  const url = '/api/auth/register'
   
   return safeFetch(url, {
     method: 'POST',
@@ -163,38 +161,37 @@ export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
  * Create employee record (Step 2)
  */
 export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo }): Promise<ApiResponse> {
-  // HR_API_URL already includes /api/hr, so we can use it directly
-  // Use HRMS backend URL with multiple endpoint patterns
-  const possibleUrls = [
-    `${HR_API_URL}/employees`, // Correct: .../api/hr/employees
-    `${BACKEND_API_URL}/hr/employees`, // Fallback: .../api/hr/employees
-    `${BACKEND_API_URL}/hr/employees`, // Alternative: .../api/hr/employees
-  ]
-  
-  // Try first URL, fallback to others if needed
-  const url = possibleUrls[0]
+  // Use Next.js API route handler
+  const url = '/api/employees'
   
   return safeFetch(url, {
     method: 'POST',
     body: JSON.stringify({
-      employeeId: data.basic_info.employee_id,
+      fullName: data.basic_info.name,
       firstName: data.basic_info.name.split(' ')[0],
       lastName: data.basic_info.name.split(' ').slice(1).join(' ') || '',
       email: data.basic_info.email,
-      password: 'TempPassword123!',
-      roleName: 'Employee',
       phone: data.basic_info.phone,
-      jobTitle: data.designation,
+      designation: data.designation,
       department: data.department,
-      storeId: data.store_id,
-      dateOfBirth: data.basic_info.date_of_birth,
-      address: {
-        street: data.basic_info.current_address.address_line_1,
+      employeeId: data.basic_info.employee_id,
+      doj: data.joining_date,
+      reportingManager: data.reporting_manager_id,
+      workLocation: {
+        storeId: data.store_id,
+        storeName: data.work_location_city,
+        city: data.work_location_city,
+        state: data.work_location_state,
+        pincode: data.work_location_pincode
+      },
+      currentAddress: {
+        lines: data.basic_info.current_address.address_line_1,
         city: data.basic_info.current_address.city,
         state: data.basic_info.current_address.state,
-        zip: data.basic_info.current_address.pincode,
+        pincode: data.basic_info.current_address.pincode,
         country: data.basic_info.current_address.country || 'India'
-      }
+      },
+      status: data.employee_status || 'ACTIVE'
     })
   })
 }
@@ -203,14 +200,15 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
  * Update employee statutory info (Step 3)
  */
 export async function updateStatutoryInfo(employeeId: string, data: StatutoryInfo): Promise<ApiResponse> {
-  // HR_API_URL already includes /api/hr, so use it directly
-  const url = `${HR_API_URL}/employees/${employeeId}`
+  // Use Next.js API route handler
+  const url = `/api/employees/${employeeId}`
   
   return safeFetch(url, {
-    method: 'PATCH',
+    method: 'PUT',
     body: JSON.stringify({
       uan: data.uan,
       esiNo: data.esi_number,
+      esiNumber: data.esi_number,
       aadharMasked: data.aadhar_masked,
       panNumber: data.pan_number,
       bankAccount: data.bank_account,
@@ -272,8 +270,8 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
  * Assign role (Step 5)
  */
 export async function assignRole(employeeId: string, roleName: string): Promise<ApiResponse> {
-  // HR_API_URL already includes /api/hr, so use it directly
-  const url = `${HR_API_URL}/employees/${employeeId}/assign-role`
+  // Use Next.js API route handler
+  const url = `/api/employees/${employeeId}/assign-role`
   
   return safeFetch(url, {
     method: 'POST',
@@ -285,8 +283,8 @@ export async function assignRole(employeeId: string, roleName: string): Promise<
  * Update employee status (Step 5)
  */
 export async function updateEmployeeStatus(employeeId: string, status: string): Promise<ApiResponse> {
-  // HR_API_URL already includes /api/hr, so use it directly
-  const url = `${HR_API_URL}/employees/${employeeId}/status`
+  // Use Next.js API route handler
+  const url = `/api/employees/${employeeId}/status`
   
   return safeFetch(url, {
     method: 'PATCH',

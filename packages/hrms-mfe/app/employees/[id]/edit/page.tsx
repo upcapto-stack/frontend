@@ -11,12 +11,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Save, X } from 'lucide-react'
+import { safeFetch } from '@/lib/api-utils'
 
 export default function EmployeeEditPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [employee, setEmployee] = useState({
     name: '',
     employeeId: '',
@@ -38,37 +40,57 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
   })
 
   useEffect(() => {
-    // Simulate API call to fetch employee data
+    // Fetch employee data from API
     const fetchEmployee = async () => {
-      setLoading(true)
-      // Mock employee data
-      const mockEmployee = {
-        name: 'John Doe',
-        employeeId: 'EMP001',
-        email: 'john.doe@company.com',
-        phone: '+91 98765 43210',
-        department: 'Sales',
-        position: 'Sales Manager',
-        store: 'Store A - Mumbai',
-        status: 'Active',
-        joinDate: '2022-01-15',
-        address: '123 Main Street, Mumbai, Maharashtra 400001',
-        manager: 'Jane Smith',
-        salary: '85000',
-        emergencyContact: {
-          name: 'Jane Doe',
-          relationship: 'Spouse',
-          phone: '+91 98765 43211'
+      try {
+        setLoading(true)
+        setError(null)
+        
+        const result = await safeFetch(`/api/employees/${resolvedParams.id}`)
+        
+        if (result.success && result.data) {
+          // Transform API data to match form expectations
+          const apiEmployee = result.data
+          const transformedEmployee = {
+            name: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || '',
+            employeeId: apiEmployee.employeeId || '',
+            email: apiEmployee.email || '',
+            phone: apiEmployee.phone || '',
+            department: apiEmployee.department || '',
+            position: apiEmployee.designation || apiEmployee.position || '',
+            store: apiEmployee.workLocation?.storeName || apiEmployee.store || '',
+            status: apiEmployee.status === 'ACTIVE' ? 'Active' : 
+                    apiEmployee.status === 'INACTIVE' ? 'Inactive' :
+                    apiEmployee.status === 'ON_LEAVE' ? 'On Leave' :
+                    apiEmployee.status === 'TERMINATED' ? 'Terminated' : apiEmployee.status || 'Active',
+            joinDate: apiEmployee.doj || apiEmployee.joinDate || '',
+            address: apiEmployee.currentAddress?.lines || 
+                    (apiEmployee.currentAddress ? 
+                      `${apiEmployee.currentAddress.city || ''}, ${apiEmployee.currentAddress.state || ''} ${apiEmployee.currentAddress.pincode || ''}`.trim() 
+                      : '') || '',
+            manager: apiEmployee.reportingManager || '',
+            salary: apiEmployee.salary || '',
+            emergencyContact: apiEmployee.emergencyContact || {
+              name: '',
+              relationship: '',
+              phone: ''
+            }
+          }
+          setEmployee(transformedEmployee)
+        } else {
+          setError(result.error || 'Failed to fetch employee details')
         }
-      }
-      
-      setTimeout(() => {
-        setEmployee(mockEmployee)
+      } catch (err) {
+        console.error('Error fetching employee:', err)
+        setError('Failed to fetch employee details')
+      } finally {
         setLoading(false)
-      }, 1000)
+      }
     }
 
-    fetchEmployee()
+    if (resolvedParams.id) {
+      fetchEmployee()
+    }
   }, [resolvedParams.id])
 
   const handleInputChange = (field: string, value: string) => {
@@ -90,16 +112,56 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
   }
 
   const handleSave = async () => {
-    setSaving(true)
-    // Simulate API call
-    setTimeout(() => {
+    try {
+      setSaving(true)
+      setError(null)
+      
+      // Prepare data for API (transform back to API format)
+      const updateData = {
+        fullName: employee.name,
+        email: employee.email,
+        phone: employee.phone,
+        department: employee.department,
+        designation: employee.position,
+        status: employee.status === 'Active' ? 'ACTIVE' :
+                employee.status === 'Inactive' ? 'INACTIVE' :
+                employee.status === 'On Leave' ? 'ON_LEAVE' :
+                employee.status === 'Terminated' ? 'TERMINATED' : employee.status,
+        doj: employee.joinDate,
+        reportingManager: employee.manager,
+        salary: employee.salary,
+        emergencyContact: employee.emergencyContact,
+        workLocation: {
+          storeName: employee.store
+        },
+        currentAddress: {
+          lines: employee.address
+        }
+      }
+      
+      const result = await safeFetch(`/api/employees/${resolvedParams.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(updateData)
+      })
+      
+      if (result.success) {
+        router.push(`/employees/${resolvedParams.id}`)
+      } else {
+        setError(result.error || 'Failed to update employee')
+        setSaving(false)
+      }
+    } catch (err) {
+      console.error('Error updating employee:', err)
+      setError('Failed to update employee')
       setSaving(false)
-      router.push(`/employees/${resolvedParams.id}`)
-    }, 2000)
+    }
   }
 
   const handleCancel = () => {
-    router.push('/')
+    router.push(`/employees/${resolvedParams.id}`)
   }
 
   if (loading) {
@@ -110,6 +172,21 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
             <p className="text-gray-600 dark:text-gray-400">Loading employee data...</p>
           </div>
+        </div>
+      </AppLayout>
+    )
+  }
+
+  if (error && !employee.name) {
+    return (
+      <AppLayout>
+        <div className="text-center py-8 sm:py-12 px-4">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4">Error Loading Employee</h2>
+          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-6">{error}</p>
+          <Button onClick={handleCancel} variant="outline" className="w-full sm:w-auto">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Go Back
+          </Button>
         </div>
       </AppLayout>
     )
@@ -147,6 +224,11 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 text-center">
             Update employee information and details
           </p>
+          {error && (
+            <div className="mt-4 p-3 bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-700 rounded-lg">
+              <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
+            </div>
+          )}
         </div>
 
         <div className="space-y-4 sm:space-y-6 lg:space-y-8">
