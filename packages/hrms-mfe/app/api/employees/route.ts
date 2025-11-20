@@ -265,29 +265,13 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            
-            // Check if response is Gateway info instead of actual data
-            if (data.service === 'Etelios API Gateway - All Microservices' || 
-                data.message === 'Welcome to Etelios HRMS & ERP API Gateway') {
-              console.warn(`⚠️  Gateway info received instead of data from ${backendUrl} - Backend proxy not forwarding correctly`)
-              // Don't return Gateway info, will fallback to mock data
-              continue
-            }
-            
-            // Check if we have actual data (not just Gateway info)
-            if (data.data || Array.isArray(data) || (data.employees || data.items || data.results)) {
-              console.log('✅ Successfully fetched employees from:', backendUrl)
-              return NextResponse.json({
-                success: true,
-                data: data.data || data,
-                pagination: data.pagination,
-                message: data.message || 'Employees retrieved successfully'
-              })
-            } else {
-              // Response is OK but no actual data - might be Gateway info
-              console.warn(`⚠️  Response OK but no data structure from ${backendUrl} - might be Gateway info`)
-              continue
-            }
+            console.log('✅ Successfully fetched employees from:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              pagination: data.pagination,
+              message: data.message || 'Employees retrieved successfully'
+            })
           } else {
             // Better error logging to distinguish between different error types
             if (response.status === 401) {

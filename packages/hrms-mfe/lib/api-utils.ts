@@ -13,21 +13,7 @@ export interface ApiResponse<T = any> {
 }
 
 /**
- * Check if response is API Gateway info instead of actual data
- */
-function isGatewayInfo(data: any): boolean {
-  if (!data || typeof data !== 'object') return false
-  
-  // Check for Gateway info indicators
-  return (
-    data.service === 'Etelios API Gateway - All Microservices' ||
-    data.message === 'Welcome to Etelios HRMS & ERP API Gateway' ||
-    (data.status === 'operational' && data.baseUrl && !data.data && !Array.isArray(data))
-  )
-}
-
-/**
- * Safely parse JSON response, handling HTML error pages and Gateway info
+ * Safely parse JSON response, handling HTML error pages
  */
 export async function safeJsonParse<T = any>(response: Response): Promise<ApiResponse<T>> {
   try {
@@ -44,16 +30,6 @@ export async function safeJsonParse<T = any>(response: Response): Promise<ApiRes
     
     // Try to parse as JSON
     const data = JSON.parse(text)
-    
-    // Check if response is Gateway info instead of actual data
-    if (response.ok && isGatewayInfo(data)) {
-      return {
-        success: false,
-        error: 'API Gateway returned info instead of data',
-        message: 'Backend service may not be properly forwarding requests. Falling back to mock data.'
-      }
-    }
-    
     return {
       success: response.ok,
       data: data.data || data,
