@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Try HRMS-specific backend URL first, then fallback to generic
-const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
-const HRMS_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`)
+// Backend API URL - should point to the actual backend API, not the frontend
+// Check if API_BASE_URL already includes /api, if not add it
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock database - Fallback when backend is unavailable
@@ -144,13 +145,14 @@ export async function GET(request: NextRequest) {
 
     // Try to fetch from real backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
+      // Check if base URL already includes /api, adjust endpoints accordingly
+      const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/attendance?${queryParams.toString()}`,
         `${HRMS_API_URL}/attendance?${queryParams.toString()}`,
-        `${HRMS_API_URL}/api/hrms/attendance?${queryParams.toString()}`,
-        `${HRMS_API_URL}/hrms/attendance?${queryParams.toString()}`,
-        `${API_BASE_URL}/api/hrms/attendance?${queryParams.toString()}`,
-        `${API_BASE_URL}/api/hr/attendance?${queryParams.toString()}`
+        `${BACKEND_API_URL}/hrms/attendance?${queryParams.toString()}`,
+        `${BACKEND_API_URL}/hr/attendance?${queryParams.toString()}`,
+        `${API_BASE_URL}${apiPrefix}/hrms/attendance?${queryParams.toString()}`,
+        `${API_BASE_URL}${apiPrefix}/hr/attendance?${queryParams.toString()}`
       ]
 
       let response: Response | null = null

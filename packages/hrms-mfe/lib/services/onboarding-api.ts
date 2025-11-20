@@ -6,9 +6,10 @@
 import { safeFetch, ApiResponse } from '../api-utils'
 import { API_BASE_URL } from '../api-config'
 
-// API Base URL from environment - Use HRMS backend URL
-const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
-const HR_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HR_API_URL || `${API_BASE_URL}/api/hr`)
+// API Base URL from environment - Use backend API URL, not frontend
+// Check if API_BASE_URL already includes /api, if not add it
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const HR_API_URL = `${BACKEND_API_URL}/hr`
 const ONBOARDING_API_URL = process.env.NEXT_PUBLIC_ONBOARDING_API_URL || `${HR_API_URL}/employees`
 
 export interface BasicInfo {
@@ -133,9 +134,10 @@ export interface OnboardingData {
  * Register new employee (Step 1)
  */
 export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
+  // API_BASE_URL already includes /api, so use it directly
   const url = process.env.NEXT_PUBLIC_AUTH_API_URL 
     ? `${process.env.NEXT_PUBLIC_AUTH_API_URL}/register`
-    : `${API_BASE_URL}/api/auth/register`
+    : `${API_BASE_URL}/auth/register`
   
   return safeFetch(url, {
     method: 'POST',
@@ -161,14 +163,12 @@ export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
  * Create employee record (Step 2)
  */
 export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo }): Promise<ApiResponse> {
+  // HR_API_URL already includes /api/hr, so we can use it directly
   // Use HRMS backend URL with multiple endpoint patterns
   const possibleUrls = [
-    `${HR_API_URL}/api/employees`,
-    `${HR_API_URL}/employees`,
-    `${HR_API_URL}/api/hrms/employees`,
-    `${HR_API_URL}/hrms/employees`,
-    `${API_BASE_URL}/api/hrms/employees`,
-    `${API_BASE_URL}/api/hr/employees`
+    `${HR_API_URL}/employees`, // Correct: .../api/hr/employees
+    `${BACKEND_API_URL}/hr/employees`, // Fallback: .../api/hr/employees
+    `${BACKEND_API_URL}/hrms/employees`, // Alternative: .../api/hrms/employees
   ]
   
   // Try first URL, fallback to others if needed
@@ -203,8 +203,8 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
  * Update employee statutory info (Step 3)
  */
 export async function updateStatutoryInfo(employeeId: string, data: StatutoryInfo): Promise<ApiResponse> {
-  // Use HRMS backend URL
-  const url = `${HR_API_URL}/api/employees/${employeeId}`
+  // HR_API_URL already includes /api/hr, so use it directly
+  const url = `${HR_API_URL}/employees/${employeeId}`
   
   return safeFetch(url, {
     method: 'PATCH',
@@ -272,8 +272,8 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
  * Assign role (Step 5)
  */
 export async function assignRole(employeeId: string, roleName: string): Promise<ApiResponse> {
-  // Use HRMS backend URL
-  const url = `${HR_API_URL}/api/employees/${employeeId}/assign-role`
+  // HR_API_URL already includes /api/hr, so use it directly
+  const url = `${HR_API_URL}/employees/${employeeId}/assign-role`
   
   return safeFetch(url, {
     method: 'POST',
@@ -285,8 +285,8 @@ export async function assignRole(employeeId: string, roleName: string): Promise<
  * Update employee status (Step 5)
  */
 export async function updateEmployeeStatus(employeeId: string, status: string): Promise<ApiResponse> {
-  // Use HRMS backend URL
-  const url = `${HR_API_URL}/api/employees/${employeeId}/status`
+  // HR_API_URL already includes /api/hr, so use it directly
+  const url = `${HR_API_URL}/employees/${employeeId}/status`
   
   return safeFetch(url, {
     method: 'PATCH',
@@ -298,9 +298,10 @@ export async function updateEmployeeStatus(employeeId: string, status: string): 
  * Save draft
  */
 export async function saveDraft(step: number, data: any): Promise<ApiResponse> {
+  // API_BASE_URL already includes /api, so use it directly
   const url = process.env.NEXT_PUBLIC_ONBOARDING_API_URL
     ? `${process.env.NEXT_PUBLIC_ONBOARDING_API_URL}/draft`
-    : `${API_BASE_URL}/api/hr/onboarding/draft`
+    : `${API_BASE_URL}/hr/onboarding/draft`
   
   return safeFetch(url, {
     method: 'POST',
@@ -315,9 +316,10 @@ export async function saveDraft(step: number, data: any): Promise<ApiResponse> {
  * Get draft
  */
 export async function getDraft(): Promise<ApiResponse> {
+  // API_BASE_URL already includes /api, so use it directly
   const url = process.env.NEXT_PUBLIC_ONBOARDING_API_URL
     ? `${process.env.NEXT_PUBLIC_ONBOARDING_API_URL}/draft`
-    : `${API_BASE_URL}/api/hr/onboarding/draft`
+    : `${API_BASE_URL}/hr/onboarding/draft`
   
   return safeFetch(url, {
     method: 'GET'

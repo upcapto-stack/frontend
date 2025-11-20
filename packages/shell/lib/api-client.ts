@@ -252,8 +252,10 @@ export const apiUtils = {
 // Health check function
 export async function checkAPIHealth(): Promise<boolean> {
   try {
-    // Use /api/health endpoint, not root /health
-    const response = await apiClient.get('/api/health')
+    // Check if base URL already includes /api, if so use /health, otherwise use /api/health
+    const baseUrl = API_BASE_URL || ''
+    const healthEndpoint = baseUrl.endsWith('/api') ? '/health' : '/api/health'
+    const response = await apiClient.get(healthEndpoint)
     return response.status === 200
   } catch (error) {
     console.error('API health check failed:', error)

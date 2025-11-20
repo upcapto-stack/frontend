@@ -53,10 +53,12 @@ export async function GET(request: NextRequest) {
 
     // Try to fetch from backend API
     try {
+      // Check if base URL already includes /api, adjust endpoints accordingly
+      const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
-        `${API_BASE_URL}/api/dashboard/top-performers`,
-        `${API_BASE_URL}/api/hr/dashboard/top-performers`,
-        `${API_BASE_URL}/api/sales/dashboard/top-performers`,
+        `${API_BASE_URL}${apiPrefix}/dashboard/top-performers`,
+        `${API_BASE_URL}${apiPrefix}/hr/dashboard/top-performers`,
+        `${API_BASE_URL}${apiPrefix}/sales/dashboard/top-performers`,
         `${API_BASE_URL}/dashboard/top-performers`
       ]
 

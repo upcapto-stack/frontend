@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Try HRMS-specific backend URL first, then fallback to generic
-const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
-const HRMS_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`)
+// Backend API URL - should point to the actual backend API, not the frontend
+// Check if API_BASE_URL already includes /api, if not add it
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // GET /api/roster - Get roster entries
@@ -30,10 +31,8 @@ export async function GET(request: NextRequest) {
     // Try to fetch from backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/roster?${queryParams.toString()}`,
         `${HRMS_API_URL}/roster?${queryParams.toString()}`,
-        `${HRMS_API_URL}/api/hrms/roster?${queryParams.toString()}`,
-        `${HRMS_API_URL}/hrms/roster?${queryParams.toString()}`,
+        `${BACKEND_API_URL}/hrms/roster?${queryParams.toString()}`,
         `${API_BASE_URL}/api/hrms/roster?${queryParams.toString()}`,
         `${API_BASE_URL}/api/hr/roster?${queryParams.toString()}`
       ]
@@ -144,10 +143,8 @@ export async function POST(request: NextRequest) {
     // Try to save to backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/roster`,
         `${HRMS_API_URL}/roster`,
-        `${HRMS_API_URL}/api/hrms/roster`,
-        `${HRMS_API_URL}/hrms/roster`,
+        `${BACKEND_API_URL}/hrms/roster`,
         `${API_BASE_URL}/api/hrms/roster`,
         `${API_BASE_URL}/api/hr/roster`
       ]
@@ -236,10 +233,8 @@ export async function PUT(request: NextRequest) {
     // Try to update via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/roster/${body.id}`,
         `${HRMS_API_URL}/roster/${body.id}`,
-        `${HRMS_API_URL}/api/hrms/roster/${body.id}`,
-        `${HRMS_API_URL}/hrms/roster/${body.id}`,
+        `${BACKEND_API_URL}/hrms/roster/${body.id}`,
         `${API_BASE_URL}/api/hrms/roster/${body.id}`,
         `${API_BASE_URL}/api/hr/roster/${body.id}`
       ]
@@ -320,10 +315,8 @@ export async function DELETE(request: NextRequest) {
     // Try to delete via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/roster/${id}`,
         `${HRMS_API_URL}/roster/${id}`,
-        `${HRMS_API_URL}/api/hrms/roster/${id}`,
-        `${HRMS_API_URL}/hrms/roster/${id}`,
+        `${BACKEND_API_URL}/hrms/roster/${id}`,
         `${API_BASE_URL}/api/hrms/roster/${id}`,
         `${API_BASE_URL}/api/hr/roster/${id}`
       ]

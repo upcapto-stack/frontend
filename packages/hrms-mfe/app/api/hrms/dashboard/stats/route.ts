@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Try HRMS-specific backend URL first, then fallback to generic
-const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
-const HRMS_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/hrms`)
+// Backend API URL - should point to the actual backend API, not the frontend
+// Check if API_BASE_URL already includes /api, if not add it
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock data for dashboard stats
@@ -28,8 +28,8 @@ const mockStats = {
 // GET /api/hrms/dashboard/stats
 export async function GET(request: NextRequest) {
   try {
-    // If using mock data or no backend URL configured, return mock data
-    if (USE_MOCK || !HRMS_API_URL || HRMS_API_URL.includes('localhost:8000')) {
+    // If using mock data, return immediately
+    if (USE_MOCK) {
       return NextResponse.json({
         success: true,
         data: mockStats,
@@ -39,13 +39,15 @@ export async function GET(request: NextRequest) {
 
     // Try to fetch from real backend API - try multiple endpoint patterns
     try {
+      // Check if base URL already includes /api, adjust endpoints accordingly
+      const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/dashboard/stats`,
-        `${HRMS_API_URL}/dashboard/stats`,
-        `${HRMS_API_URL}/api/hrms/dashboard/stats`,
-        `${HRMS_API_URL}/hrms/dashboard/stats`,
-        `${API_BASE_URL}/api/hrms/dashboard/stats`,
-        `${API_BASE_URL}/hrms/dashboard/stats`
+        `${BACKEND_API_URL}/hrms/dashboard/stats`,
+        `${BACKEND_API_URL}/dashboard/stats`,
+        `${API_BASE_URL}${apiPrefix}/hrms/dashboard/stats`,
+        `${API_BASE_URL}${apiPrefix}/dashboard/stats`,
+        `${API_BASE_URL}/hrms/dashboard/stats`,
+        `${API_BASE_URL}/dashboard/stats`
       ]
 
       let response: Response | null = null
@@ -53,7 +55,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch dashboard stats from:', backendUrl)
+          console.log('🔍 Trying to fetch dashboard stats from:', backendUrl)
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -69,14 +71,22 @@ export async function GET(request: NextRequest) {
           })
 
           if (response.ok) {
+            const responseData = await response.json()
             console.log('✅ Successfully fetched dashboard stats from:', backendUrl)
-            break
+            console.log('📊 Response data:', JSON.stringify(responseData).substring(0, 200))
+            return NextResponse.json({
+              success: true,
+              data: responseData.data || responseData,
+              message: 'Dashboard statistics retrieved successfully from backend'
+            })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            const errorText = await response.text().catch(() => '')
+            console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Error response:`, errorText.substring(0, 200))
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? error.message : error)
           continue
         }
       }

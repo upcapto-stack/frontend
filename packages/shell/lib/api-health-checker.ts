@@ -70,12 +70,16 @@ class APIHealthChecker {
     })
     
     // Add Backend API
+    // Check if base URL already includes /api, if so use /health, otherwise use /api/health
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+    const healthEndpoint = apiBaseUrl.endsWith('/api') ? '/health' : '/api/health'
+    
     return [
       ...microservices,
       {
         name: 'Backend API',
-        url: process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api',
-        healthEndpoint: '/api/health'
+        url: apiBaseUrl,
+        healthEndpoint: healthEndpoint
       }
     ]
   }
@@ -170,20 +174,24 @@ class APIHealthChecker {
   }
 
   async checkBackendAPIs(): Promise<APIStatus[]> {
+    // Get base URL and determine if it already includes /api
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+    const apiPrefix = apiBaseUrl.endsWith('/api') ? '' : '/api'
+    
     const backendAPIs = [
       {
         name: 'Authentication API',
-        url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/login`,
+        url: `${apiBaseUrl}${apiPrefix}/auth/login`,
         method: 'POST'
       },
       {
         name: 'User Management API',
-        url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users`,
+        url: `${apiBaseUrl}${apiPrefix}/users`,
         method: 'GET'
       },
       {
         name: 'Health Check API',
-        url: `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/health`,
+        url: `${apiBaseUrl}${apiPrefix}/health`,
         method: 'GET'
       }
     ]

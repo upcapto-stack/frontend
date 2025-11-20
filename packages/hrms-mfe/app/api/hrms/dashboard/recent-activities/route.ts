@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Try HRMS-specific backend URL first, then fallback to generic
-const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
-const HRMS_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/hrms`)
+// Backend API URL - should point to the actual backend API, not the frontend
+// Check if API_BASE_URL already includes /api, if not add it
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock data for recent activities
@@ -54,8 +54,8 @@ const mockRecentActivities = [
 // GET /api/hrms/dashboard/recent-activities
 export async function GET(request: NextRequest) {
   try {
-    // If using mock data or no backend URL configured, return mock data
-    if (USE_MOCK || !HRMS_API_URL || HRMS_API_URL.includes('localhost:8000')) {
+    // If using mock data, return immediately
+    if (USE_MOCK) {
       return NextResponse.json({
         success: true,
         data: mockRecentActivities,
@@ -65,13 +65,15 @@ export async function GET(request: NextRequest) {
 
     // Try to fetch from real backend API - try multiple endpoint patterns
     try {
+      // Check if base URL already includes /api, adjust endpoints accordingly
+      const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/dashboard/recent-activities`,
-        `${HRMS_API_URL}/dashboard/recent-activities`,
-        `${HRMS_API_URL}/api/hrms/dashboard/recent-activities`,
-        `${HRMS_API_URL}/hrms/dashboard/recent-activities`,
-        `${API_BASE_URL}/api/hrms/dashboard/recent-activities`,
-        `${API_BASE_URL}/hrms/dashboard/recent-activities`
+        `${BACKEND_API_URL}/hrms/dashboard/recent-activities`,
+        `${BACKEND_API_URL}/dashboard/recent-activities`,
+        `${API_BASE_URL}${apiPrefix}/hrms/dashboard/recent-activities`,
+        `${API_BASE_URL}${apiPrefix}/dashboard/recent-activities`,
+        `${API_BASE_URL}/hrms/dashboard/recent-activities`,
+        `${API_BASE_URL}/dashboard/recent-activities`
       ]
 
       let response: Response | null = null

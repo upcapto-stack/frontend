@@ -130,7 +130,12 @@ export default function LoginPage() {
       
       // Get Admin MFE URL for super-admin
       const getAdminMfeUrl = () => {
-        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+        // If admin URL is not set, return null to use fallback
+        if (!adminUrl || adminUrl === 'undefined') {
+          return null
+        }
+        return adminUrl
       }
       
       // Determine redirect path based on role
@@ -138,7 +143,13 @@ export default function LoginPage() {
       switch (authResponse.user.role) {
         case 'super-admin':
         case 'super_admin':
-          redirectPath = `${getAdminMfeUrl()}/super-admin`
+          const adminUrl = getAdminMfeUrl()
+          if (adminUrl) {
+            redirectPath = `${adminUrl}/super-admin`
+          } else {
+            // Fallback to shell dashboard if admin URL not configured
+            redirectPath = '/dashboard'
+          }
           break
         case 'admin':
           redirectPath = '/tenant-admin'
@@ -181,7 +192,12 @@ export default function LoginPage() {
       
       // Get Admin MFE URL for super-admin
       const getAdminMfeUrl = () => {
-        return process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+        // If admin URL is not set, return null to use fallback
+        if (!adminUrl || adminUrl === 'undefined') {
+          return null
+        }
+        return adminUrl
       }
       
       // Determine redirect path based on role
@@ -189,7 +205,13 @@ export default function LoginPage() {
       switch (authResponse.user.role) {
         case 'super-admin':
         case 'super_admin':
-          redirectPath = `${getAdminMfeUrl()}/super-admin`
+          const adminUrl = getAdminMfeUrl()
+          if (adminUrl) {
+            redirectPath = `${adminUrl}/super-admin`
+          } else {
+            // Fallback to shell dashboard if admin URL not configured
+            redirectPath = '/dashboard'
+          }
           break
         case 'admin':
           redirectPath = '/tenant-admin'
