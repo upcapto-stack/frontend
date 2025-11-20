@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
-const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // GET /api/attendance/reports - Generate attendance reports

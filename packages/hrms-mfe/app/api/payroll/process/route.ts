@@ -15,13 +15,13 @@ export async function POST(request: NextRequest) {
     
     // Try to process via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
+      // Backend uses /api/hr/payroll/runs (not /api/payroll/process)
+      const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
-        `${PAYROLL_API_URL}/api/payroll/process`,
-        `${PAYROLL_API_URL}/payroll/process`,
-        `${PAYROLL_API_URL}/api/hrms/payroll/process`,
-        `${PAYROLL_API_URL}/hrms/payroll/process`,
-        `${API_BASE_URL}/api/payroll/process`,
-        `${API_BASE_URL}/api/hrms/payroll/process`
+        `${BACKEND_API_URL}/hr/payroll/runs`, // Primary: Backend actual endpoint
+        `${BACKEND_API_URL}/hr/payroll/runs/process`, // Alternative
+        `${PAYROLL_API_URL}/process`, // Fallback: Payroll service
+        `${API_BASE_URL}${apiPrefix}/hr/payroll/runs`
       ]
 
       let response: Response | null = null
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(60000) // 60 second timeout for payroll processing
+            signal: AbortSignal.timeout(30000) // 30 second timeout for payroll processing (optimized from 60s)
           })
 
           if (response.ok) {

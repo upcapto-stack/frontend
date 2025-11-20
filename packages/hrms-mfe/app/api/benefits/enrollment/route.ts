@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 export async function GET(request: NextRequest) {
@@ -115,9 +115,9 @@ export async function POST(request: NextRequest) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/api/benefits/enrollment`,
         `${HRMS_API_URL}/benefits/enrollment`,
-        `${HRMS_API_URL}/api/hrms/benefits/enrollment`,
-        `${HRMS_API_URL}/hrms/benefits/enrollment`,
-        `${API_BASE_URL}/api/hrms/benefits/enrollment`,
+        `${HRMS_API_URL}/api/hr/benefits/enrollment`,
+        `${HRMS_API_URL}/hr/benefits/enrollment`,
+        `${API_BASE_URL}/api/hr/benefits/enrollment`,
         `${API_BASE_URL}/api/hr/benefits/enrollment`
       ]
 
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

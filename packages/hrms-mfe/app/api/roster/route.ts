@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // GET /api/roster - Get roster entries
@@ -32,8 +32,7 @@ export async function GET(request: NextRequest) {
     if (!USE_MOCK) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/roster?${queryParams.toString()}`,
-        `${BACKEND_API_URL}/hrms/roster?${queryParams.toString()}`,
-        `${API_BASE_URL}/api/hrms/roster?${queryParams.toString()}`,
+        `${BACKEND_API_URL}/hr/roster?${queryParams.toString()}`,
         `${API_BASE_URL}/api/hr/roster?${queryParams.toString()}`
       ]
 
@@ -53,7 +52,7 @@ export async function GET(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -144,8 +143,8 @@ export async function POST(request: NextRequest) {
     if (!USE_MOCK) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/roster`,
-        `${BACKEND_API_URL}/hrms/roster`,
-        `${API_BASE_URL}/api/hrms/roster`,
+        `${BACKEND_API_URL}/hr/roster`,
+        `${API_BASE_URL}/api/hr/roster`,
         `${API_BASE_URL}/api/hr/roster`
       ]
 
@@ -166,7 +165,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -234,8 +233,8 @@ export async function PUT(request: NextRequest) {
     if (!USE_MOCK) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/roster/${body.id}`,
-        `${BACKEND_API_URL}/hrms/roster/${body.id}`,
-        `${API_BASE_URL}/api/hrms/roster/${body.id}`,
+        `${BACKEND_API_URL}/hr/roster/${body.id}`,
+        `${API_BASE_URL}/api/hr/roster/${body.id}`,
         `${API_BASE_URL}/api/hr/roster/${body.id}`
       ]
 
@@ -256,7 +255,7 @@ export async function PUT(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -316,8 +315,8 @@ export async function DELETE(request: NextRequest) {
     if (!USE_MOCK) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/roster/${id}`,
-        `${BACKEND_API_URL}/hrms/roster/${id}`,
-        `${API_BASE_URL}/api/hrms/roster/${id}`,
+        `${BACKEND_API_URL}/hr/roster/${id}`,
+        `${API_BASE_URL}/api/hr/roster/${id}`,
         `${API_BASE_URL}/api/hr/roster/${id}`
       ]
 
@@ -337,7 +336,7 @@ export async function DELETE(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

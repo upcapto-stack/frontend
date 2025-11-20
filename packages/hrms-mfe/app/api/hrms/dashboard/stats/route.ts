@@ -25,7 +25,7 @@ const mockStats = {
   satisfaction: 4.6
 }
 
-// GET /api/hrms/dashboard/stats
+// GET /api/hr/dashboard/stats
 export async function GET(request: NextRequest) {
   try {
     // If using mock data, return immediately
@@ -41,13 +41,13 @@ export async function GET(request: NextRequest) {
     try {
       // Check if base URL already includes /api, adjust endpoints accordingly
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
+      // Note: Backend doesn't have dashboard/stats endpoint, so we'll fallback to mock
+      // If backend implements it, it would likely be at /api/hr/reports/employee or similar
       const possibleEndpoints = [
-        `${BACKEND_API_URL}/hrms/dashboard/stats`,
-        `${BACKEND_API_URL}/dashboard/stats`,
-        `${API_BASE_URL}${apiPrefix}/hrms/dashboard/stats`,
-        `${API_BASE_URL}${apiPrefix}/dashboard/stats`,
-        `${API_BASE_URL}/hrms/dashboard/stats`,
-        `${API_BASE_URL}/dashboard/stats`
+        `${BACKEND_API_URL}/hr/reports/employee`, // Backend reports endpoint
+        `${BACKEND_API_URL}/dashboard/stats`, // If dashboard service exists
+        `${API_BASE_URL}${apiPrefix}/hr/reports/employee`,
+        `${API_BASE_URL}${apiPrefix}/dashboard/stats`
       ]
 
       let response: Response | null = null

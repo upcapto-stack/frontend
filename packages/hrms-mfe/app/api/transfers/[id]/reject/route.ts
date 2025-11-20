@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // POST /api/transfers/[id]/reject - Reject transfer request
@@ -20,13 +20,10 @@ export async function POST(
 
     // Try to reject via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
+      // Backend uses /api/transfers/:id/reject
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/transfers/${id}/reject`,
-        `${HRMS_API_URL}/transfers/${id}/reject`,
-        `${HRMS_API_URL}/api/hrms/transfers/${id}/reject`,
-        `${HRMS_API_URL}/hrms/transfers/${id}/reject`,
-        `${API_BASE_URL}/api/hrms/transfers/${id}/reject`,
-        `${API_BASE_URL}/api/hr/transfers/${id}/reject`
+        `${BACKEND_API_URL}/transfers/${id}/reject`, // Primary: Backend actual endpoint
+        `${BACKEND_API_URL}/hr/transfers/${id}/reject` // Fallback
       ]
 
       let response: Response | null = null
@@ -46,7 +43,7 @@ export async function POST(
             },
             body: JSON.stringify({ rejectionReason }),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

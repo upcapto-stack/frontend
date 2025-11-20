@@ -22,13 +22,11 @@ export async function GET(request: NextRequest) {
       if (search) params.append('search', search)
       if (status) params.append('status', status)
 
+      // Backend uses /api/hr/stores
       const possibleEndpoints = [
-        `${HR_API_URL}/api/stores?${params.toString()}`,
-        `${HR_API_URL}/stores?${params.toString()}`,
-        `${HR_API_URL}/api/hr/stores?${params.toString()}`,
-        `${HR_API_URL}/hr/stores?${params.toString()}`,
-        `${API_BASE_URL}/api/hr/stores?${params.toString()}`,
-        `${API_BASE_URL}/api/hrms/stores?${params.toString()}`
+        `${BACKEND_API_URL}/hr/stores?${params.toString()}`, // Primary: Backend actual endpoint
+        `${HR_API_URL}/stores?${params.toString()}`, // Fallback: HR_API_URL already includes /hr
+        `${API_BASE_URL}${apiPrefix}/hr/stores?${params.toString()}`
       ]
 
       let response: Response | null = null
@@ -47,7 +45,7 @@ export async function GET(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
           })
 
           if (response.ok) {

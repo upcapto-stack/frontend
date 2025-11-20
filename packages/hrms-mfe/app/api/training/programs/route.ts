@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 export async function GET(request: NextRequest) {
@@ -30,9 +30,9 @@ export async function GET(request: NextRequest) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/api/training/programs?${queryParams.toString()}`,
         `${HRMS_API_URL}/training/programs?${queryParams.toString()}`,
-        `${HRMS_API_URL}/api/hrms/training/programs?${queryParams.toString()}`,
-        `${HRMS_API_URL}/hrms/training/programs?${queryParams.toString()}`,
-        `${API_BASE_URL}/api/hrms/training/programs?${queryParams.toString()}`,
+        `${HRMS_API_URL}/api/hr/training/programs?${queryParams.toString()}`,
+        `${HRMS_API_URL}/hr/training/programs?${queryParams.toString()}`,
+        `${API_BASE_URL}/api/hr/training/programs?${queryParams.toString()}`,
         `${API_BASE_URL}/api/hr/training/programs?${queryParams.toString()}`
       ]
 
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -152,9 +152,9 @@ export async function POST(request: NextRequest) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/api/training/programs`,
         `${HRMS_API_URL}/training/programs`,
-        `${HRMS_API_URL}/api/hrms/training/programs`,
-        `${HRMS_API_URL}/hrms/training/programs`,
-        `${API_BASE_URL}/api/hrms/training/programs`,
+        `${HRMS_API_URL}/api/hr/training/programs`,
+        `${HRMS_API_URL}/hr/training/programs`,
+        `${API_BASE_URL}/api/hr/training/programs`,
         `${API_BASE_URL}/api/hr/training/programs`
       ]
 
@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

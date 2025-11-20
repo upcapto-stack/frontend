@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // POST /api/attendance/bulk - Bulk attendance operations
@@ -27,9 +27,9 @@ export async function POST(request: NextRequest) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/api/attendance/bulk`,
         `${HRMS_API_URL}/attendance/bulk`,
-        `${HRMS_API_URL}/api/hrms/attendance/bulk`,
-        `${HRMS_API_URL}/hrms/attendance/bulk`,
-        `${API_BASE_URL}/api/hrms/attendance/bulk`,
+        `${HRMS_API_URL}/api/hr/attendance/bulk`,
+        `${HRMS_API_URL}/hr/attendance/bulk`,
+        `${API_BASE_URL}/api/hr/attendance/bulk`,
         `${API_BASE_URL}/api/hr/attendance/bulk`
       ]
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(60000) // 60 second timeout for bulk operations
+            signal: AbortSignal.timeout(30000) // 30 second timeout for bulk operations (optimized)
           })
 
           if (response.ok) {

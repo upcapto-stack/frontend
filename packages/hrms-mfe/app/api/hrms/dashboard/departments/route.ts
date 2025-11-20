@@ -18,7 +18,7 @@ const mockDepartments = [
   { name: 'Operations', employees: 113, growth: 9.8, color: 'bg-cyan-500' }
 ]
 
-// GET /api/hrms/dashboard/departments
+// GET /api/hr/dashboard/departments
 export async function GET(request: NextRequest) {
   try {
     // If using mock data, return immediately
@@ -35,12 +35,10 @@ export async function GET(request: NextRequest) {
       // Check if base URL already includes /api, adjust endpoints accordingly
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
-        `${BACKEND_API_URL}/hrms/dashboard/departments`,
+        `${BACKEND_API_URL}/hr/dashboard/departments`,
         `${BACKEND_API_URL}/dashboard/departments`,
-        `${API_BASE_URL}${apiPrefix}/hrms/dashboard/departments`,
-        `${API_BASE_URL}${apiPrefix}/dashboard/departments`,
-        `${API_BASE_URL}/hrms/dashboard/departments`,
-        `${API_BASE_URL}/dashboard/departments`
+        `${API_BASE_URL}${apiPrefix}/hr/dashboard/departments`,
+        `${API_BASE_URL}${apiPrefix}/dashboard/departments`
       ]
 
       let response: Response | null = null

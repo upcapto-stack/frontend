@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // GET /api/transfers - Get transfers list
@@ -26,12 +26,10 @@ export async function GET(request: NextRequest) {
       if (employeeId) params.append('employeeId', employeeId)
 
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/transfers?${params.toString()}`,
         `${HRMS_API_URL}/transfers?${params.toString()}`,
-        `${HRMS_API_URL}/api/hrms/transfers?${params.toString()}`,
-        `${HRMS_API_URL}/hrms/transfers?${params.toString()}`,
-        `${API_BASE_URL}/api/hrms/transfers?${params.toString()}`,
-        `${API_BASE_URL}/api/hr/transfers?${params.toString()}`
+        `${BACKEND_API_URL}/transfers?${params.toString()}`, // Primary: Backend actual endpoint
+        `${BACKEND_API_URL}/hr/transfers?${params.toString()}`, // Fallback
+        `${API_BASE_URL}${apiPrefix}/transfers?${params.toString()}`
       ]
 
       let response: Response | null = null
@@ -50,7 +48,7 @@ export async function GET(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -127,12 +125,9 @@ export async function POST(request: NextRequest) {
     // Try to create via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/transfers`,
         `${HRMS_API_URL}/transfers`,
-        `${HRMS_API_URL}/api/hrms/transfers`,
-        `${HRMS_API_URL}/hrms/transfers`,
-        `${API_BASE_URL}/api/hrms/transfers`,
-        `${API_BASE_URL}/api/hr/transfers`
+        `${BACKEND_API_URL}/transfers`, // Primary: Backend actual endpoint
+        `${BACKEND_API_URL}/hr/transfers` // Fallback
       ]
 
       let response: Response | null = null
@@ -152,7 +147,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

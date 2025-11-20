@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock database - Fallback when backend is unavailable
@@ -147,11 +147,11 @@ export async function GET(request: NextRequest) {
     if (!USE_MOCK) {
       // Check if base URL already includes /api, adjust endpoints accordingly
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
+      // Backend uses /api/attendance (attendance service, not /api/hr/attendance)
       const possibleEndpoints = [
-        `${HRMS_API_URL}/attendance?${queryParams.toString()}`,
-        `${BACKEND_API_URL}/hrms/attendance?${queryParams.toString()}`,
-        `${BACKEND_API_URL}/hr/attendance?${queryParams.toString()}`,
-        `${API_BASE_URL}${apiPrefix}/hrms/attendance?${queryParams.toString()}`,
+        `${BACKEND_API_URL}/attendance?${queryParams.toString()}`, // Primary: Attendance service endpoint
+        `${BACKEND_API_URL}/hr/attendance?${queryParams.toString()}`, // Fallback: HR service
+        `${API_BASE_URL}${apiPrefix}/attendance?${queryParams.toString()}`,
         `${API_BASE_URL}${apiPrefix}/hr/attendance?${queryParams.toString()}`
       ]
 
@@ -171,7 +171,7 @@ export async function GET(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -298,13 +298,12 @@ export async function POST(request: NextRequest) {
 
     // Try to create via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
+      // Backend uses /api/attendance (attendance service, not /api/hr/attendance)
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/attendance`,
-        `${HRMS_API_URL}/attendance`,
-        `${HRMS_API_URL}/api/hrms/attendance`,
-        `${HRMS_API_URL}/hrms/attendance`,
-        `${API_BASE_URL}/api/hrms/attendance`,
-        `${API_BASE_URL}/api/hr/attendance`
+        `${BACKEND_API_URL}/attendance`, // Primary: Attendance service endpoint
+        `${BACKEND_API_URL}/hr/attendance`, // Fallback: HR service
+        `${API_BASE_URL}${apiPrefix}/attendance`,
+        `${API_BASE_URL}${apiPrefix}/hr/attendance`
       ]
 
       let response: Response | null = null
@@ -324,7 +323,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

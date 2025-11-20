@@ -168,7 +168,7 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
   const possibleUrls = [
     `${HR_API_URL}/employees`, // Correct: .../api/hr/employees
     `${BACKEND_API_URL}/hr/employees`, // Fallback: .../api/hr/employees
-    `${BACKEND_API_URL}/hrms/employees`, // Alternative: .../api/hrms/employees
+    `${BACKEND_API_URL}/hr/employees`, // Alternative: .../api/hr/employees
   ]
   
   // Try first URL, fallback to others if needed

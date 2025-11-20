@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock database - Fallback when backend is unavailable
@@ -170,7 +170,8 @@ export async function GET(request: NextRequest) {
     // Try to fetch from real backend API
     if (!USE_MOCK) {
       try {
-        const backendUrl = `${HRMS_API_URL}/leaves?${queryParams.toString()}`
+        // Backend uses /api/hr/leave/requests (not /api/hr/leaves)
+        const backendUrl = `${BACKEND_API_URL}/hr/leave/requests?${queryParams.toString()}`
         const response = await fetch(backendUrl, {
           method: 'GET',
           headers: {
@@ -270,12 +271,11 @@ export async function POST(request: NextRequest) {
 
     // Try to create via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
+      // Backend uses /api/hr/leave/requests (not /api/hr/leaves)
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/leaves`,
-        `${HRMS_API_URL}/leaves`,
-        `${HRMS_API_URL}/api/hrms/leaves`,
-        `${HRMS_API_URL}/hrms/leaves`,
-        `${API_BASE_URL}/api/hrms/leaves`,
+        `${BACKEND_API_URL}/hr/leave/requests`, // Primary: Backend actual endpoint
+        `${HRMS_API_URL}/leaves`, // Fallback
+        `${API_BASE_URL}/api/hr/leaves`,
         `${API_BASE_URL}/api/hr/leaves`
       ]
 
@@ -296,7 +296,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

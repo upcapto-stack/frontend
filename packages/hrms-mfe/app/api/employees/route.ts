@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock employee data - Fallback when backend is unavailable
@@ -235,11 +235,10 @@ export async function GET(request: NextRequest) {
     if (!USE_MOCK) {
       // Check if base URL already includes /api, adjust endpoints accordingly
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
+      // Backend uses /api/hr/employees (not /api/hr/employees)
       const possibleEndpoints = [
-        `${HRMS_API_URL}/employees?${queryParams.toString()}`,
-        `${BACKEND_API_URL}/hrms/employees?${queryParams.toString()}`,
-        `${BACKEND_API_URL}/hr/employees?${queryParams.toString()}`,
-        `${API_BASE_URL}${apiPrefix}/hrms/employees?${queryParams.toString()}`,
+        `${BACKEND_API_URL}/hr/employees?${queryParams.toString()}`, // Primary: Backend actual endpoint
+        `${HRMS_API_URL}/employees?${queryParams.toString()}`, // Fallback: HRMS_API_URL already includes /hr
         `${API_BASE_URL}${apiPrefix}/hr/employees?${queryParams.toString()}`
       ]
 
@@ -261,7 +260,7 @@ export async function GET(request: NextRequest) {
             },
             // Forward cookies if needed
             credentials: 'include',
-            signal: AbortSignal.timeout(15000) // 15 second timeout
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized for faster failure detection)
           })
 
           if (response.ok) {
@@ -274,7 +273,18 @@ export async function GET(request: NextRequest) {
               message: data.message || 'Employees retrieved successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            // Better error logging to distinguish between different error types
+            if (response.status === 401) {
+              console.warn(`🔒 Authentication required (401) for ${backendUrl} - Backend exists but needs auth token`)
+            } else if (response.status === 403) {
+              console.warn(`🚫 Forbidden (403) for ${backendUrl} - Token valid but insufficient permissions`)
+            } else if (response.status === 404) {
+              console.warn(`❌ Not Found (404) for ${backendUrl} - Endpoint may not be implemented in backend yet`)
+            } else if (response.status === 503) {
+              console.warn(`⚠️  Service Unavailable (503) for ${backendUrl} - Backend service is down`)
+            } else {
+              console.warn(`⚠️  Backend API returned ${response.status} for ${backendUrl}`)
+            }
           }
         } catch (error) {
           lastError = error as Error
@@ -369,10 +379,9 @@ export async function POST(request: NextRequest) {
     // Try to create via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
       const possibleEndpoints = [
-        `${HRMS_API_URL}/employees`,
-        `${BACKEND_API_URL}/hrms/employees`,
-        `${BACKEND_API_URL}/hr/employees`,
-        `${API_BASE_URL}/api/hrms/employees`,
+        `${BACKEND_API_URL}/hr/employees`, // Primary: Backend actual endpoint
+        `${HRMS_API_URL}/employees`, // Fallback
+        `${API_BASE_URL}/api/hr/employees`,
         `${API_BASE_URL}/api/hr/employees`
       ]
 
@@ -393,7 +402,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000) // 30 second timeout for POST
+            signal: AbortSignal.timeout(15000) // 15 second timeout for POST (optimized)
           })
 
           if (response.ok) {

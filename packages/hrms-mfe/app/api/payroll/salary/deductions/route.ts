@@ -26,10 +26,10 @@ export async function GET(request: NextRequest) {
       const possibleEndpoints = [
         `${PAYROLL_API_URL}/api/payroll/salary/deductions?${params.toString()}`,
         `${PAYROLL_API_URL}/salary/deductions?${params.toString()}`,
-        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions?${params.toString()}`,
-        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions?${params.toString()}`,
+        `${PAYROLL_API_URL}/api/hr/payroll/salary/deductions?${params.toString()}`,
+        `${PAYROLL_API_URL}/hr/payroll/salary/deductions?${params.toString()}`,
         `${API_BASE_URL}/api/payroll/salary/deductions?${params.toString()}`,
-        `${API_BASE_URL}/api/hrms/payroll/salary/deductions?${params.toString()}`
+        `${API_BASE_URL}/api/hr/payroll/salary/deductions?${params.toString()}`
       ]
 
       let response: Response | null = null
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -154,10 +154,10 @@ export async function POST(request: NextRequest) {
       const possibleEndpoints = [
         `${PAYROLL_API_URL}/api/payroll/salary/deductions`,
         `${PAYROLL_API_URL}/salary/deductions`,
-        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions`,
-        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions`,
+        `${PAYROLL_API_URL}/api/hr/payroll/salary/deductions`,
+        `${PAYROLL_API_URL}/hr/payroll/salary/deductions`,
         `${API_BASE_URL}/api/payroll/salary/deductions`,
-        `${API_BASE_URL}/api/hrms/payroll/salary/deductions`
+        `${API_BASE_URL}/api/hr/payroll/salary/deductions`
       ]
 
       let response: Response | null = null
@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -241,10 +241,10 @@ export async function PUT(request: NextRequest) {
       const possibleEndpoints = [
         `${PAYROLL_API_URL}/api/payroll/salary/deductions/${id}`,
         `${PAYROLL_API_URL}/salary/deductions/${id}`,
-        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions/${id}`,
-        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/api/hr/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/hr/payroll/salary/deductions/${id}`,
         `${API_BASE_URL}/api/payroll/salary/deductions/${id}`,
-        `${API_BASE_URL}/api/hrms/payroll/salary/deductions/${id}`
+        `${API_BASE_URL}/api/hr/payroll/salary/deductions/${id}`
       ]
 
       let response: Response | null = null
@@ -264,7 +264,7 @@ export async function PUT(request: NextRequest) {
             },
             body: JSON.stringify(updateData),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -325,10 +325,10 @@ export async function DELETE(request: NextRequest) {
       const possibleEndpoints = [
         `${PAYROLL_API_URL}/api/payroll/salary/deductions/${id}`,
         `${PAYROLL_API_URL}/salary/deductions/${id}`,
-        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions/${id}`,
-        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/api/hr/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/hr/payroll/salary/deductions/${id}`,
         `${API_BASE_URL}/api/payroll/salary/deductions/${id}`,
-        `${API_BASE_URL}/api/hrms/payroll/salary/deductions/${id}`
+        `${API_BASE_URL}/api/hr/payroll/salary/deductions/${id}`
       ]
 
       let response: Response | null = null
@@ -347,7 +347,7 @@ export async function DELETE(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

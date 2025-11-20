@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
-const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+// Backend API URL - should point to the actual backend API, not the frontend
+// Check if API_BASE_URL already includes /api, if not add it
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 export async function GET(request: NextRequest) {
@@ -10,7 +12,8 @@ export async function GET(request: NextRequest) {
     // Try to fetch from real backend API first
     if (!USE_MOCK) {
       try {
-        const backendUrl = `${HRMS_API_URL}/payroll/stats`
+        // Backend uses /api/hr/payroll/runs for payroll data (stats can be derived from runs)
+        const backendUrl = `${BACKEND_API_URL}/hr/payroll/runs`
         const response = await fetch(backendUrl, {
           method: 'GET',
           headers: {

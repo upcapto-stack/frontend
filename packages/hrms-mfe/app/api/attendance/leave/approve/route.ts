@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // POST /api/attendance/leave/approve - Approve leave request
@@ -25,13 +25,10 @@ export async function POST(request: NextRequest) {
     // Try to process via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
       const endpoint = action === 'approve' ? 'approve' : action === 'reject' ? 'reject' : 'approve'
+      // Backend uses /api/hr/leave/requests/:id/approve or /api/hr/leave/requests/:id/reject
       const possibleEndpoints = [
-        `${HRMS_API_URL}/api/leaves/${requestId}/${endpoint}`,
-        `${HRMS_API_URL}/leaves/${requestId}/${endpoint}`,
-        `${HRMS_API_URL}/api/hrms/leaves/${requestId}/${endpoint}`,
-        `${HRMS_API_URL}/hrms/leaves/${requestId}/${endpoint}`,
-        `${API_BASE_URL}/api/hrms/leaves/${requestId}/${endpoint}`,
-        `${API_BASE_URL}/api/hr/leaves/${requestId}/${endpoint}`
+        `${BACKEND_API_URL}/hr/leave/requests/${requestId}/${endpoint}`, // Primary: Backend actual endpoint
+        `${BACKEND_API_URL}/hr/leave/${requestId}/${endpoint}` // Fallback
       ]
 
       let response: Response | null = null
@@ -51,7 +48,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify({ hrComments, approvedBy }),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {

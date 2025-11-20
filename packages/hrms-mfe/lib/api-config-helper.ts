@@ -11,7 +11,7 @@ export function getBackendApiUrl(): string {
 
 export function getHrmsApiUrl(): string {
   const backendApiUrl = getBackendApiUrl()
-  return `${backendApiUrl}/hrms`
+  return `${backendApiUrl}/hr`
 }
 
 export function getPayrollApiUrl(): string {

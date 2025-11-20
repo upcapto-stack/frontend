@@ -5,8 +5,12 @@
 
 // Get API base URL from environment variables
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
-export const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/hrms`
-export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10)
+export const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/hr`
+// Optimized timeout configurations
+export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '10000', 10) // 10 seconds default (reduced from 30s)
+export const API_TIMEOUT_GET = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT_GET || '8000', 10) // 8 seconds for GET requests
+export const API_TIMEOUT_POST = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT_POST || '15000', 10) // 15 seconds for POST requests
+export const API_TIMEOUT_HEALTH = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT_HEALTH || '3000', 10) // 3 seconds for health checks
 export const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Payroll Service URLs

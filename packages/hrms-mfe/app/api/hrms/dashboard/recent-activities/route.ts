@@ -51,7 +51,7 @@ const mockRecentActivities = [
   }
 ]
 
-// GET /api/hrms/dashboard/recent-activities
+// GET /api/hr/dashboard/recent-activities
 export async function GET(request: NextRequest) {
   try {
     // If using mock data, return immediately
@@ -68,12 +68,10 @@ export async function GET(request: NextRequest) {
       // Check if base URL already includes /api, adjust endpoints accordingly
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
-        `${BACKEND_API_URL}/hrms/dashboard/recent-activities`,
+        `${BACKEND_API_URL}/hr/dashboard/recent-activities`,
         `${BACKEND_API_URL}/dashboard/recent-activities`,
-        `${API_BASE_URL}${apiPrefix}/hrms/dashboard/recent-activities`,
-        `${API_BASE_URL}${apiPrefix}/dashboard/recent-activities`,
-        `${API_BASE_URL}/hrms/dashboard/recent-activities`,
-        `${API_BASE_URL}/dashboard/recent-activities`
+        `${API_BASE_URL}${apiPrefix}/hr/dashboard/recent-activities`,
+        `${API_BASE_URL}${apiPrefix}/dashboard/recent-activities`
       ]
 
       let response: Response | null = null

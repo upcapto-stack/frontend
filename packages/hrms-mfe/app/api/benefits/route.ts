@@ -5,7 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hrms`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 export async function GET(request: NextRequest) {
@@ -35,9 +35,9 @@ export async function GET(request: NextRequest) {
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
         `${HRMS_API_URL}/benefits?${queryParams.toString()}`,
-        `${BACKEND_API_URL}/hrms/benefits?${queryParams.toString()}`,
         `${BACKEND_API_URL}/hr/benefits?${queryParams.toString()}`,
-        `${API_BASE_URL}${apiPrefix}/hrms/benefits?${queryParams.toString()}`,
+        `${BACKEND_API_URL}/hr/benefits?${queryParams.toString()}`,
+        `${API_BASE_URL}${apiPrefix}/hr/benefits?${queryParams.toString()}`,
         `${API_BASE_URL}${apiPrefix}/hr/benefits?${queryParams.toString()}`
       ]
 
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
               })
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
           })
 
           if (response.ok) {
@@ -267,8 +267,8 @@ export async function POST(request: NextRequest) {
     if (!USE_MOCK) {
       const possibleEndpoints = [
         `${HRMS_API_URL}/benefits`,
-        `${BACKEND_API_URL}/hrms/benefits`,
-        `${API_BASE_URL}/api/hrms/benefits`,
+        `${BACKEND_API_URL}/hr/benefits`,
+        `${API_BASE_URL}/api/hr/benefits`,
         `${API_BASE_URL}/api/hr/benefits`
       ]
 
@@ -289,7 +289,7 @@ export async function POST(request: NextRequest) {
             },
             body: JSON.stringify(body),
             credentials: 'include',
-            signal: AbortSignal.timeout(30000)
+            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
           })
 
           if (response.ok) {
