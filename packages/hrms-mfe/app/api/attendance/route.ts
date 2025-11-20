@@ -176,13 +176,27 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully fetched attendance from:', backendUrl)
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              pagination: data.pagination,
-              stats: data.stats
-            })
+            
+            // Check if response is Gateway info instead of actual data
+            if (data.service === 'Etelios API Gateway - All Microservices' || 
+                data.message === 'Welcome to Etelios HRMS & ERP API Gateway') {
+              console.warn(`⚠️  Gateway info received instead of data from ${backendUrl} - Backend proxy not forwarding correctly`)
+              continue
+            }
+            
+            // Check if we have actual data
+            if (data.data || Array.isArray(data) || (data.attendance || data.records || data.items)) {
+              console.log('✅ Successfully fetched attendance from:', backendUrl)
+              return NextResponse.json({
+                success: true,
+                data: data.data || data,
+                pagination: data.pagination,
+                stats: data.stats
+              })
+            } else {
+              console.warn(`⚠️  Response OK but no data structure from ${backendUrl} - might be Gateway info`)
+              continue
+            }
           } else {
             console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
           }
