@@ -24,7 +24,16 @@ const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS |
 // Helper function to resolve endpoint URL using microservice registry
 function resolveEndpointUrl(endpoint: string): string {
   try {
-    // Use microservice registry to get the correct URL
+    // Check if this is a local dashboard route that should be handled by the shell app
+    if (endpoint.startsWith('/dashboard/')) {
+      // Local dashboard routes - use shell app's API routes
+      if (endpoint.startsWith('/api/')) {
+        return endpoint
+      }
+      return `/api${endpoint}`
+    }
+    
+    // Use microservice registry to get the correct URL for other endpoints
     return getEndpointUrl(endpoint)
   } catch (error) {
     console.warn('Failed to resolve endpoint URL, using fallback:', error)
@@ -59,6 +68,10 @@ apiClient.interceptors.request.use(
       // If resolved URL is a full URL, use it directly
       if (resolvedUrl.startsWith('http')) {
         config.baseURL = ''
+        config.url = resolvedUrl
+      } else if (resolvedUrl.startsWith('/api/dashboard/')) {
+        // Local dashboard routes - use current origin (shell app)
+        config.baseURL = typeof window !== 'undefined' ? window.location.origin : ''
         config.url = resolvedUrl
       } else {
         config.url = resolvedUrl

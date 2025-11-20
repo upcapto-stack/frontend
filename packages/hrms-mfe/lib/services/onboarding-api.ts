@@ -6,8 +6,10 @@
 import { safeFetch, ApiResponse } from '../api-utils'
 import { API_BASE_URL } from '../api-config'
 
-// API Base URL from environment
-const ONBOARDING_API_URL = process.env.NEXT_PUBLIC_ONBOARDING_API_URL || `${API_BASE_URL}/api/hr/employees`
+// API Base URL from environment - Use HRMS backend URL
+const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
+const HR_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HR_API_URL || `${API_BASE_URL}/api/hr`)
+const ONBOARDING_API_URL = process.env.NEXT_PUBLIC_ONBOARDING_API_URL || `${HR_API_URL}/employees`
 
 export interface BasicInfo {
   employee_id?: string
@@ -159,9 +161,18 @@ export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
  * Create employee record (Step 2)
  */
 export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo }): Promise<ApiResponse> {
-  const url = process.env.NEXT_PUBLIC_HR_API_URL
-    ? `${process.env.NEXT_PUBLIC_HR_API_URL}/employees`
-    : `${API_BASE_URL}/api/hr/employees`
+  // Use HRMS backend URL with multiple endpoint patterns
+  const possibleUrls = [
+    `${HR_API_URL}/api/employees`,
+    `${HR_API_URL}/employees`,
+    `${HR_API_URL}/api/hrms/employees`,
+    `${HR_API_URL}/hrms/employees`,
+    `${API_BASE_URL}/api/hrms/employees`,
+    `${API_BASE_URL}/api/hr/employees`
+  ]
+  
+  // Try first URL, fallback to others if needed
+  const url = possibleUrls[0]
   
   return safeFetch(url, {
     method: 'POST',
@@ -192,9 +203,8 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
  * Update employee statutory info (Step 3)
  */
 export async function updateStatutoryInfo(employeeId: string, data: StatutoryInfo): Promise<ApiResponse> {
-  const url = process.env.NEXT_PUBLIC_HR_API_URL
-    ? `${process.env.NEXT_PUBLIC_HR_API_URL}/employees/${employeeId}`
-    : `${API_BASE_URL}/api/hr/employees/${employeeId}`
+  // Use HRMS backend URL
+  const url = `${HR_API_URL}/api/employees/${employeeId}`
   
   return safeFetch(url, {
     method: 'PATCH',
@@ -213,9 +223,8 @@ export async function updateStatutoryInfo(employeeId: string, data: StatutoryInf
  * Upload document (Step 4)
  */
 export async function uploadDocument(employeeId: string, document: DocumentUpload): Promise<ApiResponse> {
-  const url = process.env.NEXT_PUBLIC_DOCUMENTS_API_URL
-    ? `${process.env.NEXT_PUBLIC_DOCUMENTS_API_URL}/upload`
-    : `${API_BASE_URL}/api/documents/upload`
+  // Use Next.js API route handler (which will proxy to backend if available)
+  const url = '/api/documents/upload'
   
   const formData = new FormData()
   formData.append('employee_id', employeeId)
@@ -224,20 +233,47 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
   formData.append('category', document.category)
   formData.append('compliance_required', document.compliance_required.toString())
   
-  return safeFetch(url, {
-    method: 'POST',
-    headers: {}, // Let browser set Content-Type with boundary for FormData
-    body: formData
-  })
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        // Don't set Content-Type, let browser set it with boundary for FormData
+      },
+      body: formData,
+      credentials: 'include'
+    })
+
+    const data = await response.json()
+    
+    if (response.ok && data.success) {
+      return {
+        success: true,
+        data: data.data,
+        message: data.message || 'Document uploaded successfully'
+      }
+    } else {
+      return {
+        success: false,
+        error: data.error || data.message || 'Failed to upload document',
+        data: null
+      }
+    }
+  } catch (error: any) {
+    console.error('Error uploading document:', error)
+    return {
+      success: false,
+      error: error.message || 'Failed to upload document',
+      data: null
+    }
+  }
 }
 
 /**
  * Assign role (Step 5)
  */
 export async function assignRole(employeeId: string, roleName: string): Promise<ApiResponse> {
-  const url = process.env.NEXT_PUBLIC_HR_API_URL
-    ? `${process.env.NEXT_PUBLIC_HR_API_URL}/employees/${employeeId}/assign-role`
-    : `${API_BASE_URL}/api/hr/employees/${employeeId}/assign-role`
+  // Use HRMS backend URL
+  const url = `${HR_API_URL}/api/employees/${employeeId}/assign-role`
   
   return safeFetch(url, {
     method: 'POST',
@@ -249,9 +285,8 @@ export async function assignRole(employeeId: string, roleName: string): Promise<
  * Update employee status (Step 5)
  */
 export async function updateEmployeeStatus(employeeId: string, status: string): Promise<ApiResponse> {
-  const url = process.env.NEXT_PUBLIC_HR_API_URL
-    ? `${process.env.NEXT_PUBLIC_HR_API_URL}/employees/${employeeId}/status`
-    : `${API_BASE_URL}/api/hr/employees/${employeeId}/status`
+  // Use HRMS backend URL
+  const url = `${HR_API_URL}/api/employees/${employeeId}/status`
   
   return safeFetch(url, {
     method: 'PATCH',

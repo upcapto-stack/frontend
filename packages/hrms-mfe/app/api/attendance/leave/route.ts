@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
-const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+// Try HRMS-specific backend URL first, then fallback to generic
+const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
+const HRMS_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`)
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock database - Fallback when backend is unavailable
@@ -265,33 +267,56 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Try to create via backend API
+    // Try to create via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
-      try {
-        const backendUrl = `${HRMS_API_URL}/leaves`
-        const response = await fetch(backendUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
-          },
-          body: JSON.stringify(body),
-          credentials: 'include'
-        })
+      const possibleEndpoints = [
+        `${HRMS_API_URL}/api/leaves`,
+        `${HRMS_API_URL}/leaves`,
+        `${HRMS_API_URL}/api/hrms/leaves`,
+        `${HRMS_API_URL}/hrms/leaves`,
+        `${API_BASE_URL}/api/hrms/leaves`,
+        `${API_BASE_URL}/api/hr/leaves`
+      ]
 
-        if (response.ok) {
-          const data = await response.json()
-          return NextResponse.json({
-            success: true,
-            data: data.data || data,
-            message: data.message || 'Leave request submitted successfully'
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('Trying to create leave request at:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            body: JSON.stringify(body),
+            credentials: 'include',
+            signal: AbortSignal.timeout(30000)
           })
+
+          if (response.ok) {
+            const data = await response.json()
+            console.log('✅ Successfully created leave request at:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              message: data.message || 'Leave request submitted successfully'
+            })
+          } else {
+            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`Failed to create leave request at ${backendUrl}:`, error)
+          continue
         }
-      } catch (backendError) {
-        // Fall through to mock data
       }
+
+      console.warn(`All backend endpoints failed for leave creation, falling back to mock data. Last error:`, lastError?.message)
     }
 
     // Calculate total days

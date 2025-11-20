@@ -33,7 +33,7 @@ import {
   AlertCircle,
   RefreshCw
 } from 'lucide-react'
-import { HRMS_API_URL } from '@/lib/api-config'
+// Using Next.js API routes instead of direct backend calls
 
 interface TimeEntry {
   id: string
@@ -99,7 +99,7 @@ export default function TimeTrackingPage() {
   const fetchTimeEntries = async () => {
     try {
       setLoading(true)
-      const response = await fetch(`${HRMS_API_URL}/time-tracking`, {
+      const response = await fetch('/api/time-tracking', {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -125,7 +125,7 @@ export default function TimeTrackingPage() {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch(`${HRMS_API_URL}/time-tracking/stats`, {
+      const response = await fetch('/api/time-tracking/stats', {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -210,7 +210,7 @@ export default function TimeTrackingPage() {
             hourlyRate: newEntry.hourlyRate
           }
 
-      const response = await fetch(`${HRMS_API_URL}/time-tracking/start`, {
+      const response = await fetch('/api/time-tracking/start', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -256,7 +256,7 @@ export default function TimeTrackingPage() {
 
   const handleStopTimer = async (entryId: string) => {
     try {
-      const response = await fetch(`${HRMS_API_URL}/time-tracking/${entryId}/stop`, {
+      const response = await fetch(`/api/time-tracking/${entryId}/stop`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -297,7 +297,7 @@ export default function TimeTrackingPage() {
     if (!confirm('Are you sure you want to delete this time entry?')) return
 
     try {
-      const response = await fetch(`${HRMS_API_URL}/time-tracking/${id}`, {
+      const response = await fetch(`/api/time-tracking/${id}`, {
         method: 'DELETE',
         credentials: 'include'
       })

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress'
 import { ArrowLeft, ArrowRight, Save, Upload, Eye, Trash2, CheckCircle2, AlertTriangle, FileText, Plus } from 'lucide-react'
 import Link from 'next/link'
+import { uploadDocument } from '@/lib/services/onboarding-api'
 
 interface Document {
   id: string
@@ -90,40 +91,84 @@ export default function OnboardingStep4Page() {
 
   const handleUpload = async (documentId: string) => {
     const document = documents.find(d => d.id === documentId)
-    if (!document || !document.file) return
+    if (!document || !document.file) {
+      alert('Please select a file first')
+      return
+    }
 
     setUploading(documentId)
 
     try {
-      // Simulate upload - in real app, call API
-      await new Promise(resolve => setTimeout(resolve, 1500))
-
-      // Save to localStorage
+      // Get employee ID from onboarding data
       const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
-      if (!savedData.documents) savedData.documents = []
-      
-      const existingIndex = savedData.documents.findIndex((d: any) => d.id === documentId)
-      const docData = {
-        id: documentId,
-        type: document.type,
-        fileName: document.fileName,
-        fileSize: document.fileSize,
-        uploadDate: document.uploadDate,
-        status: 'uploaded',
-        category: document.category
+      const employeeId = savedData.basicInfo?.employee_id || savedData.basicInfo?.code || `EMP-${Date.now()}`
+
+      // Map document type to backend format
+      const documentTypeMap: Record<string, string> = {
+        'Aadhar Card': 'AADHAR',
+        'PAN Card': 'PAN',
+        'Bank Passbook/Statement': 'BANK_STATEMENT',
+        'Educational Certificates': 'EDUCATION',
+        'Experience Letters': 'EXPERIENCE',
+        'Passport Size Photo': 'PHOTO',
+        'Passport': 'PASSPORT',
+        'Driving License': 'DRIVING_LICENSE'
       }
 
-      if (existingIndex >= 0) {
-        savedData.documents[existingIndex] = docData
+      // Prepare document data for API
+      const documentData = {
+        document_type: documentTypeMap[document.type] || document.type.toUpperCase().replace(/\s+/g, '_'),
+        file: document.file,
+        category: document.category,
+        compliance_required: document.status === 'required'
+      }
+
+      // Call API to upload document
+      const result = await uploadDocument(employeeId, documentData)
+
+      if (result.success) {
+        // Update document status
+        setDocuments(prev => prev.map(doc => {
+          if (doc.id === documentId) {
+            return {
+              ...doc,
+              status: 'uploaded' as const,
+              uploadDate: new Date().toISOString()
+            }
+          }
+          return doc
+        }))
+
+        // Save to localStorage
+        if (!savedData.documents) savedData.documents = []
+        
+        const existingIndex = savedData.documents.findIndex((d: any) => d.id === documentId)
+        const docData = {
+          id: documentId,
+          type: document.type,
+          fileName: document.fileName,
+          fileSize: document.fileSize,
+          uploadDate: new Date().toISOString(),
+          status: 'uploaded',
+          category: document.category,
+          documentId: result.data?.id,
+          employeeId: employeeId
+        }
+
+        if (existingIndex >= 0) {
+          savedData.documents[existingIndex] = docData
+        } else {
+          savedData.documents.push(docData)
+        }
+
+        localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+        alert('Document uploaded successfully!')
       } else {
-        savedData.documents.push(docData)
+        throw new Error(result.error || 'Upload failed')
       }
-
-      localStorage.setItem('onboarding-data', JSON.stringify(savedData))
-      alert('Document uploaded successfully!')
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error uploading document:', error)
-      alert('Failed to upload document. Please try again.')
+      alert(`Failed to upload document: ${error.message || 'Please try again.'}`)
     } finally {
       setUploading(null)
     }

@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// API Configuration - Uses environment variables
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+// Try HRMS-specific backend URL first, then fallback to generic
+const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
+const HRMS_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`)
+const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+
 export async function GET(request: NextRequest) {
   try {
     // Mock enrollment data
@@ -102,6 +109,58 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     
+    // Try to enroll via backend API - try multiple endpoint patterns
+    if (!USE_MOCK) {
+      const possibleEndpoints = [
+        `${HRMS_API_URL}/api/benefits/enrollment`,
+        `${HRMS_API_URL}/benefits/enrollment`,
+        `${HRMS_API_URL}/api/hrms/benefits/enrollment`,
+        `${HRMS_API_URL}/hrms/benefits/enrollment`,
+        `${API_BASE_URL}/api/hrms/benefits/enrollment`,
+        `${API_BASE_URL}/api/hr/benefits/enrollment`
+      ]
+
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('Trying to enroll employee in benefits at:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            body: JSON.stringify(body),
+            credentials: 'include',
+            signal: AbortSignal.timeout(30000)
+          })
+
+          if (response.ok) {
+            const data = await response.json()
+            console.log('✅ Successfully enrolled employee at:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              message: data.message || 'Employee enrolled successfully'
+            })
+          } else {
+            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`Failed to enroll employee at ${backendUrl}:`, error)
+          continue
+        }
+      }
+
+      console.warn(`All backend endpoints failed for benefits enrollment, falling back to mock data. Last error:`, lastError?.message)
+    }
+    
     // Mock enroll employee in benefits
     const enrollment = {
       id: Date.now().toString(),
@@ -115,7 +174,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: enrollment,
-      message: 'Employee enrolled successfully'
+      message: 'Employee enrolled successfully (mock)'
     })
   } catch (error) {
     console.error('Error enrolling employee:', error)

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
-const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || `${API_BASE_URL}/api/payroll`
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+// Try HRMS-specific backend URL first, then fallback to generic
+const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
+const PAYROLL_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_PAYROLL_API_URL || `${API_BASE_URL}/api/payroll`)
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // GET /api/payroll/salary/deductions - Get deductions for employee
@@ -13,36 +15,60 @@ export async function GET(request: NextRequest) {
     const month = searchParams.get('month')
     const year = searchParams.get('year')
 
-    // Try to fetch from real backend API first
+    // Try to fetch from real backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
-      try {
-        const params = new URLSearchParams()
-        if (employeeCode) params.append('employeeCode', employeeCode)
-        if (month) params.append('month', month)
-        if (year) params.append('year', year)
+      const params = new URLSearchParams()
+      if (employeeCode) params.append('employeeCode', employeeCode)
+      if (month) params.append('month', month)
+      if (year) params.append('year', year)
 
-        const backendUrl = `${PAYROLL_API_URL}/salary/deductions?${params.toString()}`
-        const response = await fetch(backendUrl, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
-          },
-          credentials: 'include'
-        })
+      const possibleEndpoints = [
+        `${PAYROLL_API_URL}/api/payroll/salary/deductions?${params.toString()}`,
+        `${PAYROLL_API_URL}/salary/deductions?${params.toString()}`,
+        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions?${params.toString()}`,
+        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions?${params.toString()}`,
+        `${API_BASE_URL}/api/payroll/salary/deductions?${params.toString()}`,
+        `${API_BASE_URL}/api/hrms/payroll/salary/deductions?${params.toString()}`
+      ]
 
-        if (response.ok) {
-          const data = await response.json()
-          return NextResponse.json({
-            success: true,
-            data: data.data || data,
-            message: data.message || 'Deductions retrieved successfully'
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('Trying to fetch deductions from:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            credentials: 'include',
+            signal: AbortSignal.timeout(15000)
           })
+
+          if (response.ok) {
+            const data = await response.json()
+            console.log('✅ Successfully fetched deductions from:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              message: data.message || 'Deductions retrieved successfully'
+            })
+          } else {
+            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          continue
         }
-      } catch (backendError) {
-        }
+      }
+
+      console.warn(`All backend endpoints failed for deductions, falling back to mock data. Last error:`, lastError?.message)
     }
 
     // Fallback to mock deductions data
@@ -122,32 +148,56 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Try to add via backend API
+    // Try to add via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
-      try {
-        const backendUrl = `${PAYROLL_API_URL}/salary/deductions`
-        const response = await fetch(backendUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
-          },
-          body: JSON.stringify(body),
-          credentials: 'include'
-        })
+      const possibleEndpoints = [
+        `${PAYROLL_API_URL}/api/payroll/salary/deductions`,
+        `${PAYROLL_API_URL}/salary/deductions`,
+        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions`,
+        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions`,
+        `${API_BASE_URL}/api/payroll/salary/deductions`,
+        `${API_BASE_URL}/api/hrms/payroll/salary/deductions`
+      ]
 
-        if (response.ok) {
-          const data = await response.json()
-          return NextResponse.json({
-            success: true,
-            data: data.data || data,
-            message: data.message || 'Deduction added successfully'
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('Trying to add deduction at:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            body: JSON.stringify(body),
+            credentials: 'include',
+            signal: AbortSignal.timeout(30000)
           })
+
+          if (response.ok) {
+            const data = await response.json()
+            console.log('✅ Successfully added deduction at:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              message: data.message || 'Deduction added successfully'
+            })
+          } else {
+            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`Failed to add deduction at ${backendUrl}:`, error)
+          continue
         }
-      } catch (backendError) {
-        }
+      }
+
+      console.warn(`All backend endpoints failed for deduction creation, falling back to mock data. Last error:`, lastError?.message)
     }
 
     // Mock add response
@@ -185,32 +235,56 @@ export async function PUT(request: NextRequest) {
     const body = await request.json()
     const { id, ...updateData } = body
 
-    // Try to update via backend API
+    // Try to update via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
-      try {
-        const backendUrl = `${PAYROLL_API_URL}/salary/deductions/${id}`
-        const response = await fetch(backendUrl, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
-          },
-          body: JSON.stringify(updateData),
-          credentials: 'include'
-        })
+      const possibleEndpoints = [
+        `${PAYROLL_API_URL}/api/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions/${id}`,
+        `${API_BASE_URL}/api/payroll/salary/deductions/${id}`,
+        `${API_BASE_URL}/api/hrms/payroll/salary/deductions/${id}`
+      ]
 
-        if (response.ok) {
-          const data = await response.json()
-          return NextResponse.json({
-            success: true,
-            data: data.data || data,
-            message: data.message || 'Deduction updated successfully'
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('Trying to update deduction at:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            body: JSON.stringify(updateData),
+            credentials: 'include',
+            signal: AbortSignal.timeout(30000)
           })
+
+          if (response.ok) {
+            const data = await response.json()
+            console.log('✅ Successfully updated deduction at:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              message: data.message || 'Deduction updated successfully'
+            })
+          } else {
+            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`Failed to update deduction at ${backendUrl}:`, error)
+          continue
         }
-      } catch (backendError) {
-        }
+      }
+
+      console.warn(`All backend endpoints failed for deduction update, falling back to mock data. Last error:`, lastError?.message)
     }
 
     // Mock update response
@@ -245,30 +319,54 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    // Try to delete via backend API
+    // Try to delete via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
-      try {
-        const backendUrl = `${PAYROLL_API_URL}/salary/deductions/${id}`
-        const response = await fetch(backendUrl, {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
-          },
-          credentials: 'include'
-        })
+      const possibleEndpoints = [
+        `${PAYROLL_API_URL}/api/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/api/hrms/payroll/salary/deductions/${id}`,
+        `${PAYROLL_API_URL}/hrms/payroll/salary/deductions/${id}`,
+        `${API_BASE_URL}/api/payroll/salary/deductions/${id}`,
+        `${API_BASE_URL}/api/hrms/payroll/salary/deductions/${id}`
+      ]
 
-        if (response.ok) {
-          const data = await response.json()
-          return NextResponse.json({
-            success: true,
-            message: data.message || 'Deduction deleted successfully'
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('Trying to delete deduction at:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            credentials: 'include',
+            signal: AbortSignal.timeout(30000)
           })
+
+          if (response.ok) {
+            const data = await response.json()
+            console.log('✅ Successfully deleted deduction at:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              message: data.message || 'Deduction deleted successfully'
+            })
+          } else {
+            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`Failed to delete deduction at ${backendUrl}:`, error)
+          continue
         }
-      } catch (backendError) {
-        }
+      }
+
+      console.warn(`All backend endpoints failed for deduction deletion, falling back to mock data. Last error:`, lastError?.message)
     }
 
     // Mock delete response

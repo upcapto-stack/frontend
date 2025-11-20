@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`
+// Try HRMS-specific backend URL first, then fallback to generic
+const HRMS_BACKEND_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || 'https://etelios-hrms-appservice-b9evgmcugfecgqeb.centralindia-01.azurewebsites.net'
+const HRMS_API_URL = HRMS_BACKEND_URL.includes('etelios-hrms-appservice') ? HRMS_BACKEND_URL : (process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/api/hrms`)
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // Mock benefits data (same as in route.ts)
@@ -180,32 +182,56 @@ export async function PUT(
     const { id } = params
     const body = await request.json()
 
-    // Try to update via real backend API first
+    // Try to update via real backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
-      try {
-        const backendUrl = `${HRMS_API_URL}/benefits/${id}`
-        const response = await fetch(backendUrl, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
-          },
-          body: JSON.stringify(body),
-          credentials: 'include'
-        })
+      const possibleEndpoints = [
+        `${HRMS_API_URL}/api/benefits/${id}`,
+        `${HRMS_API_URL}/benefits/${id}`,
+        `${HRMS_API_URL}/api/hrms/benefits/${id}`,
+        `${HRMS_API_URL}/hrms/benefits/${id}`,
+        `${API_BASE_URL}/api/hrms/benefits/${id}`,
+        `${API_BASE_URL}/api/hr/benefits/${id}`
+      ]
 
-        if (response.ok) {
-          const data = await response.json()
-          return NextResponse.json({
-            success: true,
-            data: data.data || data,
-            message: 'Benefit updated successfully'
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('Trying to update benefit at:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            body: JSON.stringify(body),
+            credentials: 'include',
+            signal: AbortSignal.timeout(30000)
           })
+
+          if (response.ok) {
+            const data = await response.json()
+            console.log('✅ Successfully updated benefit at:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              message: data.message || 'Benefit updated successfully'
+            })
+          } else {
+            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`Failed to update benefit at ${backendUrl}:`, error)
+          continue
         }
-      } catch (backendError) {
-        }
+      }
+
+      console.warn(`All backend endpoints failed for benefit update, falling back to mock data. Last error:`, lastError?.message)
     }
 
     // Mock update

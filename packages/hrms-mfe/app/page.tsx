@@ -70,7 +70,8 @@ export default function HRMSDashboard() {
     { name: 'Operations', employees: 113, growth: 9.8, color: 'bg-cyan-500' }
   ])
 
-  const hrModules = [
+  // HR Modules - stats will be populated from fetched data
+  const [hrModules, setHrModules] = useState([
     {
       id: 'employees',
       title: 'Employee Management',
@@ -143,7 +144,7 @@ export default function HRMSDashboard() {
       href: '/compliance',
       stats: { compliance: 95, pending: 5 }
     }
-  ]
+  ])
 
   useEffect(() => {
     // Get user role from localStorage or session (client-side only)
@@ -185,9 +186,30 @@ export default function HRMSDashboard() {
             }>('/api/hrms/dashboard/stats')
 
             if (statsResponse.success && statsResponse.data) {
+              const fetchedStats = statsResponse.data
               setStats(prevStats => ({
                 ...prevStats,
-                ...statsResponse.data
+                ...fetchedStats
+              }))
+              
+              // Update HR modules stats with real-time data
+              setHrModules(prevModules => prevModules.map(module => {
+                switch (module.id) {
+                  case 'employees':
+                    return { ...module, stats: { total: fetchedStats.totalEmployees || module.stats.total, new: fetchedStats.newHires || module.stats.new } }
+                  case 'attendance':
+                    return { ...module, stats: { present: fetchedStats.activeEmployees || module.stats.present, late: module.stats.late } }
+                  case 'performance':
+                    return { ...module, stats: { rating: fetchedStats.performanceScore || module.stats.rating, reviews: module.stats.reviews } }
+                  case 'training':
+                    return { ...module, stats: { programs: fetchedStats.totalPrograms || fetchedStats.activePrograms || module.stats.programs, completed: module.stats.completed } }
+                  case 'payroll':
+                    return { ...module, stats: { processed: fetchedStats.totalEmployees || module.stats.processed, pending: module.stats.pending } }
+                  case 'benefits':
+                    return { ...module, stats: { enrolled: fetchedStats.totalEnrolled || module.stats.enrolled, programs: fetchedStats.totalPrograms || fetchedStats.activePrograms || module.stats.programs } }
+                  default:
+                    return module
+                }
               }))
             }
 
