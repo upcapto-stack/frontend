@@ -1,0 +1,71 @@
+=== COMPREHENSIVE ENDPOINT TESTING ===
+
+📋 HRMS MFE Endpoints:
+
+✅ /api/employees?limit=5 - Status: 200
+✅ /api/hr/departments - Status: 200
+✅ /api/attendance?limit=5 - Status: 200
+✅ /api/time-tracking?limit=5 - Status: 200
+✅ /api/time-tracking/stats - Status: 200
+⚠️  /api/letters - Status: 503 (Backend unavailable)
+✅ /api/benefits - Status: 200
+✅ /api/payroll/stats - Status: 200
+✅ /api/training/programs - Status: 200
+✅ /api/compliance/policies - Status: 200
+✅ /api/roster?limit=5 - Status: 200
+❌ /api/transfers - Status: 500
+✅ /api/health - Status: 200
+✅ /api/hrms/dashboard/stats - Status: 200
+✅ /api/attendance/stats - Status: 200
+✅ /api/attendance/leave - Status: 200
+✅ /api/hr/incentive/claims - Status: 200
+❌ /api/stores - Status: 500
+
+📋 Shell MFE Endpoints:
+
+✅ /api/dashboard/stats - Status: 200
+✅ /api/dashboard/recent-activities - Status: 200
+✅ /api/dashboard/top-performers - Status: 200
+✅ /api/dashboard/top-sales - Status: 200
+❌ /api/dashboard/admin - Status: 404
+❌ /api/dashboard/employee - Status: 404
+❌ /api/dashboard/manager - Status: 404
+❌ /api/dashboard/hr - Status: 404
+❌ /api/dashboard/hr-head - Status: 404
+❌ /api/dashboard/hr-manager - Status: 404
+❌ /api/dashboard/hr-staff - Status: 404
+❌ /api/dashboard/finance - Status: 404
+❌ /api/dashboard/finance-head - Status: 404
+❌ /api/dashboard/finance-manager - Status: 404
+❌ /api/dashboard/finance-staff - Status: 404
+❌ /api/dashboard/sales-manager - Status: 404
+❌ /api/dashboard/sales-staff - Status: 404
+❌ /api/dashboard/store-manager - Status: 404
+❌ /api/dashboard/store-staff - Status: 404
+❌ /api/dashboard/inventory-head - Status: 404
+❌ /api/dashboard/superadmin - Status: 404
+❌ /api/dashboard/executive - Status: 404
+✅ /api/health - Status: 200
+❌ /api/analytics - Status: 404
+❌ /api/audit - Status: 404
+❌ /api/reports - Status: 404
+❌ /api/admin/users - Status: 404
+❌ /api/admin/companies - Status: 404
+❌ /api/admin/permissions - Status: 404
+❌ /api/admin/activities - Status: 429
+❌ /api/admin/analytics - Status: 429
+❌ /api/admin/audit - Status: 429
+❌ /api/admin/backup - Status: 429
+❌ /api/admin/modules - Status: 429
+❌ /api/admin/settings - Status: 429
+❌ /api/auth/activity - Status: 429
+❌ /api/auth/roles - Status: 429
+❌ /api/auth/users - Status: 429
+❌ /api/auth/security - Status: 429
+❌ /api/user/permissions - Status: 429
+❌ /api/attendance - Status: 429
+
+=== SUMMARY ===
+HRMS MFE: ✅ 15 working, ❌ 3 failed/503
+Shell MFE: ✅ 5 working, ❌ 36 failed/503
+Total: ✅ 20 working, ❌ 39 failed/503
