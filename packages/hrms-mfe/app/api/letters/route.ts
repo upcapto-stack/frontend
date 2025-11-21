@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { USE_MOCK_API } from '@/lib/api-config'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const HR_LETTER_API_URL = `${BACKEND_API_URL}/hr-letter`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+const USE_MOCK = USE_MOCK_API // Use the global constant (forced to false)
 
 // Mock data for fallback
 const mockLetters = [
@@ -52,12 +53,16 @@ export async function GET(request: NextRequest) {
     const employeeId = searchParams.get('employeeId')
 
     if (!USE_MOCK) {
+      // Try multiple endpoint patterns - backend might use different paths
       const possibleEndpoints = [
-        `${HR_LETTER_API_URL}/letters`,
-        `${BACKEND_API_URL}/hr-letter/letters`
+        `${BACKEND_API_URL}/hr/letters`,           // Most likely: /api/hr/letters
+        `${BACKEND_API_URL}/hr/letter`,            // Alternative: /api/hr/letter
+        `${HR_LETTER_API_URL}/letters`,            // Legacy: /api/hr-letter/letters
+        `${BACKEND_API_URL}/hr-letter/letters`     // Legacy: /api/hr-letter/letters
       ]
 
       let response: Response | null = null
+      let lastError: Error | null = null
 
       for (const backendUrl of possibleEndpoints) {
         try {
@@ -87,13 +92,25 @@ export async function GET(request: NextRequest) {
             })
           }
         } catch (error) {
+          lastError = error as Error
           console.warn(`Failed to fetch letters from ${backendUrl}:`, error)
           continue
         }
       }
+      
+      // All endpoints failed - return error instead of mock data
+      console.error(`All backend endpoints failed for letters. Last error:`, lastError?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to fetch letters from backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
+      )
     }
 
-    // Fallback to mock data
+    // USE_MOCK is true - return mock data (but this should never happen as USE_MOCK is forced to false)
     let filteredLetters = [...mockLetters]
     if (status) {
       filteredLetters = filteredLetters.filter(l => l.status === status.toUpperCase())
@@ -125,12 +142,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
 
     if (!USE_MOCK) {
+      // Try multiple endpoint patterns - backend might use different paths
       const possibleEndpoints = [
-        `${HR_LETTER_API_URL}/letters`,
-        `${BACKEND_API_URL}/hr-letter/letters`
+        `${BACKEND_API_URL}/hr/letters`,           // Most likely: /api/hr/letters
+        `${BACKEND_API_URL}/hr/letter`,            // Alternative: /api/hr/letter
+        `${HR_LETTER_API_URL}/letters`,            // Legacy: /api/hr-letter/letters
+        `${BACKEND_API_URL}/hr-letter/letters`     // Legacy: /api/hr-letter/letters
       ]
 
       let response: Response | null = null
+      let lastError: Error | null = null
 
       for (const backendUrl of possibleEndpoints) {
         try {
@@ -156,13 +177,25 @@ export async function POST(request: NextRequest) {
             }, { status: 201 })
           }
         } catch (error) {
+          lastError = error as Error
           console.warn(`Failed to create letter at ${backendUrl}:`, error)
           continue
         }
       }
+      
+      // All endpoints failed - return error instead of mock data
+      console.error(`All backend endpoints failed for creating letter. Last error:`, lastError?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to create letter in backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
+      )
     }
 
-    // Fallback to mock data
+    // USE_MOCK is true - return mock data (but this should never happen as USE_MOCK is forced to false)
     const newLetter = {
       id: `LTR-${String(mockLetters.length + 1).padStart(3, '0')}`,
       letterId: `LTR-${String(mockLetters.length + 1).padStart(3, '0')}`,

@@ -131,7 +131,8 @@ export function getErrorMessage(error: any): string {
 
 /**
  * Check if we should use mock API (fallback when backend is unavailable)
+ * DISABLED: Always return false to force real-time data
  */
 export function shouldUseMock(): boolean {
-  return USE_MOCK_API
+  return false // Always use real backend APIs, no mock data
 }
