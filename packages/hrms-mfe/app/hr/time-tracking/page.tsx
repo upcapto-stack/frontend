@@ -68,7 +68,7 @@ interface TimeStats {
 export default function TimeTrackingPage() {
   const router = useRouter()
   const [timeEntries, setTimeEntries] = useState<TimeEntry[]>([])
-  const [stats, setStats] = useState<TimeStats>({
+  const defaultStats: TimeStats = {
     totalHours: 0,
     todayHours: 0,
     weekHours: 0,
@@ -77,7 +77,8 @@ export default function TimeTrackingPage() {
     completedEntries: 0,
     billableHours: 0,
     billableAmount: 0
-  })
+  }
+  const [stats, setStats] = useState<TimeStats>(defaultStats)
   const [loading, setLoading] = useState(true)
   const [activeTimer, setActiveTimer] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -92,6 +93,10 @@ export default function TimeTrackingPage() {
   })
 
   useEffect(() => {
+    // Initialize with default stats
+    setStats(defaultStats)
+    
+    // Fetch data
     fetchTimeEntries()
     fetchStats()
   }, [])
@@ -111,13 +116,15 @@ export default function TimeTrackingPage() {
         const data = await response.json()
         setTimeEntries(data.data || data || [])
       } else {
-        // Fallback to mock data
-        setTimeEntries(mockTimeEntries)
+        // No mock data - show empty state with error
+        setTimeEntries([])
+        const errorData = await response.json().catch(() => ({}))
+        console.error('Failed to fetch time entries:', errorData.message || 'API request failed')
       }
     } catch (error) {
       console.error('Error fetching time entries:', error)
-      // Fallback to mock data
-      setTimeEntries(mockTimeEntries)
+      // No mock data - show empty state
+      setTimeEntries([])
     } finally {
       setLoading(false)
     }
@@ -135,7 +142,17 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
-        setStats(data.data || data || defaultStats)
+        const statsData = data.data || data || {}
+        setStats({
+          totalHours: statsData.totalHours ?? 0,
+          todayHours: statsData.todayHours ?? 0,
+          weekHours: statsData.weekHours ?? 0,
+          monthHours: statsData.monthHours ?? 0,
+          activeEntries: statsData.activeEntries ?? 0,
+          completedEntries: statsData.completedEntries ?? 0,
+          billableHours: statsData.billableHours ?? 0,
+          billableAmount: statsData.billableAmount ?? 0
+        })
       } else {
         calculateStatsFromEntries()
       }
@@ -146,55 +163,73 @@ export default function TimeTrackingPage() {
   }
 
   const calculateStatsFromEntries = () => {
-    const now = new Date()
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const weekStart = new Date(today)
-    weekStart.setDate(today.getDate() - today.getDay())
-    
-    const todayHours = timeEntries
-      .filter(entry => new Date(entry.date) >= today && entry.status === 'completed')
-      .reduce((sum, entry) => sum + entry.duration, 0) / 60
+    // Safety check: if no entries, set all stats to 0
+    if (!timeEntries || timeEntries.length === 0) {
+      setStats(defaultStats)
+      return
+    }
 
-    const weekHours = timeEntries
-      .filter(entry => new Date(entry.date) >= weekStart && entry.status === 'completed')
-      .reduce((sum, entry) => sum + entry.duration, 0) / 60
+    try {
+      const now = new Date()
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const weekStart = new Date(today)
+      weekStart.setDate(today.getDate() - today.getDay())
+      
+      const todayHours = (timeEntries
+        .filter(entry => entry && entry.date && new Date(entry.date) >= today && entry.status === 'completed')
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
 
-    const monthHours = timeEntries
-      .filter(entry => {
-        const entryDate = new Date(entry.date)
-        return entryDate.getMonth() === now.getMonth() && 
-               entryDate.getFullYear() === now.getFullYear() &&
-               entry.status === 'completed'
+      const weekHours = (timeEntries
+        .filter(entry => entry && entry.date && new Date(entry.date) >= weekStart && entry.status === 'completed')
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+
+      const monthHours = (timeEntries
+        .filter(entry => {
+          if (!entry || !entry.date) return false
+          const entryDate = new Date(entry.date)
+          return entryDate.getMonth() === now.getMonth() && 
+                 entryDate.getFullYear() === now.getFullYear() &&
+                 entry.status === 'completed'
+        })
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+
+      const totalHours = (timeEntries
+        .filter(entry => entry && entry.status === 'completed')
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+
+      const activeEntries = timeEntries.filter(entry => entry && entry.status === 'running').length || 0
+      const completedEntries = timeEntries.filter(entry => entry && entry.status === 'completed').length || 0
+
+      const billableEntries = timeEntries.filter(entry => entry && entry.billable && entry.status === 'completed')
+      const billableHours = (billableEntries.reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+      const billableAmount = (billableEntries.reduce((sum, entry) => 
+        sum + ((entry.duration || 0) / 60) * (entry.hourlyRate || 0), 0)) || 0
+
+      setStats({
+        totalHours: totalHours ?? 0,
+        todayHours: todayHours ?? 0,
+        weekHours: weekHours ?? 0,
+        monthHours: monthHours ?? 0,
+        activeEntries: activeEntries ?? 0,
+        completedEntries: completedEntries ?? 0,
+        billableHours: billableHours ?? 0,
+        billableAmount: billableAmount ?? 0
       })
-      .reduce((sum, entry) => sum + entry.duration, 0) / 60
-
-    const totalHours = timeEntries
-      .filter(entry => entry.status === 'completed')
-      .reduce((sum, entry) => sum + entry.duration, 0) / 60
-
-    const activeEntries = timeEntries.filter(entry => entry.status === 'running').length
-    const completedEntries = timeEntries.filter(entry => entry.status === 'completed').length
-
-    const billableEntries = timeEntries.filter(entry => entry.billable && entry.status === 'completed')
-    const billableHours = billableEntries.reduce((sum, entry) => sum + entry.duration, 0) / 60
-    const billableAmount = billableEntries.reduce((sum, entry) => 
-      sum + (entry.duration / 60) * (entry.hourlyRate || 0), 0)
-
-    setStats({
-      totalHours,
-      todayHours,
-      weekHours,
-      monthHours,
-      activeEntries,
-      completedEntries,
-      billableHours,
-      billableAmount
-    })
+    } catch (error) {
+      console.error('Error calculating stats:', error)
+      // Set default stats on error
+      setStats(defaultStats)
+    }
   }
 
   useEffect(() => {
-    if (timeEntries.length > 0) {
+    // Always calculate stats when timeEntries changes (even if empty)
+    try {
       calculateStatsFromEntries()
+    } catch (error) {
+      console.error('Error in stats calculation useEffect:', error)
+      // Set default stats on error
+      setStats(defaultStats)
     }
   }, [timeEntries])
 
@@ -339,53 +374,6 @@ export default function TimeTrackingPage() {
     return matchesSearch && matchesStatus
   })
 
-  const defaultStats: TimeStats = {
-    totalHours: 0,
-    todayHours: 0,
-    weekHours: 0,
-    monthHours: 0,
-    activeEntries: 0,
-    completedEntries: 0,
-    billableHours: 0,
-    billableAmount: 0
-  }
-
-  const mockTimeEntries: TimeEntry[] = [
-    {
-      id: '1',
-      employeeId: '1',
-      employeeName: 'John Doe',
-      projectName: 'Website Redesign',
-      task: 'Frontend Development',
-      description: 'Working on responsive design implementation',
-      startTime: new Date(Date.now() - 7200000).toISOString(),
-      endTime: new Date().toISOString(),
-      duration: 120,
-      date: new Date().toISOString().split('T')[0],
-      status: 'completed',
-      billable: true,
-      hourlyRate: 50,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: '2',
-      employeeId: '1',
-      employeeName: 'John Doe',
-      projectName: 'API Integration',
-      task: 'Backend Development',
-      description: 'Integrating payment gateway',
-      startTime: new Date().toISOString(),
-      duration: 0,
-      date: new Date().toISOString().split('T')[0],
-      status: 'running',
-      billable: true,
-      hourlyRate: 50,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    }
-  ]
-
   return (
     <Layout title="Time Tracking" subtitle="Track and manage your working hours">
       <div className="space-y-6">
@@ -525,7 +513,7 @@ export default function TimeTrackingPage() {
               <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.todayHours.toFixed(1)}h</div>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{(stats.todayHours ?? 0).toFixed(1)}h</div>
               <p className="text-xs text-gray-500 dark:text-gray-400">Total time today</p>
             </CardContent>
           </Card>
@@ -536,7 +524,7 @@ export default function TimeTrackingPage() {
               <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.weekHours.toFixed(1)}h</div>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{(stats.weekHours ?? 0).toFixed(1)}h</div>
               <p className="text-xs text-gray-500 dark:text-gray-400">Weekly total</p>
             </CardContent>
           </Card>
@@ -547,7 +535,7 @@ export default function TimeTrackingPage() {
               <PlayCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.activeEntries}</div>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.activeEntries ?? 0}</div>
               <p className="text-xs text-gray-500 dark:text-gray-400">Currently running</p>
             </CardContent>
           </Card>
@@ -558,8 +546,8 @@ export default function TimeTrackingPage() {
               <Briefcase className="h-4 w-4 text-purple-600 dark:text-purple-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">₹{stats.billableAmount.toFixed(2)}</div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">{stats.billableHours.toFixed(1)}h billable</p>
+              <div className="text-2xl font-bold text-gray-900 dark:text-white">₹{(stats.billableAmount ?? 0).toFixed(2)}</div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{(stats.billableHours ?? 0).toFixed(1)}h billable</p>
             </CardContent>
           </Card>
         </div>
