@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mockEmployees } from '@/lib/mock-employees'
+import { USE_MOCK_API } from '@/lib/api-config'
+// Note: mockEmployees import removed - no longer using in-memory storage
 
 // API Configuration - Uses environment variables
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
@@ -7,7 +8,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+const USE_MOCK = USE_MOCK_API // Use the global constant (forced to false)
 
 // mockEmployees is imported from @/lib/mock-employees and shared across all routes
 
@@ -97,67 +98,29 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for employees, falling back to mock data. Last error:`, lastError?.message)
-    }
-
-    // Fallback to mock data if backend is unavailable or USE_MOCK is true
-    let filteredData = [...mockEmployees]
-
-    // Apply filters
-    if (search) {
-      filteredData = filteredData.filter(emp => 
-        emp.fullName.toLowerCase().includes(search.toLowerCase()) ||
-        emp.employeeId.toLowerCase().includes(search.toLowerCase()) ||
-        emp.email.toLowerCase().includes(search.toLowerCase()) ||
-        emp.department.toLowerCase().includes(search.toLowerCase())
-      )
-    }
-    if (department && department !== 'All Departments') {
-      filteredData = filteredData.filter(emp => emp.department === department)
-    }
-    if (status && status !== 'all' && status !== 'All') {
-      filteredData = filteredData.filter(emp => emp.status === status)
-    }
-    if (store && store !== 'All Stores') {
-      filteredData = filteredData.filter(emp => 
-        emp.workLocation?.storeName === store || 
-        emp.workLocation?.storeId === store
-      )
-    }
-    if (role && role !== 'All Roles') {
-      filteredData = filteredData.filter(emp => 
-        emp.roleFamily === role || 
-        emp.designation === role
-      )
-    }
-    if (manager && manager !== 'All Managers') {
-      filteredData = filteredData.filter(emp => 
-        emp.reportingManager === manager
+      console.error(`All backend endpoints failed for employees. Last error:`, lastError?.message)
+      // Return error instead of mock data
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to fetch employees from backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
       )
     }
 
-    // Pagination
-    const startIndex = (page - 1) * limit
-    const endIndex = startIndex + limit
-    const paginatedData = filteredData.slice(startIndex, endIndex)
-
-    // Calculate pagination metadata
-    const totalRecords = filteredData.length
-    const totalPages = Math.ceil(totalRecords / limit)
-
-    return NextResponse.json({
-      success: true,
-      data: paginatedData,
-      pagination: {
-        page,
-        limit,
-        totalRecords,
-        totalPages,
-        hasNext: page < totalPages,
-        hasPrev: page > 1
+    // USE_MOCK is forced to false - this code should never execute
+    // If we reach here, backend failed and USE_MOCK is false, so return error
+    // (This fallback code is kept for safety but should never be reached)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to fetch employees from backend', 
+        message: 'Backend API is unavailable. Please try again later.' 
       },
-      message: 'Employees retrieved successfully'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching employees:', error)
     return NextResponse.json(
@@ -228,28 +191,17 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for employee creation, falling back to mock data. Last error:`, lastError?.message)
+      // All backend endpoints failed - return error instead of mock data
+      console.error(`All backend endpoints failed for employee creation. Last error:`, lastError?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to create employee in backend', 
+          message: 'Backend API is unavailable. Employee was not saved. Please try again later.' 
+        },
+        { status: 503 }
+      )
     }
-
-    // Fallback to mock data
-    const newEmployee = {
-      id: (mockEmployees.length + 1).toString(),
-      employeeId: `EMP${String(mockEmployees.length + 1).padStart(3, '0')}`,
-      code: `E${String(mockEmployees.length + 1).padStart(3, '0')}`,
-      ...body,
-      status: body.status || 'ACTIVE',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    }
-
-    // In real implementation, save to database
-    mockEmployees.push(newEmployee)
-
-    return NextResponse.json({
-      success: true,
-      data: newEmployee,
-      message: 'Employee created successfully (mock)'
-    }, { status: 201 })
   } catch (error) {
     console.error('Error creating employee:', error)
     return NextResponse.json(

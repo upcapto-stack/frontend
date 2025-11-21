@@ -72,9 +72,19 @@ export async function GET(request: NextRequest) {
           continue
         }
       }
+      
+      // All endpoints failed - return error instead of mock data
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to fetch departments from backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
+      )
     }
 
-    // Mock data fallback
+    // USE_MOCK is true - return mock data (but this should never happen as USE_MOCK is forced to false)
     return NextResponse.json({
       success: true,
       data: mockDepartments,
@@ -127,9 +137,19 @@ export async function POST(request: NextRequest) {
           continue
         }
       }
+      
+      // All endpoints failed - return error instead of mock data
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to create department in backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
+      )
     }
 
-    // Mock data fallback
+    // USE_MOCK is true - return mock data (but this should never happen as USE_MOCK is forced to false)
     return NextResponse.json({
       success: true,
       data: {

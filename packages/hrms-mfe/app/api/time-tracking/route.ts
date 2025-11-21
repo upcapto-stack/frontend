@@ -46,12 +46,20 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        console.warn('Backend API call failed, using mock response:', backendError)
-        // Fall through to mock response
+        console.error('Backend API call failed:', backendError)
+        // Return error instead of mock data
+        return NextResponse.json(
+          { 
+            success: false, 
+            error: 'Failed to fetch time tracking entries from backend', 
+            message: 'Backend API is unavailable. Please try again later.' 
+          },
+          { status: 503 }
+        )
       }
     }
 
-    // Fallback to mock time tracking entries
+    // USE_MOCK is true - return mock data (but this should never happen as USE_MOCK is forced to false)
     const mockEntries = [
       {
         id: '1',
