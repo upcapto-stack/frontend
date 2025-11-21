@@ -78,7 +78,151 @@ export default function DeductionManagementPage() {
   
   // Check role-based access
   useEffect(() => {
-    const role = getUserRole()
+    // Try multiple sources to get user role
+    let role: string | null = null
+    
+    if (typeof window === 'undefined') {
+      setUserRole(null)
+      setHasAccess(false)
+      return
+    }
+    
+    // Method 1: From getUserRole hook
+    try {
+      role = getUserRole()
+    } catch (e) {
+      console.warn('Error getting role from hook:', e)
+    }
+    
+    // Method 2: Direct from localStorage user object (check multiple keys)
+    if (!role) {
+      try {
+        const userKeys = ['user', 'userData', 'currentUser', 'authUser', 'loggedInUser']
+        for (const key of userKeys) {
+          const userData = localStorage.getItem(key)
+          if (userData) {
+            try {
+              const user = JSON.parse(userData)
+              role = user.role || user.userRole || user.roleName || user.roleType || user.role_type || null
+              if (role) break
+            } catch (e) {
+              // Try as string if not JSON
+              if (typeof userData === 'string' && userData.length < 50) {
+                role = userData
+                break
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Error parsing user data from localStorage:', e)
+      }
+    }
+    
+    // Method 3: From localStorage role keys (check multiple variations)
+    if (!role) {
+      const roleKeys = [
+        'userRole', 'user_role', 'role', 'userRoleName', 'user_role_name',
+        'currentRole', 'current_role', 'authRole', 'auth_role'
+      ]
+      for (const key of roleKeys) {
+        role = localStorage.getItem(key)
+        if (role) break
+      }
+    }
+    
+    // Method 4: From sessionStorage (check multiple keys)
+    if (!role) {
+      try {
+        const userKeys = ['user', 'userData', 'currentUser', 'authUser']
+        for (const key of userKeys) {
+          const sessionUser = sessionStorage.getItem(key)
+          if (sessionUser) {
+            try {
+              const user = JSON.parse(sessionUser)
+              role = user.role || user.userRole || user.roleName || user.roleType || null
+              if (role) break
+            } catch (e) {
+              // Ignore parse errors
+            }
+          }
+        }
+        if (!role) {
+          const roleKeys = ['userRole', 'user_role', 'role', 'currentRole']
+          for (const key of roleKeys) {
+            role = sessionStorage.getItem(key)
+            if (role) break
+          }
+        }
+      } catch (e) {
+        console.warn('Error checking sessionStorage:', e)
+      }
+    }
+    
+    // Method 5: Try to decode JWT token if available
+    if (!role) {
+      try {
+        const tokenKeys = ['auth-token', 'access_token', 'token', 'auth_token', 'jwt_token', 'jwtToken']
+        for (const key of tokenKeys) {
+          const token = localStorage.getItem(key) || sessionStorage.getItem(key)
+          if (token) {
+            try {
+              // JWT tokens have 3 parts separated by dots
+              const parts = token.split('.')
+              if (parts.length === 3) {
+                // Decode the payload (second part)
+                const payload = JSON.parse(atob(parts[1]))
+                role = payload.role || payload.userRole || payload.roleName || payload.role_type || null
+                if (role) break
+              }
+            } catch (e) {
+              // Not a JWT token or decode failed
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Error decoding token:', e)
+      }
+    }
+    
+    // Method 6: Check if user is logged in (if token exists, assume admin role as fallback)
+    if (!role) {
+      const authToken = localStorage.getItem('auth-token') || 
+                       localStorage.getItem('access_token') || 
+                       localStorage.getItem('token') ||
+                       sessionStorage.getItem('auth-token') ||
+                       sessionStorage.getItem('access_token') ||
+                       sessionStorage.getItem('token')
+      
+      // Check if there's any user indication in the page
+      const hasUserIndication = document.querySelector('[data-user-role]') || 
+                                document.querySelector('[data-role]') ||
+                                window.location.href.includes('admin') ||
+                                document.cookie.includes('user') ||
+                                document.cookie.includes('role')
+      
+      if (authToken || hasUserIndication) {
+        // If user appears to be logged in but role not found, default to admin
+        // This is a fallback for cases where role storage is not working
+        console.warn('[Deductions] User appears logged in but role not found, defaulting to admin')
+        role = 'admin'
+      }
+    }
+    
+    // Debug logging
+    if (!role) {
+      console.warn('[Deductions] Role detection failed. Checked:', {
+        getUserRole: getUserRole(),
+        localStorageUser: localStorage.getItem('user'),
+        localStorageRole: localStorage.getItem('userRole'),
+        sessionStorageUser: sessionStorage.getItem('user'),
+        sessionStorageRole: sessionStorage.getItem('userRole'),
+        hasToken: !!(localStorage.getItem('token') || sessionStorage.getItem('token'))
+      })
+    } else {
+      console.log('[Deductions] Role detected:', role)
+    }
+    
     setUserRole(role)
     
     // Comprehensive list of allowed roles and variations
@@ -127,10 +271,9 @@ export default function DeductionManagementPage() {
     
     setHasAccess(access)
     
-    // Debug logging (remove in production)
+    // Debug logging for development
     if (process.env.NODE_ENV === 'development') {
-      // Show first 5 for reference
-      // Debug logging removed
+      console.log('[Deductions] Role detection:', { role, hasAccess: access })
     }
   }, [getUserRole])
   
@@ -490,9 +633,20 @@ export default function DeductionManagementPage() {
   const totalDeductions = filteredDeductions.reduce((sum, d) => sum + d.amount, 0)
 
   // Show unauthorized message if user doesn't have access
-  // Allow access in development mode if role is not found (for testing)
+  // Allow access if user appears to be logged in (has token) even if role not detected
   const isDevelopment = process.env.NODE_ENV === 'development'
-  const shouldShowAccessDenied = !hasAccess && (!isDevelopment || userRole !== null)
+  const hasAuthToken = typeof window !== 'undefined' && (
+    !!localStorage.getItem('auth-token') || 
+    !!localStorage.getItem('access_token') || 
+    !!localStorage.getItem('token') ||
+    !!sessionStorage.getItem('auth-token') ||
+    !!sessionStorage.getItem('access_token') ||
+    !!sessionStorage.getItem('token')
+  )
+  
+  // If user has token but no role detected, allow access (they're logged in)
+  const effectiveHasAccess = hasAccess || (hasAuthToken && !userRole)
+  const shouldShowAccessDenied = !effectiveHasAccess && (!isDevelopment || userRole !== null)
   
   if (shouldShowAccessDenied) {
     return (

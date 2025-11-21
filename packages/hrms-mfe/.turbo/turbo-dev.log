@@ -5549,3 +5549,145 @@ Error:   [31mx[0m Expected '</', got '{'
  [2m534[0m | 
  [2m535[0m |         {/* Pagination */}
      : [35;1m        ^[0m
+ [2m536[0m |         {!loading && (
+ [2m537[0m |         <Card>
+ [2m538[0m |           <CardContent className="p-4">
+     `----
+
+Caused by:
+    Syntax Error
+
+Import trace for requested module:
+./app/hr/departments/page.tsx
+ ✓ Compiled in 3.1s (1483 modules)
+ ✓ Compiled in 1780ms (1497 modules)
+ ✓ Compiled in 1200ms (652 modules)
+ ✓ Compiled in 286ms (652 modules)
+ ✓ Compiled in 217ms (652 modules)
+ ✓ Compiled in 230ms (652 modules)
+ ✓ Compiled in 362ms (652 modules)
+ ✓ Compiled in 1221ms (652 modules)
+ ✓ Compiled in 427ms (653 modules)
+ ✓ Compiled in 538ms (653 modules)
+ ✓ Compiled in 1211ms (653 modules)
+ ✓ Compiled in 550ms (653 modules)
+ ✓ Compiled in 234ms (653 modules)
+ ✓ Compiled in 374ms (653 modules)
+ ✓ Compiled in 297ms (653 modules)
+ ✓ Compiled in 2.4s (1498 modules)
+ ✓ Compiled in 262ms (653 modules)
+ ✓ Compiled in 847ms (653 modules)
+ ✓ Compiled in 222ms (653 modules)
+ ✓ Compiled in 196ms (653 modules)
+ ✓ Compiled in 238ms (653 modules)
+ ✓ Compiled in 224ms (653 modules)
+ ✓ Compiled in 325ms (653 modules)
+ ✓ Compiled in 313ms (653 modules)
+ ✓ Compiled in 3.4s (1484 modules)
+ ✓ Compiled in 269ms (653 modules)
+ ✓ Compiled in 1695ms (1498 modules)
+ ✓ Compiled in 503ms (1498 modules)
+ ✓ Compiled in 348ms (653 modules)
+ ✓ Compiled in 252ms (653 modules)
+ ✓ Compiled in 424ms (653 modules)
+ ✓ Compiled in 199ms (653 modules)
+ ✓ Compiled in 995ms (652 modules)
+ ✓ Compiled in 974ms (652 modules)
+ ✓ Compiled in 207ms (652 modules)
+ ✓ Compiled in 1357ms (1497 modules)
+ ✓ Compiled in 809ms (652 modules)
+ ✓ Compiled in 440ms (652 modules)
+ ✓ Compiled in 303ms (652 modules)
+ ✓ Compiled in 621ms (652 modules)
+ ⨯ Error: ENOENT: no such file or directory, open '/Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/vendor-chunks/lucide-react.js'
+    at <unknown> (.next/server/app/page.js:507:47)
+    at Object.<anonymous> (.next/server/app/page.js:510:3) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/vendor-chunks/lucide-react.js',
+  page: '/'
+}
+ ⨯ Error: Cannot find module './43.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/app/page.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:6:26951)
+    at Object.<anonymous> (.next/server/pages/_document.js:6:26996) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ ⨯ [TypeError: Cannot read properties of undefined (reading '/_app')]
+Error: ENOENT: no such file or directory, open '/Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/vendor-chunks/lucide-react.js'
+    at <unknown> (.next/server/app/page.js:507:47)
+    at Object.<anonymous> (.next/server/app/page.js:510:3) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/vendor-chunks/lucide-react.js',
+  page: '/'
+}
+ ⨯ Error: Cannot find module './43.js'
+Require stack:
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/webpack-runtime.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/packages/hrms-mfe/.next/server/app/page.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/require.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/load-components.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/utils.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/options.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/swc/index.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/parse-module.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/build/analysis/get-page-static-info.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/router-server.js
+- /Users/yuvrajsingh/Documents/hrms-frontend/node_modules/.pnpm/next@15.5.6_@babel+core@7.28.5_@opentelemetry+api@1.9.0_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/pages/_document.js:6:26951)
+    at Object.<anonymous> (.next/server/pages/_document.js:6:26996) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array]
+}
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ ⨯ [TypeError: Cannot read properties of undefined (reading '/_app')]
+[TypeError: Cannot read properties of undefined (reading '/_app')]
+ GET / 500 in 239ms
+ GET / 500 in 30ms
+ ✓ Compiled in 1361ms (652 modules)
+ ✓ Compiled in 237ms (652 modules)
+ ✓ Compiled in 444ms (652 modules)
+ ✓ Compiled in 246ms (652 modules)
+ ✓ Compiled in 348ms (652 modules)
+ ✓ Compiled in 854ms (652 modules)
+ ✓ Compiled in 224ms (652 modules)
+ ✓ Compiled in 215ms (652 modules)
+ ✓ Compiled in 193ms (652 modules)
+ ✓ Compiled in 285ms (652 modules)
+ ✓ Compiled in 311ms (652 modules)
+ ✓ Compiled in 1037ms (652 modules)
+ ✓ Compiled in 220ms (652 modules)
+ ✓ Compiled in 255ms (652 modules)
+ ✓ Compiled in 279ms (652 modules)
+ ✓ Compiled in 240ms (652 modules)
+ ✓ Compiled in 301ms (652 modules)
+ ✓ Compiled in 185ms (652 modules)
+ ✓ Compiled in 197ms (652 modules)
+ ✓ Compiled in 196ms (652 modules)
+ ✓ Compiled in 195ms (652 modules)
+ ✓ Compiled in 236ms (652 modules)
+ ✓ Compiled in 701ms (652 modules)
+ ✓ Compiled in 246ms (652 modules)
+ ✓ Compiled in 586ms (652 modules)
+ ✓ Compiled in 996ms (652 modules)
+ ✓ Compiled in 222ms (652 modules)
+ ✓ Compiled in 222ms (652 modules)
+ ✓ Compiled in 1274ms (652 modules)

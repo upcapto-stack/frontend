@@ -573,6 +573,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       items: [
         { name: 'All Tenants', path: '/tenant-admin', icon: Building2 },
         { name: 'Tenant Details', path: '/tenant-admin/details', icon: Globe },
+        { name: 'Branch Management', path: '/tenant/branches', icon: Store },
         { name: 'Branding', path: '/tenant-admin/branding', icon: Heart },
         { name: 'Billing', path: '/tenant-admin/billing', icon: DollarSign }
       ]

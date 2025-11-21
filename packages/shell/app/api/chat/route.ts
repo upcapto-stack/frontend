@@ -115,12 +115,12 @@ export async function POST(request: NextRequest) {
     
     return NextResponse.json(
       { 
-        error: 'Failed to process request',
-        message: error.message || 'Unknown error occurred',
-        // Fallback response for development
-        response: 'I apologize, but I encountered an error processing your request. Please try again later.'
+        success: false,
+        error: 'Failed to process chat request',
+        message: error.message || 'Backend API is unavailable. Please try again later.',
+        response: null
       },
-      { status: 500 }
+      { status: 503 }
     )
   }
 }

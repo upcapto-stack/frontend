@@ -210,10 +210,19 @@ export default function BulkOnboardingPage() {
   }
 
   const handleDownloadTemplate = () => {
-    // Create CSV template
+    // Create CSV template with detailed format
     const template = `Employee ID,First Name,Last Name,Email,Phone,Department,Store,Designation,Date of Joining,Reporting Manager
 EMP001,John,Doe,john.doe@company.com,+919876543210,Sales,STORE001,Sales Associate,2024-01-15,Manager Name
-EMP002,Jane,Smith,jane.smith@company.com,+919876543211,HR,STORE002,HR Executive,2024-01-16,HR Manager`
+EMP002,Jane,Smith,jane.smith@company.com,+919876543211,HR,STORE002,HR Executive,2024-01-16,HR Manager
+
+Note: 
+- Required Fields: First Name, Last Name, Email, Phone, Department
+- Optional Fields: Employee ID, Store, Designation, Date of Joining, Reporting Manager
+- Date Format: YYYY-MM-DD (e.g., 2024-01-15)
+- Phone Format: +91 followed by 10 digits (e.g., +919876543210)
+- Email must be valid format
+- Department must match existing departments
+- Store must match existing store codes`
 
     const blob = new Blob([template], { type: 'text/csv' })
     const url = window.URL.createObjectURL(blob)
@@ -310,6 +319,69 @@ EMP002,Jane,Smith,jane.smith@company.com,+919876543211,HR,STORE002,HR Executive,
               </button>
             </div>
           )}
+
+          {/* Excel/CSV Format Guide */}
+          <Card className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 shadow-lg mb-4 sm:mb-6">
+            <CardHeader>
+              <CardTitle className="text-lg sm:text-xl font-bold text-blue-900 dark:text-blue-100 flex items-center gap-2">
+                <FileText className="w-5 h-5" />
+                Excel/CSV Format Guide
+              </CardTitle>
+              <CardDescription className="text-sm text-blue-700 dark:text-blue-300">
+                Required columns and format specifications
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">Required Columns:</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-blue-800 dark:text-blue-200">• First Name</span>
+                      <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 text-xs">Required</Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-blue-800 dark:text-blue-200">• Last Name</span>
+                      <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 text-xs">Required</Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-blue-800 dark:text-blue-200">• Email</span>
+                      <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 text-xs">Required</Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-blue-800 dark:text-blue-200">• Phone</span>
+                      <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 text-xs">Required</Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-blue-800 dark:text-blue-200">• Department</span>
+                      <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 text-xs">Required</Badge>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">Optional Columns:</h4>
+                  <div className="text-sm text-blue-700 dark:text-blue-300">
+                    Employee ID, Store, Designation, Date of Joining, Reporting Manager
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-semibold text-blue-900 dark:text-blue-100 mb-2">Format Specifications:</h4>
+                  <ul className="text-sm text-blue-700 dark:text-blue-300 space-y-1 list-disc list-inside">
+                    <li>Date Format: <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">YYYY-MM-DD</code> (e.g., 2024-01-15)</li>
+                    <li>Phone Format: <code className="bg-blue-100 dark:bg-blue-900/50 px-1 rounded">+91XXXXXXXXXX</code> (10 digits after +91)</li>
+                    <li>Email: Must be valid email format</li>
+                    <li>File Types: CSV (.csv) or Excel (.xlsx, .xls)</li>
+                    <li>Max File Size: 10MB</li>
+                  </ul>
+                </div>
+                <div className="pt-2 border-t border-blue-200 dark:border-blue-800">
+                  <p className="text-sm text-blue-600 dark:text-blue-400">
+                    <strong>Tip:</strong> Click "Download Template" button to get a sample file with correct format and example data.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Upload Section */}
           <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg mb-4 sm:mb-6">

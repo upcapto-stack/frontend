@@ -93,6 +93,12 @@ export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = f
           description: 'Tenant configuration'
         },
         { 
+          name: 'Branch Management', 
+          href: '/tenant/branches', 
+          icon: Building2,
+          description: 'Manage stores, warehouses, and offices'
+        },
+        { 
           name: 'Branding', 
           href: '/tenant/branding', 
           icon: Palette,

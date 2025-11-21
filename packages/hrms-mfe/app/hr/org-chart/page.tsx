@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { safeFetch, getErrorMessage } from '@/lib/api-utils'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
+import { mockEmployees } from '@/lib/mock-employees'
 import { 
   Users, 
   Search, 
@@ -97,12 +98,22 @@ export default function OrganizationChartPage() {
           ? response.data 
           : (response.data as any)?.data || []
         
-        setEmployees(employeeList.filter((emp: Employee) => emp.status === 'ACTIVE'))
+        const activeEmployees = employeeList.filter((emp: Employee) => emp.status === 'ACTIVE')
+        setEmployees(activeEmployees)
+        if (activeEmployees.length === 0) {
+          setError('No active employees found.')
+        }
       } else {
-        setError(response.error || 'Failed to fetch employees')
+        // No mock data - show error
+        setEmployees([])
+        setError(response.error || 'Failed to fetch employee data. Please try again later.')
+        console.error('Failed to fetch employees for org chart:', response.error)
       }
     } catch (err) {
-      setError(getErrorMessage(err))
+      console.error('Error fetching employees:', err)
+      // No mock data - show error
+      setEmployees([])
+      setError(getErrorMessage(err) || 'Failed to load employee data. Please try again later.')
     } finally {
       setLoading(false)
     }

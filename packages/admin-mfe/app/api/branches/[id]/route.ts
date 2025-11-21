@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mockBranches } from '../route'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 // GET /api/branches/[id] - Get single branch
 export async function GET(
@@ -23,62 +21,63 @@ export async function GET(
     }
 
     // Try to fetch from backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${BACKEND_API_URL}/hr/stores/${id}`,
-        `${HR_API_URL}/stores/${id}`,
-        `${API_BASE_URL}/api/hr/stores/${id}`
-      ]
+    const possibleEndpoints = [
+      `${BACKEND_API_URL}/hr/stores/${id}`,
+      `${HR_API_URL}/stores/${id}`,
+      `${API_BASE_URL}/api/hr/stores/${id}`
+    ]
 
-      let response: Response | null = null
+    let response: Response | null = null
+    let lastError: Error | null = null
 
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          console.log('🔍 Trying to fetch branch from:', backendUrl)
-          
-          response = await fetch(backendUrl, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            credentials: 'include',
-            signal: AbortSignal.timeout(8000)
-          })
-
-          if (response.ok) {
-            const result = await response.json()
-            console.log('✅ Successfully fetched branch from:', backendUrl)
-            return NextResponse.json({
-              success: true,
-              data: result.data || result,
-              message: result.message || 'Branch retrieved successfully'
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to fetch branch from:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
             })
-          }
-        } catch (error) {
-          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
-          continue
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(8000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully fetched branch from:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'Branch retrieved successfully'
+          })
+        } else if (response.status === 404) {
+          // Backend returned 404 - branch doesn't exist
+          return NextResponse.json(
+            { success: false, error: `Branch with ID ${id} not found`, message: 'Branch not found in backend' },
+            { status: 404 }
+          )
         }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        continue
       }
     }
 
-    // Fallback to mock data
-    const branch = mockBranches.find(b => b.id === id)
-
-    if (!branch) {
-      return NextResponse.json(
-        { success: false, error: 'Branch not found' },
-        { status: 404 }
-      )
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: branch,
-      message: 'Branch retrieved successfully (mock)'
-    })
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for branch ${id}. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to fetch branch from backend', 
+        message: 'Backend API is unavailable. Please try again later.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching branch:', error)
     return NextResponse.json(
@@ -105,94 +104,82 @@ export async function PUT(
     }
 
     // Try to update via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${BACKEND_API_URL}/hr/stores/${id}`,
-        `${HR_API_URL}/stores/${id}`,
-        `${API_BASE_URL}/api/hr/stores/${id}`
-      ]
+    const possibleEndpoints = [
+      `${BACKEND_API_URL}/hr/stores/${id}`,
+      `${HR_API_URL}/stores/${id}`,
+      `${API_BASE_URL}/api/hr/stores/${id}`
+    ]
 
-      let response: Response | null = null
+    let response: Response | null = null
+    let lastError: Error | null = null
 
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          console.log('🔍 Trying to update branch at:', backendUrl)
-          
-          const backendPayload = {
-            name: body.name,
-            code: body.code,
-            storeCode: body.code,
-            address: body.address,
-            latitude: body.latitude ? Number(body.latitude) : undefined,
-            longitude: body.longitude ? Number(body.longitude) : undefined,
-            lat: body.latitude ? Number(body.latitude) : undefined,
-            lng: body.longitude ? Number(body.longitude) : undefined,
-            gst: body.gst,
-            gstNumber: body.gst,
-            gstPercentage: body.gstPercentage ? Number(body.gstPercentage) : undefined,
-            gst_percentage: body.gstPercentage ? Number(body.gstPercentage) : undefined,
-            nature: body.nature,
-            type: body.nature,
-            useAsWarehouse: body.useAsWarehouse,
-            status: body.status
-          }
-
-          response = await fetch(backendUrl, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            body: JSON.stringify(backendPayload),
-            credentials: 'include',
-            signal: AbortSignal.timeout(15000)
-          })
-
-          if (response.ok) {
-            const result = await response.json()
-            console.log('✅ Successfully updated branch at:', backendUrl)
-            return NextResponse.json({
-              success: true,
-              data: result.data || result,
-              message: result.message || 'Branch updated successfully'
-            })
-          }
-        } catch (error) {
-          console.warn(`❌ Failed to update at ${backendUrl}:`, error)
-          continue
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to update branch at:', backendUrl)
+        
+        const backendPayload = {
+          name: body.name,
+          code: body.code,
+          storeCode: body.code,
+          address: body.address,
+          latitude: body.latitude ? Number(body.latitude) : undefined,
+          longitude: body.longitude ? Number(body.longitude) : undefined,
+          lat: body.latitude ? Number(body.latitude) : undefined,
+          lng: body.longitude ? Number(body.longitude) : undefined,
+          gst: body.gst,
+          gstNumber: body.gst,
+          gstPercentage: body.gstPercentage ? Number(body.gstPercentage) : undefined,
+          gst_percentage: body.gstPercentage ? Number(body.gstPercentage) : undefined,
+          nature: body.nature,
+          type: body.nature,
+          useAsWarehouse: body.useAsWarehouse,
+          status: body.status
         }
+
+        response = await fetch(backendUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(backendPayload),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully updated branch at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'Branch updated successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { success: false, error: `Branch with ID ${id} not found`, message: 'Branch not found in backend' },
+            { status: 404 }
+          )
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to update at ${backendUrl}:`, error)
+        continue
       }
     }
 
-    // Fallback to mock data
-    const branchIndex = mockBranches.findIndex(b => b.id === id)
-
-    if (branchIndex === -1) {
-      return NextResponse.json(
-        { success: false, error: 'Branch not found' },
-        { status: 404 }
-      )
-    }
-
-    mockBranches[branchIndex] = {
-      ...mockBranches[branchIndex],
-      ...body,
-      latitude: body.latitude ? Number(body.latitude) : mockBranches[branchIndex].latitude,
-      longitude: body.longitude ? Number(body.longitude) : mockBranches[branchIndex].longitude,
-      gstPercentage: body.gstPercentage ? Number(body.gstPercentage) : mockBranches[branchIndex].gstPercentage,
-      googleMapsLink: (body.latitude && body.longitude) 
-        ? `https://www.google.com/maps?q=${body.latitude},${body.longitude}`
-        : mockBranches[branchIndex].googleMapsLink,
-      updatedAt: new Date().toISOString().split('T')[0]
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockBranches[branchIndex],
-      message: 'Branch updated successfully (mock)'
-    })
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for branch update ${id}. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to update branch in backend', 
+        message: 'Backend API is unavailable. Branch was not updated. Please try again later.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error updating branch:', error)
     return NextResponse.json(
@@ -218,61 +205,60 @@ export async function DELETE(
     }
 
     // Try to delete via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${BACKEND_API_URL}/hr/stores/${id}`,
-        `${HR_API_URL}/stores/${id}`,
-        `${API_BASE_URL}/api/hr/stores/${id}`
-      ]
+    const possibleEndpoints = [
+      `${BACKEND_API_URL}/hr/stores/${id}`,
+      `${HR_API_URL}/stores/${id}`,
+      `${API_BASE_URL}/api/hr/stores/${id}`
+    ]
 
-      let response: Response | null = null
+    let response: Response | null = null
+    let lastError: Error | null = null
 
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          console.log('🔍 Trying to delete branch at:', backendUrl)
-          
-          response = await fetch(backendUrl, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            credentials: 'include',
-            signal: AbortSignal.timeout(15000)
-          })
-
-          if (response.ok) {
-            console.log('✅ Successfully deleted branch at:', backendUrl)
-            return NextResponse.json({
-              success: true,
-              message: 'Branch deleted successfully'
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to delete branch at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
             })
-          }
-        } catch (error) {
-          console.warn(`❌ Failed to delete at ${backendUrl}:`, error)
-          continue
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          console.log('✅ Successfully deleted branch at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            message: 'Branch deleted successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { success: false, error: `Branch with ID ${id} not found`, message: 'Branch not found in backend' },
+            { status: 404 }
+          )
         }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to delete at ${backendUrl}:`, error)
+        continue
       }
     }
 
-    // Fallback to mock data
-    const branchIndex = mockBranches.findIndex(b => b.id === id)
-
-    if (branchIndex === -1) {
-      return NextResponse.json(
-        { success: false, error: 'Branch not found' },
-        { status: 404 }
-      )
-    }
-
-    mockBranches.splice(branchIndex, 1)
-
-    return NextResponse.json({
-      success: true,
-      message: 'Branch deleted successfully (mock)'
-    })
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for branch deletion ${id}. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to delete branch in backend', 
+        message: 'Backend API is unavailable. Branch was not deleted. Please try again later.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error deleting branch:', error)
     return NextResponse.json(

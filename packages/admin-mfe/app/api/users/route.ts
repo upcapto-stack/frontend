@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// API Configuration
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const ADMIN_API_URL = `${BACKEND_API_URL}/admin`
+
 // GET /api/users - Get all users
 export async function GET(request: NextRequest) {
   try {
@@ -11,8 +16,69 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status') || 'all'
     const tenantId = searchParams.get('tenantId') || 'all'
 
-    // Mock user data - in real implementation, this would come from database
-    const users = [
+    // Try to fetch from backend API
+    const params = new URLSearchParams()
+    if (page) params.append('page', page.toString())
+    if (limit) params.append('limit', limit.toString())
+    if (search) params.append('search', search)
+    if (role && role !== 'all') params.append('role', role)
+    if (status && status !== 'all') params.append('status', status)
+    if (tenantId && tenantId !== 'all') params.append('tenantId', tenantId)
+
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/users?${params.toString()}`,
+      `${BACKEND_API_URL}/admin/users?${params.toString()}`,
+      `${API_BASE_URL}/api/admin/users?${params.toString()}`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to fetch users from:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(10000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully fetched users from:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'Users retrieved successfully'
+          })
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for users. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to fetch users from backend', 
+        message: 'Backend API is unavailable. Please try again later.' 
+      },
+      { status: 503 }
+    )
+
+    // Mock user data - REMOVED - No fallback
+    /* const users = [
       {
         id: 'USER-001',
         tenantId: 'TENANT-001',
@@ -363,75 +429,62 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Generate user ID and employee ID
-    const userId = `USER-${Date.now().toString().slice(-6)}`
-    const employeeId = `EMP-${Date.now().toString().slice(-6)}`
+    // Try to create via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/users`,
+      `${BACKEND_API_URL}/admin/users`,
+      `${API_BASE_URL}/api/admin/users`
+    ]
 
-    // Set permissions based on role
-    const rolePermissions = {
-      'Super Admin': ['all'],
-      'Admin': ['user_management', 'tenant_settings', 'reports', 'analytics'],
-      'Manager': ['team_management', 'reports', 'basic_settings'],
-      'Employee': ['basic_access', 'profile_edit']
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to create user at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully created user at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'User created successfully'
+          }, { status: 201 })
+        } else {
+          const errorData = await response.json().catch(() => ({}))
+          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to create user at ${backendUrl}:`, error)
+        continue
+      }
     }
 
-    // Create user object
-    const newUser = {
-      id: userId,
-      tenantId: body.tenantId,
-      tenantName: body.tenantName || 'Unknown Tenant',
-      firstName: body.firstName,
-      lastName: body.lastName,
-      fullName: `${body.firstName} ${body.lastName}`,
-      email: body.email,
-      phone: body.phone || '',
-      role: body.role,
-      permissions: rolePermissions[body.role as keyof typeof rolePermissions] || ['basic_access'],
-      status: 'Active',
-      department: body.department || 'General',
-      designation: body.designation || 'Employee',
-      employeeId: employeeId,
-      avatar: body.avatar || '/avatars/default.jpg',
-      lastLoginAt: null,
-      lastLoginIP: null,
-      loginCount: 0,
-      isEmailVerified: false,
-      isPhoneVerified: false,
-      twoFactorEnabled: false,
-      preferences: {
-        theme: 'light',
-        language: 'en',
-        timezone: 'Asia/Kolkata',
-        notifications: {
-          email: true,
-          sms: false,
-          push: true
-        }
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for user creation. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to create user in backend', 
+        message: 'Backend API is unavailable. User was not saved. Please try again later.' 
       },
-      profile: {
-        dateOfBirth: body.dateOfBirth || null,
-        gender: body.gender || null,
-        address: body.address || '',
-        emergencyContact: {
-          name: body.emergencyContactName || '',
-          relationship: body.emergencyContactRelationship || '',
-          phone: body.emergencyContactPhone || ''
-        }
-      },
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      createdBy: body.createdBy || 'System',
-      notes: body.notes || ''
-    }
-
-    // In real implementation, save to database and send welcome email
-    console.log('Creating user:', newUser)
-
-    return NextResponse.json({
-      success: true,
-      data: newUser,
-      message: 'User created successfully'
-    }, { status: 201 })
+      { status: 503 }
+    )
 
   } catch (error) {
     console.error('Error creating user:', error)
@@ -462,20 +515,64 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    // In real implementation, update in database
-    const updatedUser = {
-      ...body,
-      fullName: body.firstName && body.lastName ? `${body.firstName} ${body.lastName}` : body.fullName,
-      updatedAt: new Date().toISOString()
+    // Try to update via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/users/${body.id}`,
+      `${BACKEND_API_URL}/admin/users/${body.id}`,
+      `${API_BASE_URL}/api/admin/users/${body.id}`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to update user at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully updated user at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'User updated successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { success: false, error: `User with ID ${body.id} not found`, message: 'User not found in backend' },
+            { status: 404 }
+          )
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to update user at ${backendUrl}:`, error)
+        continue
+      }
     }
 
-    console.log('Updating user:', updatedUser)
-
-    return NextResponse.json({
-      success: true,
-      data: updatedUser,
-      message: 'User updated successfully'
-    })
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for user update. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to update user in backend', 
+        message: 'Backend API is unavailable. User was not updated. Please try again later.' 
+      },
+      { status: 503 }
+    )
 
   } catch (error) {
     console.error('Error updating user:', error)
@@ -507,13 +604,61 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-    // In real implementation, delete from database
-    console.log('Deleting user:', userId)
+    // Try to delete via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/users/${userId}`,
+      `${BACKEND_API_URL}/admin/users/${userId}`,
+      `${API_BASE_URL}/api/admin/users/${userId}`
+    ]
 
-    return NextResponse.json({
-      success: true,
-      message: 'User deleted successfully'
-    })
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to delete user at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          console.log('✅ Successfully deleted user at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            message: 'User deleted successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { success: false, error: `User with ID ${userId} not found`, message: 'User not found in backend' },
+            { status: 404 }
+          )
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to delete user at ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for user deletion. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to delete user in backend', 
+        message: 'Backend API is unavailable. User was not deleted. Please try again later.' 
+      },
+      { status: 503 }
+    )
 
   } catch (error) {
     console.error('Error deleting user:', error)

@@ -58,7 +58,7 @@ export default function OnboardingStep4Page() {
     }
   }, [])
 
-  const handleFileSelect = (documentId: string, file: File | null) => {
+  const handleFileSelect = async (documentId: string, file: File | null) => {
     if (!file) return
 
     const maxSize = 5 * 1024 * 1024 // 5MB
@@ -74,6 +74,7 @@ export default function OnboardingStep4Page() {
       return
     }
 
+    // Update document state with file info
     setDocuments(prev => prev.map(doc => {
       if (doc.id === documentId) {
         return {
@@ -81,12 +82,14 @@ export default function OnboardingStep4Page() {
           file,
           fileName: file.name,
           fileSize: file.size,
-          uploadDate: new Date().toISOString(),
-          status: doc.status === 'required' ? 'uploaded' : 'uploaded'
+          status: 'pending' as const // Set to pending until upload completes
         }
       }
       return doc
     }))
+
+    // Auto-upload the file immediately after selection
+    await handleUpload(documentId)
   }
 
   const handleUpload = async (documentId: string) => {
@@ -133,37 +136,76 @@ export default function OnboardingStep4Page() {
             return {
               ...doc,
               status: 'uploaded' as const,
-              uploadDate: new Date().toISOString()
+              uploadDate: new Date().toISOString(),
+              fileName: document.fileName || document.file?.name,
+              fileSize: document.fileSize || document.file?.size
             }
           }
           return doc
         }))
 
-        // Save to localStorage
-        if (!savedData.documents) savedData.documents = []
+        // Save to localStorage - Get fresh data to avoid race conditions
+        const currentSavedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+        if (!currentSavedData.documents) currentSavedData.documents = []
         
-        const existingIndex = savedData.documents.findIndex((d: any) => d.id === documentId)
+        const existingIndex = currentSavedData.documents.findIndex((d: any) => d.id === documentId)
         const docData = {
           id: documentId,
           type: document.type,
-          fileName: document.fileName,
-          fileSize: document.fileSize,
+          fileName: document.fileName || document.file?.name,
+          fileSize: document.fileSize || document.file?.size,
           uploadDate: new Date().toISOString(),
           status: 'uploaded',
           category: document.category,
           documentId: result.data?.id,
-          employeeId: employeeId
+          employeeId: employeeId,
+          document_type: result.data?.document_type || documentData.document_type
         }
 
         if (existingIndex >= 0) {
-          savedData.documents[existingIndex] = docData
+          currentSavedData.documents[existingIndex] = docData
         } else {
-          savedData.documents.push(docData)
+          currentSavedData.documents.push(docData)
         }
 
-        localStorage.setItem('onboarding-data', JSON.stringify(savedData))
-        alert('Document uploaded successfully!')
+        // Also update the full documents array in saved data
+        const updatedDocuments = documents.map(doc => {
+          if (doc.id === documentId) {
+            return {
+              id: doc.id,
+              type: doc.type,
+              fileName: doc.fileName || doc.file?.name,
+              fileSize: doc.fileSize || doc.file?.size,
+              uploadDate: new Date().toISOString(),
+              status: 'uploaded' as const,
+              category: doc.category
+            }
+          }
+          return {
+            id: doc.id,
+            type: doc.type,
+            fileName: doc.fileName,
+            fileSize: doc.fileSize,
+            uploadDate: doc.uploadDate,
+            status: doc.status,
+            category: doc.category
+          }
+        })
+        currentSavedData.documents = updatedDocuments
+
+        localStorage.setItem('onboarding-data', JSON.stringify(currentSavedData))
+        console.log('✅ Document saved to localStorage:', docData)
       } else {
+        // Revert status to pending on failure
+        setDocuments(prev => prev.map(doc => {
+          if (doc.id === documentId) {
+            return {
+              ...doc,
+              status: doc.status === 'required' ? 'required' : 'optional'
+            }
+          }
+          return doc
+        }))
         throw new Error(result.error || 'Upload failed')
       }
     } catch (error: any) {
@@ -205,8 +247,20 @@ export default function OnboardingStep4Page() {
     setIsSaving(true)
     try {
       const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
-      savedData.documents = documents
+      
+      // Save documents metadata (without File objects which can't be serialized)
+      savedData.documents = documents.map(doc => ({
+        id: doc.id,
+        type: doc.type,
+        fileName: doc.fileName,
+        fileSize: doc.fileSize,
+        uploadDate: doc.uploadDate,
+        status: doc.status,
+        category: doc.category
+      }))
+      
       localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+      console.log('✅ Draft saved to localStorage:', savedData.documents)
       alert('Draft saved successfully!')
     } catch (error) {
       console.error('Error saving draft:', error)
@@ -226,9 +280,19 @@ export default function OnboardingStep4Page() {
       return
     }
 
+    // Save documents metadata before navigating
     const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
-    savedData.documents = documents
+    savedData.documents = documents.map(doc => ({
+      id: doc.id,
+      type: doc.type,
+      fileName: doc.fileName,
+      fileSize: doc.fileSize,
+      uploadDate: doc.uploadDate,
+      status: doc.status,
+      category: doc.category
+    }))
     localStorage.setItem('onboarding-data', JSON.stringify(savedData))
+    console.log('✅ Documents saved before navigation:', savedData.documents)
 
     router.push('/employees/onboarding/step5')
   }

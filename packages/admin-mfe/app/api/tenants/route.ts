@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// API Configuration
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const ADMIN_API_URL = `${BACKEND_API_URL}/admin`
+
 // GET /api/tenants - Get all tenants
 export async function GET(request: NextRequest) {
   try {
@@ -10,10 +15,339 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status') || 'all'
     const plan = searchParams.get('plan') || 'all'
 
-    // Mock tenant data - in real implementation, this would come from database
-    const tenants = [
-      {
-        id: 'TENANT-001',
+    // Try to fetch from backend API
+    const params = new URLSearchParams()
+    if (page) params.append('page', page.toString())
+    if (limit) params.append('limit', limit.toString())
+    if (search) params.append('search', search)
+    if (status && status !== 'all') params.append('status', status)
+    if (plan && plan !== 'all') params.append('plan', plan)
+
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/tenants?${params.toString()}`,
+      `${BACKEND_API_URL}/admin/tenants?${params.toString()}`,
+      `${API_BASE_URL}/api/admin/tenants?${params.toString()}`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to fetch tenants from:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(10000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully fetched tenants from:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'Tenants retrieved successfully'
+          })
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for tenants. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to fetch tenants from backend', 
+        message: 'Backend API is unavailable. Please try again later.' 
+      },
+      { status: 503 }
+    )
+
+  } catch (error) {
+    console.error('Error fetching tenants:', error)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to fetch tenants',
+        message: 'Internal server error'
+      },
+      { status: 500 }
+    )
+  }
+}
+
+// POST /api/tenants - Create new tenant
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    
+    // Validate required fields
+    const requiredFields = ['name', 'domain', 'email', 'plan']
+    for (const field of requiredFields) {
+      if (!body[field]) {
+        return NextResponse.json(
+          { 
+            success: false, 
+            error: `${field} is required`,
+            message: 'Validation failed'
+          },
+          { status: 400 }
+        )
+      }
+    }
+
+    // Try to create via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/tenants`,
+      `${BACKEND_API_URL}/admin/tenants`,
+      `${API_BASE_URL}/api/admin/tenants`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to create tenant at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully created tenant at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'Tenant created successfully'
+          }, { status: 201 })
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to create tenant at ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for tenant creation. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to create tenant in backend', 
+        message: 'Backend API is unavailable. Tenant was not saved. Please try again later.' 
+      },
+      { status: 503 }
+    )
+
+  } catch (error) {
+    console.error('Error creating tenant:', error)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to create tenant',
+        message: 'Internal server error'
+      },
+      { status: 500 }
+    )
+  }
+}
+
+// PUT /api/tenants - Update tenant
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json()
+    
+    if (!body.id) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Tenant ID is required',
+          message: 'Validation failed'
+        },
+        { status: 400 }
+      )
+    }
+
+    // Try to update via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/tenants/${body.id}`,
+      `${BACKEND_API_URL}/admin/tenants/${body.id}`,
+      `${API_BASE_URL}/api/admin/tenants/${body.id}`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to update tenant at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(body),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully updated tenant at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'Tenant updated successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { success: false, error: `Tenant with ID ${body.id} not found`, message: 'Tenant not found in backend' },
+            { status: 404 }
+          )
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to update tenant at ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for tenant update. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to update tenant in backend', 
+        message: 'Backend API is unavailable. Tenant was not updated. Please try again later.' 
+      },
+      { status: 503 }
+    )
+
+  } catch (error) {
+    console.error('Error updating tenant:', error)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to update tenant',
+        message: 'Internal server error'
+      },
+      { status: 500 }
+    )
+  }
+}
+
+// DELETE /api/tenants - Delete tenant
+export async function DELETE(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const tenantId = searchParams.get('id')
+    
+    if (!tenantId) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Tenant ID is required',
+          message: 'Validation failed'
+        },
+        { status: 400 }
+      )
+    }
+
+    // Try to delete via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/tenants/${tenantId}`,
+      `${BACKEND_API_URL}/admin/tenants/${tenantId}`,
+      `${API_BASE_URL}/api/admin/tenants/${tenantId}`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to delete tenant at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          console.log('✅ Successfully deleted tenant at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            message: 'Tenant deleted successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { success: false, error: `Tenant with ID ${tenantId} not found`, message: 'Tenant not found in backend' },
+            { status: 404 }
+          )
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to delete tenant at ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed - return error instead of mock data
+    console.error(`All backend endpoints failed for tenant deletion. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to delete tenant in backend', 
+        message: 'Backend API is unavailable. Tenant was not deleted. Please try again later.' 
+      },
+      { status: 503 }
+    )
+
+  } catch (error) {
+    console.error('Error deleting tenant:', error)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to delete tenant',
+        message: 'Internal server error'
+      },
+      { status: 500 }
+    )
+  }
+}
         name: 'Etelios Opticals Pvt Ltd',
         domain: 'etelios.com',
         subdomain: 'etelios',

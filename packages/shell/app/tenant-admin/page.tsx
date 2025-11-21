@@ -634,6 +634,14 @@ export default function TenantAdminDashboard() {
     },
     {
       id: '3',
+      title: 'Branch Management',
+      description: 'Manage stores, warehouses, and offices',
+      icon: Store,
+      route: '/tenant/branches', // Admin: /tenant/branches
+      color: 'indigo'
+    },
+    {
+      id: '4',
       title: 'Financial Dashboard',
       description: 'View financial dashboard',
       icon: BarChart3,
@@ -641,7 +649,7 @@ export default function TenantAdminDashboard() {
       color: 'purple'
     },
     {
-      id: '4',
+      id: '5',
       title: 'Inventory Management',
       description: 'Track products and stock levels',
       icon: Package,
@@ -649,7 +657,7 @@ export default function TenantAdminDashboard() {
       color: 'orange'
     },
     {
-      id: '5',
+      id: '6',
       title: 'Sales Dashboard',
       description: 'Monitor sales performance',
       icon: ShoppingCart,
@@ -657,7 +665,7 @@ export default function TenantAdminDashboard() {
       color: 'teal'
     },
     {
-      id: '6',
+      id: '7',
       title: 'System Settings',
       description: 'Configure company settings',
       icon: Settings,
@@ -665,7 +673,7 @@ export default function TenantAdminDashboard() {
       color: 'gray'
     },
     {
-      id: '7',
+      id: '8',
       title: 'Attendance Management',
       description: 'Track employee attendance and location',
       icon: Clock,

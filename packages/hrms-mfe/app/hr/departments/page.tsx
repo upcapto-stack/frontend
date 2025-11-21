@@ -42,80 +42,6 @@ export default function DepartmentsPage() {
   const [departments, setDepartments] = useState<any[]>([])
   const itemsPerPage = 6
 
-  // Mock data fallback
-  const mockDepartments = [
-    {
-      id: 'DEPT001',
-      name: 'Human Resources',
-      code: 'HR',
-      manager: 'Priya Sharma',
-      employees: 25,
-      budget: '₹15,00,000',
-      status: 'Active',
-      location: 'Floor 2, Building A',
-      phone: '+91 98765 43210',
-      email: 'hr@company.com',
-      established: '2020-01-15',
-      description: 'Manages all human resource functions including recruitment, training, and employee relations.'
-    },
-    {
-      id: 'DEPT002',
-      name: 'Information Technology',
-      code: 'IT',
-      manager: 'Amit Kumar',
-      employees: 18,
-      budget: '₹20,00,000',
-      status: 'Active',
-      location: 'Floor 3, Building A',
-      phone: '+91 98765 43211',
-      email: 'it@company.com',
-      established: '2020-02-01',
-      description: 'Handles all technology infrastructure, software development, and technical support.'
-    },
-    {
-      id: 'DEPT003',
-      name: 'Finance',
-      code: 'FIN',
-      manager: 'Vikram Singh',
-      employees: 12,
-      budget: '₹12,00,000',
-      status: 'Active',
-      location: 'Floor 1, Building A',
-      phone: '+91 98765 43212',
-      email: 'finance@company.com',
-      established: '2020-01-20',
-      description: 'Manages financial planning, accounting, and budget oversight.'
-    },
-    {
-      id: 'DEPT004',
-      name: 'Marketing',
-      code: 'MKT',
-      manager: 'Sneha Reddy',
-      employees: 15,
-      budget: '₹18,00,000',
-      status: 'Active',
-      location: 'Floor 4, Building A',
-      phone: '+91 98765 43213',
-      email: 'marketing@company.com',
-      established: '2020-03-01',
-      description: 'Handles brand management, advertising, and market research.'
-    },
-    {
-      id: 'DEPT005',
-      name: 'Sales',
-      code: 'SALES',
-      manager: 'Jennifer Davis',
-      employees: 22,
-      budget: '₹25,00,000',
-      status: 'Active',
-      location: 'Floor 2, Building B',
-      phone: '+91 98765 43214',
-      email: 'sales@company.com',
-      established: '2020-01-10',
-      description: 'Manages customer acquisition, sales processes, and client relationships.'
-    }
-  ]
-
   useEffect(() => {
     fetchDepartments()
   }, [])
@@ -129,13 +55,14 @@ export default function DepartmentsPage() {
         const deptData = Array.isArray(result.data) ? result.data : []
         setDepartments(deptData)
       } else {
-        // Fallback to mock data
-        setDepartments(mockDepartments)
+        // No mock data - show empty state
+        setDepartments([])
+        console.error('Failed to fetch departments:', result.error)
       }
     } catch (error) {
       console.error('Error fetching departments:', error)
-      // Fallback to mock data on error
-      setDepartments(mockDepartments)
+      // No mock data - show empty state
+      setDepartments([])
     } finally {
       setLoading(false)
     }
