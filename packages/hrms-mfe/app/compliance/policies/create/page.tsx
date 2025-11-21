@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -61,7 +63,8 @@ import {
 } from 'lucide-react'
 
 export default function CreateCompliancePolicyPage() {
-  const [isLoading, setIsLoading] = useState(true)
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [formData, setFormData] = useState({
     policyName: '',
@@ -99,12 +102,6 @@ export default function CreateCompliancePolicyPage() {
     'Critical', 'High', 'Medium', 'Low'
   ])
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
-  }, [])
 
   const handleInputChange = (field: string, value: any) => {
     setFormData(prev => ({
@@ -115,19 +112,84 @@ export default function CreateCompliancePolicyPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    if (!formData.policyName || !formData.policyType || !formData.complianceLevel) {
+      alert('Please fill in all required fields')
+      return
+    }
+
     setIsSaving(true)
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    setIsSaving(false)
-    
-    // Redirect to policies list
-    window.location.href = '/compliance/policies'
+    try {
+      const result = await safeFetch('/api/compliance/policies', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: formData.policyName,
+          code: formData.policyCode,
+          type: formData.policyType,
+          description: formData.description,
+          department: formData.department || 'All',
+          effectiveDate: formData.effectiveDate,
+          expiryDate: formData.expiryDate || null,
+          complianceLevel: formData.complianceLevel,
+          priority: formData.complianceLevel === 'Critical' ? 'HIGH' : formData.complianceLevel === 'High' ? 'HIGH' : 'MEDIUM',
+          status: 'ACTIVE',
+          content: formData.policyContent,
+          mandatory: formData.mandatory,
+          trainingRequired: formData.trainingRequired
+        })
+      })
+
+      if (result.success) {
+        alert('Policy created successfully')
+        router.push('/compliance/policies')
+      } else {
+        alert(result.error || 'Failed to create policy')
+      }
+    } catch (error) {
+      console.error('Error creating policy:', error)
+      alert('An error occurred while creating the policy')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
-  const handleSaveDraft = () => {
-    // Implement save draft functionality
+  const handleSaveDraft = async () => {
+    // Save as draft (status: DRAFT)
+    setIsSaving(true)
+    
+    try {
+      const result = await safeFetch('/api/compliance/policies', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: formData.policyName,
+          code: formData.policyCode,
+          type: formData.policyType,
+          description: formData.description,
+          department: formData.department || 'All',
+          effectiveDate: formData.effectiveDate,
+          expiryDate: formData.expiryDate || null,
+          complianceLevel: formData.complianceLevel,
+          priority: 'MEDIUM',
+          status: 'DRAFT',
+          content: formData.policyContent,
+          mandatory: formData.mandatory,
+          trainingRequired: formData.trainingRequired
+        })
+      })
+
+      if (result.success) {
+        alert('Policy saved as draft')
+        router.push('/compliance/policies')
+      } else {
+        alert(result.error || 'Failed to save draft')
+      }
+    } catch (error) {
+      console.error('Error saving draft:', error)
+      alert('An error occurred while saving the draft')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   if (isLoading) {
@@ -172,13 +234,12 @@ export default function CreateCompliancePolicyPage() {
                 <Save className="w-4 h-4" />
                 Save Draft
               </button>
-              <button
-                onClick={() => window.location.href = '/compliance/policies'}
-                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
-              >
-                <X className="w-4 h-4" />
-                Cancel
-              </button>
+              <Link href="/compliance/policies">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+                  <X className="w-4 h-4" />
+                  Cancel
+                </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -423,14 +484,15 @@ export default function CreateCompliancePolicyPage() {
               Save Draft
             </button>
             
-            <button
-              type="button"
-              onClick={() => window.location.href = '/compliance/policies'}
-              className="flex items-center space-x-2 px-6 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
-            >
-              <X className="w-4 h-4" />
-              Cancel
-            </button>
+            <Link href="/compliance/policies">
+              <button
+                type="button"
+                className="flex items-center space-x-2 px-6 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
+                <X className="w-4 h-4" />
+                Cancel
+              </button>
+            </Link>
             
             <button
               type="submit"

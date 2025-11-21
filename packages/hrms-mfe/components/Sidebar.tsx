@@ -11,6 +11,7 @@ import {
   Heart,
   BarChart3,
   Building2,
+  Building,
   ArrowRightLeft,
   Package,
   FileText,
@@ -22,7 +23,11 @@ import {
   ChevronDown,
   ChevronRight,
   LogIn,
-  MinusCircle
+  MinusCircle,
+  Timer,
+  Store,
+  Gift,
+  ScrollText
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -48,9 +53,27 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       badge: 'New'
     },
     {
+      name: 'Departments',
+      href: '/hr/departments',
+      icon: Building2,
+      badge: null
+    },
+    {
+      name: 'Org Chart',
+      href: '/hr/org-chart',
+      icon: Building,
+      badge: null
+    },
+    {
       name: 'Attendance',
       href: '/attendance',
       icon: Clock,
+      badge: null
+    },
+    {
+      name: 'Time Tracking',
+      href: '/hr/time-tracking',
+      icon: Timer,
       badge: null
     },
     {
@@ -99,6 +122,54 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       name: 'Training',
       href: '/training',
       icon: Award,
+      badge: null
+    },
+    {
+      name: 'Stores',
+      href: '/stores',
+      icon: Store,
+      badge: null
+    },
+    {
+      name: 'Transfers',
+      href: '/transfers',
+      icon: ArrowRightLeft,
+      badge: null
+    },
+    {
+      name: 'Roster',
+      href: '/roster',
+      icon: Calendar,
+      badge: null
+    },
+    {
+      name: 'F&F (Full & Final)',
+      href: '/fnf',
+      icon: FileText,
+      badge: null
+    },
+    {
+      name: 'Incentive',
+      href: '/incentive',
+      icon: Gift,
+      badge: null
+    },
+    {
+      name: 'Statutory',
+      href: '/statutory',
+      icon: Shield,
+      badge: null
+    },
+    {
+      name: 'Compliance',
+      href: '/compliance',
+      icon: Shield,
+      badge: null
+    },
+    {
+      name: 'HR Letters',
+      href: '/letters',
+      icon: ScrollText,
       badge: null
     },
     {

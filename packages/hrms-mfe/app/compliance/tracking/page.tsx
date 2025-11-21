@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -72,6 +74,7 @@ import {
 } from 'lucide-react'
 
 export default function ComplianceTrackingPage() {
+  const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [filters, setFilters] = useState({
     policy: 'all',
@@ -80,58 +83,48 @@ export default function ComplianceTrackingPage() {
   })
   
   const [stats, setStats] = useState({
-    totalAssignments: 1250,
-    compliantAssignments: 1100,
-    nonCompliantAssignments: 100,
-    pendingAssignments: 50,
-    averageCompliance: 88.0,
-    completionRate: 92.0,
-    overdueAssignments: 25,
-    criticalIssues: 5
+    totalAssignments: 0,
+    compliantAssignments: 0,
+    nonCompliantAssignments: 0,
+    pendingAssignments: 0,
+    averageCompliance: 0,
+    completionRate: 0,
+    overdueAssignments: 0,
+    criticalIssues: 0
   })
 
-  const [trackingData, setTrackingData] = useState([
-    {
-      employee: 'John D.',
-      policy: 'POSH Policy',
-      status: 'Compliant',
-      compliance: 100,
-      dueDate: '2024-02-15',
-      lastUpdated: '2024-02-10'
-    },
-    {
-      employee: 'Jane S.',
-      policy: 'NDA Policy',
-      status: 'Compliant',
-      compliance: 100,
-      dueDate: '2024-02-20',
-      lastUpdated: '2024-02-15'
-    },
-    {
-      employee: 'Bob W.',
-      policy: 'Data Protection',
-      status: 'Non-Compliant',
-      compliance: 0,
-      dueDate: '2024-03-01',
-      lastUpdated: '2024-02-20'
-    },
-    {
-      employee: 'Alice M.',
-      policy: 'Safety Policy',
-      status: 'Pending',
-      compliance: 0,
-      dueDate: '2024-03-15',
-      lastUpdated: '2024-02-25'
-    },
-    {
-      employee: 'Mike R.',
-      policy: 'Confidentiality',
-      status: 'Compliant',
-      compliance: 100,
-      dueDate: '2024-02-25',
-      lastUpdated: '2024-02-20'
+  const [trackingData, setTrackingData] = useState<any[]>([])
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true)
+        
+        // Fetch stats
+        const statsResult = await safeFetch('/api/compliance/stats')
+        if (statsResult.success && statsResult.data) {
+          setStats(statsResult.data)
+        }
+
+        // Fetch assignments
+        const queryParams = new URLSearchParams()
+        if (filters.policy && filters.policy !== 'all') queryParams.append('policyId', filters.policy)
+        if (filters.status && filters.status !== 'all') queryParams.append('status', filters.status.toUpperCase())
+
+        const assignmentsResult = await safeFetch(`/api/compliance/assignments?${queryParams.toString()}`)
+        if (assignmentsResult.success && assignmentsResult.data) {
+          const assignments = Array.isArray(assignmentsResult.data) ? assignmentsResult.data : []
+          setTrackingData(assignments)
+        }
+      } catch (error) {
+        console.error('Error fetching tracking data:', error)
+      } finally {
+        setIsLoading(false)
+      }
     }
-  ])
+
+    fetchData()
+  }, [filters.policy, filters.status])
 
   const [policies] = useState([
     'All Policies', 'POSH Policy', 'NDA Policy', 'Data Protection', 'Safety Policy', 'Confidentiality'
@@ -144,13 +137,6 @@ export default function ComplianceTrackingPage() {
   const [statuses] = useState([
     'All', 'Compliant', 'Non-Compliant', 'Pending'
   ])
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
-  }, [])
 
   const getStatusColor = (status: string) => {
     switch(status) {
@@ -202,14 +188,40 @@ export default function ComplianceTrackingPage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => {
+                  // Export tracking data as CSV
+                  const csv = [
+                    ['Employee', 'Policy', 'Status', 'Compliance %', 'Due Date', 'Last Updated'],
+                    ...trackingData.map(item => [
+                      item.employeeName || item.employee || 'N/A',
+                      item.policyName || item.policy || 'N/A',
+                      item.status || 'N/A',
+                      item.complianceRate || item.compliance || 0,
+                      item.dueDate || 'N/A',
+                      item.lastUpdated || item.completedDate || 'N/A'
+                    ])
+                  ].map(row => row.join(',')).join('\n')
+                  
+                  const blob = new Blob([csv], { type: 'text/csv' })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `compliance-tracking-${new Date().toISOString().split('T')[0]}.csv`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                }}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Download className="w-4 h-4" />
                 Export Report
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
-                <BarChart3 className="w-4 h-4" />
-                Analytics
-              </button>
+              <Link href="/compliance/reports">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
+                  <BarChart3 className="w-4 h-4" />
+                  Analytics
+                </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -230,7 +242,14 @@ export default function ComplianceTrackingPage() {
                   <Users className="w-5 h-5 text-blue-600" />
                 </div>
               </div>
-              <button className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium">View All</button>
+              <button 
+                onClick={() => {
+                  setFilters(prev => ({ ...prev, status: 'all' }))
+                }}
+                className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                View All
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -243,7 +262,14 @@ export default function ComplianceTrackingPage() {
                   <CheckCircle className="w-5 h-5 text-green-600" />
                 </div>
               </div>
-              <button className="mt-2 text-green-600 hover:text-green-700 text-sm font-medium">View List</button>
+              <button 
+                onClick={() => {
+                  setFilters(prev => ({ ...prev, status: 'COMPLIANT' }))
+                }}
+                className="mt-2 text-green-600 hover:text-green-700 text-sm font-medium"
+              >
+                View List
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -256,7 +282,14 @@ export default function ComplianceTrackingPage() {
                   <XCircle className="w-5 h-5 text-red-600" />
                 </div>
               </div>
-              <button className="mt-2 text-red-600 hover:text-red-700 text-sm font-medium">View List</button>
+              <button 
+                onClick={() => {
+                  setFilters(prev => ({ ...prev, status: 'NON_COMPLIANT' }))
+                }}
+                className="mt-2 text-red-600 hover:text-red-700 text-sm font-medium"
+              >
+                View List
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -269,7 +302,14 @@ export default function ComplianceTrackingPage() {
                   <Clock3 className="w-5 h-5 text-yellow-600" />
                 </div>
               </div>
-              <button className="mt-2 text-yellow-600 hover:text-yellow-700 text-sm font-medium">View List</button>
+              <button 
+                onClick={() => {
+                  setFilters(prev => ({ ...prev, status: 'PENDING' }))
+                }}
+                className="mt-2 text-yellow-600 hover:text-yellow-700 text-sm font-medium"
+              >
+                View List
+              </button>
             </div>
           </div>
         </div>
@@ -387,10 +427,10 @@ export default function ComplianceTrackingPage() {
                 {trackingData.map((item, index) => (
                   <tr key={index} className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/50">
                     <td className="py-3 px-4">
-                      <span className="font-medium text-slate-900 dark:text-white">{item.employee}</span>
+                      <span className="font-medium text-slate-900 dark:text-white">{item.employeeName || item.employee || 'N/A'}</span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="text-slate-600 dark:text-slate-400">{item.policy}</span>
+                      <span className="text-slate-600 dark:text-slate-400">{item.policyName || item.policy || 'N/A'}</span>
                     </td>
                     <td className="py-3 px-4">
                       <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(item.status)}`}>
@@ -406,11 +446,11 @@ export default function ComplianceTrackingPage() {
                               item.compliance >= 70 ? 'bg-yellow-500' :
                               'bg-red-500'
                             }`}
-                            style={{width: `${item.compliance}%`}}
+                            style={{width: `${item.complianceRate || item.compliance || 0}%`}}
                           ></div>
                         </div>
-                        <span className={`text-sm font-medium ${getComplianceColor(item.compliance)}`}>
-                          {item.compliance}%
+                        <span className={`text-sm font-medium ${getComplianceColor(item.complianceRate || item.compliance || 0)}`}>
+                          {item.complianceRate || item.compliance || 0}%
                         </span>
                       </div>
                     </td>
@@ -419,13 +459,56 @@ export default function ComplianceTrackingPage() {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center space-x-2">
-                        <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View</button>
-                        <button className="text-green-600 hover:text-green-700 text-sm font-medium">Edit</button>
-                        {item.status === 'Non-Compliant' && (
-                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">Resolve</button>
+                        <button 
+                          onClick={() => {
+                            alert(`Viewing details for ${item.employeeName || item.employee} - ${item.policyName || item.policy}\nStatus: ${item.status}\nCompliance: ${item.complianceRate || item.compliance}%\nDue Date: ${item.dueDate || 'N/A'}`)
+                          }}
+                          className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                        >
+                          View
+                        </button>
+                        <button 
+                          onClick={() => {
+                            router.push(`/compliance/assign?assignmentId=${item.id}`)
+                          }}
+                          className="text-green-600 hover:text-green-700 text-sm font-medium"
+                        >
+                          Edit
+                        </button>
+                        {(item.status === 'NON_COMPLIANT' || item.status === 'Non-Compliant') && (
+                          <button 
+                            onClick={async () => {
+                              if (confirm('Are you sure you want to mark this as resolved?')) {
+                                try {
+                                  await safeFetch(`/api/compliance/assignments/${item.id}`, {
+                                    method: 'PUT',
+                                    body: JSON.stringify({ status: 'COMPLIANT' })
+                                  })
+                                  // Refresh data
+                                  const result = await safeFetch('/api/compliance/assignments')
+                                  if (result.success && result.data) {
+                                    setTrackingData(Array.isArray(result.data) ? result.data : [])
+                                  }
+                                } catch (error) {
+                                  console.error('Error resolving assignment:', error)
+                                  alert('Failed to resolve assignment')
+                                }
+                              }
+                            }}
+                            className="text-red-600 hover:text-red-700 text-sm font-medium"
+                          >
+                            Resolve
+                          </button>
                         )}
-                        {item.status === 'Pending' && (
-                          <button className="text-yellow-600 hover:text-yellow-700 text-sm font-medium">Assign</button>
+                        {(item.status === 'PENDING' || item.status === 'Pending') && (
+                          <button 
+                            onClick={() => {
+                              router.push(`/compliance/assign?assignmentId=${item.id}`)
+                            }}
+                            className="text-yellow-600 hover:text-yellow-700 text-sm font-medium"
+                          >
+                            Assign
+                          </button>
                         )}
                       </div>
                     </td>

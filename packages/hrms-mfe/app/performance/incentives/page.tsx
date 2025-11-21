@@ -45,11 +45,17 @@ export default function IncentiveManagement() {
               </Link>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <button className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+              <button 
+                onClick={() => router.push('/performance/incentives/settings')}
+                className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm"
+              >
                 <Settings className="w-4 h-4" />
                 <span className="hidden sm:inline">Settings</span>
               </button>
-              <button className="bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+              <button 
+                onClick={() => router.push('/performance/incentives/create')}
+                className="bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm"
+              >
                 <Plus className="w-4 h-4" />
                 <span className="hidden sm:inline">Add Reward</span>
                 <span className="sm:hidden">Add</span>

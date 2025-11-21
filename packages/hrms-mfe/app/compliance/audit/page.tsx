@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -79,6 +81,7 @@ import {
 } from 'lucide-react'
 
 export default function ComplianceAuditPage() {
+  const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [filters, setFilters] = useState({
     eventType: 'all',
@@ -87,17 +90,25 @@ export default function ComplianceAuditPage() {
   })
   
   const [stats, setStats] = useState({
-    totalAuditEvents: 2500,
-    policyChanges: 150,
-    assignmentChanges: 800,
-    complianceChanges: 1550,
-    todayEvents: 25,
-    weekEvents: 150,
-    monthEvents: 500,
-    criticalEvents: 5
+    totalAuditEvents: 0,
+    policyChanges: 0,
+    assignmentChanges: 0,
+    complianceChanges: 0,
+    todayEvents: 0,
+    weekEvents: 0,
+    monthEvents: 0,
+    criticalEvents: 0
   })
 
-  const [auditData, setAuditData] = useState([
+  const [auditData, setAuditData] = useState<any[]>([])
+
+  useEffect(() => {
+    const fetchAuditData = async () => {
+      try {
+        setIsLoading(true)
+        // Fetch audit logs from backend (if available)
+        // For now, use mock data structure
+        setAuditData([
     {
       timestamp: '2024-01-15 10:30',
       user: 'John D.',
@@ -137,8 +148,16 @@ export default function ComplianceAuditPage() {
       description: 'Confidentiality Assigned to 50 employees',
       details: 'Employee Count: 50',
       action: 'view'
+    }])
+      } catch (error) {
+        console.error('Error fetching audit data:', error)
+      } finally {
+        setIsLoading(false)
+      }
     }
-  ])
+
+    fetchAuditData()
+  }, [])
 
   const [eventTypes] = useState([
     'All Types', 'Policy Created', 'Policy Updated', 'Assignment', 'Compliance', 'User Action'
@@ -152,12 +171,6 @@ export default function ComplianceAuditPage() {
     'All Dates', 'Today', 'This Week', 'This Month', 'This Quarter', 'This Year'
   ])
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
-  }, [])
 
   const getEventTypeColor = (eventType: string) => {
     switch(eventType) {
@@ -216,14 +229,39 @@ export default function ComplianceAuditPage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => {
+                  // Export audit data as CSV
+                  const csv = [
+                    ['Timestamp', 'User', 'Event Type', 'Description', 'Details'],
+                    ...auditData.map(item => [
+                      item.timestamp || 'N/A',
+                      item.user || 'N/A',
+                      item.eventType || 'N/A',
+                      item.description || 'N/A',
+                      item.details || 'N/A'
+                    ])
+                  ].map(row => row.join(',')).join('\n')
+                  
+                  const blob = new Blob([csv], { type: 'text/csv' })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `compliance-audit-${new Date().toISOString().split('T')[0]}.csv`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                }}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <Download className="w-4 h-4" />
                 Export Audit Report
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
-                <BarChart3 className="w-4 h-4" />
-                Analytics
-              </button>
+              <Link href="/compliance/reports">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+                  <BarChart3 className="w-4 h-4" />
+                  Analytics
+                </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -429,8 +467,22 @@ export default function ComplianceAuditPage() {
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center space-x-2">
-                          <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View</button>
-                          <button className="text-green-600 hover:text-green-700 text-sm font-medium">Details</button>
+                          <button 
+                            onClick={() => {
+                              alert(`Viewing audit event: ${item.description}\nUser: ${item.user}\nTimestamp: ${item.timestamp}`)
+                            }}
+                            className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+                          >
+                            View
+                          </button>
+                          <button 
+                            onClick={() => {
+                              alert(`Audit Event Details:\n\nType: ${item.eventType}\nUser: ${item.user}\nDescription: ${item.description}\nDetails: ${item.details}\nTimestamp: ${item.timestamp}`)
+                            }}
+                            className="text-green-600 hover:text-green-700 text-sm font-medium"
+                          >
+                            Details
+                          </button>
                         </div>
                       </td>
                     </tr>

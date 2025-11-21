@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -58,6 +60,7 @@ import {
 } from 'lucide-react'
 
 export default function CompliancePoliciesPage() {
+  const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [filters, setFilters] = useState({
@@ -70,98 +73,9 @@ export default function CompliancePoliciesPage() {
   })
   
   const [selectedPolicies, setSelectedPolicies] = useState<string[]>([])
-  const [policies, setPolicies] = useState([
-    {
-      id: 'CP-001',
-      name: 'POSH Policy',
-      type: 'POSH',
-      department: 'All',
-      status: 'Active',
-      effectiveDate: '2024-01-01',
-      complianceLevel: 'Critical',
-      priority: 'High',
-      description: 'Prevention of Sexual Harassment at Workplace Policy',
-      lastUpdated: '2024-01-15',
-      assignedEmployees: 1250,
-      compliantEmployees: 1188,
-      complianceRate: 95.0
-    },
-    {
-      id: 'CP-002',
-      name: 'NDA Policy',
-      type: 'NDA',
-      department: 'All',
-      status: 'Active',
-      effectiveDate: '2024-01-01',
-      complianceLevel: 'High',
-      priority: 'High',
-      description: 'Non-Disclosure Agreement Policy',
-      lastUpdated: '2024-01-10',
-      assignedEmployees: 1250,
-      compliantEmployees: 1160,
-      complianceRate: 92.8
-    },
-    {
-      id: 'CP-003',
-      name: 'Data Protection Policy',
-      type: 'Data Protection',
-      department: 'IT',
-      status: 'Active',
-      effectiveDate: '2024-01-15',
-      complianceLevel: 'High',
-      priority: 'High',
-      description: 'Data Protection and Privacy Policy',
-      lastUpdated: '2024-01-20',
-      assignedEmployees: 200,
-      compliantEmployees: 180,
-      complianceRate: 90.0
-    },
-    {
-      id: 'CP-004',
-      name: 'Safety Policy',
-      type: 'Safety',
-      department: 'All',
-      status: 'Active',
-      effectiveDate: '2024-01-20',
-      complianceLevel: 'Medium',
-      priority: 'Medium',
-      description: 'Workplace Safety and Health Policy',
-      lastUpdated: '2024-01-25',
-      assignedEmployees: 1250,
-      compliantEmployees: 1106,
-      complianceRate: 88.5
-    },
-    {
-      id: 'CP-005',
-      name: 'Confidentiality Policy',
-      type: 'Confidentiality',
-      department: 'All',
-      status: 'Active',
-      effectiveDate: '2024-02-01',
-      complianceLevel: 'High',
-      priority: 'High',
-      description: 'Confidentiality and Information Security Policy',
-      lastUpdated: '2024-02-05',
-      assignedEmployees: 1250,
-      compliantEmployees: 1063,
-      complianceRate: 85.0
-    },
-    {
-      id: 'CP-006',
-      name: 'Code of Conduct',
-      type: 'General',
-      department: 'All',
-      status: 'Active',
-      effectiveDate: '2024-02-15',
-      complianceLevel: 'Medium',
-      priority: 'Medium',
-      description: 'Employee Code of Conduct and Ethics',
-      lastUpdated: '2024-02-20',
-      assignedEmployees: 1250,
-      compliantEmployees: 1125,
-      complianceRate: 90.0
-    }
-  ])
+  const [policies, setPolicies] = useState<any[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
 
   const [policyTypes] = useState([
     'All Types', 'POSH', 'NDA', 'Data Protection', 'Safety', 'Confidentiality', 'General'
@@ -188,11 +102,105 @@ export default function CompliancePoliciesPage() {
   ])
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
-  }, [])
+    const fetchPolicies = async () => {
+      try {
+        setIsLoading(true)
+        const queryParams = new URLSearchParams()
+        if (filters.status && filters.status !== 'all') queryParams.append('status', filters.status.toUpperCase())
+        if (filters.policyType && filters.policyType !== 'all') queryParams.append('type', filters.policyType.toUpperCase())
+        if (filters.department && filters.department !== 'all') queryParams.append('department', filters.department)
+
+        const result = await safeFetch(`/api/compliance/policies?${queryParams.toString()}`)
+        if (result.success && result.data) {
+          const policiesData = Array.isArray(result.data) ? result.data : []
+          setPolicies(policiesData)
+          setTotalPages(Math.ceil(policiesData.length / 10))
+        } else {
+          setPolicies([])
+          setTotalPages(1)
+        }
+      } catch (error) {
+        console.error('Error fetching policies:', error)
+        setPolicies([])
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchPolicies()
+  }, [filters.status, filters.policyType, filters.department])
+
+  const handleView = (policyId: string) => {
+    router.push(`/compliance/policies/${policyId}`)
+  }
+
+  const handleEdit = (policyId: string) => {
+    router.push(`/compliance/policies/${policyId}/edit`)
+  }
+
+  const handleDelete = async (policyId: string) => {
+    if (!confirm('Are you sure you want to delete this policy?')) return
+
+    try {
+      const result = await safeFetch(`/api/compliance/policies/${policyId}`, {
+        method: 'DELETE'
+      })
+
+      if (result.success) {
+        // Refresh policies list
+        const policiesResult = await safeFetch('/api/compliance/policies')
+        if (policiesResult.success && policiesResult.data) {
+          setPolicies(Array.isArray(policiesResult.data) ? policiesResult.data : [])
+        }
+      } else {
+        alert(result.error || 'Failed to delete policy')
+      }
+    } catch (error) {
+      console.error('Error deleting policy:', error)
+      alert('An error occurred while deleting the policy')
+    }
+  }
+
+  const handleBulkAction = async (action: string) => {
+    if (selectedPolicies.length === 0) {
+      alert('Please select at least one policy')
+      return
+    }
+
+    try {
+      // Handle bulk actions
+      if (action === 'activate') {
+        // Update all selected policies to ACTIVE
+        for (const policyId of selectedPolicies) {
+          await safeFetch(`/api/compliance/policies/${policyId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status: 'ACTIVE' })
+          })
+        }
+      } else if (action === 'deactivate') {
+        // Update all selected policies to INACTIVE
+        for (const policyId of selectedPolicies) {
+          await safeFetch(`/api/compliance/policies/${policyId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status: 'INACTIVE' })
+          })
+        }
+      } else if (action === 'notify') {
+        router.push(`/compliance/assign?policyIds=${selectedPolicies.join(',')}`)
+        return
+      }
+
+      // Refresh policies list
+      const result = await safeFetch('/api/compliance/policies')
+      if (result.success && result.data) {
+        setPolicies(Array.isArray(result.data) ? result.data : [])
+        setSelectedPolicies([])
+      }
+    } catch (error) {
+      console.error('Error performing bulk action:', error)
+      alert('An error occurred while performing the action')
+    }
+  }
 
   const getStatusColor = (status: string) => {
     switch(status) {
@@ -240,10 +248,6 @@ export default function CompliancePoliciesPage() {
     }
   }
 
-  const handleBulkAction = (action: string) => {
-    // Implement bulk actions
-  }
-
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex items-center justify-center">
@@ -279,10 +283,35 @@ export default function CompliancePoliciesPage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
-                <Download className="w-4 h-4" />
-                Export
-              </button>
+        <button 
+          onClick={() => {
+            // Export policies as CSV
+            const csv = [
+              ['Policy ID', 'Name', 'Type', 'Department', 'Status', 'Effective Date', 'Compliance Rate'],
+              ...policies.map(policy => [
+                policy.id || 'N/A',
+                policy.name || 'N/A',
+                policy.type || 'N/A',
+                policy.department || 'N/A',
+                policy.status || 'N/A',
+                policy.effectiveDate || 'N/A',
+                policy.complianceRate || 0
+              ])
+            ].map(row => row.join(',')).join('\n')
+            
+            const blob = new Blob([csv], { type: 'text/csv' })
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `compliance-policies-${new Date().toISOString().split('T')[0]}.csv`
+            a.click()
+            URL.revokeObjectURL(url)
+          }}
+          className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+        >
+          <Download className="w-4 h-4" />
+          Export
+        </button>
               <Link href="/compliance/policies/create" className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
                 <Plus className="w-4 h-4" />
                 Create Policy
@@ -379,17 +408,62 @@ export default function CompliancePoliciesPage() {
           </div>
 
           <div className="flex items-center justify-between">
-            <button className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
-              <Filter className="w-4 h-4" />
-              Apply Filters
-            </button>
+              <button 
+                onClick={() => {
+                  const fetchPolicies = async () => {
+                    try {
+                      setIsLoading(true)
+                      const queryParams = new URLSearchParams()
+                      if (filters.status && filters.status !== 'all') queryParams.append('status', filters.status.toUpperCase())
+                      if (filters.policyType && filters.policyType !== 'all') queryParams.append('type', filters.policyType.toUpperCase())
+                      if (filters.department && filters.department !== 'all') queryParams.append('department', filters.department)
+
+                      const result = await safeFetch(`/api/compliance/policies?${queryParams.toString()}`)
+                      if (result.success && result.data) {
+                        setPolicies(Array.isArray(result.data) ? result.data : [])
+                      }
+                    } catch (error) {
+                      console.error('Error fetching policies:', error)
+                    } finally {
+                      setIsLoading(false)
+                    }
+                  }
+                  fetchPolicies()
+                }}
+                className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+              >
+                <Filter className="w-4 h-4" />
+                Apply Filters
+              </button>
             
             <div className="flex items-center space-x-2">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={async () => {
+                  setIsLoading(true)
+                  const result = await safeFetch('/api/compliance/policies')
+                  if (result.success && result.data) {
+                    setPolicies(Array.isArray(result.data) ? result.data : [])
+                  }
+                  setIsLoading(false)
+                }}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <RefreshCw className="w-4 h-4" />
                 Refresh
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={() => {
+                  setFilters({
+                    policyType: 'all',
+                    status: 'all',
+                    department: 'all',
+                    complianceLevel: 'all',
+                    effectiveDate: 'all',
+                    priority: 'all'
+                  })
+                }}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <X className="w-4 h-4" />
                 Clear Filters
               </button>
@@ -531,14 +605,26 @@ export default function CompliancePoliciesPage() {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center space-x-2">
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="View">
+                        <button 
+                          onClick={() => handleView(policy.id)}
+                          className="p-1 text-slate-400 hover:text-slate-600 transition-colors" 
+                          title="View"
+                        >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="Edit">
+                        <button 
+                          onClick={() => handleEdit(policy.id)}
+                          className="p-1 text-slate-400 hover:text-slate-600 transition-colors" 
+                          title="Edit"
+                        >
                           <Edit className="w-4 h-4" />
                         </button>
-                        <button className="p-1 text-slate-400 hover:text-slate-600 transition-colors" title="More">
-                          <MoreHorizontal className="w-4 h-4" />
+                        <button 
+                          onClick={() => handleDelete(policy.id)}
+                          className="p-1 text-red-400 hover:text-red-600 transition-colors" 
+                          title="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </td>
@@ -571,22 +657,34 @@ export default function CompliancePoliciesPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-            <button className="flex items-center justify-center space-x-2 p-3 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">
+            <button 
+              onClick={() => router.push(`/compliance/assign?policyIds=${selectedPolicies.join(',')}`)}
+              className="flex items-center justify-center space-x-2 p-3 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors"
+            >
               <UserCheck className="w-4 h-4" />
               <span className="font-medium">Bulk Assign to Employees</span>
             </button>
             
-            <button className="flex items-center justify-center space-x-2 p-3 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
+            <button 
+              onClick={() => handleBulkAction('activate')}
+              className="flex items-center justify-center space-x-2 p-3 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors"
+            >
               <Check className="w-4 h-4" />
               <span className="font-medium">Bulk Activate Policies</span>
             </button>
             
-            <button className="flex items-center justify-center space-x-2 p-3 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
+            <button 
+              onClick={() => handleBulkAction('deactivate')}
+              className="flex items-center justify-center space-x-2 p-3 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
+            >
               <X className="w-4 h-4" />
               <span className="font-medium">Bulk Deactivate Policies</span>
             </button>
             
-            <button className="flex items-center justify-center space-x-2 p-3 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors">
+            <button 
+              onClick={() => handleBulkAction('notify')}
+              className="flex items-center justify-center space-x-2 p-3 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors"
+            >
               <Send className="w-4 h-4" />
               <span className="font-medium">Bulk Send Notifications</span>
             </button>
@@ -596,22 +694,37 @@ export default function CompliancePoliciesPage() {
         {/* Pagination */}
         <div className="flex items-center justify-between">
           <div className="text-sm text-slate-600 dark:text-slate-400">
-            Showing 1-6 of 25 policies
+            Showing {((currentPage - 1) * 10) + 1}-{Math.min(currentPage * 10, policies.length)} of {policies.length} policies
           </div>
           <div className="flex items-center space-x-2">
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <button 
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               Previous
             </button>
-            <button className="px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg">
-              1
-            </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-              2
-            </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
-              3
-            </button>
-            <button className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              const page = i + 1
+              return (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    currentPage === page
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {page}
+                </button>
+              )
+            })}
+            <button 
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               Next
             </button>
           </div>

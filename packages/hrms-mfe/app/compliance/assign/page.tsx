@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -67,8 +69,11 @@ import {
 } from 'lucide-react'
 
 export default function ComplianceAssignmentPage() {
+  const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [isAssigning, setIsAssigning] = useState(false)
+  const [policies, setPolicies] = useState<any[]>([])
+  const [employees, setEmployees] = useState<any[]>([])
   const [formData, setFormData] = useState({
     policy: '',
     selectionMethod: '',
@@ -85,13 +90,33 @@ export default function ComplianceAssignmentPage() {
     hrNotification: false
   })
 
-  const [policies] = useState([
-    { id: 'CP-001', name: 'POSH Policy', type: 'POSH' },
-    { id: 'CP-002', name: 'NDA Policy', type: 'NDA' },
-    { id: 'CP-003', name: 'Data Protection Policy', type: 'Data Protection' },
-    { id: 'CP-004', name: 'Safety Policy', type: 'Safety' },
-    { id: 'CP-005', name: 'Confidentiality Policy', type: 'Confidentiality' }
-  ])
+  // Fetch policies and employees
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true)
+        
+        // Fetch policies
+        const policiesResult = await safeFetch('/api/compliance/policies')
+        if (policiesResult.success && policiesResult.data) {
+          setPolicies(Array.isArray(policiesResult.data) ? policiesResult.data : [])
+        }
+
+        // Fetch employees
+        const employeesResult = await safeFetch('/api/employees?limit=100')
+        if (employeesResult.success && employeesResult.data) {
+          const empData = Array.isArray(employeesResult.data) ? employeesResult.data : (employeesResult.data as any)?.data || []
+          setEmployees(empData)
+        }
+      } catch (error) {
+        console.error('Error fetching data:', error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
 
   const [selectionMethods] = useState([
     'Individual', 'Department', 'Role', 'Bulk Import'
@@ -109,20 +134,6 @@ export default function ComplianceAssignmentPage() {
     'Critical', 'High', 'Medium', 'Low'
   ])
 
-  const [employees] = useState([
-    { id: 'EMP-001', name: 'John Doe', department: 'Sales', role: 'Manager', email: 'john.doe@company.com' },
-    { id: 'EMP-002', name: 'Jane Smith', department: 'HR', role: 'Manager', email: 'jane.smith@company.com' },
-    { id: 'EMP-003', name: 'Bob Wilson', department: 'IT', role: 'Employee', email: 'bob.wilson@company.com' },
-    { id: 'EMP-004', name: 'Alice Brown', department: 'Finance', role: 'Manager', email: 'alice.brown@company.com' },
-    { id: 'EMP-005', name: 'Mike Johnson', department: 'Sales', role: 'Employee', email: 'mike.johnson@company.com' }
-  ])
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
-  }, [])
 
   const handleInputChange = (field: string, value: any) => {
     setFormData(prev => ({
@@ -132,22 +143,23 @@ export default function ComplianceAssignmentPage() {
   }
 
   const handleEmployeeSelect = (employeeId: string) => {
-    if (formData.individualEmployees.includes(employeeId)) {
+    const currentEmployees = formData.individualEmployees as any[]
+    if (currentEmployees.includes(employeeId)) {
       setFormData(prev => ({
         ...prev,
-        individualEmployees: prev.individualEmployees.filter(id => id !== employeeId)
+        individualEmployees: currentEmployees.filter((id: string) => id !== employeeId)
       }))
     } else {
       setFormData(prev => ({
         ...prev,
-        individualEmployees: [...prev.individualEmployees, employeeId]
+        individualEmployees: [...currentEmployees, employeeId]
       }))
     }
   }
 
   const handleSelectAllDepartment = () => {
     const deptEmployees = employees.filter(emp => emp.department === formData.department)
-    const employeeIds = deptEmployees.map(emp => emp.id)
+    const employeeIds = deptEmployees.map(emp => emp.id || emp.employeeId)
     setFormData(prev => ({
       ...prev,
       individualEmployees: employeeIds
@@ -155,8 +167,8 @@ export default function ComplianceAssignmentPage() {
   }
 
   const handleSelectAllRole = () => {
-    const roleEmployees = employees.filter(emp => emp.role === formData.role)
-    const employeeIds = roleEmployees.map(emp => emp.id)
+    const roleEmployees = employees.filter(emp => emp.roleFamily === formData.role || emp.designation === formData.role)
+    const employeeIds = roleEmployees.map(emp => emp.id || emp.employeeId)
     setFormData(prev => ({
       ...prev,
       individualEmployees: employeeIds
@@ -165,19 +177,80 @@ export default function ComplianceAssignmentPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    
+    if (!formData.policy || !formData.selectionMethod) {
+      alert('Please select policy and selection method')
+      return
+    }
+
     setIsAssigning(true)
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    setIsAssigning(false)
-    
-    // Redirect to compliance tracking
-    window.location.href = '/compliance/tracking'
+    try {
+      const selectedPolicy = policies.find(p => p.id === formData.policy)
+      let employeeIds: string[] = []
+
+      // Get employee IDs based on selection method
+      if (formData.selectionMethod === 'Individual') {
+        employeeIds = formData.individualEmployees as any[]
+      } else if (formData.selectionMethod === 'Department' && formData.department) {
+        const deptEmployees = employees.filter(emp => emp.department === formData.department)
+        employeeIds = deptEmployees.map(emp => emp.id || emp.employeeId)
+      } else if (formData.selectionMethod === 'Role' && formData.role) {
+        const roleEmployees = employees.filter(emp => emp.roleFamily === formData.role || emp.designation === formData.role)
+        employeeIds = roleEmployees.map(emp => emp.id || emp.employeeId)
+      }
+
+      if (employeeIds.length === 0) {
+        alert('Please select at least one employee')
+        setIsAssigning(false)
+        return
+      }
+
+      // Create assignments for each employee
+      const assignments = employeeIds.map(employeeId => {
+        const employee = employees.find(emp => (emp.id || emp.employeeId) === employeeId)
+        return {
+          policyId: formData.policy,
+          policyName: selectedPolicy?.name || '',
+          employeeId: employeeId,
+          employeeName: employee?.fullName || employee?.name || '',
+          assignedDate: formData.assignmentDate || new Date().toISOString().split('T')[0],
+          dueDate: formData.dueDate,
+          priority: formData.priority || 'MEDIUM'
+        }
+      })
+
+      // Create assignments via API
+      for (const assignment of assignments) {
+        await safeFetch('/api/compliance/assignments', {
+          method: 'POST',
+          body: JSON.stringify(assignment)
+        })
+      }
+
+      alert(`Successfully assigned compliance to ${assignments.length} employee(s)`)
+      router.push('/compliance/tracking')
+    } catch (error) {
+      console.error('Error assigning compliance:', error)
+      alert('An error occurred while assigning compliance')
+    } finally {
+      setIsAssigning(false)
+    }
   }
 
   const handlePreview = () => {
-    // Implement preview functionality
+    // Show preview of selected employees
+    let previewEmployees: any[] = []
+    
+    if (formData.selectionMethod === 'Individual') {
+      previewEmployees = employees.filter(emp => formData.individualEmployees.includes(emp.id || emp.employeeId))
+    } else if (formData.selectionMethod === 'Department' && formData.department) {
+      previewEmployees = employees.filter(emp => emp.department === formData.department)
+    } else if (formData.selectionMethod === 'Role' && formData.role) {
+      previewEmployees = employees.filter(emp => emp.roleFamily === formData.role || emp.designation === formData.role)
+    }
+
+    alert(`Preview: ${previewEmployees.length} employee(s) will be assigned this compliance policy`)
   }
 
   if (isLoading) {
@@ -222,13 +295,12 @@ export default function ComplianceAssignmentPage() {
                 <Eye className="w-4 h-4" />
                 Preview Assignment
               </button>
-              <button
-                onClick={() => window.location.href = '/compliance'}
-                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
-              >
-                <X className="w-4 h-4" />
-                Cancel
-              </button>
+              <Link href="/compliance">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+                  <X className="w-4 h-4" />
+                  Cancel
+                </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -346,12 +418,12 @@ export default function ComplianceAssignmentPage() {
                       <div key={employee.id} className="flex items-center space-x-3 p-3 border-b border-slate-100 dark:border-slate-700/50 last:border-b-0">
                         <input
                           type="checkbox"
-                          checked={formData.individualEmployees.includes(employee.id)}
-                          onChange={() => handleEmployeeSelect(employee.id)}
+                          checked={formData.individualEmployees.includes(employee.id || employee.employeeId)}
+                          onChange={() => handleEmployeeSelect(employee.id || employee.employeeId)}
                           className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
                         />
                         <div className="flex-1">
-                          <div className="font-medium text-slate-900 dark:text-white">{employee.name}</div>
+                          <div className="font-medium text-slate-900 dark:text-white">{employee.fullName || employee.name}</div>
                           <div className="text-sm text-slate-600 dark:text-slate-400">{employee.department} • {employee.role}</div>
                         </div>
                         <div className="text-sm text-slate-500 dark:text-slate-400">{employee.email}</div>

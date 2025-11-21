@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Building2,
   Users,
@@ -28,15 +29,21 @@ import {
   Settings,
   BarChart3,
   TrendingUp,
-  ArrowLeft
+  ArrowLeft,
+  Loader2
 } from 'lucide-react'
 
 export default function DepartmentsPage() {
   const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('All Status')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [departments, setDepartments] = useState<any[]>([])
+  const itemsPerPage = 6
 
-  const departments = [
+  // Mock data fallback
+  const mockDepartments = [
     {
       id: 'DEPT001',
       name: 'Human Resources',
@@ -99,15 +106,40 @@ export default function DepartmentsPage() {
       code: 'SALES',
       manager: 'Jennifer Davis',
       employees: 22,
-      budget: '$250,000',
+      budget: '₹25,00,000',
       status: 'Active',
       location: 'Floor 2, Building B',
-      phone: '+1 (555) 123-4571',
+      phone: '+91 98765 43214',
       email: 'sales@company.com',
       established: '2020-01-10',
       description: 'Manages customer acquisition, sales processes, and client relationships.'
     }
   ]
+
+  useEffect(() => {
+    fetchDepartments()
+  }, [])
+
+  const fetchDepartments = async () => {
+    try {
+      setLoading(true)
+      const result = await safeFetch('/api/hr/departments')
+      
+      if (result.success && result.data) {
+        const deptData = Array.isArray(result.data) ? result.data : []
+        setDepartments(deptData)
+      } else {
+        // Fallback to mock data
+        setDepartments(mockDepartments)
+      }
+    } catch (error) {
+      console.error('Error fetching departments:', error)
+      // Fallback to mock data on error
+      setDepartments(mockDepartments)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const departmentStats = [
     {
@@ -121,7 +153,7 @@ export default function DepartmentsPage() {
     },
     {
       title: 'Total Employees',
-      value: '92',
+      value: departments.reduce((sum, dept) => sum + (dept.employees || 0), 0).toString(),
       change: '+8',
       changeType: 'positive',
       icon: Users,
@@ -130,7 +162,7 @@ export default function DepartmentsPage() {
     },
     {
       title: 'Total Budget',
-      value: '$900K',
+      value: '₹90L',
       change: '+12%',
       changeType: 'positive',
       icon: BarChart3,
@@ -169,6 +201,45 @@ export default function DepartmentsPage() {
     return matchesSearch && matchesStatus
   })
 
+  const totalPages = Math.ceil(filteredDepartments.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedDepartments = filteredDepartments.slice(startIndex, endIndex)
+
+  const handleView = (deptId: string) => {
+    router.push(`/hr/departments/${deptId}`)
+  }
+
+  const handleDelete = async (deptId: string, deptName: string) => {
+    if (confirm(`Are you sure you want to delete the department "${deptName}"?`)) {
+      try {
+        const result = await safeFetch(`/api/hr/departments/${deptId}`, {
+          method: 'DELETE'
+        })
+        
+        if (result.success) {
+          alert(`Department "${deptName}" deleted successfully!`)
+          fetchDepartments() // Refresh the list
+        } else {
+          alert(result.error || 'Failed to delete department')
+        }
+      } catch (error) {
+        console.error('Error deleting department:', error)
+        alert('An error occurred while deleting the department')
+      }
+    }
+  }
+
+  const handleReports = () => {
+    router.push('/hr/departments/reports')
+  }
+
+  const handleMoreOptions = (deptId: string, event: React.MouseEvent) => {
+    event.stopPropagation()
+    // TODO: Show dropdown menu with more options
+    alert(`More options for department ${deptId}`)
+  }
+
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -190,7 +261,7 @@ export default function DepartmentsPage() {
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            <Button variant="outline">
+            <Button variant="outline" onClick={handleReports}>
               <BarChart3 className="h-4 w-4 mr-2" />
               Reports
             </Button>
@@ -266,8 +337,15 @@ export default function DepartmentsPage() {
                 </select>
               </div>
               <div>
-                <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-                  Apply Filters
+                <Button 
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                  onClick={() => {
+                    // Filters are already applied automatically, this button can reset filters
+                    setSearchTerm('')
+                    setSelectedStatus('All Status')
+                  }}
+                >
+                  Reset Filters
                 </Button>
               </div>
             </div>
@@ -275,8 +353,13 @@ export default function DepartmentsPage() {
         </Card>
 
         {/* Departments Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredDepartments.map((dept) => (
+        {loading ? (
+          <div className="flex justify-center items-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {paginatedDepartments.map((dept) => (
             <Card key={dept.id} className="hover:shadow-lg transition-all duration-200 border-0 shadow-sm">
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -289,7 +372,11 @@ export default function DepartmentsPage() {
                       <p className="text-sm text-gray-600 dark:text-gray-400">{dept.code}</p>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm">
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={(e) => handleMoreOptions(dept.id, e)}
+                  >
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </div>
@@ -327,15 +414,26 @@ export default function DepartmentsPage() {
                   <p className="text-sm text-gray-600 dark:text-gray-400">{dept.description}</p>
                   <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
                     <div className="flex items-center space-x-2">
-                      <Button variant="ghost" size="sm">
+                      <Button 
+                        variant="ghost" 
+                        size="sm"
+                        onClick={() => handleView(dept.id)}
+                        title="View Department"
+                      >
                         <Eye className="h-4 w-4" />
                       </Button>
                       <Link href={`/hr/departments/${dept.id}/edit`}>
-                        <Button variant="ghost" size="sm">
+                        <Button variant="ghost" size="sm" title="Edit Department">
                           <Edit className="h-4 w-4" />
                         </Button>
                       </Link>
-                      <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-red-600 hover:text-red-700"
+                        onClick={() => handleDelete(dept.id, dept.name)}
+                        title="Delete Department"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -346,110 +444,141 @@ export default function DepartmentsPage() {
                 </div>
               </CardContent>
             </Card>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         {/* Department List View */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center">
-              <Building2 className="h-5 w-5 mr-2" />
-              All Departments
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700">
-                    <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Department</th>
-                    <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Manager</th>
-                    <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Employees</th>
-                    <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Budget</th>
-                    <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Status</th>
-                    <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Location</th>
-                    <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredDepartments.map((dept) => (
-                    <tr key={dept.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                      <td className="p-4">
-                        <div className="flex items-center space-x-3">
-                          <Building2 className="h-5 w-5 text-blue-600" />
-                          <div>
-                            <p className="font-medium text-gray-900 dark:text-white">{dept.name}</p>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">{dept.code}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex items-center space-x-2">
-                          <User className="h-4 w-4 text-gray-500" />
-                          <span className="text-gray-900 dark:text-white">{dept.manager}</span>
-                        </div>
-                      </td>
-                      <td className="p-4 text-gray-600 dark:text-gray-400">{dept.employees}</td>
-                      <td className="p-4 text-gray-600 dark:text-gray-400">{dept.budget}</td>
-                      <td className="p-4">{getStatusBadge(dept.status)}</td>
-                      <td className="p-4">
-                        <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
-                          <MapPin className="h-4 w-4" />
-                          <span className="text-sm">{dept.location}</span>
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex items-center space-x-2">
-                          <Button variant="ghost" size="sm">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Link href={`/hr/departments/${dept.id}/edit`}>
-                            <Button variant="ghost" size="sm">
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </Link>
-                          <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Pagination */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Showing 1-{filteredDepartments.length} of {filteredDepartments.length} departments
-              </p>
-              <div className="flex items-center space-x-2">
-                <Button variant="outline" size="sm" disabled>
-                  <ChevronLeft className="h-4 w-4" />
-                  Previous
-                </Button>
-                <div className="flex space-x-1">
-                  <Button variant="outline" size="sm" className="bg-blue-600 text-white">1</Button>
+        {!loading && (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Building2 className="h-5 w-5 mr-2" />
+                  All Departments
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-gray-200 dark:border-gray-700">
+                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Department</th>
+                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Manager</th>
+                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Employees</th>
+                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Budget</th>
+                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Status</th>
+                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Location</th>
+                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedDepartments.map((dept) => (
+                        <tr key={dept.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                          <td className="p-4">
+                            <div className="flex items-center space-x-3">
+                              <Building2 className="h-5 w-5 text-blue-600" />
+                              <div>
+                                <p className="font-medium text-gray-900 dark:text-white">{dept.name}</p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">{dept.code}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center space-x-2">
+                              <User className="h-4 w-4 text-gray-500" />
+                              <span className="text-gray-900 dark:text-white">{dept.manager}</span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.employees}</td>
+                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.budget}</td>
+                          <td className="p-4">{getStatusBadge(dept.status)}</td>
+                          <td className="p-4">
+                            <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
+                              <MapPin className="h-4 w-4" />
+                              <span className="text-sm">{dept.location}</span>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center space-x-2">
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => handleView(dept.id)}
+                                title="View Department"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Link href={`/hr/departments/${dept.id}/edit`}>
+                                <Button variant="ghost" size="sm" title="Edit Department">
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </Link>
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-red-600 hover:text-red-700"
+                                onClick={() => handleDelete(dept.id, dept.name)}
+                                title="Delete Department"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <Button variant="outline" size="sm" disabled>
-                  Next
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+
+            {/* Pagination */}
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Showing {startIndex + 1}-{Math.min(endIndex, filteredDepartments.length)} of {filteredDepartments.length} departments
+                  </p>
+                  <div className="flex items-center space-x-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Previous
+                    </Button>
+                    <div className="flex space-x-1">
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                        <Button
+                          key={page}
+                          variant="outline"
+                          size="sm"
+                          className={currentPage === page ? 'bg-blue-600 text-white' : ''}
+                          onClick={() => setCurrentPage(page)}
+                        >
+                          {page}
+                        </Button>
+                      ))}
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
     </AppLayout>
   )
 }
-
-
-
-
-

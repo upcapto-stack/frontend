@@ -7,10 +7,59 @@
  * Get the shell URL from environment variable or current origin
  */
 function getShellUrl(): string {
-  if (typeof window !== 'undefined') {
-    return process.env.NEXT_PUBLIC_SHELL_URL || window.location.origin.replace(/:\d+$/, ':3000')
+  if (typeof window === 'undefined') {
+    return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
   }
-  return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+
+  // Check if env variable is set and valid (not a literal string like $(NEXT_PUBLIC_SHELL_URL))
+  const envShellUrl = process.env.NEXT_PUBLIC_SHELL_URL
+  if (envShellUrl && !envShellUrl.includes('$(') && !envShellUrl.includes('${')) {
+    return envShellUrl
+  }
+
+  // Try to get shell URL from document.referrer if available
+  if (document.referrer) {
+    try {
+      const referrerUrl = new URL(document.referrer)
+      // If referrer is from shell, use it
+      if (referrerUrl.hostname.includes('shell') || referrerUrl.pathname.includes('tenant-admin')) {
+        return referrerUrl.origin
+      }
+    } catch {
+      // Invalid referrer, continue
+    }
+  }
+
+  // For Azure deployments, try to construct shell URL from current hostname
+  const currentHost = window.location.hostname
+  if (currentHost.includes('azurewebsites.net')) {
+    // Extract the app service name pattern and construct shell URL
+    // Example: etelios-hrms-appservice-xxx -> etelios-shell-appservice-xxx
+    const hostParts = currentHost.split('.')
+    if (hostParts.length > 0) {
+      const appServiceName = hostParts[0]
+      // Replace microservice name with 'shell' in the app service name
+      const shellAppServiceName = appServiceName
+        .replace(/hrms-mfe|hrms|financial-mfe|financial|crm-mfe|crm|inventory-mfe|inventory|sales-mfe|sales|admin-mfe|admin/, 'shell')
+        .replace(/-mfe-appservice/, '-appservice')
+        .replace(/-appservice-appservice/, '-appservice')
+      
+      // If the name changed, construct new URL
+      if (shellAppServiceName !== appServiceName) {
+        const region = hostParts.length > 1 ? hostParts[1] : 'centralindia-01'
+        return `https://${shellAppServiceName}.${region}.azurewebsites.net`
+      }
+    }
+  }
+
+  // Fallback: try to detect from current origin pattern
+  // For local development
+  if (currentHost.includes('localhost') || currentHost.includes('127.0.0.1')) {
+    return window.location.origin.replace(/:\d+$/, ':3000')
+  }
+
+  // Last resort: return current origin (will redirect to same app, but better than broken URL)
+  return window.location.origin
 }
 
 /**
@@ -34,15 +83,13 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
   }
 
   // Second priority: Check if we came from the shell app via referrer
-  const SHELL_URL = getShellUrl()
   if (document.referrer) {
     try {
       const referrerUrl = new URL(document.referrer)
-      const shellUrl = new URL(SHELL_URL)
       
       // Check if referrer is from shell (not from current microservice)
-      if (referrerUrl.origin === shellUrl.origin || 
-          referrerUrl.hostname.includes('shell') ||
+      if (referrerUrl.hostname.includes('shell') || 
+          referrerUrl.pathname.includes('tenant-admin') ||
           (!window.location.hostname.includes(referrerUrl.hostname) && 
            (referrerUrl.hostname.includes('localhost') || referrerUrl.hostname.includes('azurewebsites')))) {
         window.location.href = document.referrer
@@ -54,7 +101,25 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
   }
 
   // Third priority: Direct navigation to tenant-admin dashboard
-  const dashboardUrl = `${SHELL_URL}/tenant-admin`
-  window.location.href = dashboardUrl
+  try {
+    const SHELL_URL = getShellUrl()
+    // Validate that SHELL_URL is a valid URL
+    if (SHELL_URL && !SHELL_URL.includes('$(') && !SHELL_URL.includes('${')) {
+      const shellUrlObj = new URL(SHELL_URL)
+      const dashboardUrl = `${shellUrlObj.origin}/tenant-admin`
+      window.location.href = dashboardUrl
+      return
+    }
+  } catch (error) {
+    console.error('Error constructing shell URL:', error)
+  }
+
+  // Last resort: Try to navigate to tenant-admin on current origin
+  // This won't work if we're on a microservice, but it's better than nothing
+  try {
+    window.location.href = '/tenant-admin'
+  } catch (error) {
+    console.error('Error navigating back to dashboard:', error)
+  }
 }
 

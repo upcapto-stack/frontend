@@ -42,7 +42,8 @@ export interface WorkDetails {
   work_location_city: string
   work_location_state: string
   work_location_pincode: string
-  reporting_manager_id: string
+  reporting_manager_id?: string
+  reporting_manager_name?: string // For manual typing
   employee_status: 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE' | 'TERMINATED'
   category?: string
   base_salary?: number
@@ -176,7 +177,7 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
       department: data.department,
       employeeId: data.basic_info.employee_id,
       doj: data.joining_date,
-      reportingManager: data.reporting_manager_id,
+      reportingManager: data.reporting_manager_name || data.reporting_manager_id || '', // Use name if available, otherwise ID, or empty for top-level employees
       workLocation: {
         storeId: data.store_id,
         storeName: data.work_location_city,

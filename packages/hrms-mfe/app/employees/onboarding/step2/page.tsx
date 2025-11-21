@@ -28,6 +28,7 @@ export default function OnboardingStep2Page() {
     work_location_state: '',
     work_location_pincode: '',
     reporting_manager_id: '',
+    reporting_manager_name: '', // For manual typing
     selected_manager: null as any,
     employee_status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE' | 'TERMINATED',
     category: '',
@@ -108,7 +109,42 @@ export default function OnboardingStep2Page() {
     }
   }
 
-  const handleStoreSelect = (storeId: string) => {
+  const handleStoreSelect = (value: string) => {
+    // Handle special cases: Backoffice and Office
+    if (value === 'backoffice' || value === 'office') {
+      setFormData(prev => ({
+        ...prev,
+        store_id: value,
+        selected_store: {
+          id: value,
+          name: value === 'backoffice' ? 'Backoffice' : 'Office',
+          address: '',
+          city: '',
+          state: '',
+          pincode: ''
+        },
+        // Clear auto-filled work location so user can enter manually
+        work_location_city: prev.work_location_city || '',
+        work_location_state: prev.work_location_state || '',
+        work_location_pincode: prev.work_location_pincode || ''
+      }))
+      return
+    }
+
+    // Handle "None" option (no store)
+    if (value === 'none') {
+      setFormData(prev => ({
+        ...prev,
+        store_id: '',
+        selected_store: null,
+        // Keep work location as is (user can enter manually)
+        work_location_city: prev.work_location_city || '',
+        work_location_state: prev.work_location_state || '',
+        work_location_pincode: prev.work_location_pincode || ''
+      }))
+      return
+    }
+
     // Mock store data - in real app, fetch from API
     const stores: { [key: string]: any } = {
       'store1': {
@@ -129,11 +165,11 @@ export default function OnboardingStep2Page() {
       }
     }
 
-    const store = stores[storeId]
+    const store = stores[value]
     if (store) {
       setFormData(prev => ({
         ...prev,
-        store_id: storeId,
+        store_id: value,
         selected_store: store,
         work_location_city: store.city,
         work_location_state: store.state,
@@ -198,12 +234,14 @@ export default function OnboardingStep2Page() {
   const validateForm = (): boolean => {
     const newErrors: { [key: string]: string } = {}
 
-    if (!formData.designation) newErrors.designation = 'Designation is required'
+    if (!formData.designation || !formData.designation.trim()) {
+      newErrors.designation = 'Designation is required'
+    }
     if (!formData.department) newErrors.department = 'Department is required'
     if (!formData.role_family) newErrors.role_family = 'Role Family is required'
     if (!formData.joining_date) newErrors.joining_date = 'Joining Date is required'
-    if (!formData.store_id) newErrors.store_id = 'Store is required'
-    if (!formData.reporting_manager_id) newErrors.reporting_manager_id = 'Reporting Manager is required'
+    // Store is optional - backoffice/office employees may not have a store
+    // Reporting Manager is optional (top-level employees like CEO, Directors may not have one)
     if (!formData.work_location_city) newErrors.work_location_city = 'Work Location City is required'
     if (!formData.work_location_state) newErrors.work_location_state = 'Work Location State is required'
     if (!formData.work_location_pincode) newErrors.work_location_pincode = 'Work Location Pincode is required'
@@ -241,14 +279,79 @@ export default function OnboardingStep2Page() {
   }
 
   const progress = (() => {
-    const required = ['designation', 'department', 'role_family', 'joining_date', 'store_id', 
-                     'reporting_manager_id', 'work_location_city', 'work_location_state', 'employee_status']
+    const required = ['designation', 'department', 'role_family', 'joining_date', 
+                     'work_location_city', 'work_location_state', 'employee_status']
+    // store_id and reporting_manager_id are optional, so not included in required fields
     const filled = required.filter(field => formData[field as keyof typeof formData])
     return Math.round((filled.length / required.length) * 100)
   })()
 
   const departments = ['Sales', 'Optometry', 'Tech', 'Finance', 'HR', 'Operations', 'Warehouse', 'Lab', 'Fitting', 'Delivery']
   const categories = ['SALES', 'BACKEND', 'LAB', 'HR', 'MANAGEMENT', 'TECH']
+  
+  // Common grade bands for suggestions (different companies use different structures)
+  const gradeBands = [
+    // Alphabetical bands
+    'A', 'B', 'C', 'D', 'E', 'F',
+    // Manager bands
+    'M1', 'M2', 'M3', 'M4', 'M5',
+    // Executive bands
+    'E1', 'E2', 'E3', 'E4', 'E5',
+    // Senior bands
+    'S1', 'S2', 'S3', 'S4', 'S5',
+    // Junior bands
+    'J1', 'J2', 'J3',
+    // Level bands
+    'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7',
+    // Grade bands
+    'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7',
+    // Band combinations
+    'Band A', 'Band B', 'Band C', 'Band D',
+    'Band 1', 'Band 2', 'Band 3', 'Band 4', 'Band 5',
+    // Other common formats
+    'P1', 'P2', 'P3', 'P4', 'P5', // Professional bands
+    'T1', 'T2', 'T3', 'T4', 'T5'  // Technical bands
+  ]
+  
+  // Common designations for dropdown
+  const designations = [
+    // Management & Leadership
+    'CEO', 'COO', 'CFO', 'CTO', 'Director',
+    'General Manager', 'Regional Manager', 'Area Manager',
+    'Sales Head', 'HR Head', 'Finance Head', 'Operations Head',
+    
+    // Manager Roles
+    'Area Sales Manager (ASM)', 'ASM', 'Sales Manager', 'Store Manager',
+    'HR Manager', 'Finance Manager', 'Operations Manager', 'Warehouse Manager',
+    'Regional Sales Manager', 'Territory Manager',
+    
+    // Supervisory Roles
+    'Team Lead', 'Supervisor', 'Senior Supervisor',
+    
+    // Sales Roles
+    'Sales Executive', 'Senior Sales Executive', 'Sales Associate',
+    'Sales Representative', 'Business Development Executive',
+    
+    // HR Roles
+    'HR Executive', 'HR Associate', 'HR Coordinator', 'Recruiter',
+    
+    // Finance Roles
+    'Finance Executive', 'Accountant', 'Senior Accountant', 'Finance Analyst',
+    
+    // Operations Roles
+    'Operations Executive', 'Operations Associate',
+    
+    // Technical Roles
+    'Software Engineer', 'Senior Software Engineer', 'Tech Lead',
+    'System Administrator', 'IT Support',
+    
+    // Store Roles
+    'Store Executive', 'Store Associate', 'Cashier', 'Optometrist',
+    'Lab Technician', 'Fitting Technician', 'Delivery Executive',
+    
+    // Other Common Roles
+    'Executive', 'Associate', 'Coordinator', 'Assistant', 'Trainee'
+  ]
   const indianStates = [
     'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
     'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
@@ -301,14 +404,25 @@ export default function OnboardingStep2Page() {
                     <Label htmlFor="designation" className="text-[#111827]">
                       Designation <span className="text-[#EF4444]">*</span>
                     </Label>
-                    <Input
-                      id="designation"
-                      value={formData.designation}
-                      onChange={(e) => handleInputChange('designation', e.target.value)}
-                      className={errors.designation ? 'border-[#EF4444]' : ''}
-                      placeholder="Sales Executive"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="designation"
+                        list="designation-suggestions"
+                        value={formData.designation}
+                        onChange={(e) => handleInputChange('designation', e.target.value)}
+                        className={errors.designation ? 'border-[#EF4444]' : ''}
+                        placeholder="Type designation (e.g., Sales Manager, ASM, Store Executive)"
+                      />
+                      <datalist id="designation-suggestions">
+                        {designations.map((desig) => (
+                          <option key={desig} value={desig} />
+                        ))}
+                      </datalist>
+                    </div>
                     {errors.designation && <p className="text-sm text-[#EF4444]">{errors.designation}</p>}
+                    <p className="text-xs text-[#6B7280]">
+                      Type your designation manually or select from suggestions. Different companies use different designations.
+                    </p>
                   </div>
 
                   <div className="space-y-2">
@@ -352,13 +466,26 @@ export default function OnboardingStep2Page() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="grade_band" className="text-[#111827]">Grade Band</Label>
-                    <Input
-                      id="grade_band"
-                      value={formData.grade_band}
-                      onChange={(e) => handleInputChange('grade_band', e.target.value)}
-                      placeholder="A, B, C, D, etc."
-                    />
+                    <Label htmlFor="grade_band" className="text-[#111827]">
+                      Grade Band <span className="text-[#6B7280] text-xs">(Optional)</span>
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="grade_band"
+                        list="grade-band-suggestions"
+                        value={formData.grade_band}
+                        onChange={(e) => handleInputChange('grade_band', e.target.value)}
+                        placeholder="Type grade band (e.g., M1, E2, Band A, L3) or select from suggestions"
+                      />
+                      <datalist id="grade-band-suggestions">
+                        {gradeBands.map((band) => (
+                          <option key={band} value={band} />
+                        ))}
+                      </datalist>
+                    </div>
+                    <p className="text-xs text-[#6B7280]">
+                      Enter grade band manually. Different companies use different band structures (M1-M5, E1-E5, A-D, L1-L7, etc.)
+                    </p>
                   </div>
 
                   <div className="space-y-2">
@@ -389,39 +516,54 @@ export default function OnboardingStep2Page() {
                   </div>
                 </div>
 
-                {/* Store Selection */}
+                {/* Store Selection - Optional */}
                 <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
                   <div className="space-y-2">
                     <Label className="text-[#111827]">
-                      Store Selection <span className="text-[#EF4444]">*</span>
+                      Work Location Type <span className="text-[#6B7280] text-xs">(Optional)</span>
                     </Label>
                     <Select
-                      value={formData.store_id}
+                      value={formData.store_id || 'none'}
                       onValueChange={handleStoreSelect}
                     >
                       <SelectTrigger className={errors.store_id ? 'border-[#EF4444]' : ''}>
-                        <SelectValue placeholder="Select Store" />
+                        <SelectValue placeholder="Select work location type" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="none">None (Manual Entry)</SelectItem>
+                        <SelectItem value="backoffice">Backoffice</SelectItem>
+                        <SelectItem value="office">Office</SelectItem>
                         <SelectItem value="store1">Store #1 - Mumbai</SelectItem>
                         <SelectItem value="store2">Store #2 - Delhi</SelectItem>
                       </SelectContent>
                     </Select>
                     {errors.store_id && <p className="text-sm text-[#EF4444]">{errors.store_id}</p>}
+                    <p className="text-xs text-[#6B7280]">
+                      Select store for store employees, or "Backoffice"/"Office" for non-store employees. Select "None" to enter work location manually.
+                    </p>
                   </div>
 
-                  {formData.selected_store && (
+                  {formData.selected_store && formData.selected_store.id !== 'none' && (
                     <Card className="bg-[#F9FAFB] border-[#E5E7EB]">
                       <CardContent className="p-4">
                         <div className="space-y-2">
-                          <p className="font-semibold text-[#111827]">Store: {formData.selected_store.name}</p>
-                          <p className="text-sm text-[#6B7280]">Address: {formData.selected_store.address}</p>
+                          <p className="font-semibold text-[#111827]">
+                            {formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office' 
+                              ? `Location Type: ${formData.selected_store.name}` 
+                              : `Store: ${formData.selected_store.name}`}
+                          </p>
+                          {formData.selected_store.address && (
+                            <p className="text-sm text-[#6B7280]">Address: {formData.selected_store.address}</p>
+                          )}
+                          {(formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office') && (
+                            <p className="text-xs text-[#6B7280]">Enter work location details below manually.</p>
+                          )}
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => setFormData(prev => ({ ...prev, store_id: '', selected_store: null }))}
                           >
-                            Change Store
+                            Change Location
                           </Button>
                         </div>
                       </CardContent>
@@ -437,7 +579,7 @@ export default function OnboardingStep2Page() {
                         value={formData.work_location_city}
                         onChange={(e) => handleInputChange('work_location_city', e.target.value)}
                         className={errors.work_location_city ? 'border-[#EF4444]' : ''}
-                        disabled={!!formData.selected_store}
+                        disabled={!!formData.selected_store && formData.selected_store.id !== 'backoffice' && formData.selected_store.id !== 'office' && formData.selected_store.id !== 'none'}
                       />
                       {errors.work_location_city && <p className="text-sm text-[#EF4444]">{errors.work_location_city}</p>}
                     </div>
@@ -450,7 +592,7 @@ export default function OnboardingStep2Page() {
                         value={formData.work_location_state}
                         onChange={(e) => handleInputChange('work_location_state', e.target.value)}
                         className={errors.work_location_state ? 'border-[#EF4444]' : ''}
-                        disabled={!!formData.selected_store}
+                        disabled={!!formData.selected_store && formData.selected_store.id !== 'backoffice' && formData.selected_store.id !== 'office' && formData.selected_store.id !== 'none'}
                       />
                       {errors.work_location_state && <p className="text-sm text-[#EF4444]">{errors.work_location_state}</p>}
                     </div>
@@ -463,51 +605,46 @@ export default function OnboardingStep2Page() {
                         value={formData.work_location_pincode}
                         onChange={(e) => handleInputChange('work_location_pincode', e.target.value)}
                         className={errors.work_location_pincode ? 'border-[#EF4444]' : ''}
-                        disabled={!!formData.selected_store}
+                        disabled={!!formData.selected_store && formData.selected_store.id !== 'backoffice' && formData.selected_store.id !== 'office' && formData.selected_store.id !== 'none'}
                       />
                       {errors.work_location_pincode && <p className="text-sm text-[#EF4444]">{errors.work_location_pincode}</p>}
                     </div>
                   </div>
                 </div>
 
-                {/* Reporting Manager */}
+                {/* Reporting Manager - Optional */}
                 <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
                   <div className="space-y-2">
-                    <Label className="text-[#111827]">
-                      Reporting Manager <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="reporting_manager" className="text-[#111827]">
+                      Reporting Manager <span className="text-[#6B7280] text-xs">(Optional)</span>
                     </Label>
-                    <Select
-                      value={formData.reporting_manager_id}
-                      onValueChange={handleManagerSelect}
-                    >
-                      <SelectTrigger className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}>
-                        <SelectValue placeholder="Select Manager" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="manager1">John Smith - Store Manager</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="relative">
+                      <Input
+                        id="reporting_manager"
+                        list="manager-suggestions"
+                        value={formData.reporting_manager_name}
+                        onChange={(e) => {
+                          const name = e.target.value
+                          handleInputChange('reporting_manager_name', name)
+                          // Sync with ID field - use name as ID when typing manually
+                          handleInputChange('reporting_manager_id', name || '')
+                        }}
+                        className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}
+                        placeholder="Type manager name (e.g., John Smith, Rajesh Kumar) or leave empty for top-level employees"
+                      />
+                      <datalist id="manager-suggestions">
+                        {/* In real app, fetch from API - for now showing common examples */}
+                        <option value="John Smith - Store Manager" />
+                        <option value="Rajesh Kumar - Sales Manager" />
+                        <option value="Priya Sharma - HR Manager" />
+                        <option value="Amit Patel - Operations Manager" />
+                      </datalist>
+                    </div>
                     {errors.reporting_manager_id && <p className="text-sm text-[#EF4444]">{errors.reporting_manager_id}</p>}
+                    <p className="text-xs text-[#6B7280]">
+                      Enter reporting manager name manually. Leave empty for top-level employees (CEO, Directors, etc.) who don't have a reporting manager.
+                    </p>
                   </div>
-
-                  {formData.selected_manager && (
-                    <Card className="bg-[#F9FAFB] border-[#E5E7EB]">
-                      <CardContent className="p-4">
-                        <div className="space-y-2">
-                          <p className="font-semibold text-[#111827]">Name: {formData.selected_manager.name}</p>
-                          <p className="text-sm text-[#6B7280]">Designation: {formData.selected_manager.designation}</p>
-                          <p className="text-sm text-[#6B7280]">Department: {formData.selected_manager.department}</p>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setFormData(prev => ({ ...prev, reporting_manager_id: '', selected_manager: null }))}
-                          >
-                            Change Manager
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
                 </div>
 
                 {/* Employee Status */}

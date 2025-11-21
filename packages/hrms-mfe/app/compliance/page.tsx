@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -46,64 +48,66 @@ import {
 } from 'lucide-react'
 
 export default function CompliancePage() {
+  const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   
   const [stats, setStats] = useState({
-    totalEmployees: 1250,
-    compliantEmployees: 1100,
-    nonCompliantEmployees: 100,
-    pendingCompliance: 50,
-    poshCompliance: 95.2,
-    ndaCompliance: 92.8,
-    confidentialityCompliance: 88.5,
-    dataProtectionCompliance: 90.1
+    totalEmployees: 0,
+    compliantEmployees: 0,
+    nonCompliantEmployees: 0,
+    pendingCompliance: 0,
+    poshCompliance: 0,
+    ndaCompliance: 0,
+    confidentialityCompliance: 0,
+    dataProtectionCompliance: 0
   })
 
-  const [alerts, setAlerts] = useState([
-    {
-      id: 'AL-001',
-      employee: 'John D.',
-      department: 'Sales',
-      type: 'POSH',
-      status: 'Critical',
-      dueDate: '2024-02-15',
-      priority: 'high'
-    },
-    {
-      id: 'AL-002',
-      employee: 'Jane S.',
-      department: 'HR',
-      type: 'NDA',
-      status: 'High',
-      dueDate: '2024-02-20',
-      priority: 'medium'
-    },
-    {
-      id: 'AL-003',
-      employee: 'Bob W.',
-      department: 'IT',
-      type: 'Data Protection',
-      status: 'Medium',
-      dueDate: '2024-03-01',
-      priority: 'low'
-    },
-    {
-      id: 'AL-004',
-      employee: 'Alice M.',
-      department: 'Finance',
-      type: 'Safety',
-      status: 'Low',
-      dueDate: '2024-03-15',
-      priority: 'low'
-    }
-  ])
+  const [alerts, setAlerts] = useState<any[]>([])
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
+    const fetchData = async () => {
+      try {
+        setIsLoading(true)
+        
+        // Fetch stats
+        const statsResult = await safeFetch('/api/compliance/stats')
+        if (statsResult.success && statsResult.data) {
+          setStats(statsResult.data)
+        }
+
+        // Fetch assignments for alerts (overdue/pending)
+        const assignmentsResult = await safeFetch('/api/compliance/assignments?status=PENDING')
+        if (assignmentsResult.success && assignmentsResult.data) {
+          const assignments = Array.isArray(assignmentsResult.data) ? assignmentsResult.data : []
+          const today = new Date()
+          const alertsData = assignments
+            .filter((a: any) => {
+              if (a.dueDate) {
+                const dueDate = new Date(a.dueDate)
+                return dueDate < today || dueDate.getTime() - today.getTime() < 7 * 24 * 60 * 60 * 1000 // Within 7 days
+              }
+              return false
+            })
+            .map((a: any, index: number) => ({
+              id: `AL-${String(index + 1).padStart(3, '0')}`,
+              employee: a.employeeName || 'Unknown',
+              department: a.department || 'N/A',
+              type: a.policyName || 'Compliance',
+              status: a.dueDate && new Date(a.dueDate) < today ? 'Critical' : 'High',
+              dueDate: a.dueDate,
+              priority: a.dueDate && new Date(a.dueDate) < today ? 'high' : 'medium'
+            }))
+          setAlerts(alertsData)
+        }
+      } catch (error) {
+        console.error('Error fetching compliance data:', error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchData()
   }, [])
 
   const getAlertColor = (status: string) => {
@@ -160,18 +164,24 @@ export default function CompliancePage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
-                <BarChart3 className="w-4 h-4" />
-                Reports
-              </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
-                <Settings className="w-4 h-4" />
-                Settings
-              </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
-                <Plus className="w-4 h-4" />
-                Create Policy
-              </button>
+              <Link href="/compliance/reports">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+                  <BarChart3 className="w-4 h-4" />
+                  Reports
+                </button>
+              </Link>
+              <Link href="/compliance/settings">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+                  <Settings className="w-4 h-4" />
+                  Settings
+                </button>
+              </Link>
+              <Link href="/compliance/policies/create">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors">
+                  <Plus className="w-4 h-4" />
+                  Create Policy
+                </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -192,7 +202,9 @@ export default function CompliancePage() {
                   <Users className="w-5 h-5 text-blue-600" />
                 </div>
               </div>
-              <button className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium">View All</button>
+              <Link href="/compliance/tracking">
+                <button className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium">View All</button>
+              </Link>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -205,7 +217,12 @@ export default function CompliancePage() {
                   <CheckCircle className="w-5 h-5 text-green-600" />
                 </div>
               </div>
-              <button className="mt-2 text-green-600 hover:text-green-700 text-sm font-medium">View List</button>
+              <button 
+                onClick={() => router.push('/compliance/tracking?status=COMPLIANT')}
+                className="mt-2 text-green-600 hover:text-green-700 text-sm font-medium"
+              >
+                View List
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -218,7 +235,12 @@ export default function CompliancePage() {
                   <XCircle className="w-5 h-5 text-red-600" />
                 </div>
               </div>
-              <button className="mt-2 text-red-600 hover:text-red-700 text-sm font-medium">View List</button>
+              <button 
+                onClick={() => router.push('/compliance/tracking?status=NON_COMPLIANT')}
+                className="mt-2 text-red-600 hover:text-red-700 text-sm font-medium"
+              >
+                View List
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -231,7 +253,12 @@ export default function CompliancePage() {
                   <Clock3 className="w-5 h-5 text-yellow-600" />
                 </div>
               </div>
-              <button className="mt-2 text-yellow-600 hover:text-yellow-700 text-sm font-medium">View List</button>
+              <button 
+                onClick={() => router.push('/compliance/tracking?status=PENDING')}
+                className="mt-2 text-yellow-600 hover:text-yellow-700 text-sm font-medium"
+              >
+                View List
+              </button>
             </div>
           </div>
         </div>
@@ -248,7 +275,12 @@ export default function CompliancePage() {
               <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2">
                 <div className="bg-green-500 h-2 rounded-full" style={{width: `${stats.poshCompliance}%`}}></div>
               </div>
-              <button className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium">View Details</button>
+              <button 
+                onClick={() => router.push('/compliance/policies?type=POSH')}
+                className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                View Details
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -259,7 +291,12 @@ export default function CompliancePage() {
               <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2">
                 <div className="bg-green-500 h-2 rounded-full" style={{width: `${stats.ndaCompliance}%`}}></div>
               </div>
-              <button className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium">View Details</button>
+              <button 
+                onClick={() => router.push('/compliance/policies?type=NDA')}
+                className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                View Details
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -270,7 +307,12 @@ export default function CompliancePage() {
               <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2">
                 <div className="bg-yellow-500 h-2 rounded-full" style={{width: `${stats.confidentialityCompliance}%`}}></div>
               </div>
-              <button className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium">View Details</button>
+              <button 
+                onClick={() => router.push('/compliance/policies?type=Confidentiality')}
+                className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                View Details
+              </button>
             </div>
             
             <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4">
@@ -281,7 +323,12 @@ export default function CompliancePage() {
               <div className="w-full bg-slate-200 dark:bg-slate-600 rounded-full h-2">
                 <div className="bg-green-500 h-2 rounded-full" style={{width: `${stats.dataProtectionCompliance}%`}}></div>
               </div>
-              <button className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium">View Details</button>
+              <button 
+                onClick={() => router.push('/compliance/policies?type=Data Protection')}
+                className="mt-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                View Details
+              </button>
             </div>
           </div>
         </div>
@@ -345,33 +392,33 @@ export default function CompliancePage() {
               </div>
             </Link>
             
-            <Link href="/compliance/certifications" className="flex items-center space-x-3 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600/50 transition-colors">
+            <Link href="/compliance/tracking" className="flex items-center space-x-3 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600/50 transition-colors">
               <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/20 rounded-lg flex items-center justify-center">
                 <Award className="w-5 h-5 text-emerald-600" />
               </div>
               <div>
-                <p className="font-medium text-slate-900 dark:text-white">Certifications</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Manage certificates</p>
+                <p className="font-medium text-slate-900 dark:text-white">Tracking</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400">Track compliance status</p>
               </div>
             </Link>
             
-            <Link href="/compliance/mobile" className="flex items-center space-x-3 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600/50 transition-colors">
+            <Link href="/compliance/audit" className="flex items-center space-x-3 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600/50 transition-colors">
               <div className="w-10 h-10 bg-cyan-100 dark:bg-cyan-900/20 rounded-lg flex items-center justify-center">
                 <Bell className="w-5 h-5 text-cyan-600" />
               </div>
               <div>
-                <p className="font-medium text-slate-900 dark:text-white">Mobile App</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Mobile compliance</p>
+                <p className="font-medium text-slate-900 dark:text-white">Audit Trail</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400">View compliance history</p>
               </div>
             </Link>
             
-            <Link href="/compliance/search" className="flex items-center space-x-3 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600/50 transition-colors">
+            <Link href="/compliance/policies" className="flex items-center space-x-3 p-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600/50 transition-colors">
               <div className="w-10 h-10 bg-pink-100 dark:bg-pink-900/20 rounded-lg flex items-center justify-center">
                 <Search className="w-5 h-5 text-pink-600" />
               </div>
               <div>
-                <p className="font-medium text-slate-900 dark:text-white">Search</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Find compliance data</p>
+                <p className="font-medium text-slate-900 dark:text-white">Policies</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400">Manage policies</p>
               </div>
             </Link>
           </div>
@@ -381,7 +428,9 @@ export default function CompliancePage() {
         <div className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 rounded-xl p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Compliance Alerts</h3>
-            <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View All Alerts</button>
+            <Link href="/compliance/tracking">
+              <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View All Alerts</button>
+            </Link>
           </div>
           
           <div className="overflow-x-auto">
@@ -422,8 +471,12 @@ export default function CompliancePage() {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center space-x-2">
-                        <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View</button>
-                        <button className="text-green-600 hover:text-green-700 text-sm font-medium">Resolve</button>
+                        <Link href={`/compliance/tracking?employee=${alert.employee}`}>
+                          <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View</button>
+                        </Link>
+                        <Link href="/compliance/assign">
+                          <button className="text-green-600 hover:text-green-700 text-sm font-medium">Resolve</button>
+                        </Link>
                       </div>
                     </td>
                   </tr>

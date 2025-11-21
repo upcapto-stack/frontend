@@ -69,7 +69,7 @@ export default function IncentiveClaimsPage() {
   const fetchClaims = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/incentive-claims')
+      const result = await safeFetch('/api/hr/incentive/claims')
       
       if (result.success && result.data) {
         const claimsData = Array.isArray(result.data) ? result.data : []
@@ -134,7 +134,7 @@ export default function IncentiveClaimsPage() {
 
   const handleApprove = async (claimId: string) => {
     try {
-      const result = await safeFetch(`/api/hr/incentive-claims/${claimId}/approve`, {
+      const result = await safeFetch(`/api/hr/incentive/claims/${claimId}/approve`, {
         method: 'POST'
       })
       
@@ -161,17 +161,27 @@ export default function IncentiveClaimsPage() {
             </Button>
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Incentive Claims & Claw-back
+                Incentive Management (HR/Admin)
               </h1>
               <p className="text-gray-500 dark:text-gray-400 mt-1">
-                Manage incentive claims and claw-back applications
+                Manage incentive claims, create department & performance incentives, and claw-back applications
               </p>
             </div>
           </div>
-          <Button onClick={() => router.push('/incentive/create')}>
-            <Plus className="h-4 w-4 mr-2" />
-            Create Claim
-          </Button>
+          <div className="flex items-center space-x-2">
+            <Button variant="outline" onClick={() => router.push('/incentive/create-department')}>
+              <Plus className="h-4 w-4 mr-2" />
+              Department Incentive
+            </Button>
+            <Button variant="outline" onClick={() => router.push('/incentive/create-performance')}>
+              <Plus className="h-4 w-4 mr-2" />
+              Performance Incentive
+            </Button>
+            <Button onClick={() => router.push('/incentive/create')}>
+              <Plus className="h-4 w-4 mr-2" />
+              Create Claim
+            </Button>
+          </div>
         </div>
 
         {/* Stats Cards */}

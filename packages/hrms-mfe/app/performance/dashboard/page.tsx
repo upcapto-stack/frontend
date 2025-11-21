@@ -265,15 +265,24 @@ export default function PerformanceDashboard() {
             </div>
             
             <div className="mt-4 flex gap-2">
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/analytics')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <Eye className="w-4 h-4" />
                 View Details
               </button>
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/reviews')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <Edit className="w-4 h-4" />
                 Edit Performance
               </button>
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/feedback')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <MessageSquare className="w-4 h-4" />
                 Add Notes
               </button>
@@ -325,15 +334,26 @@ export default function PerformanceDashboard() {
             </div>
             
             <div className="mt-6 flex gap-2">
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/analytics')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <BarChart3 className="w-4 h-4" />
                 View Analytics
               </button>
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => {
+                  alert('Export feature coming soon!')
+                }}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <Download className="w-4 h-4" />
                 Export Data
               </button>
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/settings')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <Bell className="w-4 h-4" />
                 Set Alerts
               </button>

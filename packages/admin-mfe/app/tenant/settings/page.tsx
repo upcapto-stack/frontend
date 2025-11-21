@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useRouter } from 'next/navigation'
-import { Globe, Plus, Eye, Edit, Trash2, ArrowLeft, Settings } from 'lucide-react'
+import { Globe, Plus, Eye, Edit, Trash2, ArrowLeft, Settings, Building2 } from 'lucide-react'
+import Link from 'next/link'
 
 export default function TenantSettingsPage() {
   const router = useRouter()
@@ -100,6 +101,25 @@ export default function TenantSettingsPage() {
               <p className="text-xs text-black dark:text-white">93% completion rate</p>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <Link href="/tenant/branches">
+            <Card className="cursor-pointer hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
+                    <Building2 className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-black dark:text-white">Manage Branches</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Add and manage stores/branches</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
 
         {/* Content */}

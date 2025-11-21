@@ -47,15 +47,31 @@ export default function PerformanceAnalytics() {
               </Link>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <button className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+              <button 
+                onClick={() => {
+                  const filterPanel = document.getElementById('filter-panel')
+                  if (filterPanel) {
+                    filterPanel.classList.toggle('hidden')
+                  }
+                }}
+                className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm"
+              >
                 <Filter className="w-4 h-4" />
                 <span className="hidden sm:inline">Filter</span>
               </button>
-              <button className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+              <button 
+                onClick={() => window.location.reload()}
+                className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm"
+              >
                 <RefreshCw className="w-4 h-4" />
                 <span className="hidden sm:inline">Refresh</span>
               </button>
-              <button className="bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+              <button 
+                onClick={() => {
+                  alert('Export feature coming soon!')
+                }}
+                className="bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm"
+              >
                 <Download className="w-4 h-4" />
                 <span className="hidden sm:inline">Export Report</span>
                 <span className="sm:hidden">Export</span>
@@ -198,15 +214,24 @@ export default function PerformanceAnalytics() {
             </div>
             
             <div className="mt-4 flex gap-2">
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/feedback')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                     <Eye className="w-4 h-4" />
                 View Customer Feedback
               </button>
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/analytics?tab=response-times')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <Clock className="w-4 h-4" />
                 View Response Times
               </button>
-              <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button 
+                onClick={() => router.push('/performance/analytics?tab=resolution')}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
                 <CheckCircle className="w-4 h-4" />
                 View Resolution Details
               </button>
@@ -241,11 +266,17 @@ export default function PerformanceAnalytics() {
                 </div>
                 
                 <div className="mt-4 flex gap-2">
-                  <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+                  <button 
+                    onClick={() => router.push('/performance/analytics?tab=rankings')}
+                    className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+                  >
                     <Eye className="w-3 h-3" />
                     View Full Ranking
                   </button>
-                  <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+                  <button 
+                    onClick={() => router.push('/performance/analytics?tab=compare')}
+                    className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+                  >
                     <Users className="w-3 h-3" />
                     Compare Stores
                   </button>
@@ -275,11 +306,17 @@ export default function PerformanceAnalytics() {
                 </div>
                 
                 <div className="mt-4 flex gap-2">
-                  <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+                  <button 
+                    onClick={() => router.push('/performance/analytics?tab=team-rankings')}
+                    className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+                  >
                     <Users className="w-3 h-3" />
                     View Team Rankings
                   </button>
-                  <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+                  <button 
+                    onClick={() => router.push('/performance/goals')}
+                    className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+                  >
                     <Target className="w-3 h-3" />
                     View Team Goals
                   </button>
@@ -368,17 +405,32 @@ export default function PerformanceAnalytics() {
                 </div>
                 
                 <div className="flex gap-2">
-                  <button className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+                  <button 
+                    onClick={() => {
+                      alert('Report generation feature coming soon!')
+                    }}
+                    className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+                  >
                     <Download className="w-4 h-4" />
                     Generate Report
                   </button>
-                  <button className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-4 py-2 rounded-lg">
+                  <button 
+                    onClick={() => {
+                      alert('Report preview feature coming soon!')
+                    }}
+                    className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-4 py-2 rounded-lg"
+                  >
                     Preview
                   </button>
                 </div>
                 
                 <div className="flex gap-2">
-                  <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+                  <button 
+                    onClick={() => {
+                      alert('Schedule report feature coming soon!')
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+                  >
                     <Calendar className="w-4 h-4" />
                     Schedule Report
                   </button>

@@ -42,6 +42,55 @@ interface InventoryItem {
   status: 'in_stock' | 'low_stock' | 'out_of_stock';
 }
 
+// Helper function to get shell URL with proper fallback
+const getShellUrl = (): string => {
+  if (typeof window === 'undefined') {
+    return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  }
+
+  // Check if env variable is set and valid (not a literal string like $(NEXT_PUBLIC_SHELL_URL))
+  const envShellUrl = process.env.NEXT_PUBLIC_SHELL_URL
+  if (envShellUrl && !envShellUrl.includes('$(') && !envShellUrl.includes('${')) {
+    return envShellUrl
+  }
+
+  // Try to get shell URL from document.referrer if available
+  if (document.referrer) {
+    try {
+      const referrerUrl = new URL(document.referrer)
+      if (referrerUrl.hostname.includes('shell') || referrerUrl.pathname.includes('tenant-admin')) {
+        return referrerUrl.origin
+      }
+    } catch {
+      // Invalid referrer, continue
+    }
+  }
+
+  // For Azure deployments, try to construct shell URL from current hostname
+  const currentHost = window.location.hostname
+  if (currentHost.includes('azurewebsites.net')) {
+    const hostParts = currentHost.split('.')
+    if (hostParts.length > 0) {
+      const appServiceName = hostParts[0]
+      const shellAppServiceName = appServiceName
+        .replace(/inventory-mfe|inventory|crm-mfe|crm|financial-mfe|financial|hrms-mfe|hrms|sales-mfe|sales|admin-mfe|admin/, 'shell')
+        .replace(/-mfe-appservice/, '-appservice')
+        .replace(/-appservice-appservice/, '-appservice')
+      
+      if (shellAppServiceName !== appServiceName) {
+        const region = hostParts.length > 1 ? hostParts[1] : 'centralindia-01'
+        return `https://${shellAppServiceName}.${region}.azurewebsites.net`
+      }
+    }
+  }
+
+  if (currentHost.includes('localhost') || currentHost.includes('127.0.0.1')) {
+    return window.location.origin.replace(/:\d+$/, ':3000')
+  }
+
+  return window.location.origin
+}
+
 export default function InventoryDashboard() {
   const [stats, setStats] = useState<InventoryStats>({
     totalItems: 1350,
@@ -229,14 +278,36 @@ export default function InventoryDashboard() {
               }
               
               // Check document.referrer
-              const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(/:\d+$/, ':3000') : 'http://localhost:3000')
-              if (document.referrer && (document.referrer.includes(SHELL_URL) || document.referrer.includes('shell'))) {
-                window.location.href = document.referrer
-                return
+              if (document.referrer) {
+                try {
+                  const referrerUrl = new URL(document.referrer)
+                  if (referrerUrl.hostname.includes('shell') || referrerUrl.pathname.includes('tenant-admin')) {
+                    window.location.href = document.referrer
+                    return
+                  }
+                } catch {
+                  // Invalid referrer, continue
+                }
               }
               
               // Fallback to tenant-admin dashboard
-              window.location.href = `${SHELL_URL}/tenant-admin`
+              try {
+                const SHELL_URL = getShellUrl()
+                if (SHELL_URL && !SHELL_URL.includes('$(') && !SHELL_URL.includes('${')) {
+                  const shellUrlObj = new URL(SHELL_URL)
+                  window.location.href = `${shellUrlObj.origin}/tenant-admin`
+                  return
+                }
+              } catch (error) {
+                console.error('Error constructing shell URL:', error)
+              }
+
+              // Last resort
+              try {
+                window.location.href = '/tenant-admin'
+              } catch (error) {
+                console.error('Error navigating back to dashboard:', error)
+              }
             }}
             className="mb-4"
           >

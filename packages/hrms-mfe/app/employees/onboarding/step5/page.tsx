@@ -430,16 +430,46 @@ export default function OnboardingStep5Page() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="SuperAdmin">SuperAdmin</SelectItem>
-                            <SelectItem value="Admin">Admin</SelectItem>
-                            <SelectItem value="HR">HR</SelectItem>
-                            <SelectItem value="Manager">Manager</SelectItem>
-                            <SelectItem value="Employee">Employee</SelectItem>
+                            {/* Super Admin & Admin Roles */}
+                            <SelectItem value="super-admin">Super Admin</SelectItem>
+                            <SelectItem value="tenant-admin">Tenant Admin</SelectItem>
+                            <SelectItem value="sub-admin">Sub Admin</SelectItem>
+                            
+                            {/* Department Heads */}
+                            <SelectItem value="hr-head">HR Head</SelectItem>
+                            <SelectItem value="sales-head">Sales Head</SelectItem>
+                            <SelectItem value="finance-head">Finance Head</SelectItem>
+                            <SelectItem value="inventory-head">Inventory Head</SelectItem>
+                            
+                            {/* Manager Roles */}
+                            <SelectItem value="hr-manager">HR Manager</SelectItem>
+                            <SelectItem value="sales-manager">Sales Manager</SelectItem>
+                            <SelectItem value="store-manager">Store Manager</SelectItem>
+                            <SelectItem value="finance-manager">Finance Manager</SelectItem>
+                            <SelectItem value="manager">Manager (General)</SelectItem>
+                            
+                            {/* ASM Role */}
+                            <SelectItem value="asm">ASM (Area Sales Manager)</SelectItem>
+                            
+                            {/* Staff Roles */}
+                            <SelectItem value="hr-staff">HR Staff</SelectItem>
+                            <SelectItem value="sales-staff">Sales Staff</SelectItem>
+                            <SelectItem value="store-staff">Store Staff</SelectItem>
+                            <SelectItem value="finance-staff">Finance Staff</SelectItem>
+                            
+                            {/* Employee Role */}
+                            <SelectItem value="employee">Employee</SelectItem>
+                            
+                            {/* Legacy/Alternative Role Names */}
+                            <SelectItem value="SuperAdmin">SuperAdmin (Legacy)</SelectItem>
+                            <SelectItem value="Admin">Admin (Legacy)</SelectItem>
+                            <SelectItem value="HR">HR (Legacy)</SelectItem>
+                            <SelectItem value="Manager">Manager (Legacy)</SelectItem>
                           </SelectContent>
                         </Select>
                         {errors.role_name && <p className="text-sm text-[#EF4444]">{errors.role_name}</p>}
                         <p className="text-xs text-[#6B7280] mt-1">
-                          Default Permissions for Employee: View own attendance, View own salary, View own profile, Clock in/out
+                          Select appropriate role based on employee's position. Higher roles (Heads, Managers, ASM) have more permissions.
                         </p>
                       </div>
 

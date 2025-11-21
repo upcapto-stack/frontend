@@ -25,7 +25,7 @@ export default function IncentiveClaimDetailPage() {
   const fetchClaim = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch(`/api/hr/incentive-claims/${claimId}`)
+      const result = await safeFetch(`/api/hr/incentive/claims/${claimId}`)
       
       if (result.success && result.data) {
         setClaim(result.data)

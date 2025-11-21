@@ -24,7 +24,7 @@ import {
 
 interface StatExport {
   id: string
-  exportType: 'epf' | 'esic' | 'form24q' | 'form16'
+  exportType: 'epf' | 'esic' | 'form24q' | 'form16' | 'lwf'
   period: string
   status: 'pending' | 'generated' | 'validated' | 'filed' | 'error'
   fileName?: string
@@ -65,7 +65,7 @@ export default function StatutoryExportsPage() {
   const fetchExports = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/stat-exports')
+      const result = await safeFetch('/api/hr/statutory/exports')
       
       if (result.success && result.data) {
         const exportsData = Array.isArray(result.data) ? result.data : []
@@ -117,7 +117,8 @@ export default function StatutoryExportsPage() {
       epf: 'EPF ECR',
       esic: 'ESIC Contribution',
       form24q: 'Form-24Q (TDS)',
-      form16: 'Form-16/16A'
+      form16: 'Form-16/16A',
+      lwf: 'Labour Welfare Fund (LWF)'
     }
     return typeMap[type] || type
   }
@@ -142,16 +143,19 @@ export default function StatutoryExportsPage() {
       
       switch(type) {
         case 'epf':
-          endpoint = '/api/hr/stat-exports/epf'
+          endpoint = '/api/hr/statutory/pf'
           break
         case 'esic':
-          endpoint = '/api/hr/stat-exports/esic'
+          endpoint = '/api/hr/statutory/esi'
           break
         case 'form24q':
-          endpoint = '/api/hr/stat-exports/form24q'
+          endpoint = '/api/hr/statutory/tds'
           break
         case 'form16':
-          endpoint = '/api/hr/stat-exports/form16'
+          endpoint = '/api/hr/statutory/form16'
+          break
+        case 'lwf':
+          endpoint = '/api/hr/statutory/lwf'
           break
       }
 
@@ -172,8 +176,9 @@ export default function StatutoryExportsPage() {
 
   const handleValidate = async (exportId: string) => {
     try {
-      const result = await safeFetch(`/api/hr/stat-exports/${exportId}/validate`, {
-        method: 'POST'
+      const result = await safeFetch(`/api/hr/statutory/validate`, {
+        method: 'POST',
+        body: JSON.stringify({ exportId })
       })
 
       if (result.success) {
@@ -199,10 +204,10 @@ export default function StatutoryExportsPage() {
             </Button>
             <div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                Statutory Exports
+                Statutory Management
               </h1>
               <p className="text-gray-500 dark:text-gray-400 mt-1">
-                Generate and manage statutory compliance exports
+                Generate and manage statutory compliance exports (HR/Admin)
               </p>
             </div>
           </div>
@@ -253,7 +258,7 @@ export default function StatutoryExportsPage() {
         </div>
 
         {/* Quick Generate */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">EPF ECR</CardTitle>
@@ -306,6 +311,19 @@ export default function StatutoryExportsPage() {
               </Button>
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">LWF</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Button 
+                onClick={() => router.push('/statutory/generate/lwf')}
+                className="w-full"
+              >
+                Generate LWF
+              </Button>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Exports Table */}
@@ -335,6 +353,7 @@ export default function StatutoryExportsPage() {
                 <option value="esic">ESIC</option>
                 <option value="form24q">Form-24Q</option>
                 <option value="form16">Form-16</option>
+                <option value="lwf">LWF</option>
               </select>
               <select
                 value={statusFilter}

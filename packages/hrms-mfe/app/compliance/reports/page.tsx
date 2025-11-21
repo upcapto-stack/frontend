@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -81,7 +83,8 @@ import {
 } from 'lucide-react'
 
 export default function ComplianceReportsPage() {
-  const [isLoading, setIsLoading] = useState(true)
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [formData, setFormData] = useState({
     reportType: '',
@@ -124,10 +127,21 @@ export default function ComplianceReportsPage() {
   })
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
+    const fetchReportData = async () => {
+      try {
+        setIsLoading(true)
+        const statsResult = await safeFetch('/api/compliance/stats')
+        if (statsResult.success && statsResult.data) {
+          setReportData(prev => ({ ...prev, ...statsResult.data }))
+        }
+      } catch (error) {
+        console.error('Error fetching report data:', error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchReportData()
   }, [])
 
   const handleInputChange = (field: string, value: any) => {
@@ -149,24 +163,71 @@ export default function ComplianceReportsPage() {
   }
 
   const handleGenerateReport = async () => {
+    if (!formData.reportType) {
+      alert('Please select a report type')
+      return
+    }
+
     setIsGenerating(true)
     
-    // Simulate report generation
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    setIsGenerating(false)
+    try {
+      // Fetch data based on report type
+      const queryParams = new URLSearchParams()
+      if (formData.dateRange.from) queryParams.append('from', formData.dateRange.from)
+      if (formData.dateRange.to) queryParams.append('to', formData.dateRange.to)
+      if (formData.policy && formData.policy !== 'all') queryParams.append('policy', formData.policy)
+      if (formData.department && formData.department !== 'all') queryParams.append('department', formData.department)
+
+      // Fetch assignments for the report
+      const result = await safeFetch(`/api/compliance/assignments?${queryParams.toString()}`)
+      if (result.success) {
+        alert(`Report generated successfully! Found ${Array.isArray(result.data) ? result.data.length : 0} records.`)
+      } else {
+        alert('Failed to generate report')
+      }
+    } catch (error) {
+      console.error('Error generating report:', error)
+      alert('An error occurred while generating the report')
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   const handleDownloadReport = () => {
-    // Implement download functionality
+    // Download report as CSV
+    const csv = [
+      ['Report Type', 'Date Range', 'Policy', 'Department', 'Total Employees', 'Compliant', 'Non-Compliant', 'Pending'],
+      [
+        formData.reportType || 'Overall Compliance',
+        `${formData.dateRange.from || 'N/A'} to ${formData.dateRange.to || 'N/A'}`,
+        formData.policy || 'All',
+        formData.department || 'All',
+        reportData.totalEmployees,
+        reportData.compliantEmployees,
+        reportData.nonCompliantEmployees,
+        reportData.pendingCompliance
+      ]
+    ].map(row => row.join(',')).join('\n')
+    
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `compliance-report-${new Date().toISOString().split('T')[0]}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const handleEmailReport = () => {
-    // Implement email functionality
+    // Email report functionality
+    const emailSubject = encodeURIComponent(`Compliance Report - ${formData.reportType || 'Overall'}`)
+    const emailBody = encodeURIComponent(`Please find the compliance report attached.\n\nReport Type: ${formData.reportType || 'Overall Compliance'}\nDate Range: ${formData.dateRange.from || 'N/A'} to ${formData.dateRange.to || 'N/A'}`)
+    window.location.href = `mailto:?subject=${emailSubject}&body=${emailBody}`
   }
 
   const handlePrintReport = () => {
-    // Implement print functionality
+    // Print report
+    window.print()
   }
 
   if (isLoading) {
@@ -204,14 +265,26 @@ export default function ComplianceReportsPage() {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <button 
+                onClick={async () => {
+                  setIsLoading(true)
+                  const statsResult = await safeFetch('/api/compliance/stats')
+                  if (statsResult.success && statsResult.data) {
+                    setReportData(prev => ({ ...prev, ...statsResult.data }))
+                  }
+                  setIsLoading(false)
+                }}
+                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
+              >
                 <RefreshCw className="w-4 h-4" />
                 Refresh
               </button>
-              <button className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
-                <BarChart3 className="w-4 h-4" />
-                Analytics
-              </button>
+              <Link href="/compliance/tracking">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition-colors">
+                  <BarChart3 className="w-4 h-4" />
+                  Analytics
+                </button>
+              </Link>
             </div>
           </div>
         </div>

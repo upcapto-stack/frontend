@@ -20,7 +20,8 @@ export default function GenerateStatutoryExportPage() {
       epf: 'EPF ECR File',
       esic: 'ESIC Contribution File',
       form24q: 'Form-24Q (TDS)',
-      form16: 'Form-16/16A'
+      form16: 'Form-16/16A',
+      lwf: 'Labour Welfare Fund (LWF)'
     }
     return typeMap[type] || type
   }
@@ -33,16 +34,19 @@ export default function GenerateStatutoryExportPage() {
       let endpoint = ''
       switch(exportType) {
         case 'epf':
-          endpoint = '/api/hr/stat-exports/epf'
+          endpoint = '/api/hr/statutory/pf'
           break
         case 'esic':
-          endpoint = '/api/hr/stat-exports/esic'
+          endpoint = '/api/hr/statutory/esi'
           break
         case 'form24q':
-          endpoint = '/api/hr/stat-exports/form24q'
+          endpoint = '/api/hr/statutory/tds'
           break
         case 'form16':
-          endpoint = '/api/hr/stat-exports/form16'
+          endpoint = '/api/hr/statutory/form16'
+          break
+        case 'lwf':
+          endpoint = '/api/hr/statutory/lwf'
           break
         default:
           alert('Invalid export type')
@@ -109,6 +113,8 @@ export default function GenerateStatutoryExportPage() {
                 <p className="text-sm text-gray-500 mt-1">
                   {exportType === 'form16' 
                     ? 'Enter the financial year (e.g., 2024)' 
+                    : exportType === 'lwf'
+                    ? 'Enter the month in YYYY-MM format (e.g., 2024-01)'
                     : 'Enter the month in YYYY-MM format (e.g., 2024-01)'}
                 </p>
               </div>

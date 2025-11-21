@@ -58,10 +58,16 @@ export default function PerformanceManagementPage() {
               </Link>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <button className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+              <button 
+                onClick={() => router.push('/performance/notifications')}
+                className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+              >
                 <Bell className="w-5 h-5" />
               </button>
-              <button className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+              <button 
+                onClick={() => router.push('/performance/settings')}
+                className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+              >
                 <Settings className="w-5 h-5" />
               </button>
               <button 
@@ -182,6 +188,7 @@ export default function PerformanceManagementPage() {
 
 // Dashboard Content Component
 function DashboardContent() {
+  const router = useRouter()
   return (
     <div className="space-y-6">
       {/* Overview Cards */}
@@ -413,6 +420,7 @@ function DashboardContent() {
 
 // Goals Content Component
 function GoalsContent() {
+  const router = useRouter()
   return (
     <div className="space-y-6">
       {/* Current Goals */}
@@ -422,10 +430,10 @@ function GoalsContent() {
             <Target className="w-5 h-5 text-orange-500" />
             Current Goals (January 2024)
           </h3>
-          <button className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+          <Link href="/performance/goals" className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Set New Goal
-          </button>
+          </Link>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -443,11 +451,17 @@ function GoalsContent() {
               </div>
             </div>
             <div className="flex gap-2 mt-3">
-              <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+              <button 
+                onClick={() => router.push('/performance/goals')}
+                className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+              >
                 <Edit className="w-3 h-3" />
                 Edit
               </button>
-              <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+              <button 
+                onClick={() => router.push('/performance/goals?tab=history')}
+                className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+              >
                 <TrendingUp className="w-3 h-3" />
                 History
               </button>
@@ -468,11 +482,17 @@ function GoalsContent() {
               </div>
             </div>
             <div className="flex gap-2 mt-3">
-              <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+              <button 
+                onClick={() => router.push('/performance/goals')}
+                className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+              >
                 <Edit className="w-3 h-3" />
                 Edit
               </button>
-              <button className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50">
+              <button 
+                onClick={() => router.push('/performance/goals?tab=history')}
+                className="flex items-center gap-1 px-3 py-1 text-xs border rounded hover:bg-gray-50"
+              >
                 <TrendingUp className="w-3 h-3" />
                 History
               </button>
@@ -747,6 +767,16 @@ function IncentivesContent() {
 
 // Analytics Content Component
 function AnalyticsContent() {
+  const router = useRouter()
+  
+  const handleGenerateReport = () => {
+    alert('Report generation feature coming soon!')
+  }
+  
+  const handlePreviewReport = () => {
+    alert('Report preview feature coming soon!')
+  }
+  
   return (
     <div className="space-y-6">
       {/* Performance Trends */}
@@ -875,11 +905,17 @@ function AnalyticsContent() {
             </div>
             
             <div className="flex gap-2">
-              <button className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+              <button 
+                onClick={handleGenerateReport}
+                className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+              >
                 <Download className="w-4 h-4" />
                 Generate Report
               </button>
-              <button className="border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg">
+              <button 
+                onClick={handlePreviewReport}
+                className="border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg"
+              >
                 Preview
               </button>
             </div>

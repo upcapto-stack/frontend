@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Shield, 
   Search,
@@ -89,7 +91,8 @@ import {
 } from 'lucide-react'
 
 export default function ComplianceSettingsPage() {
-  const [isLoading, setIsLoading] = useState(true)
+  const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [settings, setSettings] = useState({
     // General Settings
@@ -133,10 +136,17 @@ export default function ComplianceSettingsPage() {
   ])
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 1000)
-    return () => clearTimeout(timer)
+    // Fetch settings from backend if available
+    const fetchSettings = async () => {
+      try {
+        // Settings can be fetched from backend API if available
+        // For now, using default settings
+      } catch (error) {
+        console.error('Error fetching settings:', error)
+      }
+    }
+
+    fetchSettings()
   }, [])
 
   const handleSettingChange = (field: string, value: any) => {
@@ -149,10 +159,21 @@ export default function ComplianceSettingsPage() {
   const handleSaveSettings = async () => {
     setIsSaving(true)
     
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000))
-    
-    setIsSaving(false)
+    try {
+      // Save settings to backend (if API endpoint available)
+      // For now, save to localStorage as fallback
+      localStorage.setItem('complianceSettings', JSON.stringify(settings))
+      
+      alert('Settings saved successfully!')
+      
+      // Optionally redirect back to compliance page
+      // router.push('/compliance')
+    } catch (error) {
+      console.error('Error saving settings:', error)
+      alert('An error occurred while saving settings')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const handleResetToDefaults = () => {
@@ -221,13 +242,12 @@ export default function ComplianceSettingsPage() {
                 <RotateCcw className="w-4 h-4" />
                 Reset to Defaults
               </button>
-              <button
-                onClick={() => window.location.href = '/compliance'}
-                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
-              >
-                <X className="w-4 h-4" />
-                Cancel
-              </button>
+              <Link href="/compliance">
+                <button className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+                  <X className="w-4 h-4" />
+                  Cancel
+                </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -539,13 +559,12 @@ export default function ComplianceSettingsPage() {
             Reset to Defaults
           </button>
           
-          <button
-            onClick={() => window.location.href = '/compliance'}
-            className="flex items-center space-x-2 px-6 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors"
-          >
-            <X className="w-4 h-4" />
-            Cancel
-          </button>
+          <Link href="/compliance">
+            <button className="flex items-center space-x-2 px-6 py-2 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-colors">
+              <X className="w-4 h-4" />
+              Cancel
+            </button>
+          </Link>
           
           <button
             onClick={handleSaveSettings}

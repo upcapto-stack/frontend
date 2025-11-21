@@ -27,7 +27,7 @@ export default function CreateIncentiveClaimPage() {
       
       const incentiveAmount = (parseFloat(formData.salesAmount) * parseFloat(formData.incentiveRate)) / 100
       
-      const result = await safeFetch('/api/hr/incentive-claims', {
+      const result = await safeFetch('/api/hr/incentive/claims', {
         method: 'POST',
         body: JSON.stringify({
           employeeId: formData.employeeId,

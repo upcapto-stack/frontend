@@ -11,9 +11,9 @@ import {
   User, Clock, Calendar, CheckCircle, AlertCircle, TrendingUp, BarChart3, 
   Activity, Award, Target, DollarSign, Heart, GraduationCap, FileText, 
   UserCircle, ArrowRight, LogIn, LogOut, History, Settings, 
-  CreditCard, Receipt, BookOpen, Award as AwardIcon, BarChart, 
+  CreditCard, Receipt, BookOpen, BarChart, 
   CalendarDays, CalendarCheck, CalendarX, CalendarClock, 
-  Wallet, PiggyBank, Target as TargetIcon, Zap, Download
+  Wallet, PiggyBank, Target as TargetIcon, Zap, Download, Shield, Plus
 } from 'lucide-react'
 
 export default function EmployeeDashboard() {
@@ -120,6 +120,19 @@ export default function EmployeeDashboard() {
   const reportsRoutes = [
     { name: 'My Reports', href: '/reports', icon: BarChart3, description: 'View personal reports' },
     { name: 'HR Reports', href: '/hr/reports', icon: FileText, description: 'View HR reports' },
+  ]
+
+  // Statutory Routes (3 routes) - HRMS MFE में employee self-service
+  const statutoryRoutes = [
+    { name: 'My Statutory Documents', href: '/statutory/my-documents', icon: FileText, description: 'View statutory documents' },
+    { name: 'Form-16', href: '/statutory/form-16', icon: Shield, description: 'Download Form-16' },
+    { name: 'Deductions', href: '/statutory/deductions', icon: DollarSign, description: 'View PF, ESI, TDS deductions' },
+  ]
+
+  // Incentive Routes (2 routes) - HRMS MFE में employee self-service
+  const incentiveRoutes = [
+    { name: 'My Incentive Claims', href: '/incentive/my-claims', icon: Award, description: 'View and track incentive claims' },
+    { name: 'Submit Claim', href: '/incentive/claim', icon: Plus, description: 'Submit manual incentive claim' },
   ]
 
   return (
@@ -424,6 +437,66 @@ export default function EmployeeDashboard() {
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 text-left">{route.description}</p>
                     <ArrowRight className="h-4 w-4 text-amber-500 self-end" />
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Statutory Routes */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="h-6 w-6 text-purple-500" />
+                Statutory Documents (3 Routes)
+              </CardTitle>
+              <CardDescription>Access your statutory documents and deductions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-4">
+                {statutoryRoutes.map((route, index) => (
+                  <Button 
+                    key={index}
+                    variant="outline" 
+                    onClick={() => handleNavigation(route.href)}
+                    className="w-full h-auto flex flex-col items-start gap-2 p-4 hover:bg-purple-50 dark:hover:bg-purple-900/20 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 w-full">
+                      <route.icon className="h-5 w-5 text-purple-500" />
+                      <span className="font-semibold text-left">{route.name}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 text-left">{route.description}</p>
+                    <ArrowRight className="h-4 w-4 text-purple-500 self-end" />
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Incentive Routes */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Award className="h-6 w-6 text-yellow-500" />
+                Incentive Claims (2 Routes)
+              </CardTitle>
+              <CardDescription>View and submit incentive claims</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 gap-4">
+                {incentiveRoutes.map((route, index) => (
+                  <Button 
+                    key={index}
+                    variant="outline" 
+                    onClick={() => handleNavigation(route.href)}
+                    className="w-full h-auto flex flex-col items-start gap-2 p-4 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 w-full">
+                      <route.icon className="h-5 w-5 text-yellow-500" />
+                      <span className="font-semibold text-left">{route.name}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 text-left">{route.description}</p>
+                    <ArrowRight className="h-4 w-4 text-yellow-500 self-end" />
                   </Button>
                 ))}
               </div>
