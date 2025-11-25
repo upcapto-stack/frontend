@@ -1,5 +1,7 @@
 'use client';
 
+export const dynamic = 'force-dynamic'
+
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -96,7 +98,18 @@ function handleBackToShell(referrerKey: string = 'shell_referrer'): void {
   }
 
   try {
-    const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+    // Production: require environment variable
+    let SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL
+    if (!SHELL_URL) {
+      if (process.env.NODE_ENV === 'production') {
+        console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+        SHELL_URL = ''
+      } else {
+        // Development fallback
+        SHELL_URL = 'http://localhost:3000'
+      }
+    }
+    
     if (SHELL_URL && !SHELL_URL.includes('$(') && !SHELL_URL.includes('${')) {
       const shellUrlObj = new URL(SHELL_URL)
       let userRole = 'employee'

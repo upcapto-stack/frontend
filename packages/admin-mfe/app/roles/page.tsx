@@ -189,7 +189,15 @@ export default function RolesPage() {
 
       // Call API to save permissions
       // Use shell package API route (cross-origin if needed)
-      const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(':3007', ':3000') : 'http://localhost:3000')
+      let shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
+      if (!shellUrl) {
+        if (process.env.NODE_ENV === 'production') {
+          console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+          shellUrl = typeof window !== 'undefined' ? window.location.origin : ''
+        } else {
+          shellUrl = typeof window !== 'undefined' ? window.location.origin.replace(':3007', ':3000') : 'http://localhost:3000'
+        }
+      }
       const response = await fetch(`${shellUrl}/api/admin/permissions/assign`, {
         method: 'POST',
         headers: {

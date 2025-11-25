@@ -8,6 +8,14 @@
  */
 function getShellUrl(): string {
   if (typeof window === 'undefined') {
+    // Production: require environment variable
+    if (process.env.NODE_ENV === 'production') {
+      if (!process.env.NEXT_PUBLIC_SHELL_URL) {
+        console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+      }
+      return process.env.NEXT_PUBLIC_SHELL_URL || ''
+    }
+    // Development fallback
     return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
   }
 

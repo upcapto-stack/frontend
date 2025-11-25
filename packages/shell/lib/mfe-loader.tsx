@@ -78,35 +78,66 @@ class MFEErrorBoundary extends React.Component<
   }
 }
 
+/**
+ * Get MFE URL with production-safe fallback
+ * In production, environment variables are required
+ */
+function getMFEUrl(envVar: string | undefined, moduleName: string, defaultPort: number): string {
+  // Production: Use environment variable only
+  if (envVar && !envVar.includes('$(') && !envVar.includes('${')) {
+    return envVar
+  }
+  
+  // Development fallback: use localhost only in dev mode
+  if (process.env.NODE_ENV === 'development') {
+    console.warn(
+      `⚠️  NEXT_PUBLIC_${moduleName.toUpperCase()}_MFE_URL is not set. ` +
+      `Using localhost:${defaultPort} for development. ` +
+      `For production, please set the environment variable in Azure App Service configuration.`
+    )
+    return `http://localhost:${defaultPort}`
+  }
+  
+  // Production: log error if environment variable is missing
+  console.error(
+    `❌ NEXT_PUBLIC_${moduleName.toUpperCase()}_MFE_URL is not set. ` +
+    `This is required for production deployment. ` +
+    `Please configure it in Azure App Service Configuration settings.`
+  )
+  
+  // Return empty string to prevent loading from wrong URL
+  return ''
+}
+
 // Micro-Frontend Configuration
 const MFE_CONFIG = {
   crm: {
-    url: process.env.NEXT_PUBLIC_CRM_MFE_URL || 'http://localhost:3001',
+    url: getMFEUrl(process.env.NEXT_PUBLIC_CRM_MFE_URL, 'CRM_MFE', 3001),
     scope: 'crm',
     module: './Dashboard'
   },
   hrms: {
-    url: process.env.NEXT_PUBLIC_HRMS_MFE_URL || 'http://localhost:3002',
+    url: getMFEUrl(process.env.NEXT_PUBLIC_HRMS_MFE_URL, 'HRMS_MFE', 3002),
     scope: 'hrms',
     module: './Dashboard'
   },
   inventory: {
-    url: process.env.NEXT_PUBLIC_INVENTORY_MFE_URL || 'http://localhost:3003',
+    url: getMFEUrl(process.env.NEXT_PUBLIC_INVENTORY_MFE_URL, 'INVENTORY_MFE', 3003),
     scope: 'inventory',
     module: './Dashboard'
   },
   financial: {
-    url: process.env.NEXT_PUBLIC_FINANCIAL_MFE_URL || 'http://localhost:3004',
+    url: getMFEUrl(process.env.NEXT_PUBLIC_FINANCIAL_MFE_URL, 'FINANCIAL_MFE', 3004),
     scope: 'financial',
     module: './Dashboard'
   },
   sales: {
-    url: process.env.NEXT_PUBLIC_SALES_MFE_URL || 'http://localhost:3005',
+    url: getMFEUrl(process.env.NEXT_PUBLIC_SALES_MFE_URL, 'SALES_MFE', 3005),
     scope: 'sales',
     module: './Dashboard'
   },
   admin: {
-    url: process.env.NEXT_PUBLIC_ADMIN_MFE_URL,
+    url: getMFEUrl(process.env.NEXT_PUBLIC_ADMIN_MFE_URL, 'ADMIN_MFE', 3006),
     scope: 'admin',
     module: './Dashboard'
   }

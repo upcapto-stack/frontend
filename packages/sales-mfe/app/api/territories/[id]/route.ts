@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 // Get single territory by ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
     
     // Mock data - in real implementation, this would come from database
     const territory = {
@@ -42,10 +42,10 @@ export async function GET(
 // Update territory
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
     const body = await request.json()
     
     // Mock data - in real implementation, this would update database
@@ -70,10 +70,10 @@ export async function PUT(
 // Delete territory
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
     
     // Mock data - in real implementation, this would delete from database
     return NextResponse.json({

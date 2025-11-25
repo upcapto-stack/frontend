@@ -346,9 +346,22 @@ export default function EmployeePerformanceDashboard() {
 
   const handleViewTraining = () => {
     // Navigate to training page in shell
-    const shellUrl = typeof window !== 'undefined' 
-      ? (process.env.NEXT_PUBLIC_SHELL_URL?.replace(/\/$/, '') || window.location.origin.replace(/:\d+$/, ':3000'))
-      : 'http://localhost:3000'
+    let shellUrl: string
+    if (typeof window !== 'undefined') {
+      const envShellUrl = process.env.NEXT_PUBLIC_SHELL_URL?.replace(/\/$/, '')
+      if (envShellUrl && !envShellUrl.includes('$(') && !envShellUrl.includes('${')) {
+        shellUrl = envShellUrl
+      } else if (process.env.NODE_ENV === 'production') {
+        console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+        shellUrl = window.location.origin
+      } else {
+        shellUrl = window.location.origin.replace(/:\d+$/, ':3000')
+      }
+    } else {
+      shellUrl = process.env.NODE_ENV === 'production' 
+        ? (process.env.NEXT_PUBLIC_SHELL_URL || '')
+        : 'http://localhost:3000'
+    }
     window.location.href = `${shellUrl}/training`
   }
 
@@ -368,17 +381,34 @@ export default function EmployeePerformanceDashboard() {
   }
 
   const getShellUrl = () => {
-    if (typeof window === 'undefined') return 'http://localhost:3000'
+    if (typeof window === 'undefined') {
+      // Production: require environment variable
+      if (process.env.NODE_ENV === 'production') {
+        if (!process.env.NEXT_PUBLIC_SHELL_URL) {
+          console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+        }
+        return process.env.NEXT_PUBLIC_SHELL_URL || ''
+      }
+      // Development fallback
+      return 'http://localhost:3000'
+    }
     try {
       const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
       if (shellUrl && !shellUrl.includes('$(') && !shellUrl.includes('${')) {
         return shellUrl
+      }
+      if (process.env.NODE_ENV === 'production') {
+        console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+        return window.location.origin
       }
       if (window.location.hostname.includes('localhost') || window.location.hostname.includes('127.0.0.1')) {
         return window.location.origin.replace(/:\d+$/, ':3000')
       }
       return 'http://localhost:3000'
     } catch {
+      if (process.env.NODE_ENV === 'production') {
+        return typeof window !== 'undefined' ? window.location.origin : ''
+      }
       return 'http://localhost:3000'
     }
   }

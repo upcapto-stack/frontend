@@ -4,18 +4,13 @@ import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { useRouter } from 'next/navigation'
+import { useRouter, useParams } from 'next/navigation'
 import { Package, MapPin, Calendar, Users, Edit, ArrowLeft, User, Info, Edit as EditIcon, User as UserIcon, Users as UsersIcon, Calendar as CalendarIcon, MapPin as MapPinIcon, Info as InfoIcon } from 'lucide-react'
 
-interface WarehouseDetailPageProps {
-  params: {
-    id: string
-  }
-}
-
-export default function WarehouseDetailPage({ params }: WarehouseDetailPageProps) {
+export default function WarehouseDetailPage() {
   const router = useRouter()
-  const { id } = params
+  const params = useParams()
+  const id = params.id as string
 
   const handleEdit = () => {
     router.push(`/inventory/warehouse/${id}/edit`)

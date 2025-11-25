@@ -16,7 +16,15 @@ export default function SuperAdminDashboard() {
       
       if (!token || (userRole !== 'super-admin' && userRole !== 'super_admin')) {
         console.log('🔒 Admin MFE: Unauthorized access, redirecting to login')
-        const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+        let shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
+        if (!shellUrl) {
+          if (process.env.NODE_ENV === 'production') {
+            console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+            shellUrl = window.location.origin // Fallback to current origin
+          } else {
+            shellUrl = 'http://localhost:3000' // Development fallback
+          }
+        }
         window.location.href = `${shellUrl}/auth/login`
         return
       }

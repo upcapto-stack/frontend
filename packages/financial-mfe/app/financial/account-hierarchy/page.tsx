@@ -97,17 +97,7 @@ import {
   GitCommit,
   GitMerge,
   GitPullRequest,
-  GitCompare,
-  GitBranchPlus,
-  GitBranchMinus,
-  GitBranchX,
-  GitBranchCheck,
-  GitBranchClock,
-  GitBranchPlusIcon,
-  GitBranchMinusIcon,
-  GitBranchXIcon,
-  GitBranchCheckIcon,
-  GitBranchClockIcon
+  GitCompare
 } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'

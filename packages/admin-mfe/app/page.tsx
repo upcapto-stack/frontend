@@ -5,13 +5,30 @@ import { useEffect, useState } from 'react'
 export default function AdminDashboard() {
   const [userRole, setUserRole] = useState('super-admin')
   // Initialize with environment variable or safe default - this ensures server and client match
-  const defaultShellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  const getDefaultShellUrl = () => {
+    if (process.env.NODE_ENV === 'production') {
+      if (!process.env.NEXT_PUBLIC_SHELL_URL) {
+        console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+      }
+      return process.env.NEXT_PUBLIC_SHELL_URL || ''
+    }
+    return process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  }
+  const defaultShellUrl = getDefaultShellUrl()
   const [dashboardUrl, setDashboardUrl] = useState(`${defaultShellUrl}/admin/super-admin`)
 
   useEffect(() => {
     // Get Shell URL - use window.location.origin only on client side if env var not set
     // This ensures we use the correct origin when env var is not set
-    const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+    let SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL
+    if (!SHELL_URL) {
+      if (process.env.NODE_ENV === 'production') {
+        console.error('❌ NEXT_PUBLIC_SHELL_URL is not set. This is required for production.')
+        SHELL_URL = typeof window !== 'undefined' ? window.location.origin : ''
+      } else {
+        SHELL_URL = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'
+      }
+    }
     
     // Get user role from localStorage or session
     const role = localStorage.getItem('userRole') || 'super-admin'

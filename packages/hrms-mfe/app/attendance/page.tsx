@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -8,7 +10,7 @@ import { safeFetch, getErrorMessage } from '@/lib/api-utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Modal } from '@etelios/shared/components/ui'
+import { Modal } from '@/components/ui/Modal'
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, AlertTriangle, UserCheck, UserX, Plus, Edit, Settings, BarChart3, Search, Filter, Download, Mail, Bell, MapPin, Calendar, Eye, CalendarDays, Timer, DollarSign, LogIn, LogOut, TrendingUp, Camera, X, RotateCcw } from 'lucide-react'
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 import { handleBackToShell } from '@/lib/back-navigation'

@@ -15,7 +15,9 @@ import {
   Users,
   Crown,
   TrendingUp,
-  Award} from 'lucide-react'
+  Award,
+  Heart,
+  DollarSign} from 'lucide-react'
 import SimpleLayout from '../../components/SimpleLayout'
 
 export default function LoyaltyDashboard() {
@@ -137,7 +139,7 @@ export default function LoyaltyDashboard() {
       value: '25 Offers',
       change: '+5 from last month',
       color: 'blue',
-      icon: TargetIcon
+      icon: Target
     },
     {
       title: 'Referral Program',

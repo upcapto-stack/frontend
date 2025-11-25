@@ -108,10 +108,11 @@ export default function OrganizationChartPage() {
     employees.forEach(emp => {
       employeeMap.set(emp.id, {
         ...emp,
-        children: [],
+        type: 'employee' as const,
+        children: [] as OrgNode[],
         level: 0,
         directReports: 0
-      })
+      } as OrgNode)
     })
 
     // Second pass: build parent-child relationships
@@ -124,13 +125,13 @@ export default function OrganizationChartPage() {
       
       if (emp.reportingManagerId) {
         parent = Array.from(employeeMap.values()).find(
-          e => e.id === emp.reportingManagerId || e.employeeId === emp.reportingManagerId
+          e => e.id === emp.reportingManagerId || e.employee?.employeeId === emp.reportingManagerId
         )
       }
       
       if (!parent && emp.reportingManager) {
         parent = Array.from(employeeMap.values()).find(
-          e => e.fullName === emp.reportingManager
+          e => e.name === emp.reportingManager || e.employee?.fullName === emp.reportingManager
         )
       }
 
@@ -146,7 +147,7 @@ export default function OrganizationChartPage() {
 
     // Sort children by name
     const sortChildren = (node: OrgNode) => {
-      node.children.sort((a, b) => a.fullName.localeCompare(b.fullName))
+      node.children.sort((a, b) => a.name.localeCompare(b.name))
       node.children.forEach(sortChildren)
     }
     
