@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+export const dynamic = 'force-dynamic'
+
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Layout from '@/components/layout/Layout'
@@ -77,7 +79,7 @@ interface LeaveRequest {
   approvedAt?: string
 }
 
-export default function LeavesPage() {
+function LeavesPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
@@ -1016,5 +1018,17 @@ export default function LeavesPage() {
         </Card>
       </div>
     </Layout>
+  )
+}
+
+export default function LeavesPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    }>
+      <LeavesPageContent />
+    </Suspense>
   )
 }
