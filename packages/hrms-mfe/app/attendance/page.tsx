@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -45,7 +45,7 @@ function getCurrentEmployeeId(): string | null {
   return null
 }
 
-export default function AttendanceDashboardPage() {
+function AttendanceDashboardContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
@@ -1108,5 +1108,17 @@ export default function AttendanceDashboardPage() {
         </Card>
       </div>
     </AppLayout>
+  )
+}
+
+export default function AttendanceDashboardPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    }>
+      <AttendanceDashboardContent />
+    </Suspense>
   )
 }

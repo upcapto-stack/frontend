@@ -1,8 +1,9 @@
 'use client';
 
 export const dynamic = 'force-dynamic'
+export const dynamicParams = true
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -177,9 +178,9 @@ interface CategoryBreakdown {
   icon: React.ReactNode;
 }
 
-export default function ExpenseDashboard() {
+function ExpenseDashboardContent() {
   const searchParams = useSearchParams()
-  const viewParam = searchParams?.get('view')
+  const viewParam = searchParams ? searchParams.get('view') : null
   const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [expenses, setExpenses] = useState<any[]>([])
@@ -588,4 +589,16 @@ export default function ExpenseDashboard() {
       </div>
     </div>
   );
+}
+
+export default function ExpenseDashboard() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    }>
+      <ExpenseDashboardContent />
+    </Suspense>
+  )
 }
