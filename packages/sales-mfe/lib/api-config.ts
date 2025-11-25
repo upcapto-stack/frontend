@@ -4,8 +4,35 @@
  */
 
 // Get API base URL from environment variables
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
-export const SALES_API_URL = process.env.NEXT_PUBLIC_SALES_API_URL || `${API_BASE_URL}/api/sales`
+// All services use the same base URL: NEXT_PUBLIC_API_BASE_URL
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
+
+/**
+ * Construct Sales API URL from base URL
+ * Format: {BASE_URL}/api/sales
+ */
+function getSalesAPIUrl(): string {
+  if (!API_BASE_URL) return ''
+  
+  // If base already includes /api, use it directly
+  if (API_BASE_URL.includes('/api')) {
+    // If base ends with /api, append /sales
+    if (API_BASE_URL.endsWith('/api')) {
+      return `${API_BASE_URL}/sales`
+    }
+    // If base ends with /api/, append sales
+    if (API_BASE_URL.endsWith('/api/')) {
+      return `${API_BASE_URL}sales`
+    }
+    // Base has /api somewhere, append /sales
+    return `${API_BASE_URL}/sales`
+  }
+  
+  // If base doesn't have /api, add it
+  return `${API_BASE_URL}/api/sales`
+}
+
+export const SALES_API_URL = getSalesAPIUrl()
 export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10)
 export const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 

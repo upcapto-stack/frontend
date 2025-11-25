@@ -336,10 +336,20 @@ const roleRoutes: Record<string, string[]> = {
     '/leaves',
     '/training',
     '/performance',
+    '/performance/me',
+    '/performance/employee',
     '/payroll',
     '/expenses',
     '/documents',
-    '/settings'
+    '/settings',
+    // JTS - Jobs, Tasks & Status routes
+    '/tasks',
+    '/tasks/board',
+    '/tasks/reviews',
+    '/tasks/analytics',
+    '/sla',
+    '/sla/alerts',
+    '/sla/config'
   ]
 }
 

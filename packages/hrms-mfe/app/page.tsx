@@ -36,39 +36,38 @@ export default function HRMSDashboard() {
   const router = useRouter()
 
   const [stats, setStats] = useState({
-    totalEmployees: 1247,
-    activeEmployees: 1156,
-    newHires: 47,
-    attendanceRate: 94.2,
-    totalStores: 5,
-    avgSalary: 85000,
-    pendingLeaves: 23,
-    performanceScore: 4.3,
-    totalPrograms: 8,
-    activePrograms: 7,
-    totalEnrolled: 1189,
-    avgCoverage: 87.5,
-    totalCost: 1250000,
-    satisfaction: 4.6
+    totalEmployees: 0,
+    activeEmployees: 0,
+    newHires: 0,
+    attendanceRate: 0,
+    totalStores: 0,
+    avgSalary: 0,
+    pendingLeaves: 0,
+    performanceScore: 0,
+    totalPrograms: 0,
+    activePrograms: 0,
+    totalEnrolled: 0,
+    avgCoverage: 0,
+    totalCost: 0,
+    satisfaction: 0
   })
 
-  const [recentActivities, setRecentActivities] = useState([
-    { id: 1, type: 'hire', employee: 'Sarah Johnson', department: 'Optometry', time: '2 hours ago', status: 'completed' },
-    { id: 2, type: 'leave', employee: 'Michael Chen', department: 'Sales', time: '4 hours ago', status: 'pending' },
-    { id: 3, type: 'promotion', employee: 'Priya Sharma', department: 'HR', time: '1 day ago', status: 'completed' },
-    { id: 4, type: 'training', employee: 'Raj Patel', department: 'Technology', time: '2 days ago', status: 'in-progress' },
-    { id: 5, type: 'attendance', employee: 'Lisa Wang', department: 'Finance', time: '3 days ago', status: 'completed' }
-  ])
+  const [error, setError] = useState<string | null>(null)
+  const [recentActivities, setRecentActivities] = useState<Array<{
+    id: number
+    type: string
+    employee: string
+    department: string
+    time: string
+    status: string
+  }>>([])
 
-  const [departments, setDepartments] = useState([
-    { name: 'Optometry', employees: 156, growth: 12.5, color: 'bg-blue-500' },
-    { name: 'Sales', employees: 234, growth: 8.2, color: 'bg-green-500' },
-    { name: 'HR', employees: 45, growth: 15.3, color: 'bg-purple-500' },
-    { name: 'Technology', employees: 189, growth: 22.1, color: 'bg-orange-500' },
-    { name: 'Finance', employees: 78, growth: 5.7, color: 'bg-pink-500' },
-    { name: 'Marketing', employees: 67, growth: 18.9, color: 'bg-indigo-500' },
-    { name: 'Operations', employees: 113, growth: 9.8, color: 'bg-cyan-500' }
-  ])
+  const [departments, setDepartments] = useState<Array<{
+    name: string
+    employees: number
+    growth: number
+    color?: string
+  }>>([])
 
   // HR Modules - stats will be populated from fetched data
   const [hrModules, setHrModules] = useState([
@@ -252,16 +251,18 @@ export default function HRMSDashboard() {
               })))
             }
           } catch (apiError) {
-            // If API fails, use mock data (already set as default)
-            console.warn('API fetch failed, using mock data:', apiError)
+            // If API fails, show error - don't use mock data
+            console.error('API fetch failed:', apiError)
+            setError('Failed to load dashboard data from backend')
           }
         } else {
-          // No backend URL configured, use mock data
-          console.log('No backend URL configured, using mock data')
+          // No backend URL configured - show error
+          console.error('No backend URL configured')
+          setError('Backend API URL not configured')
         }
       } catch (error) {
         console.error('Error fetching HR dashboard data:', error)
-        // Keep mock data on error
+        setError('Failed to load dashboard data')
       } finally {
         setIsLoading(false)
       }

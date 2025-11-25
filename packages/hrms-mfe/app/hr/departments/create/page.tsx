@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
@@ -10,13 +10,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { safeFetch } from '@/lib/api-utils'
+import { DepartmentService } from '@etelios/shared/services/organization'
+import type { Employee } from '@etelios/shared/services/organization'
 import { 
   ArrowLeft,
   Save,
   Building2,
   Loader2,
   AlertCircle,
-  CheckCircle2
+  CheckCircle2,
+  User
 } from 'lucide-react'
 
 export default function CreateDepartmentPage() {
@@ -24,10 +27,12 @@ export default function CreateDepartmentPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [loadingEmployees, setLoadingEmployees] = useState(false)
+  const [eligibleManagers, setEligibleManagers] = useState<Employee[]>([])
   const [formData, setFormData] = useState({
     name: '',
     code: '',
-    manager: '',
+    managerId: '', // Changed from manager (string) to managerId (Employee ID)
     location: '',
     phone: '',
     email: '',
@@ -36,6 +41,29 @@ export default function CreateDepartmentPage() {
     budget: '',
     status: 'Active' as 'Active' | 'Inactive'
   })
+
+  // Fetch eligible managers on component mount
+  useEffect(() => {
+    fetchEligibleManagers()
+  }, [])
+
+  const fetchEligibleManagers = async () => {
+    try {
+      setLoadingEmployees(true)
+      const result = await safeFetch('/api/employees?status=ACTIVE&limit=1000')
+      
+      if (result.success && result.data) {
+        const employees: Employee[] = Array.isArray(result.data) ? result.data : result.data.employees || []
+        // Get eligible managers using service
+        const managers = DepartmentService.getEligibleManagers(null, employees)
+        setEligibleManagers(managers)
+      }
+    } catch (err) {
+      console.error('Error fetching employees:', err)
+    } finally {
+      setLoadingEmployees(false)
+    }
+  }
 
   const handleInputChange = (field: string, value: any) => {
     setFormData(prev => ({
@@ -78,11 +106,11 @@ export default function CreateDepartmentPage() {
     setSuccess(false)
 
     try {
-      // Prepare data for API
+      // Prepare data for API - using managerId instead of manager name
       const departmentData = {
         name: formData.name.trim(),
         code: formData.code.trim().toUpperCase(),
-        manager: formData.manager.trim() || null,
+        managerId: formData.managerId || null, // Send Employee ID, not name
         location: formData.location.trim() || null,
         phone: formData.phone.trim() || null,
         email: formData.email.trim() || null,
@@ -206,14 +234,37 @@ export default function CreateDepartmentPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="manager">Department Manager</Label>
-                    <Input
-                      id="manager"
-                      value={formData.manager}
-                      onChange={(e) => handleInputChange('manager', e.target.value)}
-                      placeholder="e.g., John Doe"
-                      className="bg-white dark:bg-gray-800"
-                    />
+                    <Label htmlFor="managerId">
+                      Department Manager <span className="text-gray-500 text-xs">(Optional)</span>
+                    </Label>
+                    <Select
+                      value={formData.managerId}
+                      onValueChange={(value) => handleInputChange('managerId', value)}
+                      disabled={loadingEmployees}
+                    >
+                      <SelectTrigger className="bg-white dark:bg-gray-800">
+                        <SelectValue placeholder={loadingEmployees ? "Loading managers..." : "Select Department Manager"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">None (No Manager)</SelectItem>
+                        {eligibleManagers.map((manager) => (
+                          <SelectItem key={manager.id} value={manager.id}>
+                            <div className="flex items-center space-x-2">
+                              <User className="h-4 w-4" />
+                              <span>{manager.name} - {manager.designation}</span>
+                              {manager.departmentId && (
+                                <span className="text-xs text-gray-500">
+                                  ({manager.departmentId})
+                                </span>
+                              )}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-gray-500">
+                      Select an employee with manager/head role to assign as department head
+                    </p>
                   </div>
 
                   <div className="space-y-2">

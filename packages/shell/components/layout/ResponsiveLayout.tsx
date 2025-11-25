@@ -50,7 +50,7 @@ export default function ResponsiveLayout({
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      router.push('/login')
+      router.push('/auth/login')
     }
   }, [isAuthenticated, loading, router])
 

@@ -1,12 +1,11 @@
-import React from 'react';
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link' | 'glass';
-    size?: 'default' | 'sm' | 'lg' | 'icon';
+import * as React from 'react';
+import { type VariantProps } from 'class-variance-authority';
+import { buttonVariants } from './button-variants';
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
     asChild?: boolean;
+    loading?: boolean;
     leftIcon?: React.ReactNode;
     rightIcon?: React.ReactNode;
-    fullWidth?: boolean;
-    loading?: boolean;
 }
 declare const Button: React.ForwardRefExoticComponent<ButtonProps & React.RefAttributes<HTMLButtonElement>>;
 export { Button };

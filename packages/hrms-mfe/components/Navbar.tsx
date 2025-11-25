@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import { 
@@ -18,9 +18,11 @@ import {
   Clock,
   DollarSign,
   Heart,
-  BarChart3
+  BarChart3,
+  ArrowLeft
 } from 'lucide-react'
 import { useGlobalTheme } from './GlobalThemeProvider'
+import { handleBackToShell } from '@/lib/back-navigation'
 
 interface NavbarProps {
   onMenuToggle: () => void
@@ -33,6 +35,40 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
   const { resolvedTheme, toggleTheme } = useGlobalTheme()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
+  const [showBackButton, setShowBackButton] = useState(false)
+
+  // Check if we came from shell (should show back button)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    // Check if there's a stored referrer from shell
+    const storedReferrer = sessionStorage.getItem('hrms_referrer')
+    if (storedReferrer) {
+      try {
+        const referrerUrl = new URL(storedReferrer)
+        // If referrer is from shell, show back button
+        if (referrerUrl.hostname.includes('shell') || 
+            referrerUrl.pathname.includes('dashboard') || 
+            referrerUrl.pathname.includes('tenant-admin')) {
+          setShowBackButton(true)
+        }
+      } catch {
+        // Invalid URL, don't show back button
+      }
+    } else if (document.referrer) {
+      // Check document.referrer
+      try {
+        const referrerUrl = new URL(document.referrer)
+        if (referrerUrl.hostname.includes('shell') || 
+            referrerUrl.pathname.includes('dashboard') || 
+            referrerUrl.pathname.includes('tenant-admin')) {
+          setShowBackButton(true)
+        }
+      } catch {
+        // Invalid referrer
+      }
+    }
+  }, [])
 
   const navigationItems = [
     { name: 'Dashboard', href: '/', icon: Home },
@@ -62,6 +98,18 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
             >
               {isSidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
+
+            {/* Back Button - Show if came from shell */}
+            {showBackButton && (
+              <button
+                onClick={() => handleBackToShell('hrms_referrer')}
+                className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors"
+                title="Back to Dashboard"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Back</span>
+              </button>
+            )}
 
             {/* Logo */}
             <Link href="/" className="flex items-center space-x-2">

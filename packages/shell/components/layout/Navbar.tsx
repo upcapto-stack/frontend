@@ -109,7 +109,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
 
   const handleLogout = () => {
     localStorage.removeItem('user')
-    router.push('/login')
+    router.push('/auth/login')
   }
 
   const notifications = [
@@ -140,16 +140,21 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
               {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </Button>
 
-            {/* Etelios Logo - Optimized for mobile */}
-            <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* Etelios Logo - Same as AdminNavbar */}
+            <div className="flex items-center space-x-3">
               <img
-                src="/etelios-logo.png"
+                src="/Etelios.png"
                 alt="Etelios Logo"
-                className="h-6 w-auto sm:h-8 sm:w-auto lg:h-10 lg:w-auto object-contain"
+                className="h-8 w-auto object-contain"
+                onError={(e) => {
+                  // Fallback to gradient icon if logo fails to load
+                  e.currentTarget.style.display = 'none'
+                  const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                  if (fallback) fallback.style.display = 'flex'
+                }}
               />
-              <div className="hidden md:block">
-                <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Etelios</h1>
-                <p className="text-xs text-gray-600 dark:text-gray-400 hidden lg:block">ERP System</p>
+              <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shadow-lg hidden">
+                <Building2 className="w-5 h-5 text-white" />
               </div>
             </div>
 

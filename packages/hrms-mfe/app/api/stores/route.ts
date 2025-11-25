@@ -23,10 +23,11 @@ export async function GET(request: NextRequest) {
       if (status) params.append('status', status)
 
       // Backend uses /api/hr/stores
+      const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/stores?${params.toString()}`, // Primary: Backend actual endpoint
         `${HR_API_URL}/stores?${params.toString()}`, // Fallback: HR_API_URL already includes /hr
-        `${API_BASE_URL}${apiPrefix}/hr/stores?${params.toString()}`
+        `${API_BASE_URL}/api/hr/stores?${params.toString()}`
       ]
 
       let response: Response | null = null
@@ -49,6 +50,15 @@ export async function GET(request: NextRequest) {
           })
 
           if (response.ok) {
+            // Check if response is JSON before parsing
+            const contentType = response.headers.get('content-type') || ''
+            if (contentType.includes('text/html')) {
+              const text = await response.text()
+              if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+                console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+                continue
+              }
+            }
             const result = await response.json()
             console.log('✅ Successfully fetched stores from:', backendUrl)
             return NextResponse.json({
@@ -57,6 +67,12 @@ export async function GET(request: NextRequest) {
               message: result.message || 'Stores retrieved successfully'
             })
           } else {
+            // Check if error response is HTML
+            const contentType = response.headers.get('content-type') || ''
+            if (contentType.includes('text/html')) {
+              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              continue
+            }
             console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
           }
         } catch (error) {
@@ -66,126 +82,26 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for stores, falling back to mock data. Last error:`, lastError?.message)
-    }
-
-    // Fallback to mock stores data
-    const mockStores = [
-      {
-        id: 'STORE001',
-        name: 'Main Store - Mumbai',
-        code: 'MUM001',
-        address: '123 Main Street, Mumbai',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        pincode: '400001',
-        phone: '+91-22-12345678',
-        email: 'mumbai@etelios.com',
-        manager_id: 'EMP001',
-        manager_name: 'John Doe',
-        status: 'ACTIVE',
-        store_type: 'RETAIL',
-        opening_date: '2020-01-15',
-        total_employees: 25
-      },
-      {
-        id: 'STORE002',
-        name: 'Branch Store - Delhi',
-        code: 'DEL001',
-        address: '456 Market Road, Delhi',
-        city: 'Delhi',
-        state: 'Delhi',
-        pincode: '110001',
-        phone: '+91-11-87654321',
-        email: 'delhi@etelios.com',
-        manager_id: 'EMP002',
-        manager_name: 'Jane Smith',
-        status: 'ACTIVE',
-        store_type: 'RETAIL',
-        opening_date: '2020-03-20',
-        total_employees: 20
-      },
-      {
-        id: 'STORE003',
-        name: 'Outlet Store - Bangalore',
-        code: 'BLR001',
-        address: '789 Commercial Street, Bangalore',
-        city: 'Bangalore',
-        state: 'Karnataka',
-        pincode: '560001',
-        phone: '+91-80-11223344',
-        email: 'bangalore@etelios.com',
-        manager_id: 'EMP003',
-        manager_name: 'Raj Kumar',
-        status: 'ACTIVE',
-        store_type: 'OUTLET',
-        opening_date: '2021-06-10',
-        total_employees: 15
-      },
-      {
-        id: 'STORE004',
-        name: 'Express Store - Pune',
-        code: 'PUN001',
-        address: '321 Express Avenue, Pune',
-        city: 'Pune',
-        state: 'Maharashtra',
-        pincode: '411001',
-        phone: '+91-20-55667788',
-        email: 'pune@etelios.com',
-        manager_id: 'EMP004',
-        manager_name: 'Priya Sharma',
-        status: 'ACTIVE',
-        store_type: 'EXPRESS',
-        opening_date: '2022-01-05',
-        total_employees: 10
-      },
-      {
-        id: 'STORE005',
-        name: 'Flagship Store - Hyderabad',
-        code: 'HYD001',
-        address: '654 Grand Plaza, Hyderabad',
-        city: 'Hyderabad',
-        state: 'Telangana',
-        pincode: '500001',
-        phone: '+91-40-99887766',
-        email: 'hyderabad@etelios.com',
-        manager_id: 'EMP005',
-        manager_name: 'Amit Patel',
-        status: 'ACTIVE',
-        store_type: 'FLAGSHIP',
-        opening_date: '2019-11-12',
-        total_employees: 30
-      }
-    ]
-
-    // Apply filters
-    let filteredStores = mockStores
-    if (search) {
-      const searchLower = search.toLowerCase()
-      filteredStores = filteredStores.filter(store => 
-        store.name.toLowerCase().includes(searchLower) ||
-        store.code.toLowerCase().includes(searchLower) ||
-        store.city.toLowerCase().includes(searchLower)
+      console.error(`All backend endpoints failed for stores. Last error:`, (lastError as Error)?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to fetch stores from backend',
+          message: (lastError as Error)?.message || 'Backend API is not available'
+        },
+        { status: 503 }
       )
     }
-    if (status) {
-      filteredStores = filteredStores.filter(store => store.status === status.toUpperCase())
-    }
 
-    // Apply limit
-    const limitedStores = filteredStores.slice(0, parseInt(limit))
-
-    return NextResponse.json({
-      success: true,
-      data: limitedStores,
-      pagination: {
-        total: filteredStores.length,
-        limit: parseInt(limit),
-        page: 1,
-        hasMore: filteredStores.length > parseInt(limit)
+    // If USE_MOCK is true but we shouldn't reach here, return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Stores data not available',
+        message: 'Backend API is not configured'
       },
-      message: 'Stores retrieved successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching stores:', error)
     return NextResponse.json(

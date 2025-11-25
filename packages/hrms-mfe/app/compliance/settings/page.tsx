@@ -77,7 +77,7 @@ import {
   FileEdit,
   Trash2,
   Archive,
-  Unarchive,
+  ArchiveRestore as Unarchive,
   Printer,
   Share2,
   RotateCcw,
@@ -160,14 +160,24 @@ export default function ComplianceSettingsPage() {
     setIsSaving(true)
     
     try {
-      // Save settings to backend (if API endpoint available)
-      // For now, save to localStorage as fallback
-      localStorage.setItem('complianceSettings', JSON.stringify(settings))
-      
-      alert('Settings saved successfully!')
-      
-      // Optionally redirect back to compliance page
-      // router.push('/compliance')
+      // Save settings to backend API
+      const response = await fetch('/api/compliance/settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(typeof window !== 'undefined' && {
+            'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
+          })
+        },
+        credentials: 'include',
+        body: JSON.stringify(settings)
+      })
+
+      if (response.ok) {
+        alert('Settings saved successfully!')
+      } else {
+        throw new Error('Failed to save settings')
+      }
     } catch (error) {
       console.error('Error saving settings:', error)
       alert('An error occurred while saving settings')

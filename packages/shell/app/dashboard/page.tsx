@@ -1,444 +1,1251 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import Layout from '@/components/layout/Layout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { Loader2 } from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
+
+// Add shimmer animation style
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style')
+  style.textContent = `
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .animate-shimmer {
+      animation: shimmer 2s infinite;
+    }
+  `
+  if (!document.head.querySelector('style[data-shimmer]')) {
+    style.setAttribute('data-shimmer', 'true')
+    document.head.appendChild(style)
+  }
+}
+import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
+import { Button } from '@etelios/shared/components/ui'
+import { Badge } from '@etelios/shared/components/ui'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@etelios/shared/components/ui'
+import { Modal } from '@etelios/shared/components/ui'
+import { StatusBadge, SLAIndicator, SLAChip } from '@etelios/shared/components/jts'
+import { useTimerStore } from '@etelios/shared/stores'
 import { 
-  BarChart3,
-  Users,
-  DollarSign,
-  ShoppingCart,
+  Clock, 
+  Calendar,
   TrendingUp,
   TrendingDown,
-  Eye,
-  ArrowUpRight,
-  ArrowDownRight,
-  Calendar,
-  Clock,
-  AlertTriangle,
-  CheckCircle,
-  Activity,
-  PieChart,
-  LineChart,
+  Bell,
+  Search,
+  User,
+  Plus,
   Target,
+  Award,
+  DollarSign,
+  LogIn,
+  LogOut,
+  AlertCircle,
+  CheckCircle2,
+  FileText,
+  Download,
+  Users,
+  BarChart3,
+  Activity,
+  ChevronRight,
+  MapPin,
+  Coffee,
+  Play,
+  Pause,
+  Square,
+  Sparkles,
   Zap,
   Star,
-  MessageSquare,
-  Bell,
-  Settings,
-  Plus,
-  Download,
-  Loader2,
-  Shield,
-  Building2,
-  Package
+  Camera,
+  X,
+  RotateCcw,
+  CheckCircle,
+  AlertCircle as AlertCircleIcon
 } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
-import Link from 'next/link'
-import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
+import { useQuery } from '@tanstack/react-query'
+import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
+import { workforceApi } from '@/lib/api/workforceApi'
+import dynamic from 'next/dynamic'
 
-export default function DashboardPage() {
-  const { user, isAuthenticated, loading } = useAuth()
-  const router = useRouter()
-  const [selectedTimeRange, setSelectedTimeRange] = useState('7 days')
-  const [isExporting, setIsExporting] = useState(false)
-  const [redirecting, setRedirecting] = useState(false)
+// Dynamic imports for widgets
+const CheckInWidget = dynamic(() => import('@/widgets/CheckInWidget'), { ssr: false })
+const ActiveTimerWidget = dynamic(() => import('@/widgets/ActiveTimerWidget'), { ssr: false })
+const PerformanceGamifiedWidget = dynamic(() => import('@/widgets/PerformanceGamifiedWidget'), { ssr: false })
+const PayrollPreviewWidget = dynamic(() => import('@/widgets/PayrollPreviewWidget'), { ssr: false })
+const LeaveBalanceWidget = dynamic(() => import('@/widgets/LeaveBalanceWidget'), { ssr: false })
+const TodayTasksWidget = dynamic(() => import('@/widgets/TodayTasksWidget'), { ssr: false })
+const NotificationsWidget = dynamic(() => import('@/widgets/NotificationsWidget'), { ssr: false })
 
-  // Redirect to role-based dashboard if authenticated
-  useEffect(() => {
-    if (!loading && isAuthenticated && user?.role) {
-      const role = user.role.toLowerCase()
-      let redirectPath = '/dashboard-overview' // default fallback
-
-      switch (role) {
-        case 'super-admin':
-        case 'superadmin':
-          // Redirect to Admin MFE
-          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-          window.location.href = `${adminMfeUrl}/super-admin`
-          return
-          break
-        case 'admin':
-        case 'tenant-admin':
-          redirectPath = '/tenant-admin'
-          break
-        case 'hr':
-        case 'hr_manager':
-        case 'hr-manager':
-          redirectPath = '/dashboard/hr'
-          break
-        case 'finance':
-        case 'finance-manager':
-          redirectPath = '/dashboard/finance'
-          break
-        case 'manager':
-          redirectPath = '/dashboard/manager'
-          break
-        case 'employee':
-          redirectPath = '/employee-dashboard'
-          break
-        default:
-          redirectPath = '/dashboard-overview'
-      }
-
-      setRedirecting(true)
-      router.push(redirectPath)
-    } else if (!loading && !isAuthenticated) {
-      // Redirect to login if not authenticated
-      router.push('/auth/login')
-    }
-  }, [user, isAuthenticated, loading, router])
-
-  // Show loading state while checking auth or redirecting
-  if (loading || redirecting) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="text-center">
-          <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-blue-600" />
-          <p className="text-gray-600 dark:text-gray-400">Loading dashboard...</p>
-        </div>
-      </div>
-    )
+// API Functions
+const fetchAttendanceStats = async (employeeId: string) => {
+  const result = await workforceApi.getAttendanceStats(employeeId)
+  if (result.success) return result.data
+  return {
+    today: { status: 'Present', checkIn: '09:12', checkOut: null, hours: 0 },
+    weekly: { present: 5, total: 5, late: 1, early: 0 },
+    monthly: { present: 20, total: 22, late: 3, early: 1 },
+    regularityScore: 92
   }
+}
 
-  // If not authenticated, show a general dashboard preview
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-              Dashboard
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Please login to access your dashboard
-            </p>
-          </div>
-          <div className="flex justify-center">
-            <Button onClick={() => router.push('/auth/login')}>
-              Login to Continue
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
+const fetchPerformance = async (employeeId: string) => {
+  const result = await workforceApi.getPerformance(employeeId)
+  if (result.success) return result.data
+  return {
+    score: 78,
+    rating: 4.2,
+    lastReview: '2024-01-15',
+    nextReview: '2024-04-15',
+    xpScore: 78,
+    level: 4,
+    trends: [60, 65, 70, 75, 80, 78, 79] // Weekly trend data
   }
+}
 
-  // Default dashboard view (shouldn't reach here due to redirect, but just in case)
-  const stats = [
-    {
-      title: 'Total Revenue',
-      value: '$125,430',
-      change: '+12.5%',
-      changeType: 'positive',
-      icon: DollarSign,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 dark:bg-green-900/20'
-    },
-    {
-      title: 'Total Orders',
-      value: '2,847',
-      change: '+8.2%',
-      changeType: 'positive',
-      icon: ShoppingCart,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50 dark:bg-blue-900/20'
-    },
-    {
-      title: 'Active Users',
-      value: '1,234',
-      change: '+15.3%',
-      changeType: 'positive',
-      icon: Users,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50 dark:bg-purple-900/20'
-    },
-    {
-      title: 'Conversion Rate',
-      value: '3.2%',
-      change: '-2.1%',
-      changeType: 'negative',
-      icon: Target,
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-50 dark:bg-orange-900/20'
-    }
+const fetchRoster = async (employeeId: string) => {
+  const today = new Date().toISOString().split('T')[0]
+  const result = await workforceApi.getRoster(employeeId, today)
+  if (result.success && result.data?.[0]) return result.data[0]
+  return {
+    today: { shiftStart: '09:00', shiftEnd: '18:00', storeName: 'Store A' },
+    upcoming: [
+      { date: new Date(Date.now() + 86400000).toISOString().split('T')[0], shiftStart: '10:00', shiftEnd: '19:00', storeName: 'Store A' }
+    ]
+  }
+}
+
+const fetchPayroll = async (employeeId: string) => {
+  const result = await workforceApi.getPayrollPreview(employeeId)
+  if (result.success) return result.data
+  return {
+    grossSalary: 50000,
+    deductions: 5000,
+    netSalary: 32500,
+    nextPayout: '2024-01-30',
+    earnings: [],
+    deductionsList: []
+  }
+}
+
+const fetchTimeTracking = async (employeeId: string) => {
+  const today = new Date().toISOString().split('T')[0]
+  const result = await workforceApi.getTimeEntries(employeeId, today)
+  if (result.success) return result.data || []
+  return []
+}
+
+const fetchTasks = async (employeeId: string) => {
+  const result = await workforceApi.getTasks(employeeId)
+  if (result.success) return result.data || []
+  return [
+    { id: '1', title: 'Complete daily sales report', status: 'IN_PROGRESS', priority: 'HIGH', dueAt: new Date().toISOString() },
+    { id: '2', title: 'Attend briefing call', status: 'ASSIGNED', priority: 'MEDIUM', dueAt: new Date().toISOString() }
   ]
+}
 
-  const quickActions = [
-    {
-      title: 'View All Dashboards',
-      description: 'Access dashboard overview',
-      icon: BarChart3,
-      href: '/dashboard-overview',
-      color: 'bg-blue-600 hover:bg-blue-700'
-    },
-    {
-      title: 'CRM Dashboard',
-      description: 'Customer relationship management',
-      icon: Users,
-      href: '/crm', // Will route to CRM microservice root
-      color: 'bg-green-600 hover:bg-green-700'
-    },
-    {
-      title: 'Finance Dashboard',
-      description: 'Financial management',
-      icon: DollarSign,
-      href: '/financial', // Will route to Financial microservice /financial
-      color: 'bg-purple-600 hover:bg-purple-700'
-    },
-    {
-      title: 'Sales Dashboard',
-      description: 'Sales management',
-      icon: ShoppingCart,
-      href: '/sales', // Will route to Sales microservice /sales
-      color: 'bg-teal-600 hover:bg-teal-700'
-    },
-    {
-      title: 'Inventory',
-      description: 'Inventory management',
-      icon: Package,
-      href: '/inventory/dashboard', // Will route to Inventory microservice dashboard
-      color: 'bg-orange-600 hover:bg-orange-700'
-    }
+const fetchGoals = async (employeeId: string) => {
+  return {
+    assigned: 5,
+    completed: 2,
+    inProgress: 2,
+    pending: 1,
+    goals: [
+      { id: '1', title: 'Close 5 Leads', progress: 60, status: 'in-progress' },
+      { id: '2', title: 'Improve TAT', progress: 30, status: 'in-progress' },
+      { id: '3', title: 'Team Collaboration', progress: 80, status: 'in-progress' }
+    ]
+  }
+}
+
+const fetchLeaves = async (employeeId: string) => {
+  const balanceResult = await workforceApi.getLeaveBalance(employeeId)
+  const applicationsResult = await workforceApi.getLeaveApplications(employeeId)
+  return {
+    balance: balanceResult.success ? balanceResult.data : { casualLeave: { available: 6 }, sickLeave: { available: 2 } },
+    recent: applicationsResult.success ? (applicationsResult.data || []).slice(0, 3) : []
+  }
+}
+
+const fetchNotifications = async () => {
+  return {
+    system: 2,
+    hr: 1,
+    department: 3,
+    total: 6
+  }
+}
+
+// Helper Components
+const Progress = ({ value, className = '' }: { value: number; className?: string }) => (
+  <div className={`relative h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-slate-700 ${className}`}>
+    <div
+      className="h-full bg-gradient-to-r from-indigo-500 to-purple-600 transition-all duration-300"
+      style={{ width: `${Math.min(Math.max(value, 0), 100)}%` }}
+    />
+  </div>
+)
+
+const Skeleton = ({ className = '' }: { className?: string }) => (
+  <div className={`animate-pulse rounded bg-gray-200 dark:bg-slate-700 ${className}`} />
+)
+
+const GoalCard = ({ title, progress, index }: { title: string; progress: number; index: number }) => {
+  const colors = [
+    { from: 'from-blue-500', to: 'to-cyan-500', text: 'text-blue-600 dark:text-blue-300', bg: 'bg-blue-50 dark:bg-blue-500/10', border: 'border-blue-200 dark:border-blue-500/30' },
+    { from: 'from-purple-500', to: 'to-pink-500', text: 'text-purple-600 dark:text-purple-300', bg: 'bg-purple-50 dark:bg-purple-500/10', border: 'border-purple-200 dark:border-purple-500/30' },
+    { from: 'from-orange-500', to: 'to-red-500', text: 'text-orange-600 dark:text-orange-300', bg: 'bg-orange-50 dark:bg-orange-500/10', border: 'border-orange-200 dark:border-orange-500/30' },
+    { from: 'from-green-500', to: 'to-emerald-500', text: 'text-green-600 dark:text-green-300', bg: 'bg-green-50 dark:bg-green-500/10', border: 'border-green-200 dark:border-green-500/30' },
   ]
-
-  const recentActivities = [
-    {
-      icon: CheckCircle,
-      title: 'System operational',
-      time: 'Just now',
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 dark:bg-green-900/20'
-    },
-    {
-      icon: Users,
-      title: 'Welcome to Etelios ERP',
-      time: 'Just now',
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50 dark:bg-blue-900/20'
-    },
-    {
-      icon: Activity,
-      title: 'Dashboard ready',
-      time: 'Just now',
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50 dark:bg-purple-900/20'
-    }
-  ]
-
+  const color = colors[index % colors.length]
+  
   return (
-    <Layout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-            <p className="text-gray-600 dark:text-gray-400">Welcome back! Here's what's happening today.</p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button 
-              variant="outline" 
-              onClick={() => router.push('/dashboard-overview')}
-            >
-              <Eye className="h-4 w-4 mr-2" />
-              View All Dashboards
-            </Button>
-          </div>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {stats.map((stat, index) => {
-            const Icon = stat.icon
-            return (
-              <Card key={index} className="hover:shadow-lg transition-all duration-200 border-0 shadow-sm">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className={`p-3 rounded-full ${stat.bgColor}`}>
-                        <Icon className={`h-6 w-6 ${stat.color}`} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{stat.title}</p>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className={`text-xs font-medium flex items-center ${
-                        stat.changeType === 'positive' ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {stat.changeType === 'positive' ? (
-                          <ArrowUpRight className="h-3 w-3 mr-1" />
-                        ) : (
-                          <ArrowDownRight className="h-3 w-3 mr-1" />
-                        )}
-                        {stat.change}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center">
-              <Zap className="h-5 w-5 mr-2" />
-              Quick Actions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {quickActions.map((action, index) => {
-                const Icon = action.icon
-                // Helper function to get microservice URL
-                const getMicroserviceUrl = (path: string): string => {
-                  const HRMS_URL = getHRMSUrl()
-                  const CRM_URL = getCRMUrl()
-                  const INVENTORY_URL = getInventoryUrl()
-                  const FINANCE_URL = getFinancialUrl()
-                  const SALES_URL = getSalesUrl()
-                  const ADMIN_URL = getAdminUrl()
-
-                  if (path.startsWith('/crm')) {
-                    // CRM dashboard is at root
-                    return buildMicroserviceUrl(CRM_URL, path === '/crm' ? '/' : path.replace('/crm', ''))
-                  }
-                  if (path.startsWith('/financial') || path.startsWith('/finance')) {
-                    // Financial dashboard is at /financial
-                    return buildMicroserviceUrl(FINANCE_URL, path)
-                  }
-                  if (path.startsWith('/sales')) {
-                    // Sales dashboard is at /sales
-                    if (path === '/sales') {
-                      return buildMicroserviceUrl(SALES_URL, '/sales')
-                    }
-                    return buildMicroserviceUrl(SALES_URL, path)
-                  }
-                  if (path.startsWith('/inventory')) {
-                    // Special handling: /inventory/dashboard should go to /dashboard in inventory microservice
-                    if (path === '/inventory/dashboard' || path === '/inventory/overview') {
-                      return buildMicroserviceUrl(INVENTORY_URL, '/dashboard')
-                    }
-                    // Remove /inventory prefix for other routes
-                    const remainingPath = path.replace('/inventory', '') || '/dashboard'
-                    return buildMicroserviceUrl(INVENTORY_URL, remainingPath)
-                  }
-                  // Shell routes - use as is
-                  return path
-                }
-                
-                const finalHref = getMicroserviceUrl(action.href)
-                const isExternal = finalHref.startsWith('http')
-                
-                if (isExternal) {
-                  return (
-                    <Button 
-                      key={index} 
-                      className={`w-full ${action.color} text-white`}
-                      onClick={() => window.location.href = finalHref}
-                    >
-                      <Icon className="h-4 w-4 mr-2" />
-                      {action.title}
-                    </Button>
-                  )
-                }
-                
-                return (
-                  <Link key={index} href={finalHref}>
-                    <Button className={`w-full ${action.color} text-white`}>
-                      <Icon className="h-4 w-4 mr-2" />
-                      {action.title}
-                    </Button>
-                  </Link>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Revenue Chart */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <LineChart className="h-5 w-5 mr-2" />
-                Revenue Trend
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg flex items-center justify-center">
-                <div className="text-center">
-                  <LineChart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500 dark:text-gray-400">Revenue trend chart</p>
-                  <p className="text-sm text-gray-400 dark:text-gray-500">Integration with analytics service required</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Sales Distribution */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <PieChart className="h-5 w-5 mr-2" />
-                Sales Distribution
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64 bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-lg flex items-center justify-center">
-                <div className="text-center">
-                  <PieChart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500 dark:text-gray-400">Sales distribution chart</p>
-                  <p className="text-sm text-gray-400 dark:text-gray-500">Integration with analytics service required</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Recent Activities */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center">
-              <Activity className="h-5 w-5 mr-2" />
-              Recent Activities
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {recentActivities.map((activity, index) => {
-                const Icon = activity.icon
-                return (
-                  <div key={index} className={`flex items-center space-x-3 p-3 rounded-lg ${activity.bgColor} hover:opacity-80 transition-opacity`}>
-                    <Icon className={`h-5 w-5 ${activity.color}`} />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {activity.title}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {activity.time}
-                      </p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
+    <div className={`mb-3 p-3 rounded-lg border ${color.bg} ${color.border} hover:scale-105 transition-transform duration-200`}>
+      <div className={`text-sm font-medium ${color.text} mb-2 flex items-center justify-between`}>
+        <span>{title}</span>
+        <span className="text-xs font-bold">{progress}%</span>
       </div>
-    </Layout>
+      <div className="w-full bg-gray-200 dark:bg-slate-700/50 h-2.5 rounded-full mt-1 overflow-hidden relative">
+        <div 
+          style={{ width: `${progress}%` }} 
+          className={`h-full bg-gradient-to-r ${color.from} ${color.to} transition-all duration-500 rounded-full relative overflow-hidden`}
+        >
+          <div className="absolute inset-0 bg-white/20 dark:bg-white/20 animate-pulse"></div>
+        </div>
+      </div>
+      {progress === 100 && (
+        <div className="flex items-center gap-1 mt-2 text-xs text-green-600 dark:text-green-400">
+          <CheckCircle2 className="h-3 w-3" />
+          <span>Completed!</span>
+        </div>
+      )}
+    </div>
   )
 }
 
+const KPICard = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="bg-white dark:bg-slate-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-slate-700">
+    <div className="text-xs text-gray-500 dark:text-slate-400 mb-2">{title}</div>
+    <div className="text-lg font-medium text-gray-900 dark:text-slate-100">{children}</div>
+  </div>
+)
 
+const ModuleCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <div className="p-5 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow">
+    <div className="text-sm font-semibold mb-3 border-b border-gray-200 dark:border-slate-700 pb-2 text-gray-900 dark:text-slate-200">
+      {title}
+    </div>
+    {children}
+  </div>
+)
 
+export default function DashboardPage() {
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const router = useRouter()
+  const { activeTimer } = useTimerStore()
+  const HRMS_URL = getHRMSUrl()
+  
+  // Punch In/Out Modal State
+  const [showPunchModal, setShowPunchModal] = useState(false)
+  const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null)
+  const [locationError, setLocationError] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<string | null>(null)
+  const [showCamera, setShowCamera] = useState(false)
+  const [capturingPhoto, setCapturingPhoto] = useState(false)
+  const [isPunching, setIsPunching] = useState(false)
+  const [isPunchedIn, setIsPunchedIn] = useState(false)
+  const [attendanceRecordId, setAttendanceRecordId] = useState<string | null>(null)
+  const [todayAttendance, setTodayAttendance] = useState<any>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
 
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      router.push('/auth/login')
+    }
+  }, [authLoading, isAuthenticated, router])
 
+  // Handle super-admin and admin redirects
+  useEffect(() => {
+    if (!authLoading && isAuthenticated && user) {
+      if (user.role === 'super-admin') {
+        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+        if (adminMfeUrl) {
+          window.location.href = `${adminMfeUrl}/super-admin`
+          return
+        }
+      }
+      if (user.role === 'tenant-admin' || user.role === 'admin') {
+        router.push('/tenant-admin')
+        return
+      }
+    }
+  }, [authLoading, isAuthenticated, user, router])
 
+  // React Query hooks
+  const employeeId = user?.id || ''
+
+  const { data: attendanceStats, isLoading: attendanceLoading } = useQuery({
+    queryKey: ['attendance-stats', employeeId],
+    queryFn: () => fetchAttendanceStats(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  // Fetch today's attendance record for punch out
+  const { data: todayAttendanceData } = useQuery({
+    queryKey: ['today-attendance', employeeId],
+    queryFn: async () => {
+      const today = new Date().toISOString().split('T')[0]
+      const result = await workforceApi.getAttendance(employeeId, today)
+      if (result.success && result.data && result.data.length > 0) {
+        return result.data[0]
+      }
+      return null
+    },
+    enabled: !!employeeId && isAuthenticated,
+    refetchInterval: 30000, // Refetch every 30 seconds
+  })
+
+  // Update today's attendance when data changes
+  useEffect(() => {
+    if (todayAttendanceData) {
+      setTodayAttendance(todayAttendanceData)
+      setAttendanceRecordId(todayAttendanceData.id || null)
+      setIsPunchedIn(!!todayAttendanceData.checkIn && !todayAttendanceData.checkOut)
+    } else {
+      setTodayAttendance(null)
+      setAttendanceRecordId(null)
+      setIsPunchedIn(false)
+    }
+  }, [todayAttendanceData])
+
+  const { data: performance, isLoading: perfLoading } = useQuery({
+    queryKey: ['performance', employeeId],
+    queryFn: () => fetchPerformance(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const { data: roster, isLoading: rosterLoading } = useQuery({
+    queryKey: ['roster', employeeId],
+    queryFn: () => fetchRoster(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    staleTime: 10 * 60 * 1000,
+  })
+
+  const { data: payroll, isLoading: payrollLoading } = useQuery({
+    queryKey: ['payroll', employeeId],
+    queryFn: () => fetchPayroll(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    staleTime: 30 * 60 * 1000,
+  })
+
+  const { data: timeEntries = [], isLoading: timeLoading } = useQuery({
+    queryKey: ['time-tracking', employeeId],
+    queryFn: () => fetchTimeTracking(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    refetchInterval: 60000,
+  })
+
+  const { data: tasks = [], isLoading: tasksLoading } = useQuery({
+    queryKey: ['tasks', employeeId],
+    queryFn: () => fetchTasks(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    staleTime: 30 * 1000,
+  })
+
+  const { data: goals, isLoading: goalsLoading } = useQuery({
+    queryKey: ['goals', employeeId],
+    queryFn: () => fetchGoals(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const { data: leaves, isLoading: leavesLoading } = useQuery({
+    queryKey: ['leaves', employeeId],
+    queryFn: () => fetchLeaves(employeeId),
+    enabled: !!employeeId && isAuthenticated,
+    staleTime: 5 * 60 * 1000,
+  })
+
+  const { data: notifications, isLoading: notifLoading } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: fetchNotifications,
+    enabled: isAuthenticated,
+    refetchInterval: 30000,
+  })
+
+  // Cleanup camera on unmount - MUST be before any conditional returns
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop())
+        streamRef.current = null
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null
+      }
+    }
+  }, [])
+
+  // Calculate values
+  const totalHoursToday = timeEntries.reduce((sum: number, entry: any) => {
+    return sum + (entry.duration || 0)
+  }, 0)
+
+  const hoursWorked = totalHoursToday / 60
+  const hoursWorkedPercent = Math.min((hoursWorked / 8) * 100, 100)
+
+  const dueTasks = tasks.filter((t: any) => ['ASSIGNED', 'IN_PROGRESS'].includes(t.status))
+  const completedTasks = tasks.filter((t: any) => t.status === 'COMPLETED')
+
+  // AI Insights
+  const aiInsights = useMemo(() => {
+    const insights = []
+    if (roster?.today?.shiftStart) {
+      const shiftTime = new Date()
+      const [hours, minutes] = roster.today.shiftStart.split(':')
+      shiftTime.setHours(parseInt(hours), parseInt(minutes), 0)
+      const hoursUntilShift = (shiftTime.getTime() - Date.now()) / (1000 * 60 * 60)
+      if (hoursUntilShift > 0 && hoursUntilShift <= 2) {
+        insights.push(`Shift in ${Math.round(hoursUntilShift)}h`)
+      }
+    }
+    if (dueTasks.length > 0) {
+      insights.push(`${dueTasks.length} task${dueTasks.length > 1 ? 's' : ''} due`)
+    }
+    if (!todayAttendance?.checkIn && !attendanceStats?.today?.checkIn) {
+      insights.push("You haven't punched in yet")
+    }
+    return insights
+  }, [roster, dueTasks, attendanceStats])
+
+  // Helper functions - defined before conditional returns
+  const getLocation = async (): Promise<{ lat: number; lng: number } | null> => {
+    return new Promise((resolve) => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const loc = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude
+            }
+            setCurrentLocation(loc)
+            setLocationError(null)
+            resolve(loc)
+          },
+          (error) => {
+            setLocationError('Location access denied. Please enable location permissions.')
+            console.error('Location error:', error)
+            resolve(null)
+          }
+        )
+      } else {
+        setLocationError('Geolocation not supported')
+        resolve(null)
+      }
+    })
+  }
+
+  // Start camera
+  const startCamera = async () => {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera not supported in this browser')
+      }
+      
+      setShowCamera(true)
+      setPhoto(null)
+      
+      // Get location automatically
+      await getLocation()
+      
+      await new Promise(resolve => setTimeout(resolve, 300))
+      
+      if (!videoRef.current) {
+        throw new Error('Video element not found')
+      }
+      
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+          facingMode: 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        } 
+      })
+      
+      streamRef.current = stream
+      
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        
+        await new Promise((resolve, reject) => {
+          if (!videoRef.current) {
+            reject(new Error('Video element not found'))
+            return
+          }
+          
+          const video = videoRef.current
+          
+          const onLoadedMetadata = () => {
+            video.removeEventListener('loadedmetadata', onLoadedMetadata)
+            resolve(null)
+          }
+          
+          const onError = (err: Event) => {
+            video.removeEventListener('error', onError)
+            reject(err)
+          }
+          
+          video.addEventListener('loadedmetadata', onLoadedMetadata)
+          video.addEventListener('error', onError)
+          
+          video.play().catch(reject)
+        })
+      }
+    } catch (error: any) {
+      console.error('Error accessing camera:', error)
+      setShowCamera(false)
+      
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop())
+        streamRef.current = null
+      }
+      
+      const errorMessage = error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError'
+        ? 'Camera access denied. Please enable camera permissions in your browser settings.'
+        : error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError'
+        ? 'No camera found. Please connect a camera and try again.'
+        : error.message || 'Failed to access camera. Please try again.'
+      
+      alert(errorMessage)
+    }
+  }
+
+  // Capture photo
+  const capturePhoto = async () => {
+    if (!videoRef.current || !canvasRef.current) return
+    
+    setCapturingPhoto(true)
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    const context = canvas.getContext('2d')
+    
+    if (context && video.videoWidth > 0 && video.videoHeight > 0) {
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      context.drawImage(video, 0, 0)
+      
+      const photoData = canvas.toDataURL('image/jpeg', 0.8)
+      setPhoto(photoData)
+      stopCamera()
+    }
+    setCapturingPhoto(false)
+  }
+
+  // Retake photo
+  const retakePhoto = () => {
+    setPhoto(null)
+    startCamera()
+  }
+
+  // Stop camera
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop())
+      streamRef.current = null
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+    setShowCamera(false)
+  }
+
+  // Handle Punch In/Out
+  const handlePunchInOut = async () => {
+    if (isPunchedIn) {
+      // Punch Out - no photo/location required
+      if (!attendanceRecordId) {
+        alert('Attendance record not found. Please refresh the page.')
+        return
+      }
+      
+      setIsPunching(true)
+      try {
+        const result = await workforceApi.checkOut(attendanceRecordId)
+        if (result.success) {
+          setIsPunchedIn(false)
+          setAttendanceRecordId(null)
+          setShowPunchModal(false)
+          // Invalidate queries to refresh data
+          setTimeout(() => {
+            window.location.reload()
+          }, 500)
+        } else {
+          alert(result.error || 'Failed to punch out. Please try again.')
+        }
+      } catch (error) {
+        console.error('Punch out error:', error)
+        alert('An error occurred while punching out. Please try again.')
+      } finally {
+        setIsPunching(false)
+      }
+    } else {
+      // Punch In - photo and location required
+      if (!photo) {
+        alert('Please capture a photo first')
+        return
+      }
+      
+      if (!currentLocation) {
+        alert('Please allow location access')
+        return
+      }
+      
+      setIsPunching(true)
+      try {
+        const employeeId = user?.id || ''
+        const result = await workforceApi.checkIn(employeeId, currentLocation, photo)
+        if (result.success) {
+          setIsPunchedIn(true)
+          setAttendanceRecordId(result.data?.id || null)
+          setShowPunchModal(false)
+          // Invalidate queries to refresh data
+          setTimeout(() => {
+            window.location.reload()
+          }, 500)
+        } else {
+          alert(result.error || 'Failed to punch in. Please try again.')
+        }
+      } catch (error) {
+        console.error('Punch in error:', error)
+        alert('An error occurred while punching in. Please try again.')
+      } finally {
+        setIsPunching(false)
+      }
+    }
+  }
+
+  // Open punch modal
+  const openPunchModal = async () => {
+    setShowPunchModal(true)
+    setPhoto(null)
+    setCurrentLocation(null)
+    setLocationError(null)
+    
+    // Check if already punched in using today's attendance record
+    if (todayAttendance?.checkIn && !todayAttendance?.checkOut) {
+      setIsPunchedIn(true)
+      setAttendanceRecordId(todayAttendance.id || null)
+      // Auto fetch location for punch out (optional, for tracking)
+      await getLocation()
+      // Don't start camera for punch out
+    } else {
+      setIsPunchedIn(false)
+      setAttendanceRecordId(null)
+      // Auto start camera and get location for punch in
+      await startCamera()
+    }
+  }
+
+  // Close modal and cleanup
+  const closePunchModal = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop())
+      streamRef.current = null
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+    setShowCamera(false)
+    setShowPunchModal(false)
+    setPhoto(null)
+  }
+
+  const isLoading = authLoading || attendanceLoading || perfLoading || rosterLoading || 
+                    payrollLoading || timeLoading || tasksLoading || goalsLoading || 
+                    leavesLoading || notifLoading
+
+  // Show loading state
+  if (authLoading || isLoading) {
+    return (
+      <Layout>
+        <div className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-slate-100">
+          <div className="max-w-[1300px] mx-auto p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-gray-200 dark:border-slate-700">
+                  <Skeleton className="h-4 w-1/2 mb-2 bg-gray-200 dark:bg-slate-700" />
+                  <Skeleton className="h-8 w-1/3 bg-gray-200 dark:bg-slate-700" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Layout>
+    )
+  }
+
+  if (!isAuthenticated || !user) {
+    return null
+  }
+
+  // Get user initials for avatar
+  const userInitials = user.name
+    ?.split(' ')
+    .map(n => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'U'
+
+  // Get greeting
+  const getGreeting = () => {
+    const hour = new Date().getHours()
+    if (hour < 12) return 'Good Morning'
+    if (hour < 17) return 'Good Afternoon'
+    return 'Good Evening'
+  }
+
+  return (
+    <Layout>
+      <div className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-slate-100 transition-colors duration-200">
+        <div className="max-w-[1300px] mx-auto p-4 sm:p-6 space-y-6 sm:space-y-8">
+          {/* HEADER */}
+          <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 
+                flex items-center justify-center text-white text-lg font-semibold shadow-lg">
+                {userInitials}
+              </div>
+              <div>
+                <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
+                  {getGreeting()}, {user.name?.split(' ')[0] || 'User'} 👋
+                </div>
+                <div className="text-sm text-gray-600 dark:text-slate-400 capitalize">
+                  {user.role || 'Employee'} • {user.department || 'Engineering'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 flex-wrap">
+              <Button 
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg border-0"
+                onClick={openPunchModal}
+              >
+                {isPunchedIn || (todayAttendance?.checkIn && !todayAttendance?.checkOut) ? (
+                  <>
+                    <LogOut className="h-4 w-4 mr-2" />
+                    Punch Out
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-4 w-4 mr-2" />
+                    Punch In
+                  </>
+                )}
+              </Button>
+              <Button 
+                variant="outline"
+                className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-lg"
+                asChild
+              >
+                <Link href={buildMicroserviceUrl(HRMS_URL, '/leaves/apply')}>
+                  <Calendar className="h-4 w-4 mr-2" />
+                  Apply Leave
+                </Link>
+              </Button>
+            </div>
+          </header>
+
+          {/* AI STRIP */}
+          {aiInsights.length > 0 && (
+            <div className="w-full bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg p-4 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Star className="h-4 w-4 text-yellow-500 dark:text-yellow-400" />
+                <span className="text-gray-700 dark:text-slate-300">{aiInsights.join(' • ')}</span>
+              </div>
+              <div className="text-gray-500 dark:text-slate-400 text-xs sm:text-sm">Hello, {user.name?.split(' ')[0] || 'User'}</div>
+            </div>
+          )}
+
+          {/* KPI GRID */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KPICard title="Attendance Today">
+              Punch in: {todayAttendance?.checkIn || attendanceStats?.today?.checkIn || '--:--'} — Hours: {hoursWorked.toFixed(1)}
+            </KPICard>
+            <KPICard title="Leave Balance">
+              Casual: {leaves?.balance?.casualLeave?.available || 0} • Sick: {leaves?.balance?.sickLeave?.available || 0}
+            </KPICard>
+            <KPICard title="Shift Today">
+              {roster?.today?.shiftStart || '09:00'} — {roster?.today?.shiftEnd || '18:00'} • {roster?.today?.storeName || 'Store A'}
+            </KPICard>
+            <KPICard title="Tasks Summary">
+              {dueTasks.length} Due • {completedTasks.length} Completed
+            </KPICard>
+          </div>
+
+          {/* ATTENDANCE SECTION */}
+          <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg p-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Attendance</h3>
+                <p className="text-sm text-gray-600 dark:text-slate-400">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+              </div>
+              <div className="text-right">
+                <Button 
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md"
+                  asChild
+                >
+                  <Link href={buildMicroserviceUrl(HRMS_URL, '/attendance?view=employee')}>
+                    Punch In / Out
+                  </Link>
+                </Button>
+                <div className="text-sm text-gray-600 dark:text-slate-400 mt-2">Total: {hoursWorked.toFixed(1)} hrs</div>
+              </div>
+            </div>
+            <div>
+              {/* Timeline */}
+              <div className="w-full h-8 bg-gray-200 dark:bg-slate-700 rounded-full relative overflow-hidden">
+                <div 
+                  style={{ width: `${hoursWorkedPercent}%` }} 
+                  className="h-8 bg-gradient-to-r from-indigo-500 to-purple-600 transition-all duration-500"
+                />
+              </div>
+              <div className="mt-2 text-xs text-gray-600 dark:text-slate-400">
+                Timeline: {todayAttendance?.checkIn || attendanceStats?.today?.checkIn ? `Punch in ${todayAttendance?.checkIn || attendanceStats?.today?.checkIn}` : 'Not punched in'} — {todayAttendance?.checkOut || attendanceStats?.today?.checkOut ? `Punch out ${todayAttendance?.checkOut || attendanceStats?.today?.checkOut}` : (todayAttendance?.checkIn || attendanceStats?.today?.checkIn ? 'In progress' : '')}
+              </div>
+            </div>
+          </section>
+
+          {/* PERFORMANCE — GAMIFIED */}
+          <section className="bg-gradient-to-br from-white via-gray-50 to-gray-100 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 border-2 border-purple-200 dark:border-purple-500/20 rounded-xl p-6 shadow-2xl relative overflow-hidden">
+            {/* Animated Background Gradient */}
+            <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 via-pink-500/5 to-blue-500/5 animate-pulse"></div>
+            <div className="relative z-10">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Award className="h-5 w-5 text-yellow-500 dark:text-yellow-400 animate-pulse" />
+                    <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">Performance</h3>
+                  </div>
+                  <div className="text-sm text-gray-600 dark:text-slate-400">Gamified monthly progress • Level up your game! 🚀</div>
+                </div>
+                {/* Enhanced XP Score Badge */}
+                <div className="relative group">
+                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 rounded-2xl blur-xl opacity-50 group-hover:opacity-75 transition-opacity animate-pulse"></div>
+                  <div className="relative bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 px-6 py-4 rounded-2xl text-center border-2 border-white/20 shadow-2xl transform group-hover:scale-105 transition-transform duration-300">
+                    <div className="flex items-center justify-center gap-2 mb-1">
+                      <Zap className="h-5 w-5 text-yellow-300 animate-pulse" />
+                      <div className="text-4xl font-extrabold text-white drop-shadow-lg">
+                        {performance?.xpScore || performance?.score || 78}
+                      </div>
+                    </div>
+                    <div className="text-xs font-semibold text-yellow-100 uppercase tracking-wider">XP Score</div>
+                    <div className="mt-2 text-xs text-white/80">Level {Math.floor((performance?.xpScore || performance?.score || 78) / 10)}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Graph + goals */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                {/* Enhanced BAR GRAPH */}
+                <div className="md:col-span-2 h-48 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-slate-900 dark:to-slate-950 rounded-xl flex items-end px-4 gap-2 p-4 border border-purple-200 dark:border-purple-500/20 relative overflow-hidden">
+                  {/* Grid lines */}
+                  <div className="absolute inset-0 opacity-10 dark:opacity-10">
+                    {[0, 25, 50, 75, 100].map((line) => (
+                      <div
+                        key={line}
+                        className="absolute left-0 right-0 border-t border-purple-400 dark:border-purple-400"
+                        style={{ bottom: `${line}%` }}
+                      />
+                    ))}
+                  </div>
+                  <div className="relative z-10 flex items-end gap-2 w-full h-full">
+                    {(performance?.trends || [60, 65, 70, 75, 80, 78, 79]).map((v, i) => {
+                      const colors = [
+                        'from-blue-500 via-cyan-500 to-teal-500',
+                        'from-purple-500 via-pink-500 to-rose-500',
+                        'from-orange-500 via-red-500 to-pink-500',
+                        'from-green-500 via-emerald-500 to-teal-500',
+                        'from-indigo-500 via-purple-500 to-pink-500',
+                        'from-yellow-500 via-orange-500 to-red-500',
+                        'from-cyan-500 via-blue-500 to-indigo-500',
+                      ]
+                      const color = colors[i % colors.length]
+                      return (
+                        <div key={i} className="flex-1 flex flex-col items-center group cursor-pointer">
+                          <div
+                            style={{ height: `${v}%` }}
+                            className={`w-full bg-gradient-to-t ${color} rounded-t-xl transition-all duration-500 hover:scale-110 hover:shadow-lg hover:shadow-purple-500/50 relative overflow-hidden group-hover:opacity-90`}
+                            title={`Week ${i + 1}: ${v} XP`}
+                          >
+                            <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
+                            <div className="absolute top-0 left-0 right-0 h-1/3 bg-gradient-to-b from-white/30 to-transparent"></div>
+                          </div>
+                          <div className="mt-2 text-xs text-gray-600 dark:text-slate-400 group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors font-medium">
+                            W{i + 1}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div>
+                  {goals?.goals?.slice(0, 3).map((goal: any, index: number) => (
+                    <GoalCard key={goal.id} title={goal.title} progress={goal.progress} index={index} />
+                  ))}
+                  {/* Enhanced AI Insights */}
+                  <div className="mt-4 p-3 rounded-lg bg-gradient-to-r from-purple-100/80 via-pink-100/80 to-orange-100/80 dark:from-purple-500/20 dark:via-pink-500/20 dark:to-orange-500/20 border border-purple-200 dark:border-purple-500/30 backdrop-blur-sm">
+                    <div className="flex items-start gap-2">
+                      <Sparkles className="h-4 w-4 text-yellow-500 dark:text-yellow-400 flex-shrink-0 mt-0.5 animate-pulse" />
+                      <div>
+                        <div className="text-xs font-semibold text-purple-700 dark:text-purple-300 mb-1">✨ AI Insight</div>
+                        <div className="text-xs text-gray-700 dark:text-slate-300 italic leading-relaxed">
+                          You are improving faster than last month! Keep up the momentum! 🚀
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Enhanced LEVEL PROGRESS */}
+              <div className="relative">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Target className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                    <span className="text-sm font-semibold text-gray-900 dark:text-slate-200">Level Progress</span>
+                  </div>
+                  <div className="text-xs font-bold text-purple-600 dark:text-purple-300">
+                    {performance?.xpScore || performance?.score || 78}% Complete
+                  </div>
+                </div>
+                <div className="relative w-full h-4 bg-gray-200 dark:bg-slate-700/50 rounded-full overflow-hidden border border-gray-300 dark:border-slate-600">
+                  <div 
+                    className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500 transition-all duration-1000 ease-out relative overflow-hidden" 
+                    style={{ width: `${performance?.xpScore || performance?.score || 78}%` }}
+                  >
+                    {/* Animated shine effect */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer"></div>
+                    {/* Glow effect */}
+                    <div className="absolute inset-0 bg-purple-400/50 blur-sm"></div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between mt-2">
+                  <div className="text-xs text-gray-600 dark:text-slate-400">
+                    <span className="font-semibold text-purple-600 dark:text-purple-300">Level {Math.floor((performance?.xpScore || performance?.score || 78) / 10)}</span>
+                    <span className="mx-2">→</span>
+                    <span className="font-semibold text-pink-600 dark:text-pink-300">Level {Math.floor((performance?.xpScore || performance?.score || 78) / 10) + 1}</span>
+                  </div>
+                  <div className="text-xs text-gray-600 dark:text-slate-400">
+                    {100 - (performance?.xpScore || performance?.score || 78)} XP to next level
+                  </div>
+                </div>
+                {/* Motivational message */}
+                <div className="mt-3 p-2 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-500/10 dark:to-emerald-500/10 border border-green-200 dark:border-green-500/20">
+                  <div className="text-xs text-green-700 dark:text-green-300 flex items-center gap-2">
+                    <TrendingUp className="h-3 w-3" />
+                    <span>You're on fire! 🔥 Keep pushing forward!</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 4 BLOCK GRID */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* ROSTER */}
+            <ModuleCard title="Shift & Roster">
+              <div className="text-sm text-gray-700 dark:text-slate-300 mb-1">
+                Next Shift: {roster?.upcoming?.[0]?.shiftStart || roster?.today?.shiftStart || '10:00'} – {roster?.upcoming?.[0]?.shiftEnd || roster?.today?.shiftEnd || '19:00'}
+              </div>
+              <div className="text-xs text-gray-600 dark:text-slate-400 mb-3">
+                Location: {roster?.upcoming?.[0]?.storeName || roster?.today?.storeName || 'Store A'}
+              </div>
+              <Button 
+                variant="outline"
+                className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
+                asChild
+              >
+                <Link href={buildMicroserviceUrl(HRMS_URL, '/roster?view=employee')}>
+                  View Monthly Roster
+                </Link>
+              </Button>
+            </ModuleCard>
+
+            {/* JTS */}
+            <ModuleCard title="Tasks (JTS)">
+              <div className="text-sm text-gray-700 dark:text-slate-300 mb-2">
+                {dueTasks.length} Task{dueTasks.length !== 1 ? 's' : ''} Due Today
+              </div>
+              <ul className="mt-2 text-xs space-y-1 mb-3">
+                {dueTasks.slice(0, 2).map((task: any) => (
+                  <li key={task.id} className="text-gray-600 dark:text-slate-400">- {task.title}</li>
+                ))}
+                {dueTasks.length === 0 && (
+                  <li className="text-gray-600 dark:text-slate-400">- No tasks due today</li>
+                )}
+              </ul>
+              <Button 
+                variant="outline"
+                className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
+                asChild
+              >
+                <Link href={buildMicroserviceUrl(HRMS_URL, '/tasks?view=employee')}>
+                  Open Tasks
+                </Link>
+              </Button>
+            </ModuleCard>
+
+            {/* PAYROLL */}
+            <ModuleCard title="Payroll">
+              <div className="text-sm text-gray-700 dark:text-slate-300 mb-1">
+                Next Payout: {payroll?.nextPayout ? new Date(payroll.nextPayout).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : '30 Jan'}
+              </div>
+              <div className="text-xs text-gray-600 dark:text-slate-400 mb-3">
+                Last Net Pay: ₹{payroll?.netSalary?.toLocaleString('en-IN') || '32,500'}
+              </div>
+              <Button 
+                variant="outline"
+                className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
+                asChild
+              >
+                <Link href={buildMicroserviceUrl(HRMS_URL, '/payroll/payslips?view=employee')}>
+                  View Payslips
+                </Link>
+              </Button>
+            </ModuleCard>
+
+            {/* DOCUMENTS */}
+            <ModuleCard title="Documents & Announcements">
+              <div className="text-sm text-gray-700 dark:text-slate-300 mb-2">
+                {notifications?.total ? `${notifications.total} new circulars available` : 'New circulars available'}
+              </div>
+              <ul className="mt-2 text-xs space-y-1 mb-3">
+                <li className="text-gray-600 dark:text-slate-400">- Holiday List 2025</li>
+                <li className="text-gray-600 dark:text-slate-400">- Policy Update v2.1</li>
+              </ul>
+              <Button 
+                variant="outline"
+                className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
+                asChild
+              >
+                <Link href={buildMicroserviceUrl(HRMS_URL, '/hr/documents?view=employee')}>
+                  Open Documents
+                </Link>
+              </Button>
+            </ModuleCard>
+          </div>
+        </div>
+      </div>
+
+      {/* Punch In/Out Modal */}
+      <Modal
+        isOpen={showPunchModal}
+        onClose={closePunchModal}
+        title={isPunchedIn ? "Punch Out" : "Punch In"}
+        size="lg"
+        closeOnOverlayClick={false}
+      >
+        <div className="space-y-6">
+          {/* Shift Info */}
+          {roster && (
+            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+              <h4 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                Shift Information
+              </h4>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <span className="text-gray-600 dark:text-gray-400">Shift Time:</span>
+                  <p className="font-medium text-gray-900 dark:text-white">
+                    {roster.today?.shiftStart || '09:00'} - {roster.today?.shiftEnd || '18:00'}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-gray-600 dark:text-gray-400">Location:</span>
+                  <p className="font-medium text-gray-900 dark:text-white">
+                    {roster.today?.storeName || 'Store A'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Location Display */}
+          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
+            <h4 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+              <MapPin className="h-4 w-4" />
+              Current Location {isPunchedIn && <span className="text-xs text-gray-500 dark:text-gray-400">(Optional)</span>}
+            </h4>
+            {currentLocation ? (
+              <div className="text-sm">
+                <p className="text-gray-700 dark:text-gray-300">
+                  <span className="font-medium">Latitude:</span> {currentLocation.lat.toFixed(6)}
+                </p>
+                <p className="text-gray-700 dark:text-gray-300">
+                  <span className="font-medium">Longitude:</span> {currentLocation.lng.toFixed(6)}
+                </p>
+                <div className="mt-2 flex items-center gap-2 text-green-600 dark:text-green-400">
+                  <CheckCircle className="h-4 w-4" />
+                  <span className="text-xs">Location captured successfully</span>
+                </div>
+              </div>
+            ) : locationError ? (
+              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                <AlertCircleIcon className="h-4 w-4" />
+                <span className="text-sm">{isPunchedIn ? 'Location not available (optional for punch out)' : locationError}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
+                <Clock className="h-4 w-4 animate-spin" />
+                <span className="text-sm">Fetching location...</span>
+              </div>
+            )}
+          </div>
+
+          {/* Camera Section */}
+          {!isPunchedIn && (
+            <div className="space-y-4">
+              <h4 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                <Camera className="h-4 w-4" />
+                Photo Verification
+              </h4>
+              
+              {showCamera && !photo && (
+                <div className="relative bg-gray-900 rounded-lg overflow-hidden">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    className="w-full h-64 object-cover"
+                  />
+                  <canvas ref={canvasRef} className="hidden" />
+                  <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">
+                    <Button
+                      onClick={capturePhoto}
+                      disabled={capturingPhoto}
+                      className="bg-white text-gray-900 hover:bg-gray-100 rounded-full p-4"
+                    >
+                      <Camera className="h-6 w-6" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {photo && (
+                <div className="space-y-3">
+                  <div className="relative bg-gray-900 rounded-lg overflow-hidden">
+                    <img
+                      src={photo}
+                      alt="Captured photo"
+                      className="w-full h-64 object-cover"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={retakePhoto}
+                      variant="outline"
+                      className="flex-1"
+                    >
+                      <RotateCcw className="h-4 w-4 mr-2" />
+                      Retake
+                    </Button>
+                    <div className="flex-1 flex items-center justify-center text-green-600 dark:text-green-400 text-sm">
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Photo captured
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!showCamera && !photo && (
+                <div className="text-center py-8 bg-gray-100 dark:bg-gray-800 rounded-lg">
+                  <Camera className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Camera will start automatically...
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Punch In/Out Button */}
+          <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+            {isPunchedIn ? (
+              // Punch Out Button
+              <div className="space-y-3">
+                <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                  <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
+                    <CheckCircle className="h-4 w-4" />
+                    <span className="text-sm font-medium">Punched In: {todayAttendance?.checkIn || attendanceStats?.today?.checkIn || '--:--'}</span>
+                  </div>
+                </div>
+                <Button
+                  onClick={handlePunchInOut}
+                  disabled={isPunching}
+                  className="w-full bg-red-600 hover:bg-red-500 text-white py-3 text-lg font-semibold"
+                >
+                  {isPunching ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <LogOut className="h-5 w-5 mr-2" />
+                      Punch Out
+                    </>
+                  )}
+                </Button>
+              </div>
+            ) : (
+              // Punch In Button
+              <div className="space-y-3">
+                <Button
+                  onClick={handlePunchInOut}
+                  disabled={isPunching || !photo || !currentLocation}
+                  className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isPunching ? (
+                    <>
+                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="h-5 w-5 mr-2" />
+                      Punch In
+                    </>
+                  )}
+                </Button>
+                {(!photo || !currentLocation) && (
+                  <div className="space-y-1">
+                    {!photo && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 text-center flex items-center justify-center gap-1">
+                        <AlertCircleIcon className="h-3 w-3" />
+                        Please capture photo
+                      </p>
+                    )}
+                    {!currentLocation && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 text-center flex items-center justify-center gap-1">
+                        <AlertCircleIcon className="h-3 w-3" />
+                        Please allow location access
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
+    </Layout>
+  )
+}

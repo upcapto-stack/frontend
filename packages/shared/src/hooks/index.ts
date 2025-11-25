@@ -1,3 +1,5 @@
 // Export all hooks
-export { useAuth } from './useAuth';
-export { useGlobalTheme } from './useGlobalTheme';
+export * from './useLazyLoad';
+export * from './useOptimizedFetch';
+// Note: useAuth is exported from stores, not here
+export * from './useGlobalTheme';

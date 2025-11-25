@@ -52,45 +52,31 @@ export default function TenantDashboard() {
   const [isDarkMode, setIsDarkMode] = useState(false)
 
   useEffect(() => {
-    // Simulate API call
+    // Fetch tenant data from backend API
     const fetchTenantData = async () => {
       setLoading(true)
       try {
-        // Mock data - replace with actual API call
-        const mockData: TenantData = {
-          currentTenant: {
-            id: 'tenant-1',
-            name: 'Optical Store A',
-            domain: 'storea.etelios.com',
-            status: 'active',
-            users: 25,
-            storage: 2.5,
-            branding: {
-              logo: '/logo-store-a.png',
-              primaryColor: '#3B82F6',
-              secondaryColor: '#1E40AF'
-            }
+        const response = await fetch('/api/admin/tenants/dashboard', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(typeof window !== 'undefined' && {
+              'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
+            })
           },
-          allTenants: [
-            { id: 'tenant-1', name: 'Optical Store A', domain: 'storea.etelios.com', status: 'active', users: 25, createdAt: '2024-01-01' },
-            { id: 'tenant-2', name: 'Optical Store B', domain: 'storeb.etelios.com', status: 'active', users: 18, createdAt: '2024-01-15' },
-            { id: 'tenant-3', name: 'Optical Store C', domain: 'storec.etelios.com', status: 'inactive', users: 12, createdAt: '2024-02-01' }
-          ],
-          tenantStats: {
-            totalTenants: 3,
-            activeTenants: 2,
-            totalUsers: 55,
-            totalStorage: 7.5
-          },
-          recentActivities: [
-            { id: '1', tenant: 'Optical Store A', action: 'User created', timestamp: '2024-01-15 10:30', status: 'success' },
-            { id: '2', tenant: 'Optical Store B', action: 'Branding updated', timestamp: '2024-01-15 09:45', status: 'success' },
-            { id: '3', tenant: 'Optical Store C', action: 'Tenant suspended', timestamp: '2024-01-15 08:30', status: 'warning' }
-          ]
+          credentials: 'include'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          setTenantData(data.data || data)
+        } else {
+          console.error('Failed to fetch tenant data from API')
+          setTenantData(null)
         }
-        setTenantData(mockData)
       } catch (error) {
         console.error('Error fetching tenant data:', error)
+        setTenantData(null)
       } finally {
         setLoading(false)
       }

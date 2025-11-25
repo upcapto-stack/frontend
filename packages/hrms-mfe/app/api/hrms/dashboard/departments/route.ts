@@ -5,31 +5,9 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
-// Mock data for departments
-const mockDepartments = [
-  { name: 'Optometry', employees: 156, growth: 12.5, color: 'bg-blue-500' },
-  { name: 'Sales', employees: 234, growth: 8.2, color: 'bg-green-500' },
-  { name: 'HR', employees: 45, growth: 15.3, color: 'bg-purple-500' },
-  { name: 'Technology', employees: 189, growth: 22.1, color: 'bg-orange-500' },
-  { name: 'Finance', employees: 78, growth: 5.7, color: 'bg-pink-500' },
-  { name: 'Marketing', employees: 67, growth: 18.9, color: 'bg-indigo-500' },
-  { name: 'Operations', employees: 113, growth: 9.8, color: 'bg-cyan-500' }
-]
-
 // GET /api/hr/dashboard/departments
 export async function GET(request: NextRequest) {
   try {
-    // If using mock data, return immediately
-    if (USE_MOCK) {
-      return NextResponse.json({
-        success: true,
-        data: mockDepartments,
-        message: 'Department statistics retrieved successfully (mock data)'
-      })
-    }
-
     // Try to fetch from real backend API - try multiple endpoint patterns
     try {
       // Check if base URL already includes /api, adjust endpoints accordingly
@@ -37,8 +15,8 @@ export async function GET(request: NextRequest) {
       const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/dashboard/departments`,
         `${BACKEND_API_URL}/dashboard/departments`,
-        `${API_BASE_URL}${apiPrefix}/hr/dashboard/departments`,
-        `${API_BASE_URL}${apiPrefix}/dashboard/departments`
+        `${API_BASE_URL}/api/hr/dashboard/departments`,
+        `${API_BASE_URL}/api/dashboard/departments`
       ]
 
       let response: Response | null = null
@@ -75,12 +53,12 @@ export async function GET(request: NextRequest) {
       }
 
       if (!response || !response.ok) {
-        console.warn(`All backend endpoints failed, falling back to mock data. Last error:`, lastError?.message)
+        console.error(`All backend endpoints failed for departments. Last error:`, (lastError as Error)?.message)
         return NextResponse.json({
-          success: true,
-          data: mockDepartments,
-          message: 'Department statistics retrieved successfully (fallback to mock data)'
-        })
+          success: false,
+          error: 'Failed to fetch department statistics from backend',
+          message: 'Backend API is unavailable. Please try again later.'
+        }, { status: 503 })
       }
 
       const data = await response.json()
@@ -100,12 +78,12 @@ export async function GET(request: NextRequest) {
       })
 
     } catch (backendError) {
-      console.warn('Backend API error, falling back to mock data:', backendError)
+      console.error('Backend API error:', backendError)
       return NextResponse.json({
-        success: true,
-        data: mockDepartments,
-        message: 'Department statistics retrieved successfully (fallback to mock data)'
-      })
+        success: false,
+        error: 'Failed to fetch department statistics from backend',
+        message: 'Backend API is unavailable. Please try again later.'
+      }, { status: 503 })
     }
 
   } catch (error) {

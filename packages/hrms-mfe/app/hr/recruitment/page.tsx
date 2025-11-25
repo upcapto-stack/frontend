@@ -41,126 +41,55 @@ export default function RecruitmentManagementPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
 
-  // Mock data for demonstration
-  const mockJobs = [
-    {
-      id: '1',
-      title: 'Store Manager',
-      department: 'Sales',
-      location: 'Mumbai Central',
-      type: 'Full-time',
-      experience: '3-5 years',
-      salary: '₹8-12 LPA',
-      status: 'ACTIVE',
-      postedDate: '2024-01-15',
-      applications: 25,
-      interviews: 8,
-      hired: 0
-    },
-    {
-      id: '2',
-      title: 'Optometrist',
-      department: 'Medical',
-      location: 'Delhi NCR',
-      type: 'Full-time',
-      experience: '2-4 years',
-      salary: '₹6-10 LPA',
-      status: 'ACTIVE',
-      postedDate: '2024-01-12',
-      applications: 18,
-      interviews: 5,
-      hired: 0
-    },
-    {
-      id: '3',
-      title: 'Lab Technician',
-      department: 'Technical',
-      location: 'Bangalore Central',
-      type: 'Full-time',
-      experience: '1-3 years',
-      salary: '₹4-7 LPA',
-      status: 'CLOSED',
-      postedDate: '2024-01-08',
-      applications: 32,
-      interviews: 12,
-      hired: 1
-    }
-  ]
-
-  const mockCandidates = [
-    {
-      id: '1',
-      name: 'Rajesh Kumar',
-      email: 'rajesh.kumar@email.com',
-      phone: '+91 98765 43210',
-      position: 'Store Manager',
-      experience: '4 years',
-      currentCompany: 'Reliance Retail',
-      status: 'SHORTLISTED',
-      appliedDate: '2024-01-16',
-      resume: 'rajesh_kumar_resume.pdf',
-      skills: ['Team Management', 'Sales', 'Customer Service'],
-      rating: 4.5
-    },
-    {
-      id: '2',
-      name: 'Priya Sharma',
-      email: 'priya.sharma@email.com',
-      phone: '+91 98765 43211',
-      position: 'Optometrist',
-      experience: '3 years',
-      currentCompany: 'Titan Eye+',
-      status: 'INTERVIEWED',
-      appliedDate: '2024-01-14',
-      resume: 'priya_sharma_resume.pdf',
-      skills: ['Optometry', 'Patient Care', 'Diagnosis'],
-      rating: 4.8
-    },
-    {
-      id: '3',
-      name: 'Amit Patel',
-      email: 'amit.patel@email.com',
-      phone: '+91 98765 43212',
-      position: 'Lab Technician',
-      experience: '2 years',
-      currentCompany: 'Lenskart',
-      status: 'REJECTED',
-      appliedDate: '2024-01-10',
-      resume: 'amit_patel_resume.pdf',
-      skills: ['Lab Testing', 'Quality Control', 'Equipment Maintenance'],
-      rating: 3.2
-    }
-  ]
-
-  const mockInterviews = [
-    {
-      id: '1',
-      candidateName: 'Rajesh Kumar',
-      position: 'Store Manager',
-      interviewer: 'HR Manager',
-      scheduledDate: '2024-01-20',
-      time: '10:00 AM',
-      type: 'Technical',
-      status: 'SCHEDULED',
-      location: 'Mumbai Office'
-    },
-    {
-      id: '2',
-      candidateName: 'Priya Sharma',
-      position: 'Optometrist',
-      interviewer: 'Medical Director',
-      scheduledDate: '2024-01-18',
-      time: '2:00 PM',
-      type: 'HR',
-      status: 'COMPLETED',
-      location: 'Delhi Office'
-    }
-  ]
-
   useEffect(() => {
-    setJobs(mockJobs)
-    setCandidates(mockCandidates)
-    setInterviews(mockInterviews)
+    const fetchRecruitmentData = async () => {
+      setLoading(true)
+      try {
+        // Try to fetch jobs, candidates, and interviews from API
+        // If APIs don't exist yet, show empty state
+        const [jobsRes, candidatesRes, interviewsRes] = await Promise.all([
+          fetch('/api/hr/recruitment/jobs', { credentials: 'include' }).catch(() => null),
+          fetch('/api/hr/recruitment/candidates', { credentials: 'include' }).catch(() => null),
+          fetch('/api/hr/recruitment/interviews', { credentials: 'include' }).catch(() => null)
+        ])
+
+        if (jobsRes?.ok) {
+          const jobsData = await jobsRes.json()
+          if (jobsData.success && jobsData.data) {
+            setJobs(jobsData.data)
+          }
+        } else {
+          setJobs([])
+        }
+
+        if (candidatesRes?.ok) {
+          const candidatesData = await candidatesRes.json()
+          if (candidatesData.success && candidatesData.data) {
+            setCandidates(candidatesData.data)
+          }
+        } else {
+          setCandidates([])
+        }
+
+        if (interviewsRes?.ok) {
+          const interviewsData = await interviewsRes.json()
+          if (interviewsData.success && interviewsData.data) {
+            setInterviews(interviewsData.data)
+          }
+        } else {
+          setInterviews([])
+        }
+      } catch (error) {
+        console.error('Error loading recruitment data:', error)
+        setJobs([])
+        setCandidates([])
+        setInterviews([])
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchRecruitmentData()
   }, [])
 
   const getStatusBadge = (status: string) => {

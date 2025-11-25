@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for bulk attendance, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for bulk attendance, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     const results = []
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
         errors.push({
           employeeId,
           success: false,
-          error: error instanceof Error ? error.message : 'Unknown error'
+          error: error instanceof Error ? (error as Error)?.message : 'Unknown error'
         })
       }
     }

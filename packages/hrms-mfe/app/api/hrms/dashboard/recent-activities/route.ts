@@ -5,64 +5,10 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
-// Mock data for recent activities
-const mockRecentActivities = [
-  { 
-    id: 1, 
-    type: 'hire', 
-    employee: 'Sarah Johnson', 
-    department: 'Optometry', 
-    time: '2 hours ago', 
-    status: 'completed' 
-  },
-  { 
-    id: 2, 
-    type: 'leave', 
-    employee: 'Michael Chen', 
-    department: 'Sales', 
-    time: '4 hours ago', 
-    status: 'pending' 
-  },
-  { 
-    id: 3, 
-    type: 'promotion', 
-    employee: 'Priya Sharma', 
-    department: 'HR', 
-    time: '1 day ago', 
-    status: 'completed' 
-  },
-  { 
-    id: 4, 
-    type: 'training', 
-    employee: 'Raj Patel', 
-    department: 'Technology', 
-    time: '2 days ago', 
-    status: 'in-progress' 
-  },
-  { 
-    id: 5, 
-    type: 'attendance', 
-    employee: 'Lisa Wang', 
-    department: 'Finance', 
-    time: '3 days ago', 
-    status: 'completed' 
-  }
-]
-
 // GET /api/hr/dashboard/recent-activities
+// Note: All requests go to backend API - no mock data
 export async function GET(request: NextRequest) {
   try {
-    // If using mock data, return immediately
-    if (USE_MOCK) {
-      return NextResponse.json({
-        success: true,
-        data: mockRecentActivities,
-        message: 'Recent activities retrieved successfully (mock data)'
-      })
-    }
-
     // Try to fetch from real backend API - try multiple endpoint patterns
     try {
       // Check if base URL already includes /api, adjust endpoints accordingly
@@ -70,8 +16,8 @@ export async function GET(request: NextRequest) {
       const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/dashboard/recent-activities`,
         `${BACKEND_API_URL}/dashboard/recent-activities`,
-        `${API_BASE_URL}${apiPrefix}/hr/dashboard/recent-activities`,
-        `${API_BASE_URL}${apiPrefix}/dashboard/recent-activities`
+        `${API_BASE_URL}/api/hr/dashboard/recent-activities`,
+        `${API_BASE_URL}/api/dashboard/recent-activities`
       ]
 
       let response: Response | null = null
@@ -108,12 +54,12 @@ export async function GET(request: NextRequest) {
       }
 
       if (!response || !response.ok) {
-        console.warn(`All backend endpoints failed, falling back to mock data. Last error:`, lastError?.message)
+        console.error(`All backend endpoints failed for recent activities. Last error:`, (lastError as Error)?.message)
         return NextResponse.json({
-          success: true,
-          data: mockRecentActivities,
-          message: 'Recent activities retrieved successfully (fallback to mock data)'
-        })
+          success: false,
+          error: 'Failed to fetch recent activities from backend',
+          message: 'Backend API is unavailable. Please try again later.'
+        }, { status: 503 })
       }
 
       const data = await response.json()
@@ -124,12 +70,12 @@ export async function GET(request: NextRequest) {
       })
 
     } catch (backendError) {
-      console.warn('Backend API error, falling back to mock data:', backendError)
+      console.error('Backend API error:', backendError)
       return NextResponse.json({
-        success: true,
-        data: mockRecentActivities,
-        message: 'Recent activities retrieved successfully (fallback to mock data)'
-      })
+        success: false,
+        error: 'Failed to fetch recent activities from backend',
+        message: 'Backend API is unavailable. Please try again later.'
+      }, { status: 503 })
     }
 
   } catch (error) {

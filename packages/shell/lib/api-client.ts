@@ -14,10 +14,12 @@ if (typeof window !== 'undefined') {
 
 // API Configuration - Now uses centralized microservice registry
 // The registry automatically handles all microservice URLs
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
 if (!API_BASE_URL) {
-  } else if (!API_BASE_URL.includes('/api')) {
-  }
+  console.warn('⚠️ NEXT_PUBLIC_API_BASE_URL is not set. Please set it in your .env.local file')
+} else if (!API_BASE_URL.includes('/api')) {
+  console.warn('⚠️ API_BASE_URL should include /api suffix')
+}
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000') // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3')
 

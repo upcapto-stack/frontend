@@ -2,6 +2,10 @@ import type { Metadata } from 'next'
 import { Poppins } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/contexts/ThemeContext'
+import { ErrorBoundary } from '@etelios/shared/components/ErrorBoundary'
+import { ServiceWorkerRegistration } from './components/ServiceWorkerRegistration'
+import { NotificationProvider } from '@/context/NotificationContext'
+import { QueryProvider } from './providers/QueryProvider'
 
 // Load Poppins font using Next.js font optimization
 const poppins = Poppins({
@@ -14,6 +18,28 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: 'Etelios - Your Business Buddy',
   description: 'An AI-powered co-founder that works while you sleep. Never miss a business opportunity again!',
+  manifest: '/manifest.json',
+  themeColor: '#FF4F00',
+  viewport: {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 5,
+  },
+  icons: {
+    icon: '/favicon.ico',
+    apple: '/logo-default.png',
+  },
+  openGraph: {
+    title: 'Etelios - Your Business Buddy',
+    description: 'An AI-powered co-founder that works while you sleep.',
+    type: 'website',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Etelios - Your Business Buddy',
+    description: 'An AI-powered co-founder that works while you sleep.',
+  },
 }
 
 export default function RootLayout({
@@ -24,9 +50,16 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className={poppins.variable}>
       <body suppressHydrationWarning className={poppins.className}>
-        <ThemeProvider>
-          {children}
-        </ThemeProvider>
+        <ServiceWorkerRegistration />
+        <ErrorBoundary>
+          <QueryProvider>
+            <ThemeProvider>
+              <NotificationProvider>
+                {children}
+              </NotificationProvider>
+            </ThemeProvider>
+          </QueryProvider>
+        </ErrorBoundary>
       </body>
     </html>
   )

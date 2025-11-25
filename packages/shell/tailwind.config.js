@@ -20,6 +20,28 @@ module.exports = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        etelios: {
+          primary: '#2563EB',
+          'primary-dark': '#1E40AF',
+          'primary-light': '#60A5FA',
+        },
+        semantic: {
+          success: '#10B981',
+          warning: '#F59E0B',
+          error: '#EF4444',
+          critical: '#DC2626',
+          info: '#3B82F6',
+        },
+        status: {
+          draft: '#9CA3AF',
+          pending: '#F59E0B',
+          assigned: '#3B82F6',
+          accepted: '#8B5CF6',
+          inprogress: '#10B981',
+          onhold: '#F59E0B',
+          completed: '#10B981',
+          rejected: '#EF4444',
+        },
         primary: {
           50: '#eff6ff',
           100: '#dbeafe',

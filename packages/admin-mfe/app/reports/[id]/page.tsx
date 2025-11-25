@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, use } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,8 @@ import {
   RefreshCw
 } from 'lucide-react'
 
-export default function ReportView({ params }: { params: { id: string } }) {
+export default function ReportView({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
   const router = useRouter()
   const [isRefreshing, setIsRefreshing] = useState(false)
 

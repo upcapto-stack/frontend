@@ -488,7 +488,7 @@ export default function CustomerManagementDashboard() {
                         </div>
                         <div>
                           <Label className={darkMode ? 'text-gray-300' : 'text-gray-700'}>Gender</Label>
-                          <Select value={newCustomer.gender} onValueChange={(value: any) => setNewCustomer({ ...newCustomer, gender: value })}>
+                          <Select value={newCustomer.gender} onValueChange={(value: 'male' | 'female' | 'other') => setNewCustomer({ ...newCustomer, gender: value })}>
                             <SelectTrigger className={darkMode ? 'bg-gray-700 border-gray-600 text-white' : ''}>
                               <SelectValue />
                             </SelectTrigger>

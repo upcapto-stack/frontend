@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -10,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Calendar, Upload, X, FileText, Phone, Mail, User, Plus } from 'lucide-react'
+import { handleBackToShell } from '@/lib/back-navigation'
 
 export default function ApplyLeavePage() {
   const router = useRouter()
@@ -92,7 +92,8 @@ export default function ApplyLeavePage() {
       })
       
       if (response.ok) {
-        router.push('/leaves/dashboard')
+        // Redirect back to shell dashboard after successful submission
+        handleBackToShell('hrms_referrer')
       }
     } catch (error) {
       console.error('Error submitting leave request:', error)
@@ -112,16 +113,37 @@ export default function ApplyLeavePage() {
   ]
 
   return (
-    <Layout title="Apply for Leave" subtitle="Fill in the details below to submit your leave application">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <span>Home</span>
-          <span>›</span>
-          <span>Leave Management</span>
-          <span>›</span>
-          <span className="text-gray-900 dark:text-white">Apply Leave</span>
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
+      {/* Simple Header - No Navbar/Sidebar */}
+      <header className="bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  // Go back to shell dashboard
+                  handleBackToShell('hrms_referrer')
+                }}
+                className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Dashboard
+              </Button>
+              <div className="h-6 w-px bg-gray-300 dark:bg-gray-600" />
+              <div>
+                <h1 className="text-lg font-semibold text-gray-900 dark:text-white">Apply for Leave</h1>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Fill in the details below to submit your leave application</p>
+              </div>
+            </div>
+          </div>
         </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="space-y-6">
 
         {/* Form Header */}
         <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
@@ -495,7 +517,7 @@ export default function ApplyLeavePage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => router.back()}
+              onClick={() => handleBackToShell('hrms_referrer')}
               className="dark:bg-gray-700 dark:text-white dark:border-gray-600"
             >
               Cancel
@@ -519,7 +541,8 @@ export default function ApplyLeavePage() {
             </Button>
           </div>
         </form>
-      </div>
-    </Layout>
+        </div>
+      </main>
+    </div>
   )
 }

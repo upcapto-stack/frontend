@@ -24,7 +24,8 @@ import {
   usePlatformMetrics, 
   useTenants, 
   useSystemAlerts, 
-  useRecentActivities 
+  useRecentActivities,
+  useSystemHealth
 } from '@/hooks/useApi'
 
 // Import tab components
@@ -100,7 +101,7 @@ export default function SuperAdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview')
   const [timeRange, setTimeRange] = useState('7d')
 
-  // API Hooks for real data
+  // API Hooks for real data - NO MOCK DATA
   const { data: platformMetrics, loading: metricsLoading, error: metricsError, refetch: refetchMetrics } = usePlatformMetrics()
   const { data: tenantsData, loading: tenantsLoading, error: tenantsError, refetch: refetchTenants } = useTenants({ 
     search: searchTerm, 
@@ -108,6 +109,7 @@ export default function SuperAdminDashboard() {
   })
   const { data: systemAlerts, loading: alertsLoading, refetch: refetchAlerts } = useSystemAlerts()
   const { data: recentActivities, loading: activitiesLoading, refetch: refetchActivities } = useRecentActivities(10)
+  const { data: systemHealth, loading: healthLoading, refetch: refetchHealth } = useSystemHealth()
 
   // Extract tenants from API response
   const tenants = tenantsData?.data || []
@@ -122,13 +124,11 @@ export default function SuperAdminDashboard() {
       const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
       const userRole = localStorage.getItem('userRole') || localStorage.getItem('user_role')
       
-      // For testing - temporarily allow access without authentication
+      // Require proper authentication - no demo credentials
       if (!token || (userRole !== 'super-admin' && userRole !== 'super_admin')) {
-        console.log('⚠️ Admin MFE: No authentication found, setting demo credentials for testing')
-        // Set demo credentials for testing
-        localStorage.setItem('auth-token', 'demo-token-123')
-        localStorage.setItem('userRole', 'super-admin')
+        console.error('⚠️ Admin MFE: Authentication required')
         setAuthChecked(true)
+        // Redirect to login or show error
         return
       }
       
@@ -146,7 +146,8 @@ export default function SuperAdminDashboard() {
         refetchMetrics(),
         refetchTenants(),
         refetchAlerts(),
-        refetchActivities()
+        refetchActivities(),
+        refetchHealth()
       ])
     } catch (error) {
       console.error('Error refreshing data:', error)
@@ -347,6 +348,7 @@ export default function SuperAdminDashboard() {
                 setTimeRange={setTimeRange}
                 loading={loading}
                 error={metricsError}
+                systemHealth={systemHealth}
               />
             </TabsContent>
 

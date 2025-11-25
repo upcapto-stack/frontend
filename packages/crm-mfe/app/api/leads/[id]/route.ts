@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 // GET /api/leads/[id] - Get lead by ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const leadId = params.id
+    const { id: leadId } = await params
 
     // Mock lead data - in real implementation, fetch from database
     const leads = {
@@ -216,10 +216,10 @@ export async function GET(
 // PUT /api/leads/[id] - Update lead by ID
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const leadId = params.id
+    const { id: leadId } = await params
     const body = await request.json()
 
     // In real implementation, check if lead exists and update
@@ -253,10 +253,10 @@ export async function PUT(
 // DELETE /api/leads/[id] - Delete lead by ID
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const leadId = params.id
+    const { id: leadId } = await params
 
     // In real implementation, check if lead exists and delete
     console.log('Deleting lead:', leadId)

@@ -10,10 +10,10 @@ const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
     const body = await request.json().catch(() => ({}))
     const { notes } = body
 
@@ -73,7 +73,7 @@ export async function POST(
         }
       }
 
-      console.warn(`All backend endpoints failed for time tracking stop, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for time tracking stop, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Fallback to mock response

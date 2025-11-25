@@ -78,31 +78,26 @@ export async function PATCH(
         }
       }
 
-      console.warn(`All backend endpoints failed for status update, falling back to mock data. Last error:`, lastError?.message)
-    }
-
-    // Fallback to mock data
-    const employeeIndex = mockEmployees.findIndex(emp => emp.id === id || emp.employeeId === id)
-
-    if (employeeIndex === -1) {
+      console.error(`All backend endpoints failed for status update. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
-        { success: false, error: 'Employee not found' },
-        { status: 404 }
+        { 
+          success: false, 
+          error: 'Failed to update employee status in backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
       )
     }
 
-    // Update mock employee status
-    mockEmployees[employeeIndex] = {
-      ...mockEmployees[employeeIndex],
-      status: status,
-      updatedAt: new Date().toISOString()
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockEmployees[employeeIndex],
-      message: 'Employee status updated successfully (mock data)'
-    })
+    // If USE_MOCK is true (shouldn't happen), return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error updating employee status:', error)
     return NextResponse.json(

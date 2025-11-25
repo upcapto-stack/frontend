@@ -125,8 +125,39 @@ export default function LoginPage() {
     setErrors({})
     
     try {
-      // Use mock login (works without backend)
-      const authResponse = await mockLogin(formData.email, formData.password)
+      // Try backend login first, fallback to mock if backend unavailable
+      let authResponse: AuthResponse
+      const credentials: LoginCredentials = {
+        email: formData.email,
+        password: formData.password,
+        rememberMe: formData.rememberMe
+      }
+
+      try {
+        // Try real backend API login
+        authResponse = await authService.login(credentials)
+      } catch (backendError: any) {
+        // Only allow mock fallback in development mode
+        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production' || process.env.NODE_ENV === 'production'
+        
+        // Check if it's an abort/timeout error
+        const isAbortError = backendError?.name === 'AbortError' || 
+                            backendError?.message?.includes('timeout') ||
+                            backendError?.message?.includes('aborted')
+        
+        if (isProduction) {
+          // In production, don't fallback to mock - show error instead
+          throw new Error(backendError.message || 'Login failed. Please check your credentials.')
+        } else {
+          // Development mode: fallback to mock login if backend unavailable
+          if (isAbortError) {
+            console.warn('Backend request timed out or was aborted, using mock login')
+          } else {
+            console.warn('Backend login failed, using mock login:', backendError.message)
+          }
+          authResponse = await mockLogin(formData.email, formData.password)
+        }
+      }
       
       // Get Admin MFE URL for super-admin
       const getAdminMfeUrl = () => {
@@ -152,18 +183,38 @@ export default function LoginPage() {
           }
           break
         case 'admin':
+        case 'tenant-admin':
           redirectPath = '/tenant-admin'
           break
         case 'hr':
+        case 'hr-head':
+        case 'hr-manager':
+        case 'hr-staff':
           // Direct redirect to HRMS dashboard
           const HRMS_URL = getHRMSUrl()
           redirectPath = buildMicroserviceUrl(HRMS_URL, '/')
           break
         case 'employee':
-          redirectPath = '/employee-dashboard'
-          break
         case 'manager':
-          redirectPath = '/dashboard/manager'
+        case 'moc':
+        case 'module-owner':
+        case 'finance-head':
+        case 'finance-manager':
+        case 'finance-staff':
+        case 'finance':
+        case 'sales-head':
+        case 'sales-manager':
+        case 'sales-staff':
+        case 'sales':
+        case 'store-manager':
+        case 'store-staff':
+        case 'store':
+        case 'inventory-head':
+        case 'hr-head':
+        case 'hr-manager':
+        case 'hr-staff':
+          // All employees go to unified /dashboard
+          redirectPath = '/dashboard'
           break
         default:
           redirectPath = '/dashboard'
@@ -188,7 +239,40 @@ export default function LoginPage() {
     
     try {
       setFormData(prev => ({ ...prev, email, password: 'password123' }))
-      const authResponse = await mockLogin(email, 'password123')
+      
+      // Try backend login first, fallback to mock if backend unavailable
+      let authResponse: AuthResponse
+      const credentials: LoginCredentials = {
+        email: email,
+        password: 'password123',
+        rememberMe: false
+      }
+
+      try {
+        // Try real backend API login
+        authResponse = await authService.login(credentials)
+      } catch (backendError: any) {
+        // Only allow mock fallback in development mode
+        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production' || process.env.NODE_ENV === 'production'
+        
+        // Check if it's an abort/timeout error
+        const isAbortError = backendError?.name === 'AbortError' || 
+                            backendError?.message?.includes('timeout') ||
+                            backendError?.message?.includes('aborted')
+        
+        if (isProduction) {
+          // In production, don't fallback to mock - show error instead
+          throw new Error(backendError.message || 'Login failed. Please check your credentials.')
+        } else {
+          // Development mode: fallback to mock login if backend unavailable
+          if (isAbortError) {
+            console.warn('Backend request timed out or was aborted, using mock login')
+          } else {
+            console.warn('Backend login failed, using mock login:', backendError.message)
+          }
+          authResponse = await mockLogin(email, 'password123')
+        }
+      }
       
       // Get Admin MFE URL for super-admin
       const getAdminMfeUrl = () => {
@@ -202,34 +286,22 @@ export default function LoginPage() {
       
       // Determine redirect path based on role
       let redirectPath = '/dashboard'
-      switch (authResponse.user.role) {
-        case 'super-admin':
-        case 'super_admin':
-          const adminUrl = getAdminMfeUrl()
-          if (adminUrl) {
-            redirectPath = `${adminUrl}/super-admin`
-          } else {
-            // Fallback to shell dashboard if admin URL not configured
-            redirectPath = '/dashboard'
-          }
-          break
-        case 'admin':
-          redirectPath = '/tenant-admin'
-          break
-        case 'hr':
-          // Direct redirect to HRMS dashboard
-          const HRMS_URL = getHRMSUrl()
-          redirectPath = buildMicroserviceUrl(HRMS_URL, '/')
-          break
-        case 'employee':
-          redirectPath = '/employee-dashboard'
-          break
-        case 'manager':
-          redirectPath = '/dashboard/manager'
-          break
-        default:
-          redirectPath = '/dashboard'
+      
+      // Super-admin → Admin MFE (separate dashboard)
+      if (authResponse.user.role === 'super-admin' || authResponse.user.role === 'super_admin') {
+        const adminUrl = getAdminMfeUrl()
+        if (adminUrl) {
+          redirectPath = `${adminUrl}/super-admin`
+        } else {
+          redirectPath = '/dashboard' // Fallback if admin MFE not configured
+        }
       }
+      // Admin/Tenant-admin → Separate tenant-admin dashboard
+      else if (authResponse.user.role === 'tenant-admin' || authResponse.user.role === 'admin') {
+        redirectPath = '/tenant-admin'
+      }
+      // All other employees → Unified /dashboard with dynamic widgets
+      // Widgets will be filtered based on permissions automatically
       
       // Use window.location for reliable redirect
       await new Promise(resolve => setTimeout(resolve, 300))
@@ -399,7 +471,8 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Quick Mock Login for Testing */}
+            {/* Quick Mock Login for Testing - Only in Development */}
+            {process.env.NEXT_PUBLIC_APP_ENV !== 'production' && process.env.NODE_ENV !== 'production' && (
             <div className="mt-6">
               <div className="bg-yellow-50 dark:bg-yellow-900/20 backdrop-blur-sm border-2 border-yellow-300 dark:border-yellow-700 rounded-xl p-4 shadow-lg">
                 <h3 className="text-sm font-bold text-center text-yellow-800 dark:text-yellow-300 mb-3">
@@ -477,6 +550,7 @@ export default function LoginPage() {
                 </p>
               </div>
             </div>
+            )}
 
             {/* Alternative Login Methods */}
             <div className="mt-8">

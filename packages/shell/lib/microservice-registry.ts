@@ -20,24 +20,58 @@ export interface ServiceRegistry {
 }
 
 /**
+ * Get API base URL from environment variables
+ */
+function getApiBaseUrl(): string {
+  return process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
+}
+
+/**
+ * Get service URL - constructs from base URL + service path
+ * All services use the same base URL (NEXT_PUBLIC_API_BASE_URL)
+ * Format: {BASE_URL}/api/{service}
+ */
+function getServiceUrlFromBase(servicePath: string): string {
+  const baseUrl = getApiBaseUrl()
+  if (!baseUrl) {
+    return ''
+  }
+  
+  // If baseUrl already includes /api, use it directly
+  if (baseUrl.includes('/api')) {
+    // If servicePath already starts with /api, use baseUrl as is
+    if (servicePath.startsWith('/api')) {
+      // Remove /api from baseUrl if present, then add servicePath
+      const cleanBase = baseUrl.replace(/\/api\/?$/, '')
+      return `${cleanBase}${servicePath}`
+    }
+    // If servicePath doesn't start with /api, append to baseUrl
+    return `${baseUrl}${servicePath.startsWith('/') ? servicePath : '/' + servicePath}`
+  }
+  
+  // If baseUrl doesn't have /api, add it
+  return `${baseUrl}${servicePath.startsWith('/') ? servicePath : '/' + servicePath}`
+}
+
+/**
  * Default service registry - will be updated from backend
  */
 const DEFAULT_REGISTRY: ServiceRegistry = {
-  gateway: 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net',
+  gateway: getApiBaseUrl().replace(/\/api\/?$/, '') || '',
   services: {
     auth: {
       name: 'auth-service',
       basePath: '/api/auth',
-      url: 'https://etelios-auth-service-h8btakd4byhncmgc.centralindia-01.azurewebsites.net',
+      url: getServiceUrlFromBase('/api/auth') || 'http://localhost:3001',
       port: 3001,
       status: 'online',
       isWebSocket: false,
-      fallbackUrl: 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/auth'
+      fallbackUrl: getServiceUrlFromBase('/api/auth')
     },
     hr: {
       name: 'hr-service',
       basePath: '/api/hr',
-      url: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net',
+      url: getServiceUrlFromBase('/api/hr') || 'http://localhost:3002',
       port: 3002,
       status: 'online',
       isWebSocket: false
@@ -45,7 +79,7 @@ const DEFAULT_REGISTRY: ServiceRegistry = {
     transfers: {
       name: 'hr-service',
       basePath: '/api/transfers',
-      url: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net',
+      url: getServiceUrlFromBase('/api/transfers') || 'http://localhost:3002',
       port: 3002,
       status: 'online',
       isWebSocket: false
@@ -53,7 +87,7 @@ const DEFAULT_REGISTRY: ServiceRegistry = {
     'hr-letters': {
       name: 'hr-service',
       basePath: '/api/hr-letter',
-      url: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net',
+      url: getServiceUrlFromBase('/api/hr-letter') || 'http://localhost:3002',
       port: 3002,
       status: 'online',
       isWebSocket: false
@@ -61,65 +95,65 @@ const DEFAULT_REGISTRY: ServiceRegistry = {
     attendance: {
       name: 'attendance-service',
       basePath: '/api/attendance',
-      url: 'http://localhost:3003',
+      url: getServiceUrlFromBase('/api/attendance') || 'http://localhost:3003',
       port: 3003,
       status: 'offline',
       isWebSocket: false,
-      fallbackUrl: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net/api/attendance'
+      fallbackUrl: getServiceUrlFromBase('/api/attendance')
     },
     payroll: {
       name: 'payroll-service',
       basePath: '/api/payroll',
-      url: 'http://localhost:3004',
+      url: getServiceUrlFromBase('/api/payroll') || 'http://localhost:3004',
       port: 3004,
       status: 'offline',
       isWebSocket: false,
-      fallbackUrl: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net/api/payroll'
+      fallbackUrl: getServiceUrlFromBase('/api/payroll')
     },
     crm: {
       name: 'crm-service',
       basePath: '/api/crm',
-      url: 'http://localhost:3005',
+      url: getServiceUrlFromBase('/api/crm') || 'http://localhost:3005',
       port: 3005,
       status: 'offline',
       isWebSocket: false,
-      fallbackUrl: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net/api/crm'
+      fallbackUrl: getServiceUrlFromBase('/api/crm')
     },
     inventory: {
       name: 'inventory-service',
       basePath: '/api/inventory',
-      url: 'http://localhost:3006',
+      url: getServiceUrlFromBase('/api/inventory') || 'http://localhost:3006',
       port: 3006,
       status: 'offline',
       isWebSocket: false,
-      fallbackUrl: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net/api/inventory'
+      fallbackUrl: getServiceUrlFromBase('/api/inventory')
     },
     sales: {
       name: 'sales-service',
       basePath: '/api/sales',
-      url: 'http://localhost:3007',
+      url: getServiceUrlFromBase('/api/sales') || 'http://localhost:3007',
       port: 3007,
       status: 'offline',
       isWebSocket: false,
-      fallbackUrl: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net/api/sales'
+      fallbackUrl: getServiceUrlFromBase('/api/sales')
     },
     financial: {
       name: 'financial-service',
       basePath: '/api/financial',
-      url: 'http://localhost:3009',
+      url: getServiceUrlFromBase('/api/financial') || 'http://localhost:3009',
       port: 3009,
       status: 'offline',
       isWebSocket: false,
-      fallbackUrl: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net/api/financial'
+      fallbackUrl: getServiceUrlFromBase('/api/financial')
     },
     realtime: {
       name: 'realtime-service',
       basePath: '/ws',
-      url: 'http://localhost:3021',
+      url: process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || getServiceUrlFromBase('/ws') || 'http://localhost:3021',
       port: 3021,
       status: 'unknown',
       isWebSocket: true,
-      fallbackUrl: 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net'
+      fallbackUrl: getApiBaseUrl().replace(/\/api\/?$/, '') || ''
     }
   }
 }
@@ -210,7 +244,7 @@ export class MicroserviceRegistry {
     
     if (!service) {
       console.warn(`⚠️ Service '${serviceName}' not found in registry`)
-      return this.registry.gateway
+      return this.registry.gateway || ''
     }
 
     // If service is offline and has fallback, use fallback
@@ -225,7 +259,11 @@ export class MicroserviceRegistry {
     }
 
     // Default: use gateway with service path
-    return `${this.registry.gateway}${service.basePath}`
+    if (this.registry.gateway) {
+      return `${this.registry.gateway}${service.basePath}`
+    }
+    
+    return service.url || ''
   }
 
   /**

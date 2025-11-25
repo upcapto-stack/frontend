@@ -1,19 +1,38 @@
 // API Configuration and Client
-// Production Backend Services:
-// - Main API Gateway: https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net
-// - HR Service: https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net
-// - Auth Service: https://etelios-auth-service-h8btakd4byhncmgc.centralindia-01.azurewebsites.net
-// API Base URL: https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
-// Admin API URL - uses /api/admin prefix on base URL
-// If not set, construct from API_BASE_URL
-const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || (() => {
-  // Remove /api from end if present, then add /api/admin
-  const base = API_BASE_URL.replace(/\/api\/?$/, '')
-  return `${base}/api/admin`
-})()
-// HR Service URL (for HR-specific admin operations if needed)
-const HR_SERVICE_URL = process.env.NEXT_PUBLIC_HR_SERVICE_URL || 'https://etelios-hr-service-backend-a4ayeqefdsbsc2g3.centralindia-01.azurewebsites.net'
+// All URLs are constructed from a single base URL: NEXT_PUBLIC_API_BASE_URL
+// Set this in your Azure App Service Configuration:
+// - NEXT_PUBLIC_API_BASE_URL = https://your-api-url.com/api
+
+// API Base URL - from environment variable
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
+
+/**
+ * Construct service URL from base URL
+ * All services use the same base URL
+ */
+const constructServiceUrl = (servicePath: string): string => {
+  if (!API_BASE_URL) return ''
+  
+  // If base already includes /api, use it directly
+  if (API_BASE_URL.includes('/api')) {
+    // If servicePath already starts with /api, remove /api from base
+    if (servicePath.startsWith('/api')) {
+      const cleanBase = API_BASE_URL.replace(/\/api\/?$/, '')
+      return `${cleanBase}${servicePath}`
+    }
+    // If servicePath doesn't start with /api, append to base
+    return `${API_BASE_URL}${servicePath.startsWith('/') ? servicePath : '/' + servicePath}`
+  }
+  
+  // If base doesn't have /api, add it
+  return `${API_BASE_URL}${servicePath.startsWith('/') ? servicePath : '/' + servicePath}`
+}
+
+// Admin API URL - constructed from base URL
+const ADMIN_API_URL = constructServiceUrl('/api/admin')
+
+// HR Service URL - constructed from base URL
+const HR_SERVICE_URL = constructServiceUrl('/api/hr')
 
 // API Client with authentication
 class ApiClient {
@@ -28,6 +47,10 @@ class ApiClient {
   private async request(url: string, options: RequestInit = {}) {
     const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
     
+    // If URL is relative (starts with /), use it as is (for Admin MFE's own API routes)
+    // Otherwise, prepend adminURL for backend API calls
+    const fullUrl = url.startsWith('/') ? url : `${this.adminURL}${url.startsWith('/') ? url : `/${url}`}`
+    
     const config: RequestInit = {
       ...options,
       headers: {
@@ -39,7 +62,7 @@ class ApiClient {
     }
 
     try {
-      const response = await fetch(url, config)
+      const response = await fetch(fullUrl, config)
       
       if (!response.ok) {
         throw new Error(`API Error: ${response.status} ${response.statusText}`)
@@ -61,7 +84,8 @@ class ApiClient {
 
   // Platform Metrics
   async getPlatformMetrics() {
-    return this.request(`${this.adminURL}/platform/metrics`)
+    // Use Admin MFE's own API route which proxies to backend
+    return this.request('/api/platform/metrics')
   }
 
   // Tenants
@@ -72,21 +96,23 @@ class ApiClient {
     if (params?.page) queryParams.append('page', params.page.toString())
     if (params?.limit) queryParams.append('limit', params.limit.toString())
 
-    return this.request(`${this.adminURL}/tenants?${queryParams.toString()}`)
+    // Use Admin MFE's own API route which proxies to backend
+    return this.request(`/api/tenants?${queryParams.toString()}`)
   }
 
   async getTenant(id: string) {
     return this.request(`${this.adminURL}/tenants/${id}`)
   }
 
-  async createTenant(data: any) {
-    return this.request(`${this.adminURL}/tenants`, {
+  async createTenant(data: Record<string, unknown>) {
+    // Use Admin MFE's own API route which proxies to backend
+    return this.request('/api/tenants', {
       method: 'POST',
       body: JSON.stringify(data)
     })
   }
 
-  async updateTenant(id: string, data: any) {
+  async updateTenant(id: string, data: Record<string, unknown>) {
     return this.request(`${this.adminURL}/tenants/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data)
@@ -120,21 +146,22 @@ class ApiClient {
     if (params?.page) queryParams.append('page', params.page.toString())
     if (params?.limit) queryParams.append('limit', params.limit.toString())
 
-    return this.request(`${this.adminURL}/users?${queryParams.toString()}`)
+    // Use Admin MFE's own API route which proxies to backend
+    return this.request(`/api/users?${queryParams.toString()}`)
   }
 
   async getUser(id: string) {
     return this.request(`${this.adminURL}/users/${id}`)
   }
 
-  async createUser(data: any) {
+  async createUser(data: Record<string, unknown>) {
     return this.request(`${this.adminURL}/users`, {
       method: 'POST',
       body: JSON.stringify(data)
     })
   }
 
-  async updateUser(id: string, data: any) {
+  async updateUser(id: string, data: Record<string, unknown>) {
     return this.request(`${this.adminURL}/users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data)
@@ -149,7 +176,8 @@ class ApiClient {
 
   // System Alerts
   async getSystemAlerts() {
-    return this.request(`${this.adminURL}/system/alerts`)
+    // Use Admin MFE's own API route which proxies to backend
+    return this.request('/api/system/alerts')
   }
 
   async markAlertResolved(id: string) {
@@ -160,12 +188,14 @@ class ApiClient {
 
   // Activities
   async getRecentActivities(limit: number = 10) {
-    return this.request(`${this.adminURL}/activities?limit=${limit}`)
+    // Use Admin MFE's own API route which proxies to backend
+    return this.request(`/api/activities?limit=${limit}`)
   }
 
   // Analytics
   async getAnalytics(timeRange: string = '7d') {
-    return this.request(`${this.adminURL}/analytics?timeRange=${timeRange}`)
+    // Use Admin MFE's own API route which proxies to backend
+    return this.request(`/api/analytics?timeRange=${timeRange}`)
   }
 
   // System Health
@@ -196,7 +226,7 @@ class ApiClient {
     return this.request(`${this.adminURL}/settings`)
   }
 
-  async updateSettings(data: any) {
+  async updateSettings(data: Record<string, unknown>) {
     return this.request(`${this.adminURL}/settings`, {
       method: 'PUT',
       body: JSON.stringify(data)

@@ -177,6 +177,29 @@ export async function GET(request: NextRequest) {
         data = { daily: performanceData.daily.filter(item => item.employeeId === employeeId) }
       } else if (type === 'monthly') {
         data = { monthly: performanceData.monthly.filter(item => item.employeeId === employeeId) }
+      } else if (type === 'all') {
+        // Return all data filtered by employee
+        data = {
+          daily: performanceData.daily.filter(item => item.employeeId === employeeId),
+          monthly: performanceData.monthly.filter(item => item.employeeId === employeeId),
+          goals: performanceData.goals.filter(item => item.employeeId === employeeId),
+          reviews: performanceData.reviews.filter(item => item.employeeId === employeeId),
+          incentives: performanceData.incentives.filter(item => item.employeeId === employeeId),
+          analytics: performanceData.analytics
+        }
+      }
+    } else {
+      // If no employeeId provided, return data for first employee (for testing)
+      // In production, this should return empty or error
+      if (type === 'all') {
+        data = {
+          daily: performanceData.daily.slice(0, 1),
+          monthly: performanceData.monthly.slice(0, 1),
+          goals: performanceData.goals.slice(0, 2),
+          reviews: performanceData.reviews.slice(0, 1),
+          incentives: performanceData.incentives.slice(0, 2),
+          analytics: performanceData.analytics
+        }
       }
     }
 

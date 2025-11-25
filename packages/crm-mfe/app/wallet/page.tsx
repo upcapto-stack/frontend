@@ -7,7 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { 
   ArrowLeft,
-  Wallet } from 'lucide-react'
+  Wallet,
+  TrendingUp,
+  TrendingDown,
+  Activity } from 'lucide-react'
 
 export default function WalletSystem() {
   const router = useRouter()

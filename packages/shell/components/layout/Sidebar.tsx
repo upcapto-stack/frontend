@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, CheckCircle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
+import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, CheckCircle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, Store, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
@@ -67,7 +67,105 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   }, [isOpen, onClose])
 
-  const menuItems: MenuItem[] = [
+  // Get store menu items for store roles
+  const getStoreMenuItems = (): MenuItem[] => [
+    {
+      id: 'store-dashboard',
+      label: 'Store Dashboard',
+      icon: Store,
+      href: '/store-dashboard'
+    },
+    {
+      id: 'attendance',
+      label: 'Attendance',
+      icon: Clock,
+      href: buildMicroserviceUrl(HRMS_URL, '/attendance')
+    },
+    {
+      id: 'leaves',
+      label: 'Leaves',
+      icon: Calendar,
+      href: buildMicroserviceUrl(HRMS_URL, '/leaves')
+    },
+    {
+      id: 'store',
+      label: 'Store Management',
+      icon: Store,
+      children: [
+        { id: 'store-dashboard', label: 'Store Dashboard', icon: BarChart3, href: '/store-dashboard' },
+        { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
+        { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
+        { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
+        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/stores') }
+      ]
+    }
+  ]
+
+  // Get employee-specific menu items
+  const getEmployeeMenuItems = (): MenuItem[] => [
+    {
+      id: 'dashboard',
+      label: 'Dashboard',
+      icon: Home,
+      href: '/dashboard'
+    },
+    {
+      id: 'attendance',
+      label: 'Attendance',
+      icon: Clock,
+      href: buildMicroserviceUrl(HRMS_URL, '/attendance?view=employee')
+    },
+    {
+      id: 'leaves',
+      label: 'Leaves',
+      icon: Calendar,
+      href: buildMicroserviceUrl(HRMS_URL, '/leaves?view=employee')
+    },
+    {
+      id: 'jts',
+      label: 'JTS - Jobs & Performance',
+      icon: Target,
+      children: [
+        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildMicroserviceUrl(HRMS_URL, '/tasks?view=employee') },
+        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildMicroserviceUrl(HRMS_URL, '/tasks/board?view=employee') },
+        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildMicroserviceUrl(HRMS_URL, '/performance/me') },
+        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/tasks/reviews?view=employee') },
+        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildMicroserviceUrl(HRMS_URL, '/sla/alerts?view=employee') },
+        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/tasks/analytics?view=employee') }
+      ]
+    },
+    {
+      id: 'payroll',
+      label: 'Payroll',
+      icon: DollarSign,
+      children: [
+        { id: 'payroll-dashboard', label: 'Payroll Dashboard', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/payroll?view=employee') },
+        { id: 'payslips', label: 'My Payslips', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/payroll/payslips?view=employee') },
+        { id: 'expenses', label: 'Expenses', icon: Receipt, href: buildMicroserviceUrl(FINANCIAL_URL, '/expenses?view=employee') }
+      ]
+    },
+    {
+      id: 'training',
+      label: 'Training',
+      icon: GraduationCap,
+      href: buildMicroserviceUrl(HRMS_URL, '/training?view=employee')
+    },
+    {
+      id: 'documents',
+      label: 'Documents',
+      icon: FileText,
+      href: '/documents?view=employee'
+    },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: Bell,
+      href: '/notifications'
+    }
+  ]
+
+  // Get admin/manager menu items (existing full menu)
+  const getAdminMenuItems = (): MenuItem[] => [
     {
       id: 'dashboard',
       label: 'Dashboard',
@@ -82,6 +180,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/') },
         { id: 'employees', label: 'Employees', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/employees') },
         { id: 'stores', label: 'Stores', icon: Building2, href: buildMicroserviceUrl(HRMS_URL, '/stores') },
+        { id: 'store-dashboard', label: 'Store Dashboard', icon: Store, href: '/store-dashboard' },
         { id: 'attendance', label: 'Attendance', icon: Clock, href: buildMicroserviceUrl(HRMS_URL, '/attendance') },
         { id: 'geofencing', label: 'Geofencing', icon: Target, href: buildMicroserviceUrl(HRMS_URL, '/geofencing') },
         { id: 'payroll', label: 'Payroll', icon: DollarSign, href: buildMicroserviceUrl(HRMS_URL, '/payroll') },
@@ -92,6 +191,23 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'training', label: 'Training', icon: GraduationCap, href: buildMicroserviceUrl(HRMS_URL, '/training') },
         { id: 'benefits', label: 'Benefits', icon: Heart, href: buildMicroserviceUrl(HRMS_URL, '/benefits') },
         { id: 'compliance', label: 'Compliance', icon: Shield, href: buildMicroserviceUrl(HRMS_URL, '/compliance') }
+      ]
+    },
+    {
+      id: 'jts',
+      label: 'JTS - Jobs & Performance',
+      icon: Target,
+      children: [
+        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildMicroserviceUrl(HRMS_URL, '/tasks') },
+        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildMicroserviceUrl(HRMS_URL, '/tasks/board') },
+        { id: 'jts-approvals', label: 'Task Approvals', icon: CheckCircle, href: buildMicroserviceUrl(HRMS_URL, '/tasks/approvals') },
+        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildMicroserviceUrl(HRMS_URL, '/performance/employee') },
+        { id: 'jts-team-performance', label: 'Team Performance', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/performance/team') },
+        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/reviews') },
+        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildMicroserviceUrl(HRMS_URL, '/sla/alerts') },
+        { id: 'jts-sla-config', label: 'SLA Configuration', icon: Settings, href: buildMicroserviceUrl(HRMS_URL, '/sla/config') },
+        { id: 'jts-workforce', label: 'Unified Workforce', icon: Activity, href: buildMicroserviceUrl(HRMS_URL, '/workforce/workday') },
+        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/performance/analytics') }
       ]
     },
     {
@@ -157,6 +273,18 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'products', label: 'Products', icon: Package, href: `${SALES_URL}/products` },
         { id: 'pos', label: 'POS System', icon: CreditCard, href: `${SALES_URL}/pos` },
         { id: 'reports', label: 'Sales Reports', icon: FileText, href: `${SALES_URL}/reports` }
+      ]
+    },
+    {
+      id: 'store',
+      label: 'Store Management',
+      icon: Store,
+      children: [
+        { id: 'store-dashboard', label: 'Store Dashboard', icon: BarChart3, href: '/store-dashboard' },
+        { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
+        { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
+        { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
+        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/stores') }
       ]
     },
     {
@@ -263,6 +391,14 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   ]
 
+  // Select menu items based on user role
+  const menuItems: MenuItem[] = 
+    user?.role === 'employee' 
+      ? getEmployeeMenuItems() 
+      : user?.role === 'store-manager' || user?.role === 'store-staff'
+      ? getStoreMenuItems()
+      : getAdminMenuItems()
+
   const toggleExpanded = (itemId: string) => {
     setExpandedItems(prev => 
       prev.includes(itemId) 
@@ -305,14 +441,44 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white shadow-lg'
               : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white hover:shadow-md'
           }`}
-          onClick={() => {
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
             if (hasChildren && accessibleChildren && accessibleChildren.length > 0) {
               toggleExpanded(item.id)
             } else if (item.href) {
               // Check if it's an external URL (starts with http:// or https://)
               if (item.href.startsWith('http://') || item.href.startsWith('https://')) {
-                // Open external/microservice URL in new tab
-                window.open(item.href, '_blank')
+                // For employee view pages, navigate in same window
+                // Store shell dashboard URL as referrer (not current URL)
+                if (typeof window !== 'undefined') {
+                  // Get shell URL and user role to determine correct dashboard
+                  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || window.location.origin.replace(/:\d+$/, ':3000')
+                  let userRole = 'employee'
+                  try {
+                    const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+                    if (userStr) {
+                      const user = JSON.parse(userStr)
+                      userRole = user.role || 'employee'
+                    } else {
+                      userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+                    }
+                  } catch {}
+                  const role = userRole.toLowerCase()
+                  let dashboardUrl = `${SHELL_URL}/dashboard`
+                  if (role === 'super-admin' || role === 'superadmin') {
+                    const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+                    dashboardUrl = adminMfeUrl ? `${adminMfeUrl}/super-admin` : `${SHELL_URL}/tenant-admin`
+                  } else if (role === 'admin' || role === 'tenant-admin') {
+                    dashboardUrl = `${SHELL_URL}/tenant-admin`
+                  }
+                  sessionStorage.setItem('hrms_referrer', dashboardUrl)
+                  sessionStorage.setItem('financial_referrer', dashboardUrl)
+                  console.log('🔄 Navigating to:', item.href, 'stored dashboard:', dashboardUrl)
+                }
+                // Navigate in same window - window.location.href always navigates in same window
+                // This will NOT open a new tab unless user is holding Ctrl/Cmd or middle-clicking
+                window.location.href = item.href
               } else {
                 // Navigate within shell
                 router.push(item.href)
@@ -369,20 +535,25 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               className={`
                 fixed top-0 left-0 h-screen w-72 sm:w-80 bg-white dark:bg-gray-900 shadow-xl transform transition-transform duration-300 ease-in-out z-50 border-r border-gray-200 dark:border-gray-700 flex flex-col
                 ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-                lg:translate-x-0 lg:static lg:shadow-none lg:z-auto lg:block lg:w-72 lg:flex-shrink-0 lg:order-first lg:h-full
+                lg:translate-x-0 lg:static lg:shadow-none lg:z-auto lg:block lg:w-72 lg:flex-shrink-0 lg:h-screen
               `}
             >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 flex-shrink-0">
           <div className="flex items-center space-x-3">
             <img
-              src="/etelios-logo.png"
+              src="/Etelios.png"
               alt="Etelios Logo"
               className="h-12 w-auto lg:h-14 lg:w-auto object-contain"
+              onError={(e) => {
+                // Fallback to gradient icon if logo fails to load
+                e.currentTarget.style.display = 'none'
+                const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                if (fallback) fallback.style.display = 'flex'
+              }}
             />
-            <div>
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Etelios</h2>
-              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">Super Admin</p>
+            <div className="w-12 h-12 lg:w-14 lg:h-14 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center shadow-lg hidden">
+              <Building2 className="w-6 h-6 lg:w-7 lg:h-7 text-white" />
             </div>
           </div>
           <Button
@@ -409,8 +580,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               <User className="h-4 w-4 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 dark:text-white">Super Admin</p>
-              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">superadmin@etelios.com</p>
+              <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                {user?.name || 'User'}
+              </p>
+              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium truncate">
+                {user?.email || 'user@example.com'}
+              </p>
             </div>
           </div>
         </div>

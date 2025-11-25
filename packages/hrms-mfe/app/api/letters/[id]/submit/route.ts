@@ -65,7 +65,7 @@ export async function POST(
     }
     
     // All endpoints failed - return error instead of mock data
-    console.error(`All backend endpoints failed for submitting letter ${id}. Last error:`, lastError?.message)
+    console.error(`All backend endpoints failed for submitting letter ${id}. Last error:`, (lastError as Error)?.message)
     return NextResponse.json(
       { 
         success: false, 

@@ -60,10 +60,10 @@ class AuthService {
    * Login with email and password
    */
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    try {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
 
+    try {
       // Ensure endpoint uses /api/ prefix
       const loginEndpoint = this.ensureApiEndpoint('/auth/login')
       const response = await fetch(`${this.baseURL}${loginEndpoint}`, {
@@ -103,8 +103,15 @@ class AuthService {
       
       return data
     } catch (error) {
+      // Always clear timeout on error
+      clearTimeout(timeoutId)
+      
       console.error('Login error:', error)
       if (error instanceof Error) {
+        // Handle AbortError specifically
+        if (error.name === 'AbortError') {
+          throw new Error('Request timeout. Please check your connection and try again.')
+        }
         throw error
       }
       throw new Error('Network error occurred during login')

@@ -92,6 +92,95 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
 
+    // Handle different request formats (check-in/check-out vs standard attendance)
+    const isCheckInOut = body.type === 'check-in' || body.type === 'check-out'
+    
+    // For check-in/check-out, we need employeeId from auth or body
+    // For standard attendance, we need employeeId and date
+    if (isCheckInOut) {
+      // Check-in/check-out format
+      const attendanceData = {
+        employeeId: body.employeeId,
+        type: body.type,
+        timestamp: body.timestamp || new Date().toISOString(),
+        location: body.location || null,
+        selfie: body.selfie || null,
+        locationAvailable: body.locationAvailable || false,
+        selfieAvailable: body.selfieAvailable || false,
+        autoCheckIn: body.autoCheckIn || false
+      }
+      
+      // Try to mark attendance via backend API
+      const possibleEndpoints = [
+        `${HR_API_URL}/attendance/check-${body.type === 'check-in' ? 'in' : 'out'}`,
+        `${BACKEND_API_URL}/hr/attendance/check-${body.type === 'check-in' ? 'in' : 'out'}`,
+        `${API_BASE_URL}/api/hr/attendance/check-${body.type === 'check-in' ? 'in' : 'out'}`,
+        `${HR_API_URL}/attendance`,
+        `${BACKEND_API_URL}/hr/attendance`,
+        `${API_BASE_URL}/api/hr/attendance`
+      ]
+
+      let response: Response | null = null
+      let lastError: Error | null = null
+
+      for (const backendUrl of possibleEndpoints) {
+        try {
+          console.log('🔍 Trying to mark attendance at:', backendUrl)
+          
+          response = await fetch(backendUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(request.headers.get('authorization') && {
+                'Authorization': request.headers.get('authorization') || ''
+              })
+            },
+            body: JSON.stringify(attendanceData),
+            credentials: 'include',
+            signal: AbortSignal.timeout(15000)
+          })
+
+          if (response.ok) {
+            const result = await response.json()
+            console.log('✅ Successfully marked attendance at:', backendUrl)
+            return NextResponse.json({
+              success: true,
+              data: result.data || result,
+              message: result.message || `Check-${body.type === 'check-in' ? 'in' : 'out'} successful`
+            }, { status: 201 })
+          } else {
+            const errorData = await response.json().catch(() => ({}))
+            if (errorData.error || errorData.message) {
+              return NextResponse.json(
+                { 
+                  success: false, 
+                  error: errorData.error || 'Failed to mark attendance',
+                  message: errorData.message || 'Failed to mark attendance'
+                },
+                { status: response.status }
+              )
+            }
+          }
+        } catch (error) {
+          lastError = error as Error
+          console.warn(`❌ Failed to mark attendance at ${backendUrl}:`, error)
+          continue
+        }
+      }
+
+      // All backend endpoints failed - return error
+      console.error(`All backend endpoints failed for attendance marking. Last error:`, lastError?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to mark attendance in backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
+      )
+    }
+
+    // Standard attendance format
     // Validate required fields
     if (!body.employeeId || !body.date) {
       return NextResponse.json(

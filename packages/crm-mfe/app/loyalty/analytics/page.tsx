@@ -9,7 +9,17 @@ import {
   ArrowLeft,
   Sun,
   Moon,
-  Settings} from 'lucide-react'
+  Settings,
+  Users,
+  DollarSign,
+  Target,
+  TrendingUp,
+  Award,
+  Gift,
+  Star,
+  Clock,
+  Crown,
+  Percent} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function LoyaltyAnalyticsPage() {

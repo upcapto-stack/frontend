@@ -42,12 +42,16 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Mock data fallback
-    return NextResponse.json({
-      success: true,
-      data: [],
-      message: 'Documents fetched successfully (mock)'
-    })
+    // If all endpoints failed, return error
+    console.error(`All backend endpoints failed for documents`)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to fetch documents from backend', 
+        message: 'Backend API is unavailable. Please try again later.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching documents:', error)
     return NextResponse.json(

@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for leave ${action}, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for leave ${action}, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Fallback to mock - In real implementation, this would update the database

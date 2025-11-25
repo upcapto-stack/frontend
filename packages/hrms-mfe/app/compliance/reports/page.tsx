@@ -77,7 +77,7 @@ import {
   FileEdit,
   Trash2,
   Archive,
-  Unarchive,
+  ArchiveRestore as Unarchive,
   Printer,
   Share2
 } from 'lucide-react'
@@ -150,7 +150,7 @@ export default function ComplianceReportsPage() {
       setFormData(prev => ({
         ...prev,
         [parent]: {
-          ...prev[parent as keyof typeof prev],
+          ...(prev[parent as keyof typeof prev] as object || {}),
           [child]: value
         }
       }))

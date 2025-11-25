@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
           }
         } catch (error) {
           failed++
-          errors.push(`${employee.fullName || employee.email}: ${error instanceof Error ? error.message : 'Failed to create'}`)
+          errors.push(`${employee.fullName || employee.email}: ${error instanceof Error ? (error as Error)?.message : 'Failed to create'}`)
         }
       }
 
@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
         })
       }
 
-      console.warn(`All backend endpoints failed for bulk import, will create via internal API. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for bulk import, will create via internal API. Last error:`, (lastError as Error)?.message)
     }
 
     // If backend failed, add employees directly to mockEmployees array
@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
             id: mockEmployees[existingIndex].id,
             employeeId: record.employeeId || mockEmployees[existingIndex].employeeId,
             code: record.employeeId?.replace('EMP', 'E') || mockEmployees[existingIndex].code,
-            status: employee.status || 'ACTIVE',
+            status: (employee as any).status || 'ACTIVE',
             updatedAt: new Date().toISOString()
           }
           created++
@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
         }
       } catch (error) {
         failed++
-        errors.push(`${record.name || record.email}: ${error instanceof Error ? error.message : 'Failed to create'}`)
+        errors.push(`${record.name || record.email}: ${error instanceof Error ? (error as Error)?.message : 'Failed to create'}`)
       }
     }
 

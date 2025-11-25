@@ -1,0 +1,28 @@
+
+> admin-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/admin-mfe
+> npx next dev -p 3007
+
+   ▲ Next.js 15.5.6
+   - Local:        http://localhost:3007
+   - Network:      http://192.168.1.7:3007
+   - Environments: .env.local
+   - Experiments (use with caution):
+     · serverActions
+
+ ✓ Starting...
+ ✓ Ready in 2.6s
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 3.6s (620 modules)
+ OPTIONS /api/jts/tasks/1/sla 404 in 4038ms
+ OPTIONS /api/jts/tasks/1 404 in 4060ms
+ ✓ Compiled in 585ms (233 modules)
+ OPTIONS /api/jts/tasks/1/timer/start 404 in 105ms
+ OPTIONS /api/jts/tasks/1/timer/start 404 in 24ms
+ OPTIONS /api/jts/tasks/create/sla 404 in 131ms
+ OPTIONS /api/jts/tasks/create 404 in 134ms
+ OPTIONS /api/jts/tasks/create/sla 404 in 140ms
+ OPTIONS /api/jts/tasks/create 404 in 142ms
+ OPTIONS /api/jts/tasks/create 404 in 138ms
+ OPTIONS /api/jts/tasks/create 404 in 139ms
+ OPTIONS /api/jts/tasks/create/sla 404 in 141ms
+ OPTIONS /api/jts/tasks/create/sla 404 in 139ms

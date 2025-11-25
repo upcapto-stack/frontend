@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
       }
       
       // All endpoints failed - return error instead of mock data
-      console.error(`All backend endpoints failed for letters. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for letters. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
         { 
           success: false, 
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
       }
       
       // All endpoints failed - return error instead of mock data
-      console.error(`All backend endpoints failed for creating letter. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for creating letter. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
         { 
           success: false, 

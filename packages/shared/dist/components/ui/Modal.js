@@ -34,8 +34,9 @@ export const Modal = ({ isOpen, onClose, title, children, size = 'md', showClose
     };
     return (_jsxs("div", { className: "fixed inset-0 z-50 overflow-y-auto", children: [_jsx("div", { className: "fixed inset-0 bg-black bg-opacity-50 transition-opacity", onClick: closeOnOverlayClick ? onClose : undefined }), _jsx("div", { className: "flex min-h-full items-center justify-center p-4", children: _jsxs("div", { className: `
             relative w-full ${sizeClasses[size]}
-            bg-white/10 backdrop-blur-sm 
+            bg-white dark:bg-slate-800
             rounded-lg shadow-xl 
             transform transition-all
-          `, onClick: (e) => e.stopPropagation(), children: [(title || showCloseButton) && (_jsxs("div", { className: "flex items-center justify-between p-6 border-b border-white/20", children: [title && (_jsx("h3", { className: "text-xl font-semibold text-white", children: title })), showCloseButton && (_jsx("button", { onClick: onClose, className: "text-gray-200 hover:text-gray-300 dark:hover:text-gray-200 focus:outline-none", children: _jsx(X, { className: "h-6 w-6" }) }))] })), _jsx("div", { className: "p-6", children: children }), footer && (_jsx("div", { className: "flex items-center justify-end space-x-3 p-6 border-t border-white/20", children: footer }))] }) })] }));
+            border border-gray-200 dark:border-slate-700
+          `, onClick: (e) => e.stopPropagation(), children: [(title || showCloseButton) && (_jsxs("div", { className: "flex items-center justify-between p-6 border-b border-gray-200 dark:border-slate-700", children: [title && (_jsx("h3", { className: "text-xl font-semibold text-gray-900 dark:text-white", children: title })), showCloseButton && (_jsx("button", { onClick: onClose, className: "text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200 focus:outline-none", children: _jsx(X, { className: "h-6 w-6" }) }))] })), _jsx("div", { className: "p-6", children: children }), footer && (_jsx("div", { className: "flex items-center justify-end space-x-3 p-6 border-t border-gray-200 dark:border-slate-700", children: footer }))] }) })] }));
 };

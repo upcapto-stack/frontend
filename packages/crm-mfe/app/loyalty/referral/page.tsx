@@ -11,7 +11,14 @@ import {
   Moon,
   Settings,
   Share2,
-  Gift} from 'lucide-react'
+  Gift,
+  Users,
+  CheckCircle,
+  Target,
+  Award,
+  Crown,
+  DollarSign,
+  TrendingUp} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function ReferralProgramPage() {

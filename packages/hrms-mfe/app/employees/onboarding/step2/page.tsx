@@ -10,8 +10,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, ArrowRight, Save, Briefcase, Building, DollarSign, Calendar, MapPin, Plus, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Save, Briefcase, Building, DollarSign, Calendar, MapPin, Plus, X, User, Loader2 } from 'lucide-react'
 import Link from 'next/link'
+import { safeFetch } from '@/lib/api-utils'
+import { EmployeeService, DepartmentService } from '@etelios/shared/services/organization'
+import type { Department, Employee } from '@etelios/shared/services/organization'
+import { DatePicker } from '@etelios/shared/components/ui'
 
 export default function OnboardingStep2Page() {
   const router = useRouter()
@@ -55,6 +59,109 @@ export default function OnboardingStep2Page() {
   })
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
+  const [departments, setDepartments] = useState<Department[]>([])
+  const [employees, setEmployees] = useState<Employee[]>([])
+  const [eligibleManagers, setEligibleManagers] = useState<Employee[]>([])
+  const [suggestedManager, setSuggestedManager] = useState<Employee | null>(null)
+  const [loadingData, setLoadingData] = useState(false)
+
+  // Fetch departments and employees on mount
+  useEffect(() => {
+    fetchDepartments()
+    fetchEmployees()
+  }, [])
+
+  // Update eligible managers when department changes
+  useEffect(() => {
+    if (formData.department) {
+      updateEligibleManagers()
+      suggestDepartmentManager()
+    } else {
+      setEligibleManagers([])
+      setSuggestedManager(null)
+    }
+  }, [formData.department, employees])
+
+  const fetchDepartments = async () => {
+    try {
+      setLoadingData(true)
+      const result = await safeFetch('/api/hr/departments')
+      if (result.success && result.data) {
+        const depts: Department[] = Array.isArray(result.data) ? result.data : []
+        setDepartments(depts)
+      }
+    } catch (err) {
+      console.error('Error fetching departments:', err)
+    } finally {
+      setLoadingData(false)
+    }
+  }
+
+  const fetchEmployees = async () => {
+    try {
+      const result = await safeFetch('/api/employees?status=ACTIVE&limit=1000')
+      if (result.success && result.data) {
+        const emps: Employee[] = Array.isArray(result.data) ? result.data : result.data.employees || []
+        setEmployees(emps)
+      }
+    } catch (err) {
+      console.error('Error fetching employees:', err)
+    }
+  }
+
+  const updateEligibleManagers = () => {
+    if (!formData.department) {
+      setEligibleManagers([])
+      return
+    }
+
+    // Find department by name or ID
+    const department = departments.find(
+      dept => dept.name === formData.department || dept.id === formData.department || dept.code === formData.department
+    )
+
+    if (department) {
+      const managers = EmployeeService.getEligibleReportingManagers(
+        department.id,
+        null, // No employeeId yet (new employee)
+        employees
+      )
+      setEligibleManagers(managers)
+    } else {
+      // Fallback: filter by department name
+      const managers = employees.filter(emp => 
+        emp.departmentId === formData.department || 
+        (emp.department && emp.department.name === formData.department)
+      )
+      setEligibleManagers(managers)
+    }
+  }
+
+  const suggestDepartmentManager = () => {
+    if (!formData.department) {
+      setSuggestedManager(null)
+      return
+    }
+
+    const department = departments.find(
+      dept => dept.name === formData.department || dept.id === formData.department || dept.code === formData.department
+    )
+
+    if (department) {
+      const suggested = EmployeeService.getSuggestedReportingManager(
+        department.id,
+        departments,
+        employees
+      )
+      setSuggestedManager(suggested)
+
+      // Auto-select suggested manager if available
+      if (suggested && !formData.reporting_manager_id) {
+        handleInputChange('reporting_manager_id', suggested.id)
+        handleInputChange('reporting_manager_name', suggested.name)
+      }
+    }
+  }
 
   useEffect(() => {
     // Load saved data
@@ -179,21 +286,22 @@ export default function OnboardingStep2Page() {
   }
 
   const handleManagerSelect = (managerId: string) => {
-    // Mock manager data - in real app, fetch from API
-    const managers: { [key: string]: any } = {
-      'manager1': {
-        id: 'manager1',
-        name: 'John Smith',
-        designation: 'Store Manager',
-        department: 'Sales'
-      }
+    if (!managerId || managerId === 'none') {
+      setFormData(prev => ({
+        ...prev,
+        reporting_manager_id: '',
+        reporting_manager_name: '',
+        selected_manager: null
+      }))
+      return
     }
 
-    const manager = managers[managerId]
+    const manager = employees.find(emp => emp.id === managerId || emp.employeeId === managerId)
     if (manager) {
       setFormData(prev => ({
         ...prev,
         reporting_manager_id: managerId,
+        reporting_manager_name: manager.name,
         selected_manager: manager
       }))
     }
@@ -286,7 +394,10 @@ export default function OnboardingStep2Page() {
     return Math.round((filled.length / required.length) * 100)
   })()
 
-  const departments = ['Sales', 'Optometry', 'Tech', 'Finance', 'HR', 'Operations', 'Warehouse', 'Lab', 'Fitting', 'Delivery']
+  // Get department names for dropdown (from API or fallback)
+  const departmentNames = departments.length > 0 
+    ? departments.map(dept => dept.name)
+    : ['Sales', 'Optometry', 'Tech', 'Finance', 'HR', 'Operations', 'Warehouse', 'Lab', 'Fitting', 'Delivery']
   const categories = ['SALES', 'BACKEND', 'LAB', 'HR', 'MANAGEMENT', 'TECH']
   
   // Common grade bands for suggestions (different companies use different structures)
@@ -431,18 +542,30 @@ export default function OnboardingStep2Page() {
                     </Label>
                     <Select
                       value={formData.department}
-                      onValueChange={(value) => handleInputChange('department', value)}
+                      onValueChange={(value) => {
+                        handleInputChange('department', value)
+                        // Clear reporting manager when department changes
+                        handleInputChange('reporting_manager_id', '')
+                        handleInputChange('reporting_manager_name', '')
+                      }}
+                      disabled={loadingData}
                     >
                       <SelectTrigger className={errors.department ? 'border-[#EF4444]' : ''}>
-                        <SelectValue placeholder="Select Department" />
+                        <SelectValue placeholder={loadingData ? "Loading departments..." : "Select Department"} />
                       </SelectTrigger>
                       <SelectContent>
-                        {departments.map((dept) => (
+                        {departmentNames.map((dept) => (
                           <SelectItem key={dept} value={dept}>{dept}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                     {errors.department && <p className="text-sm text-[#EF4444]">{errors.department}</p>}
+                    {loadingData && (
+                      <p className="text-xs text-[#6B7280] flex items-center">
+                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        Loading departments...
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -457,7 +580,7 @@ export default function OnboardingStep2Page() {
                         <SelectValue placeholder="Select Role Family" />
                       </SelectTrigger>
                       <SelectContent>
-                        {departments.map((role) => (
+                        {departmentNames.map((role) => (
                           <SelectItem key={role} value={role}>{role}</SelectItem>
                         ))}
                       </SelectContent>
@@ -488,32 +611,23 @@ export default function OnboardingStep2Page() {
                     </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="joining_date" className="text-[#111827]">
-                      Joining Date <span className="text-[#EF4444]">*</span>
-                    </Label>
-                    <Input
-                      id="joining_date"
-                      type="date"
-                      value={formData.joining_date}
-                      onChange={(e) => handleInputChange('joining_date', e.target.value)}
-                      className={errors.joining_date ? 'border-[#EF4444]' : ''}
-                    />
-                    {errors.joining_date && <p className="text-sm text-[#EF4444]">{errors.joining_date}</p>}
-                  </div>
+                  <DatePicker
+                    label="Joining Date"
+                    value={formData.joining_date}
+                    onChange={(value) => handleInputChange('joining_date', value)}
+                    required
+                    error={errors.joining_date}
+                    className="w-full"
+                  />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmation_date" className="text-[#111827]">Confirmation Date</Label>
-                    <Input
-                      id="confirmation_date"
-                      type="date"
-                      value={formData.confirmation_date}
-                      onChange={(e) => handleInputChange('confirmation_date', e.target.value)}
-                      disabled
-                      className="bg-gray-50"
-                    />
-                    <p className="text-xs text-[#6B7280]">Auto-calculated: 6 months from joining date</p>
-                  </div>
+                  <DatePicker
+                    label="Confirmation Date"
+                    value={formData.confirmation_date}
+                    onChange={(value) => handleInputChange('confirmation_date', value)}
+                    disabled
+                    className="w-full"
+                  />
+                  <p className="text-xs text-[#6B7280]">Auto-calculated: 6 months from joining date</p>
                 </div>
 
                 {/* Store Selection - Optional */}
@@ -615,34 +729,54 @@ export default function OnboardingStep2Page() {
                 {/* Reporting Manager - Optional */}
                 <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
                   <div className="space-y-2">
-                    <Label htmlFor="reporting_manager" className="text-[#111827]">
+                    <Label htmlFor="reporting_manager_id" className="text-[#111827]">
                       Reporting Manager <span className="text-[#6B7280] text-xs">(Optional)</span>
                     </Label>
-                    <div className="relative">
-                      <Input
-                        id="reporting_manager"
-                        list="manager-suggestions"
-                        value={formData.reporting_manager_name}
-                        onChange={(e) => {
-                          const name = e.target.value
-                          handleInputChange('reporting_manager_name', name)
-                          // Sync with ID field - use name as ID when typing manually
-                          handleInputChange('reporting_manager_id', name || '')
-                        }}
-                        className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}
-                        placeholder="Type manager name (e.g., John Smith, Rajesh Kumar) or leave empty for top-level employees"
-                      />
-                      <datalist id="manager-suggestions">
-                        {/* In real app, fetch from API - for now showing common examples */}
-                        <option value="John Smith - Store Manager" />
-                        <option value="Rajesh Kumar - Sales Manager" />
-                        <option value="Priya Sharma - HR Manager" />
-                        <option value="Amit Patel - Operations Manager" />
-                      </datalist>
-                    </div>
+                    <Select
+                      value={formData.reporting_manager_id || 'none'}
+                      onValueChange={handleManagerSelect}
+                      disabled={!formData.department || eligibleManagers.length === 0}
+                    >
+                      <SelectTrigger className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}>
+                        <SelectValue placeholder={
+                          !formData.department 
+                            ? "Select department first" 
+                            : eligibleManagers.length === 0
+                            ? "No managers available in this department"
+                            : "Select Reporting Manager"
+                        } />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">None (Top-level employee)</SelectItem>
+                        {suggestedManager && (
+                          <SelectItem value={suggestedManager.id} className="bg-blue-50 dark:bg-blue-900/20">
+                            <div className="flex items-center space-x-2">
+                              <User className="h-4 w-4" />
+                              <span className="font-semibold">{suggestedManager.name} - {suggestedManager.designation}</span>
+                              <span className="text-xs text-blue-600 dark:text-blue-400">(Suggested)</span>
+                            </div>
+                          </SelectItem>
+                        )}
+                        {eligibleManagers
+                          .filter(emp => !suggestedManager || emp.id !== suggestedManager.id)
+                          .map((manager) => (
+                            <SelectItem key={manager.id} value={manager.id}>
+                              <div className="flex items-center space-x-2">
+                                <User className="h-4 w-4" />
+                                <span>{manager.name} - {manager.designation}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
                     {errors.reporting_manager_id && <p className="text-sm text-[#EF4444]">{errors.reporting_manager_id}</p>}
+                    {suggestedManager && !formData.reporting_manager_id && (
+                      <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center">
+                        💡 Suggested: {suggestedManager.name} (Department Manager)
+                      </p>
+                    )}
                     <p className="text-xs text-[#6B7280]">
-                      Enter reporting manager name manually. Leave empty for top-level employees (CEO, Directors, etc.) who don't have a reporting manager.
+                      Select a reporting manager from the same department. Leave empty for top-level employees (CEO, Directors, etc.)
                     </p>
                   </div>
                 </div>

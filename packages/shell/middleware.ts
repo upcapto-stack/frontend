@@ -13,9 +13,6 @@ const roleRoutes = {
     '/admin/analytics',
     '/analytics',
     '/dashboard',
-    '/dashboard/hr',
-    '/dashboard/manager',
-    '/dashboard/finance',
     '/tenant-admin',
     '/hr',
     '/hr/employees',
@@ -84,9 +81,6 @@ const roleRoutes = {
   'admin': [
     '/tenant-admin',
     '/dashboard',
-    '/dashboard/hr',
-    '/dashboard/manager',
-    '/dashboard/finance',
     '/admin',
     '/admin/permissions',
     '/admin/companies',
@@ -162,9 +156,6 @@ const roleRoutes = {
   'tenant-admin': [
     '/tenant-admin',
     '/dashboard',
-    '/dashboard/hr',
-    '/dashboard/manager',
-    '/dashboard/finance',
     '/admin',
     '/admin/permissions',
     '/admin/companies',
@@ -310,9 +301,6 @@ const roleRoutes = {
   'moc': [
     '/tenant-admin',
     '/dashboard',
-    '/dashboard/hr',
-    '/dashboard/manager',
-    '/dashboard/finance',
     '/admin',
     '/admin/permissions',
     '/admin/companies',
@@ -454,9 +442,6 @@ const roleRoutes = {
   'module-owner': [
     '/tenant-admin',
     '/dashboard',
-    '/dashboard/hr',
-    '/dashboard/manager',
-    '/dashboard/finance',
     '/admin',
     '/admin/permissions',
     '/admin/companies',
@@ -530,7 +515,6 @@ const roleRoutes = {
     '/settings'
   ],
   'hr': [
-    '/dashboard/hr',
     '/dashboard',
     '/hr',
     '/notifications',
@@ -538,7 +522,6 @@ const roleRoutes = {
     '/profile'
   ],
   'manager': [
-    '/dashboard/manager',
     '/dashboard',
     '/sales',
     '/inventory',
@@ -594,11 +577,10 @@ async function validateJWTToken(token: string): Promise<any> {
     
     if (isProduction) {
       // Production mode - validate with backend
-      // But allow mock tokens for testing when backend is not available
+      // NEVER allow mock tokens in production
       if (token.startsWith('mock_access_token_')) {
-        // Allow mock tokens in production for testing
-        console.warn('⚠️  Using mock token in production mode (backend may not be available)')
-        return null // Let middleware handle mock token extraction
+        console.error('❌ SECURITY: Mock tokens are not allowed in production mode')
+        return null // Reject mock tokens in production
       }
       
       const controller = new AbortController()
@@ -808,8 +790,9 @@ export function middleware(request: NextRequest) {
   // Validate JWT token
   return validateJWTToken(accessToken).then((user) => {
     if (!user) {
-      // If token validation failed, check if it's a mock token (for testing when backend is not available)
-      if (accessToken.startsWith('mock_access_token_')) {
+      // Only allow mock tokens in development mode
+      const isDevelopment = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_APP_ENV === 'development'
+      if (isDevelopment && accessToken.startsWith('mock_access_token_')) {
         // Extract role from mock token
         const tokenParts = accessToken.split('_')
         let role: string = ''

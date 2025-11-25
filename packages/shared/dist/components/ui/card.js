@@ -1,16 +1,17 @@
 'use client';
 import { jsx as _jsx } from "react/jsx-runtime";
-import React from 'react';
-const Card = React.forwardRef(({ className = '', children, ...props }, ref) => (_jsx("div", { ref: ref, className: `rounded-lg border border-gray-200 bg-white text-gray-950 shadow-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-50 ${className}`, ...props, children: children })));
-const CardHeader = React.forwardRef(({ className = '', children, ...props }, ref) => (_jsx("div", { ref: ref, className: `flex flex-col space-y-1.5 p-6 ${className}`, ...props, children: children })));
-const CardFooter = React.forwardRef(({ className = '', children, ...props }, ref) => (_jsx("div", { ref: ref, className: `flex items-center p-6 pt-0 ${className}`, ...props, children: children })));
-const CardTitle = React.forwardRef(({ className = '', children, ...props }, ref) => (_jsx("h3", { ref: ref, className: `text-2xl font-semibold leading-none tracking-tight ${className}`, ...props, children: children })));
-const CardDescription = React.forwardRef(({ className = '', children, ...props }, ref) => (_jsx("p", { ref: ref, className: `text-sm text-gray-500 dark:text-gray-400 ${className}`, ...props, children: children })));
-const CardContent = React.forwardRef(({ className = '', children, ...props }, ref) => (_jsx("div", { ref: ref, className: `p-6 pt-0 ${className}`, ...props, children: children })));
+import * as React from 'react';
+import { cn } from '../../utils/cn';
+export const Card = React.forwardRef(({ className, variant = 'default', ...props }, ref) => (_jsx("div", { ref: ref, className: cn('rounded-xl border bg-white text-gray-900', variant === 'default' && 'shadow-sm', variant === 'interactive' &&
+        'hover:shadow-md hover:-translate-y-[1px] transition-all cursor-pointer', className), ...props })));
 Card.displayName = 'Card';
+export const CardHeader = React.forwardRef(({ className, ...props }, ref) => (_jsx("div", { className: cn('border-b px-4 py-3', className), ref: ref, ...props })));
 CardHeader.displayName = 'CardHeader';
-CardFooter.displayName = 'CardFooter';
+export const CardTitle = React.forwardRef(({ className, ...props }, ref) => (_jsx("h3", { className: cn('text-base font-semibold', className), ref: ref, ...props })));
 CardTitle.displayName = 'CardTitle';
+export const CardDescription = React.forwardRef(({ className, ...props }, ref) => (_jsx("p", { ref: ref, className: cn('text-sm text-gray-500', className), ...props })));
 CardDescription.displayName = 'CardDescription';
+export const CardContent = React.forwardRef(({ className, ...props }, ref) => (_jsx("div", { className: cn('px-4 py-3', className), ref: ref, ...props })));
 CardContent.displayName = 'CardContent';
-export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent };
+export const CardFooter = React.forwardRef(({ className, ...props }, ref) => (_jsx("div", { className: cn('border-t px-4 py-3', className), ref: ref, ...props })));
+CardFooter.displayName = 'CardFooter';

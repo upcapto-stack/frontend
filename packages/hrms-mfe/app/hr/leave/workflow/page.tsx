@@ -108,15 +108,17 @@ export default function WorkflowConfigurationPage() {
             <div className="flex items-center space-x-2">
               <input type="checkbox" id="escalation" defaultChecked className="h-4 w-4 text-blue-600 rounded" />
               <Label htmlFor="escalation" className="text-gray-700 dark:text-gray-300">Enable escalation</Label>
-              <Select defaultValue="HR Head" className="w-40 ml-4">
-                <SelectTrigger className="bg-white dark:bg-gray-700">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="HR Head">HR Head</SelectItem>
-                  <SelectItem value="CEO">CEO</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="w-40 ml-4">
+                <Select defaultValue="HR Head">
+                  <SelectTrigger className="bg-white dark:bg-gray-700">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="HR Head">HR Head</SelectItem>
+                    <SelectItem value="CEO">CEO</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <span className="text-sm text-gray-600 dark:text-gray-400 ml-2">After</span>
               <Input type="number" defaultValue={72} className="w-20 ml-2" />
               <span className="text-sm text-gray-600 dark:text-gray-400">hours</span>

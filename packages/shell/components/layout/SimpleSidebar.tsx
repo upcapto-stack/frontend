@@ -640,9 +640,56 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     if (microserviceUrl) {
       // Microservice route - redirect to full URL (separate app services)
       // Store referrer for back button navigation (if we know the type)
+      // IMPORTANT: Always store the SHELL dashboard URL, not the current page URL
+      // This ensures back navigation always goes to a valid shell dashboard
       if (microserviceType) {
         const referrerKey = `${microserviceType}_referrer`
-        sessionStorage.setItem(referrerKey, window.location.href)
+        
+        // Get user role to determine correct dashboard URL
+        let userRole = 'employee'
+        try {
+          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+          if (userStr) {
+            try {
+              const user = JSON.parse(userStr)
+              userRole = user.role || 'employee'
+            } catch {
+              userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+            }
+          } else {
+            userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+          }
+        } catch (error) {
+          console.error('Error getting user role:', error)
+        }
+        
+        // Determine correct dashboard URL based on role
+        const role = userRole.toLowerCase()
+        let dashboardUrl: string
+        
+        if (role === 'super-admin' || role === 'superadmin') {
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+          if (adminMfeUrl && !adminMfeUrl.includes('$(') && !adminMfeUrl.includes('${')) {
+            dashboardUrl = `${adminMfeUrl}/super-admin`
+          } else {
+            dashboardUrl = `${window.location.origin}/tenant-admin`
+          }
+        } else if (role === 'admin' || role === 'tenant-admin') {
+          dashboardUrl = `${window.location.origin}/tenant-admin`
+        } else {
+          // All employees go to unified dashboard
+          dashboardUrl = `${window.location.origin}/dashboard`
+        }
+        
+        // Store the shell dashboard URL (not current page URL)
+        sessionStorage.setItem(referrerKey, dashboardUrl)
+        
+        console.log('✅ Storing shell dashboard URL as referrer:', {
+          referrerKey,
+          dashboardUrl,
+          role,
+          microserviceType
+        })
       }
       
       console.log('✅ Redirecting to microservice:', {

@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import AppLayout from '@/components/AppLayout'
+import { Button } from '@/components/ui/button'
 import { 
   Star, 
   Users, 
@@ -25,51 +27,33 @@ export default function PerformanceReviews() {
   const router = useRouter()
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <div className="bg-white dark:bg-gray-800 shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center">
-              <button 
-                onClick={() => router.push('/')}
-                className="mr-3 p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <Link href="/performance" className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center">
-                  <Star className="w-5 h-5 text-white" />
-                </div>
-                <span className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Performance Review System</span>
-              </Link>
+    <AppLayout>
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                Performance Reviews
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400">
+                Manage and conduct performance reviews
+              </p>
             </div>
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              <button 
-                onClick={() => {
-                  alert('Export feature coming soon!')
-                }}
-                className="border border-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm"
-              >
-                <Download className="w-4 h-4" />
-                <span className="hidden sm:inline">Export Report</span>
-                <span className="sm:hidden">Export</span>
-              </button>
-              <button 
-                onClick={() => router.push('/performance/reviews/create')}
-                className="bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 text-sm"
-              >
-                <MessageSquare className="w-4 h-4" />
-                <span className="hidden sm:inline">New Review</span>
-                <span className="sm:hidden">New</span>
-              </button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                <Download className="h-4 w-4 mr-2" />
+                Export Report
+              </Button>
+              <Button size="sm">
+                <MessageSquare className="h-4 w-4 mr-2" />
+                New Review
+              </Button>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Main Content */}
         <div className="space-y-6">
           {/* Performance Review Dashboard */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border p-6">
@@ -393,6 +377,6 @@ export default function PerformanceReviews() {
           </div>
         </div>
       </div>
-    </div>
+    </AppLayout>
   )
 }

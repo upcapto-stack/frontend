@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getPayrollStats, getRecentActivity, getPendingTasks } from '@/lib/services/payroll-api'
@@ -27,10 +28,46 @@ import {
   Edit,
   ArrowRight,
   Bell,
-  User
+  User,
+  ArrowLeft
 } from 'lucide-react'
+import { handleBackToShell } from '@/lib/back-navigation'
+
+// Helper function to get user role
+function getUserRole(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+    if (userData) {
+      const user = JSON.parse(userData)
+      return user.role || null
+    }
+  } catch (e) {
+    console.warn('Error getting user role:', e)
+  }
+  return null
+}
+
+// Helper function to get current employee ID
+function getCurrentEmployeeId(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+    if (userData) {
+      const user = JSON.parse(userData)
+      return user.employeeId || user.id || user.userId || null
+    }
+  } catch (e) {
+    console.warn('Error getting employee ID:', e)
+  }
+  return null
+}
 
 export default function PayrollDashboardPage() {
+  const searchParams = useSearchParams()
+  const viewParam = searchParams?.get('view')
+  const [userRole, setUserRole] = useState<string | null>(null)
+  const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [payrollStats, setPayrollStats] = useState({
     totalEmployees: 150,
     processedThisMonth: 120,
@@ -41,7 +78,25 @@ export default function PayrollDashboardPage() {
     employerCost: 875000,
     totalCTC: 5445000
   })
+  const [employeePayrollStats, setEmployeePayrollStats] = useState({
+    currentMonthNetPay: 0,
+    currentMonthGross: 0,
+    ytdNetPay: 0,
+    ytdGross: 0,
+    lastPayslipDate: null as string | null,
+    pendingPayslips: 0
+  })
   const [loading, setLoading] = useState(true)
+
+  // Force employee view if view=employee query parameter is present
+  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+
+  useEffect(() => {
+    const role = getUserRole()
+    const empId = getCurrentEmployeeId()
+    setUserRole(role)
+    setEmployeeId(empId)
+  }, [])
   const [recentActivity, setRecentActivity] = useState([
     {
       id: 1,
@@ -207,6 +262,169 @@ export default function PayrollDashboardPage() {
     }
   }
 
+  // Employee View
+  if (isEmployee) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
+          {/* Page Title */}
+          <div className="mb-6 sm:mb-8 pt-2 sm:pt-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+              <div className="flex items-center gap-3">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handleBackToShell('hrms_referrer')}
+                  className="flex items-center space-x-2"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Back to Dashboard</span>
+                </Button>
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
+                  <DollarSign className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+                    My Payroll
+                  </h1>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    View your payslips and payroll information
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+                <Link href="/payroll/payslips?view=employee">
+                  <Button className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white">
+                    <FileText className="h-4 w-4 mr-2" />
+                    My Payslips
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex justify-center items-center py-12">
+              <div className="text-gray-600 dark:text-gray-400">Loading...</div>
+            </div>
+          ) : (
+            <div className="space-y-6 pb-6">
+              {/* Employee Payroll Stats */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                        Current Month Net Pay
+                      </CardTitle>
+                      <DollarSign className="h-6 w-6 sm:h-8 sm:w-8 text-green-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                      {formatCurrency(employeePayrollStats.currentMonthNetPay || 0)}
+                    </div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                      {new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                        Current Month Gross
+                      </CardTitle>
+                      <TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                      {formatCurrency(employeePayrollStats.currentMonthGross || 0)}
+                    </div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                      Before deductions
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                        YTD Net Pay
+                      </CardTitle>
+                      <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-purple-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                      {formatCurrency(employeePayrollStats.ytdNetPay || 0)}
+                    </div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                      Year to date
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+                        Last Payslip
+                      </CardTitle>
+                      <FileText className="h-6 w-6 sm:h-8 sm:w-8 text-orange-600" />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                      {employeePayrollStats.lastPayslipDate 
+                        ? new Date(employeePayrollStats.lastPayslipDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+                        : 'N/A'}
+                    </div>
+                    <Link href="/payroll/payslips?view=employee" className="text-xs text-blue-600 hover:underline">
+                      View All Payslips
+                    </Link>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Quick Actions */}
+              <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+                    Quick Actions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <Link href="/payroll/payslips?view=employee">
+                      <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-700 hover:border-blue-300 dark:hover:border-blue-600 cursor-pointer transition-all duration-200 h-full">
+                        <CardContent className="p-6">
+                          <div className="flex items-center gap-3">
+                            <div className="p-3 bg-blue-200 dark:bg-blue-800/50 rounded-lg">
+                              <FileText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div>
+                              <h3 className="font-semibold text-gray-900 dark:text-white">My Payslips</h3>
+                              <p className="text-sm text-gray-600 dark:text-gray-400">View and download payslips</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // Admin/Manager View
   return (
     <AppLayout>
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">

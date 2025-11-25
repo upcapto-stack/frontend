@@ -27,7 +27,12 @@ import {
   Timer,
   Store,
   Gift,
-  ScrollText
+  ScrollText,
+  Target,
+  CheckCircle,
+  Activity,
+  TrendingUp,
+  AlertTriangle
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -51,6 +56,48 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       href: '/employees',
       icon: Users,
       badge: 'New'
+    },
+    {
+      name: 'JTS - Jobs & Performance',
+      icon: Target,
+      badge: 'New',
+      children: [
+        {
+          name: 'Task Board',
+          href: '/tasks/board',
+          icon: Activity
+        },
+        {
+          name: 'Task Approvals',
+          href: '/tasks/approvals',
+          icon: CheckCircle
+        },
+        {
+          name: 'Performance Reviews',
+          href: '/tasks/reviews',
+          icon: FileText
+        },
+        {
+          name: 'SLA Alerts',
+          href: '/sla/alerts',
+          icon: AlertTriangle
+        },
+        {
+          name: 'SLA Configuration',
+          href: '/sla/config',
+          icon: Settings
+        },
+        {
+          name: 'Unified Workforce',
+          href: '/workforce/workday',
+          icon: Activity
+        },
+        {
+          name: 'Performance Analytics',
+          href: '/tasks/analytics',
+          icon: BarChart3
+        }
+      ]
     },
     {
       name: 'Departments',
@@ -241,11 +288,20 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                     <div key={item.name}>
                       <button
                         onClick={() => toggleSection(item.name.toLowerCase().replace(' ', '-'))}
-                        className="flex items-center justify-between w-full px-2 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
+                        className={`flex items-center justify-between w-full px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                          isExpanded || item.children?.some(child => isActive(child.href))
+                            ? 'bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-white'
+                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                        }`}
                       >
                         <div className="flex items-center space-x-2">
                           <item.icon className="h-4 w-4" />
                           <span className="text-sm">{item.name}</span>
+                          {item.badge && (
+                            <span className="px-1.5 py-0.5 text-xs font-medium bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300 rounded-full">
+                              {item.badge}
+                            </span>
+                          )}
                         </div>
                         {isExpanded ? (
                           <ChevronDown className="h-4 w-4" />
@@ -254,18 +310,18 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                         )}
                       </button>
                       {isExpanded && (
-                        <div className="ml-4 mt-1 space-y-0.5">
+                        <div className="ml-6 mt-1 space-y-0.5 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
                           {item.children.map((child) => (
                             <Link
                               key={child.href}
                               href={child.href}
-                              className={`flex items-center space-x-2 px-2 py-1.5 text-xs rounded-md transition-colors ${
+                              className={`flex items-center space-x-2 px-2 py-1.5 text-sm rounded-md transition-colors ${
                                 isActive(child.href)
-                                  ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300'
+                                  ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 font-medium'
                                   : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
                               }`}
                             >
-                              <child.icon className="h-3 w-3" />
+                              <child.icon className="h-4 w-4" />
                               <span>{child.name}</span>
                             </Link>
                           ))}

@@ -29,88 +29,41 @@ import {
 
 // Attendance Management Page Component
 export default function AttendanceManagementPage() {
-  const [attendance, setAttendance] = useState([])
+  const [attendance, setAttendance] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
 
-  // Mock data for demonstration
-  const mockAttendance = [
-    {
-      id: '1',
-      employeeName: 'Ramesh Gupta',
-      employeeId: 'EMP001',
-      date: '2024-01-15',
-      checkIn: '09:00 AM',
-      checkOut: '06:30 PM',
-      totalHours: '9.5',
-      overtime: '1.5',
-      status: 'PRESENT',
-      location: 'Mumbai Central Store',
-      gpsLocation: { lat: 19.0760, lng: 72.8777 },
-      notes: 'Regular attendance'
-    },
-    {
-      id: '2',
-      employeeName: 'Kavita Singh',
-      employeeId: 'EMP002',
-      date: '2024-01-15',
-      checkIn: '09:15 AM',
-      checkOut: '06:00 PM',
-      totalHours: '8.75',
-      overtime: '0.75',
-      status: 'PRESENT',
-      location: 'Delhi NCR Store',
-      gpsLocation: { lat: 28.6139, lng: 77.2090 },
-      notes: 'On time'
-    },
-    {
-      id: '3',
-      employeeName: 'Suresh Kumar',
-      employeeId: 'EMP003',
-      date: '2024-01-15',
-      checkIn: '10:30 AM',
-      checkOut: '06:00 PM',
-      totalHours: '7.5',
-      overtime: '0',
-      status: 'LATE',
-      location: 'Bangalore Central Store',
-      gpsLocation: { lat: 12.9716, lng: 77.5946 },
-      notes: 'Late arrival due to traffic'
-    },
-    {
-      id: '4',
-      employeeName: 'Anita Desai',
-      employeeId: 'EMP004',
-      date: '2024-01-15',
-      checkIn: '-',
-      checkOut: '-',
-      totalHours: '0',
-      overtime: '0',
-      status: 'ABSENT',
-      location: '-',
-      gpsLocation: null,
-      notes: 'Sick leave'
-    },
-    {
-      id: '5',
-      employeeName: 'Amit Patel',
-      employeeId: 'EMP005',
-      date: '2024-01-15',
-      checkIn: '09:00 AM',
-      checkOut: '01:00 PM',
-      totalHours: '4',
-      overtime: '0',
-      status: 'HALF_DAY',
-      location: 'Chennai Express Store',
-      gpsLocation: { lat: 13.0827, lng: 80.2707 },
-      notes: 'Half day for personal work'
-    }
-  ]
-
   useEffect(() => {
-    setAttendance(mockAttendance)
+    const fetchAttendance = async () => {
+      setLoading(true)
+      try {
+        const response = await fetch('/api/attendance', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          if (result.success && result.data) {
+            setAttendance(result.data)
+          }
+        } else {
+          setAttendance([])
+        }
+      } catch (error) {
+        console.error('Error loading attendance:', error)
+        setAttendance([])
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAttendance()
   }, [])
 
   const filteredAttendance = attendance.filter(record => {

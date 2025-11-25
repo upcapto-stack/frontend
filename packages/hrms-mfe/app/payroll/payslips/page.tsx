@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
@@ -26,8 +27,41 @@ import {
   Pause,
   X,
   Search,
-  XCircle as RemoveIcon
+  XCircle as RemoveIcon,
+  Calendar
 } from 'lucide-react'
+import { handleBackToShell } from '@/lib/back-navigation'
+import { safeFetch } from '@/lib/api-utils'
+
+// Helper function to get current employee ID
+function getCurrentEmployeeId(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+    if (userData) {
+      const user = JSON.parse(userData)
+      return user.employeeId || user.id || user.userId || null
+    }
+  } catch (e) {
+    console.warn('Error getting employee ID:', e)
+  }
+  return null
+}
+
+// Helper function to get user role
+function getUserRole(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+    if (userData) {
+      const user = JSON.parse(userData)
+      return user.role || null
+    }
+  } catch (e) {
+    console.warn('Error getting user role:', e)
+  }
+  return null
+}
 
 interface GeneratedPayslip {
   id: string
@@ -46,6 +80,12 @@ interface Employee {
 }
 
 export default function PayslipGenerationPage() {
+  const searchParams = useSearchParams()
+  const viewParam = searchParams?.get('view')
+  const [userRole, setUserRole] = useState<string | null>(null)
+  const [employeeId, setEmployeeId] = useState<string | null>(null)
+  const [payslips, setPayslips] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
   const [payrollPeriod, setPayrollPeriod] = useState('January 2024')
   const [generationType, setGenerationType] = useState('all')
   const [selectedDepartment, setSelectedDepartment] = useState('')
@@ -55,6 +95,34 @@ export default function PayslipGenerationPage() {
   const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false)
   const [template, setTemplate] = useState('Standard Payslip Template')
   const [format, setFormat] = useState('pdf')
+
+  // Force employee view if view=employee query parameter is present
+  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+
+  useEffect(() => {
+    const role = getUserRole()
+    const empId = getCurrentEmployeeId()
+    setUserRole(role)
+    setEmployeeId(empId)
+    
+    if (isEmployee && empId) {
+      fetchEmployeePayslips(empId)
+    }
+  }, [isEmployee, employeeId])
+
+  const fetchEmployeePayslips = async (empId: string) => {
+    setLoading(true)
+    try {
+      const result = await safeFetch(`/api/payroll/payslips?employeeId=${empId}`)
+      if (result.success) {
+        setPayslips(result.data || [])
+      }
+    } catch (error) {
+      console.error('Error fetching payslips:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
   
   // Sample employee data
   const employees: Employee[] = [
@@ -176,6 +244,113 @@ export default function PayslipGenerationPage() {
     setSelectedEmployees(selectedEmployees.filter(id => id !== employeeId))
   }
 
+  // Employee View
+  if (isEmployee) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6">
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => handleBackToShell('hrms_referrer')}
+                  className="flex items-center space-x-2"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Back to Dashboard</span>
+                </Button>
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+                    My Payslips
+                  </h1>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                    View and download your payslips
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex justify-center items-center py-12">
+              <div className="text-gray-600 dark:text-gray-400">Loading payslips...</div>
+            </div>
+          ) : payslips.length === 0 ? (
+            <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+              <CardContent className="p-12 text-center">
+                <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">No Payslips Found</h3>
+                <p className="text-gray-600 dark:text-gray-400">You don't have any payslips yet.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {payslips.map((payslip) => (
+                <Card key={payslip.id} className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+                  <CardContent className="p-6">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                            <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                          </div>
+                          <div>
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                              {payslip.month} {payslip.year}
+                            </h3>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              Generated: {new Date(payslip.generatedAt || payslip.payrollDate).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                          <div>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Gross Salary</p>
+                            <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                              ₹{payslip.grossSalary?.toLocaleString('en-IN') || '0'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Net Salary</p>
+                            <p className="text-sm font-semibold text-green-600 dark:text-green-400">
+                              ₹{payslip.netSalary?.toLocaleString('en-IN') || '0'}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Status</p>
+                            <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                              {payslip.status || 'Generated'}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Link href={`/payroll/payslips/${payslip.id}/preview`}>
+                          <Button variant="outline" size="sm">
+                            <Eye className="h-4 w-4 mr-2" />
+                            View
+                          </Button>
+                        </Link>
+                        <Button variant="outline" size="sm">
+                          <Download className="h-4 w-4 mr-2" />
+                          Download
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // Admin/Manager View
   return (
     <AppLayout>
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6">

@@ -20,7 +20,7 @@ function Layout({ children }: LayoutProps) {
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      router.push('/login')
+      router.push('/auth/login')
     }
   }, [isAuthenticated, loading, router])
 
@@ -51,17 +51,17 @@ function Layout({ children }: LayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
       {/* Main Content */}
-      <div className="lg:ml-72">
+      <div className="flex-1 flex flex-col min-w-0">
         {/* Navbar */}
         <Navbar onMenuToggle={toggleSidebar} sidebarOpen={sidebarOpen} />
         
         {/* Page Content */}
-        <main className="flex-1 responsive-p">
+        <main className="flex-1 responsive-p overflow-auto">
           {children}
         </main>
       </div>

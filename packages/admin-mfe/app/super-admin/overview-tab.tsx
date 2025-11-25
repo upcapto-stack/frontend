@@ -20,6 +20,20 @@ interface PlatformMetrics {
   storageUsed: number
   securityIncidents: number
   performanceScore: number
+  securityScore?: number
+  // Change percentages from API
+  revenueChange?: number
+  tenantsChange?: number
+  usersChange?: number
+  uptimeChange?: number
+  apiCallsChange?: number
+  storageChange?: number
+  securityChange?: number
+  performanceChange?: number
+  // System health metrics
+  cpuUsage?: number
+  memoryUsage?: number
+  diskUsage?: number
 }
 
 interface SystemAlert {
@@ -67,24 +81,53 @@ export default function OverviewTab({
   timeRange,
   setTimeRange,
   loading = false,
-  error = null
+  error = null,
+  systemHealth = null
 }: OverviewTabProps) {
   const router = useRouter()
   
-  // Always show the dashboard - use fallback data if needed
-  const displayMetrics = platformMetrics || {
-    totalRevenue: 0,
-    totalUsers: 0,
-    activeTenants: 0,
-    systemUptime: 99.9,
-    apiCalls: 0,
-    storageUsed: 0,
-    securityIncidents: 0,
-    performanceScore: 95
-  }
-
+  // Use real data only - show loading/error states if no data
+  const displayMetrics = platformMetrics
   const displayAlerts = systemAlerts || []
   const displayActivities = recentActivities || []
+  
+  // Show loading state if no metrics data
+  if (!displayMetrics && !error && loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading platform metrics...</p>
+        </div>
+      </div>
+    )
+  }
+  
+  // Show error state if no data and error exists
+  if (!displayMetrics && error) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <AlertTriangle className="h-12 w-12 text-orange-500 mx-auto mb-4" />
+          <p className="text-gray-900 dark:text-white font-semibold mb-2">Failed to load platform metrics</p>
+          <p className="text-gray-600 dark:text-gray-400">{error}</p>
+        </div>
+      </div>
+    )
+  }
+  
+  // Show empty state if no data
+  if (!displayMetrics) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Info className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-900 dark:text-white font-semibold mb-2">No data available</p>
+          <p className="text-gray-600 dark:text-gray-400">Platform metrics will appear here once data is available.</p>
+        </div>
+      </div>
+    )
+  }
 
   const metrics = [
     {
@@ -349,22 +392,30 @@ export default function OverviewTab({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
               <Cpu className="h-8 w-8 text-green-600 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-green-600">23%</div>
+              <div className="text-2xl font-bold text-green-600">
+                {systemHealth?.cpuUsage !== undefined ? `${systemHealth.cpuUsage.toFixed(1)}%` : platformMetrics?.cpuUsage !== undefined ? `${platformMetrics.cpuUsage.toFixed(1)}%` : 'N/A'}
+              </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">CPU Usage</div>
             </div>
             <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
               <HardDrive className="h-8 w-8 text-blue-600 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-blue-600">67%</div>
+              <div className="text-2xl font-bold text-blue-600">
+                {systemHealth?.memoryUsage !== undefined ? `${systemHealth.memoryUsage.toFixed(1)}%` : platformMetrics?.memoryUsage !== undefined ? `${platformMetrics.memoryUsage.toFixed(1)}%` : 'N/A'}
+              </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">Memory Usage</div>
             </div>
             <div className="text-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
               <Database className="h-8 w-8 text-purple-600 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-purple-600">45%</div>
+              <div className="text-2xl font-bold text-purple-600">
+                {systemHealth?.diskUsage !== undefined ? `${systemHealth.diskUsage.toFixed(1)}%` : platformMetrics?.diskUsage !== undefined ? `${platformMetrics.diskUsage.toFixed(1)}%` : 'N/A'}
+              </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">Disk Usage</div>
             </div>
             <div className="text-center p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg">
               <Wifi className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-emerald-600">99.9%</div>
+              <div className="text-2xl font-bold text-emerald-600">
+                {systemHealth?.uptime !== undefined ? `${systemHealth.uptime.toFixed(1)}%` : platformMetrics?.systemUptime !== undefined ? `${platformMetrics.systemUptime.toFixed(1)}%` : 'N/A'}
+              </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">Uptime</div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,8 @@ import {
   AlertTriangle
 } from 'lucide-react'
 
-export default function EditEmployee({ params }: { params: { id: string } }) {
+export default function EditEmployee({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
   const router = useRouter()
   const [formData, setFormData] = useState({
     firstName: '',
@@ -34,7 +35,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
 
   // Mock employee data
   const mockEmployee = {
-    id: params.id,
+    id: id,
     firstName: 'John',
     lastName: 'Doe',
     email: 'john.doe@company.com',
@@ -57,7 +58,7 @@ export default function EditEmployee({ params }: { params: { id: string } }) {
       setIsLoading(false)
     }
     loadEmployee()
-  }, [params.id, mockEmployee])
+  }, [id, mockEmployee])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target

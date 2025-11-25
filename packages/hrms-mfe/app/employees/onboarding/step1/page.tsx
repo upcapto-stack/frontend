@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Progress } from '@/components/ui/progress'
+import { DatePicker } from '@etelios/shared/components/ui'
 import { ArrowLeft, ArrowRight, Save, User, MapPin, Phone, Mail, Calendar, Info } from 'lucide-react'
 import Link from 'next/link'
 
@@ -380,20 +381,15 @@ export default function OnboardingStep1Page() {
                   </div>
 
                   {/* Date of Birth */}
-                  <div className="space-y-2">
-                    <Label htmlFor="date_of_birth" className="text-[#111827]">
-                      Date of Birth <span className="text-[#EF4444]">*</span>
-                    </Label>
-                    <Input
-                      id="date_of_birth"
-                      type="date"
-                      value={formData.date_of_birth}
-                      onChange={(e) => handleInputChange('date_of_birth', e.target.value)}
-                      max={new Date().toISOString().split('T')[0]}
-                      className={errors.date_of_birth ? 'border-[#EF4444]' : ''}
-                    />
-                    {errors.date_of_birth && <p className="text-sm text-[#EF4444]">{errors.date_of_birth}</p>}
-                  </div>
+                  <DatePicker
+                    label="Date of Birth"
+                    value={formData.date_of_birth}
+                    onChange={(value) => handleInputChange('date_of_birth', value)}
+                    max={new Date().toISOString().split('T')[0]}
+                    required
+                    error={errors.date_of_birth}
+                    className="w-full"
+                  />
 
                   {/* Email */}
                   <div className="space-y-2">

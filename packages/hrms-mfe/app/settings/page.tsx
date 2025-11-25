@@ -36,13 +36,24 @@ import {
   Database,
   Upload,
   Download,
-  RefreshCw
+  RefreshCw,
+  Building2,
+  Zap
 } from 'lucide-react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { safeFetch, getErrorMessage } from '@/lib/api-utils'
 
 export default function HRSettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [activeTab, setActiveTab] = useState('general')
+  const [branches, setBranches] = useState<Array<{ id: string; name: string; city?: string }>>([])
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('')
+  const [workforceSettings, setWorkforceSettings] = useState<Record<string, any>>({})
+  const [loadingBranches, setLoadingBranches] = useState(false)
+  const [savingWorkforce, setSavingWorkforce] = useState(false)
+  const [workforceMessage, setWorkforceMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+  const [settingsMessage, setSettingsMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
 
   // General Settings
   const [generalSettings, setGeneralSettings] = useState({
@@ -83,6 +94,116 @@ export default function HRSettingsPage() {
     enableShiftManagement: true,
     enableCostCenter: false
   })
+
+  // Fetch branches for workforce configuration
+  useEffect(() => {
+    if (activeTab === 'organization') {
+      fetchBranches()
+      fetchWorkforceSettings()
+    }
+  }, [activeTab])
+
+  const fetchBranches = async () => {
+    try {
+      setLoadingBranches(true)
+      const result = await safeFetch('/api/stores?limit=1000')
+      if (result.success && result.data) {
+        const branchesData = Array.isArray(result.data) ? result.data : (result.data.stores || result.data.branches || [])
+        setBranches(branchesData.map((b: any) => ({
+          id: b.id || b.storeId || b.code || '',
+          name: b.name || b.storeName || '',
+          city: b.city || ''
+        })).filter((b: any) => b.id && b.name))
+      }
+    } catch (error) {
+      console.error('Error fetching branches:', error)
+    } finally {
+      setLoadingBranches(false)
+    }
+  }
+
+  const fetchWorkforceSettings = async () => {
+    try {
+      const result = await safeFetch('/api/roster/settings')
+      if (result.success && result.data) {
+        const settingsData = Array.isArray(result.data) ? result.data : []
+        const settingsMap: Record<string, any> = {}
+        settingsData.forEach((s: any) => {
+          settingsMap[s.storeId] = s
+        })
+        setWorkforceSettings(settingsMap)
+      }
+    } catch (error) {
+      console.error('Error fetching workforce settings:', error)
+    }
+  }
+
+  const getDefaultWorkforceSettings = (branchId: string, branchName?: string) => ({
+    storeId: branchId,
+    storeName: branchName,
+    minimumRequired: 3,
+    maximumAllowed: 10,
+    shiftRequirements: {
+      morning: { min: 1, max: 5 },
+      evening: { min: 1, max: 5 },
+      night: { min: 1, max: 3 }
+    },
+    utilizationRules: {
+      enableAutoAllocation: false,
+      allowCrossStoreTransfer: true,
+      priorityLevel: 'medium',
+      peakHoursMultiplier: 1.5,
+      weekendMultiplier: 1.2
+    },
+    businessHours: {
+      openingTime: '09:00',
+      closingTime: '18:00',
+      workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    },
+    storeType: 'retail'
+  })
+
+  const getBranchWorkforceSettings = (branchId: string) => {
+    if (workforceSettings[branchId]) {
+      return workforceSettings[branchId]
+    }
+    const branch = branches.find(b => b.id === branchId)
+    return getDefaultWorkforceSettings(branchId, branch?.name)
+  }
+
+  const updateWorkforceSettings = (branchId: string, updates: any) => {
+    const current = getBranchWorkforceSettings(branchId)
+    setWorkforceSettings(prev => ({
+      ...prev,
+      [branchId]: { ...current, ...updates }
+    }))
+  }
+
+  const handleSaveWorkforceSettings = async (branchId: string) => {
+    try {
+      setSavingWorkforce(true)
+      const branchSettings = getBranchWorkforceSettings(branchId)
+      
+      const result = await safeFetch('/api/roster/settings', {
+        method: 'POST',
+        body: JSON.stringify(branchSettings)
+      })
+
+      if (result.success) {
+        setWorkforceSettings(prev => ({ ...prev, [branchId]: branchSettings }))
+        setWorkforceMessage({ type: 'success', text: `Workforce settings saved for ${branchSettings.storeName || branchId}` })
+        setTimeout(() => setWorkforceMessage(null), 3000)
+      } else {
+        setWorkforceMessage({ type: 'error', text: result.error || 'Failed to save workforce settings' })
+        setTimeout(() => setWorkforceMessage(null), 5000)
+      }
+    } catch (error) {
+      setWorkforceMessage({ type: 'error', text: getErrorMessage(error) })
+      setTimeout(() => setWorkforceMessage(null), 5000)
+    } finally {
+      setSavingWorkforce(false)
+    }
+  }
 
   // Notification Settings
   const [notificationSettings, setNotificationSettings] = useState({
@@ -170,22 +291,157 @@ export default function HRSettingsPage() {
     { id: 'attendance', label: 'Attendance', icon: Clock }
   ])
 
+  // Fetch settings on mount
   useEffect(() => {
+    fetchAllSettings()
     const timer = setTimeout(() => {
       setIsLoading(false)
     }, 1000)
     return () => clearTimeout(timer)
   }, [])
 
+  const fetchAllSettings = async () => {
+    try {
+      // Fetch all settings categories
+      const categories = ['general', 'employee', 'organization', 'notifications', 'security', 'payroll', 'attendance']
+      
+      for (const category of categories) {
+        const result = await safeFetch(`/api/settings?category=${category}`)
+        if (result.success && result.data) {
+          switch (category) {
+            case 'general':
+              setGeneralSettings(prev => ({ ...prev, ...result.data }))
+              break
+            case 'employee':
+              setEmployeeSettings(prev => ({ ...prev, ...result.data }))
+              break
+            case 'organization':
+              setOrganizationSettings(prev => ({ ...prev, ...result.data }))
+              break
+            case 'notifications':
+              setNotificationSettings(prev => ({ ...prev, ...result.data }))
+              break
+            case 'security':
+              setSecuritySettings(prev => ({ ...prev, ...result.data }))
+              break
+            case 'payroll':
+              setPayrollSettings(prev => ({ ...prev, ...result.data }))
+              break
+            case 'attendance':
+              setAttendanceSettings(prev => ({ ...prev, ...result.data }))
+              break
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching settings:', error)
+    }
+  }
+
   const handleSave = async () => {
     setIsSaving(true)
+    setSettingsMessage(null)
+    
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      alert('Settings saved successfully!')
+      let settingsToSave: any = {}
+      let category = ''
+
+      // Determine which settings to save based on active tab
+      switch (activeTab) {
+        case 'general':
+          settingsToSave = generalSettings
+          category = 'general'
+          break
+        case 'employee':
+          settingsToSave = employeeSettings
+          category = 'employee'
+          break
+        case 'organization':
+          settingsToSave = organizationSettings
+          category = 'organization'
+          break
+        case 'notifications':
+          settingsToSave = notificationSettings
+          category = 'notifications'
+          break
+        case 'security':
+          settingsToSave = securitySettings
+          category = 'security'
+          break
+        case 'payroll':
+          settingsToSave = payrollSettings
+          category = 'payroll'
+          break
+        case 'attendance':
+          settingsToSave = attendanceSettings
+          category = 'attendance'
+          // Use attendance-specific API endpoint
+          const attendanceResult = await safeFetch('/api/attendance/settings', {
+            method: 'POST',
+            body: JSON.stringify({
+              workingHours: {
+                defaultWorkHours: attendanceSettings.defaultWorkHours,
+                enableFlexibleTimings: attendanceSettings.enableFlexibleTimings,
+                lateMarkingThreshold: attendanceSettings.lateMarkingThreshold,
+                overtimeThreshold: attendanceSettings.overtimeThreshold
+              },
+              locationSettings: {
+                requireCheckIn: attendanceSettings.requireCheckIn,
+                requireCheckOut: attendanceSettings.requireCheckOut,
+                enableGPS: attendanceSettings.enableGPS,
+                enableGeofencing: attendanceSettings.enableGeofencing
+              },
+              systemSettings: {
+                enableHalfDayLeave: attendanceSettings.enableHalfDayLeave,
+                enableCompOff: attendanceSettings.enableCompOff
+              }
+            })
+          })
+          
+          if (attendanceResult.success) {
+            setSettingsMessage({ 
+              type: 'success', 
+              text: 'Attendance settings saved successfully!' 
+            })
+            setTimeout(() => setSettingsMessage(null), 5000)
+            setIsSaving(false)
+            return
+          } else {
+            throw new Error(attendanceResult.error || 'Failed to save attendance settings')
+          }
+        default:
+          throw new Error('Invalid settings category')
+      }
+
+      // Save to backend (for all other categories except attendance)
+      const result = await safeFetch('/api/settings', {
+        method: 'POST',
+        body: JSON.stringify({
+          category,
+          settings: settingsToSave
+        })
+      })
+
+      if (result.success) {
+        setSettingsMessage({ 
+          type: 'success', 
+          text: `${category.charAt(0).toUpperCase() + category.slice(1)} settings saved successfully!` 
+        })
+        setTimeout(() => setSettingsMessage(null), 5000)
+      } else {
+        setSettingsMessage({ 
+          type: 'error', 
+          text: result.error || 'Failed to save settings' 
+        })
+        setTimeout(() => setSettingsMessage(null), 5000)
+      }
     } catch (error) {
       console.error('Error saving settings:', error)
-      alert('Error saving settings. Please try again.')
+      setSettingsMessage({ 
+        type: 'error', 
+        text: getErrorMessage(error) || 'Error saving settings. Please try again.' 
+      })
+      setTimeout(() => setSettingsMessage(null), 5000)
     } finally {
       setIsSaving(false)
     }
@@ -255,6 +511,22 @@ export default function HRSettingsPage() {
             </div>
           </div>
         </div>
+
+        {/* Settings Message Alert */}
+        {settingsMessage && (
+          <div className={`mb-4 p-4 rounded-lg flex items-center gap-3 ${
+            settingsMessage.type === 'success' 
+              ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400 border border-green-300 dark:border-green-700' 
+              : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400 border border-red-300 dark:border-red-700'
+          }`}>
+            {settingsMessage.type === 'success' ? (
+              <CheckCircle className="w-5 h-5 flex-shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            )}
+            <span className="text-sm">{settingsMessage.text}</span>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 mb-6 shadow-sm">
@@ -656,6 +928,320 @@ export default function HRSettingsPage() {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Workforce Configuration Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Zap className="w-5 h-5" />
+                  Workforce Configuration
+                </CardTitle>
+                <CardDescription>Configure workforce settings for each branch/store</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Message Alert */}
+                {workforceMessage && (
+                  <div className={`p-4 rounded-lg flex items-center gap-3 ${
+                    workforceMessage.type === 'success' 
+                      ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-400' 
+                      : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400'
+                  }`}>
+                    {workforceMessage.type === 'success' ? (
+                      <CheckCircle className="w-5 h-5" />
+                    ) : (
+                      <AlertCircle className="w-5 h-5" />
+                    )}
+                    <span>{workforceMessage.text}</span>
+                  </div>
+                )}
+
+                {/* Branch Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="branch-select">Select Branch/Store</Label>
+                  <Select value={selectedBranchId} onValueChange={setSelectedBranchId} disabled={loadingBranches}>
+                    <SelectTrigger id="branch-select" className="w-full">
+                      <SelectValue placeholder={loadingBranches ? "Loading branches..." : "Select a branch"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {branches.map(branch => (
+                        <SelectItem key={branch.id} value={branch.id}>
+                          {branch.name} {branch.city && `(${branch.city})`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Workforce Settings Form */}
+                {selectedBranchId && (() => {
+                  const currentSettings = getBranchWorkforceSettings(selectedBranchId)
+                  const selectedBranch = branches.find(b => b.id === selectedBranchId)
+                  
+                  return (
+                    <div className="space-y-6 border-t pt-6">
+                      {/* Basic Settings */}
+                      <div className="space-y-4">
+                        <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                          <Building2 className="w-5 h-5" />
+                          Basic Manpower Settings
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="min-required">Minimum Required Staff</Label>
+                            <Input
+                              id="min-required"
+                              type="number"
+                              min="1"
+                              value={currentSettings.minimumRequired}
+                              onChange={(e) => updateWorkforceSettings(selectedBranchId, { minimumRequired: parseInt(e.target.value) || 1 })}
+                            />
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Minimum staff needed at all times</p>
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="max-allowed">Maximum Allowed Staff</Label>
+                            <Input
+                              id="max-allowed"
+                              type="number"
+                              min="1"
+                              value={currentSettings.maximumAllowed}
+                              onChange={(e) => updateWorkforceSettings(selectedBranchId, { maximumAllowed: parseInt(e.target.value) || 1 })}
+                            />
+                            <p className="text-xs text-gray-500 dark:text-gray-400">Maximum staff capacity</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Shift Requirements */}
+                      <div className="space-y-4">
+                        <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                          <Clock className="w-5 h-5" />
+                          Shift Requirements
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          {(['morning', 'evening', 'night'] as const).map(shift => (
+                            <div key={shift} className="space-y-2">
+                              <Label className="capitalize">{shift} Shift</Label>
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <Label className="text-xs">Min</Label>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    value={currentSettings.shiftRequirements[shift].min}
+                                    onChange={(e) => updateWorkforceSettings(selectedBranchId, {
+                                      shiftRequirements: {
+                                        ...currentSettings.shiftRequirements,
+                                        [shift]: {
+                                          ...currentSettings.shiftRequirements[shift],
+                                          min: parseInt(e.target.value) || 0
+                                        }
+                                      }
+                                    })}
+                                  />
+                                </div>
+                                <div>
+                                  <Label className="text-xs">Max</Label>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    value={currentSettings.shiftRequirements[shift].max}
+                                    onChange={(e) => updateWorkforceSettings(selectedBranchId, {
+                                      shiftRequirements: {
+                                        ...currentSettings.shiftRequirements,
+                                        [shift]: {
+                                          ...currentSettings.shiftRequirements[shift],
+                                          max: parseInt(e.target.value) || 0
+                                        }
+                                      }
+                                    })}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Utilization Rules */}
+                      <div className="space-y-4">
+                        <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                          <Users className="w-5 h-5" />
+                          Utilization Rules
+                        </h3>
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-2">
+                            <Checkbox
+                              id="auto-allocation"
+                              checked={currentSettings.utilizationRules.enableAutoAllocation}
+                              onCheckedChange={(checked) => updateWorkforceSettings(selectedBranchId, {
+                                utilizationRules: {
+                                  ...currentSettings.utilizationRules,
+                                  enableAutoAllocation: checked as boolean
+                                }
+                              })}
+                            />
+                            <Label htmlFor="auto-allocation" className="cursor-pointer">Enable Auto Allocation</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <Checkbox
+                              id="cross-store"
+                              checked={currentSettings.utilizationRules.allowCrossStoreTransfer}
+                              onCheckedChange={(checked) => updateWorkforceSettings(selectedBranchId, {
+                                utilizationRules: {
+                                  ...currentSettings.utilizationRules,
+                                  allowCrossStoreTransfer: checked as boolean
+                                }
+                              })}
+                            />
+                            <Label htmlFor="cross-store" className="cursor-pointer">Allow Cross-Store Transfer</Label>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="space-y-2">
+                            <Label>Priority Level</Label>
+                            <Select
+                              value={currentSettings.utilizationRules.priorityLevel}
+                              onValueChange={(value) => updateWorkforceSettings(selectedBranchId, {
+                                utilizationRules: {
+                                  ...currentSettings.utilizationRules,
+                                  priorityLevel: value as 'low' | 'medium' | 'high'
+                                }
+                              })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="low">Low</SelectItem>
+                                <SelectItem value="medium">Medium</SelectItem>
+                                <SelectItem value="high">High</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Peak Hours Multiplier</Label>
+                            <Input
+                              type="number"
+                              step="0.1"
+                              min="1"
+                              value={currentSettings.utilizationRules.peakHoursMultiplier}
+                              onChange={(e) => updateWorkforceSettings(selectedBranchId, {
+                                utilizationRules: {
+                                  ...currentSettings.utilizationRules,
+                                  peakHoursMultiplier: parseFloat(e.target.value) || 1
+                                }
+                              })}
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Weekend Multiplier</Label>
+                            <Input
+                              type="number"
+                              step="0.1"
+                              min="1"
+                              value={currentSettings.utilizationRules.weekendMultiplier}
+                              onChange={(e) => updateWorkforceSettings(selectedBranchId, {
+                                utilizationRules: {
+                                  ...currentSettings.utilizationRules,
+                                  weekendMultiplier: parseFloat(e.target.value) || 1
+                                }
+                              })}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Business Hours */}
+                      <div className="space-y-4">
+                        <h3 className="font-semibold text-gray-900 dark:text-white">Business Hours</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Opening Time</Label>
+                            <Input
+                              type="time"
+                              value={currentSettings.businessHours.openingTime}
+                              onChange={(e) => updateWorkforceSettings(selectedBranchId, {
+                                businessHours: {
+                                  ...currentSettings.businessHours,
+                                  openingTime: e.target.value
+                                }
+                              })}
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Closing Time</Label>
+                            <Input
+                              type="time"
+                              value={currentSettings.businessHours.closingTime}
+                              onChange={(e) => updateWorkforceSettings(selectedBranchId, {
+                                businessHours: {
+                                  ...currentSettings.businessHours,
+                                  closingTime: e.target.value
+                                }
+                              })}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Working Days</Label>
+                          <div className="flex flex-wrap gap-2">
+                            {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
+                              <div key={day} className="flex items-center space-x-2">
+                                <Checkbox
+                                  id={`day-${day}`}
+                                  checked={currentSettings.businessHours.workingDays.includes(day)}
+                                  onCheckedChange={(checked) => {
+                                    const workingDays = checked
+                                      ? [...currentSettings.businessHours.workingDays, day]
+                                      : currentSettings.businessHours.workingDays.filter(d => d !== day)
+                                    updateWorkforceSettings(selectedBranchId, {
+                                      businessHours: {
+                                        ...currentSettings.businessHours,
+                                        workingDays
+                                      }
+                                    })
+                                  }}
+                                />
+                                <Label htmlFor={`day-${day}`} className="cursor-pointer text-sm">
+                                  {day.substring(0, 3)}
+                                </Label>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Save Button */}
+                      <div className="flex justify-end pt-4 border-t">
+                        <Button
+                          onClick={() => handleSaveWorkforceSettings(selectedBranchId)}
+                          disabled={savingWorkforce}
+                          className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        >
+                          {savingWorkforce ? (
+                            <>
+                              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                              Saving...
+                            </>
+                          ) : (
+                            <>
+                              <Save className="w-4 h-4 mr-2" />
+                              Save Workforce Settings
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })()}
+
+                {!selectedBranchId && (
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    Please select a branch to configure workforce settings
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

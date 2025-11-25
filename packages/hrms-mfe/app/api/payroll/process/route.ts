@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
         `${BACKEND_API_URL}/hr/payroll/runs`, // Primary: Backend actual endpoint
         `${BACKEND_API_URL}/hr/payroll/runs/process`, // Alternative
         `${PAYROLL_API_URL}/process`, // Fallback: Payroll service
-        `${API_BASE_URL}${apiPrefix}/hr/payroll/runs`
+        `${API_BASE_URL}/api/hr/payroll/runs`
       ]
 
       let response: Response | null = null
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for payroll processing, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for payroll processing, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
     
     // Mock payroll processing

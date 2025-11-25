@@ -25,7 +25,6 @@ function LoadingFallback({ message = 'Loading module...' }: { message?: string }
           </p>
         </CardContent>
       </Card>
-      </div>
     </div>
   )
 }

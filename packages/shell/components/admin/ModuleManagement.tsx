@@ -118,27 +118,68 @@ export default function ModuleManagement() {
     if (!currentUser?.tenantId) return
 
     try {
-      await assignModule(currentUser.tenantId, module)
-      
-      // Refresh tenant modules
-      const updatedModules = getTenantModules(currentUser.tenantId)
-      setTenantModules(updatedModules)
-    } catch (error) {
+      // Assign module via API
+      const response = await fetch('/api/admin/modules/assign', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          tenantId: currentUser.tenantId,
+          moduleId: module.id,
+          module
+        })
+      })
+
+      if (response.ok) {
+        // Also update local state
+        await assignModule(currentUser.tenantId, module)
+        
+        // Refresh tenant modules
+        const updatedModules = getTenantModules(currentUser.tenantId)
+        setTenantModules(updatedModules)
+        
+        alert('Module assigned successfully!')
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || 'Failed to assign module')
+      }
+    } catch (error: any) {
       console.error('Error assigning module:', error)
+      alert(error.message || 'Error assigning module. Please try again.')
     }
   }
 
   const handleRemoveModule = async (moduleId: string) => {
     if (!currentUser?.tenantId) return
 
+    if (!confirm('Are you sure you want to remove this module?')) return
+
     try {
-      await removeModule(currentUser.tenantId, moduleId)
-      
-      // Refresh tenant modules
-      const updatedModules = getTenantModules(currentUser.tenantId)
-      setTenantModules(updatedModules)
-    } catch (error) {
+      // Remove module via API
+      const response = await fetch(`/api/admin/modules/assign?tenantId=${currentUser.tenantId}&moduleId=${moduleId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      })
+
+      if (response.ok) {
+        // Also update local state
+        await removeModule(currentUser.tenantId, moduleId)
+        
+        // Refresh tenant modules
+        const updatedModules = getTenantModules(currentUser.tenantId)
+        setTenantModules(updatedModules)
+        
+        alert('Module removed successfully!')
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || 'Failed to remove module')
+      }
+    } catch (error: any) {
       console.error('Error removing module:', error)
+      alert(error.message || 'Error removing module. Please try again.')
     }
   }
 

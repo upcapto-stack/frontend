@@ -19,7 +19,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      router.push('/login')
+      router.push('/auth/login')
     }
   }, [isAuthenticated, loading, router])
 

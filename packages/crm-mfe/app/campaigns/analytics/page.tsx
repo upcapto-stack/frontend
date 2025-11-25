@@ -8,8 +8,14 @@ import {
   TrendingUp,
   ArrowLeft,
   Sun,
-  Moon
-} from 'lucide-react'
+  Moon,
+  Users,
+  Target,
+  DollarSign,
+  Globe,
+  Mail,
+  MessageSquare,
+  Share2} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function CampaignAnalyticsPage() {

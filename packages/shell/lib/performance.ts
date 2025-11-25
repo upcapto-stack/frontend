@@ -97,7 +97,7 @@ export class PerformanceMonitor {
     const duration = performance.now() - startTime
     this.marks.delete(label)
     
-    }ms`)
+    console.log(`${label}: ${duration.toFixed(2)}ms`)
     return duration
   }
 

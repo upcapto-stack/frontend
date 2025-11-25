@@ -23,27 +23,62 @@ export default function HRCatchAll() {
       // Get the full path including /hr prefix
       const fullPath = pathname || '/hr'
       
-      // Store referrer for HRMS back button - only if not already set
-      // Priority: 1. Already stored referrer (from sidebar), 2. document.referrer if from shell, 3. current location
+      // Store referrer for HRMS back button - ALWAYS store shell dashboard URL
+      // This ensures back navigation always goes to a valid shell dashboard, not another microservice
       let referrerUrl = sessionStorage.getItem('hrms_referrer')
-      if (!referrerUrl) {
-        if (document.referrer) {
-          try {
-            const referrerUrlObj = new URL(document.referrer)
-            const shellUrlObj = new URL(SHELL_URL)
-            // If referrer is from shell, use it
-            if (referrerUrlObj.origin === shellUrlObj.origin || referrerUrlObj.hostname.includes('shell')) {
-              referrerUrl = document.referrer
-            }
-          } catch {
-            // Invalid referrer URL, continue to fallback
+      
+      // Validate existing referrer - only use if it's from shell
+      if (referrerUrl) {
+        try {
+          const referrerUrlObj = new URL(referrerUrl)
+          const shellUrlObj = new URL(SHELL_URL)
+          // If referrer is NOT from shell (e.g., from another microservice), ignore it
+          if (referrerUrlObj.origin !== shellUrlObj.origin && !referrerUrlObj.hostname.includes('shell')) {
+            referrerUrl = null // Invalid referrer, will be replaced
           }
+        } catch {
+          referrerUrl = null // Invalid URL, will be replaced
         }
-        // Fallback to current location if no valid referrer found
-        if (!referrerUrl) {
-          referrerUrl = window.location.href
+      }
+      
+      // If no valid referrer, determine correct shell dashboard URL based on user role
+      if (!referrerUrl) {
+        // Get user role to determine correct dashboard
+        let userRole = 'employee'
+        try {
+          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+          if (userStr) {
+            try {
+              const user = JSON.parse(userStr)
+              userRole = user.role || 'employee'
+            } catch {
+              userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+            }
+          } else {
+            userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+          }
+        } catch (error) {
+          console.error('Error getting user role:', error)
         }
+        
+        // Determine dashboard based on role
+        const role = userRole.toLowerCase()
+        if (role === 'super-admin' || role === 'superadmin') {
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+          if (adminMfeUrl && !adminMfeUrl.includes('$(') && !adminMfeUrl.includes('${')) {
+            referrerUrl = `${adminMfeUrl}/super-admin`
+          } else {
+            referrerUrl = `${SHELL_URL}/tenant-admin`
+          }
+        } else if (role === 'admin' || role === 'tenant-admin') {
+          referrerUrl = `${SHELL_URL}/tenant-admin`
+        } else {
+          // All employees go to unified dashboard
+          referrerUrl = `${SHELL_URL}/dashboard`
+        }
+        
         sessionStorage.setItem('hrms_referrer', referrerUrl)
+        console.log('✅ Stored shell dashboard URL as HRMS referrer:', referrerUrl, 'for role:', role)
       }
 
       // Build the target URL

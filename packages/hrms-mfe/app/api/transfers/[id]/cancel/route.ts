@@ -11,10 +11,10 @@ const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 // POST /api/transfers/[id]/cancel - Cancel transfer request
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = params
+    const { id } = await params
 
     // Try to cancel via backend API - try multiple endpoint patterns
     if (!USE_MOCK) {
@@ -61,7 +61,7 @@ export async function POST(
         }
       }
 
-      console.warn(`All backend endpoints failed for transfer cancellation, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for transfer cancellation, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Fallback to mock response

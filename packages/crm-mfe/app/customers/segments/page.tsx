@@ -51,26 +51,7 @@ export default function CustomerSegments() {
     { id: 'SEG-004', name: 'New Customers', description: 'Customers < 30 days', customers: 45, rules: 1, status: 'Active' }
   ]
 
-  
-  const validateForm = () => {
-    const errors: Record<string, string> = {};
-    
-    if (!formData.email) {
-      errors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      errors.email = 'Email is invalid';
-    }
-    
-    if (!formData.password) {
-      errors.password = 'Password is required';
-    } else if (formData.password.length < 6) {
-      errors.password = 'Password must be at least 6 characters';
-    }
-    
-    setErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-return (
+  return (
     <div className={`min-h-screen ${darkMode ? 'dark bg-gray-900' : 'bg-white'}`}>
       {/* Header */}
       <div className={`${darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'} border-b sticky top-0 z-40`}>

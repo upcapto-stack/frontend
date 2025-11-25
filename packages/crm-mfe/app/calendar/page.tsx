@@ -18,7 +18,7 @@ export default function CalendarView() {
   const [darkMode, setDarkMode] = useState(false)
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState('month')
-  const [eventFilter] = useState('all')
+  const [eventFilter, setEventFilter] = useState('all')
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode)

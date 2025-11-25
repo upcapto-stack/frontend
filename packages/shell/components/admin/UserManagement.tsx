@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { useTenantManagement } from '../../hooks/useTenantManagement'
 import { User, UserRole, Module } from '../../types/roles'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card'
 import { Button } from '../ui/button'
@@ -10,35 +11,14 @@ import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import SimpleSelect from '../ui/simple-select'
 import { Checkbox } from '../ui/checkbox'
-import { Users, Plus, Edit, Trash2, Shield, UserCheck, UserX, Settings, Building2, Mail, Phone, Calendar, Search, Filter, X, X as XIcon, Settings as SettingsIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, Search as SearchIcon, Filter as FilterIcon, Users as UsersIcon, Building2 as BuildingIcon, Calendar as CalendarIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon } from 'lucide-react'
+import { Users, Plus, Edit, Trash2, Shield, UserCheck, UserX, Settings, Building2, Mail, Phone, Calendar, Search, Filter, X, X as XIcon, Settings as SettingsIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, Search as SearchIcon, Filter as FilterIcon, Users as UsersIcon, Building2 as BuildingIcon, Calendar as CalendarIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Package, CheckCircle } from 'lucide-react'
 
 export default function UserManagement() {
   const { user: currentUser } = useAuth()
+  const { createUser, updateUser, deleteUser, getTenantUsers, getTenantModules } = useTenantManagement()
   
-  const [users, setUsers] = useState<User[]>([
-    {
-      id: 'user-1',
-      email: 'john@company.com',
-      name: 'John Smith',
-      role: 'employee',
-      tenantId: 'tenant-1',
-      permissions: [],
-      modules: [],
-      isActive: true,
-      createdAt: '2024-01-01'
-    },
-    {
-      id: 'user-2',
-      email: 'jane@company.com',
-      name: 'Jane Doe',
-      role: 'manager',
-      tenantId: 'tenant-1',
-      permissions: [],
-      modules: [],
-      isActive: true,
-      createdAt: '2024-01-01'
-    }
-  ])
+  const [users, setUsers] = useState<User[]>([])
+  const [availableModules, setAvailableModules] = useState<Module[]>([])
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -53,6 +33,17 @@ export default function UserManagement() {
     isActive: true
   })
 
+  // Load users and modules on mount
+  useEffect(() => {
+    if (currentUser?.tenantId) {
+      const tenantUsers = getTenantUsers(currentUser.tenantId)
+      setUsers(tenantUsers)
+      
+      const tenantModules = getTenantModules(currentUser.tenantId)
+      setAvailableModules(tenantModules)
+    }
+  }, [currentUser, getTenantUsers, getTenantModules])
+
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          user.email.toLowerCase().includes(searchTerm.toLowerCase())
@@ -63,58 +54,145 @@ export default function UserManagement() {
   const handleCreateUser = async () => {
     if (!currentUser?.tenantId) return
 
+    if (!formData.name || !formData.email) {
+      alert('Please fill in all required fields')
+      return
+    }
+
     try {
-      await createUser(currentUser.tenantId, {
-        ...formData,
-        permissions: [],
-        modules: []
-      })
+      // Convert module IDs to module objects
+      const selectedModules = availableModules.filter(m => formData.modules.includes(m.id))
       
-      // Reset form
-      setFormData({
-        name: '',
-        email: '',
-        role: 'employee',
-        modules: [],
-        isActive: true
+      // Create user via API
+      const response = await fetch('/api/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          firstName: formData.name.split(' ')[0],
+          lastName: formData.name.split(' ').slice(1).join(' ') || '',
+          email: formData.email,
+          role: formData.role,
+          tenantId: currentUser.tenantId,
+          modules: selectedModules.map(m => m.id),
+          permissions: [],
+          isActive: formData.isActive
+        })
       })
-      setShowCreateForm(false)
-      
-      // Refresh users
-      const updatedUsers = getTenantUsers(currentUser.tenantId)
-      setUsers(updatedUsers)
-    } catch (error) {
+
+      if (response.ok) {
+        const result = await response.json()
+        
+        // Also update local state
+        await createUser(currentUser.tenantId, {
+          name: formData.name,
+          email: formData.email,
+          role: formData.role,
+          permissions: [],
+          modules: selectedModules,
+          isActive: formData.isActive
+        })
+        
+        // Reset form
+        setFormData({
+          name: '',
+          email: '',
+          role: 'employee',
+          modules: [],
+          isActive: true
+        })
+        setShowCreateForm(false)
+        
+        // Refresh users
+        const updatedUsers = getTenantUsers(currentUser.tenantId)
+        setUsers(updatedUsers)
+        
+        alert('User created successfully!')
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || 'Failed to create user')
+      }
+    } catch (error: any) {
       console.error('Error creating user:', error)
+      alert(error.message || 'Error creating user. Please try again.')
     }
   }
 
   const handleUpdateUser = async () => {
-    if (!editingUser) return
+    if (!editingUser || !currentUser?.tenantId) return
+
+    if (!formData.name || !formData.email) {
+      alert('Please fill in all required fields')
+      return
+    }
 
     try {
-      await updateUser(editingUser.id, {
-        ...formData,
-        permissions: editingUser.permissions,
-        modules: editingUser.modules
-      })
+      // Convert module IDs to module objects
+      const selectedModules = availableModules.filter(m => formData.modules.includes(m.id))
       
-      setEditingUser(null)
-      setFormData({
-        name: '',
-        email: '',
-        role: 'employee',
-        modules: [],
-        isActive: true
+      // Update user via API
+      const response = await fetch('/api/users', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: editingUser.id,
+          name: formData.name,
+          firstName: formData.name.split(' ')[0],
+          lastName: formData.name.split(' ').slice(1).join(' ') || '',
+          email: formData.email,
+          role: formData.role,
+          modules: selectedModules.map(m => m.id),
+          permissions: editingUser.permissions,
+          isActive: formData.isActive
+        })
       })
-      
-      // Refresh users
-      if (currentUser?.tenantId) {
+
+      if (response.ok) {
+        // Also update local state
+        await updateUser(editingUser.id, {
+          name: formData.name,
+          email: formData.email,
+          role: formData.role,
+          permissions: editingUser.permissions,
+          modules: selectedModules,
+          isActive: formData.isActive
+        })
+        
+        setEditingUser(null)
+        setFormData({
+          name: '',
+          email: '',
+          role: 'employee',
+          modules: [],
+          isActive: true
+        })
+        
+        // Refresh users
         const updatedUsers = getTenantUsers(currentUser.tenantId)
         setUsers(updatedUsers)
+        
+        alert('User updated successfully!')
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || 'Failed to update user')
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating user:', error)
+      alert(error.message || 'Error updating user. Please try again.')
     }
+  }
+
+  const handleModuleToggle = (moduleId: string) => {
+    setFormData(prev => ({
+      ...prev,
+      modules: prev.modules.includes(moduleId)
+        ? prev.modules.filter(m => m !== moduleId)
+        : [...prev.modules, moduleId]
+    }))
   }
 
   const handleDeleteUser = async (userId: string) => {
@@ -241,7 +319,24 @@ export default function UserManagement() {
                 
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-200">Modules</span>
-                  <span className="text-sm font-medium">{user.modules.length}</span>
+                  <div className="flex items-center space-x-2">
+                    {user.modules.length > 0 ? (
+                      <div className="flex flex-wrap gap-1">
+                        {user.modules.slice(0, 2).map((module) => (
+                          <Badge key={module.id} variant="secondary" className="text-xs">
+                            {typeof module === 'string' ? module : module.name}
+                          </Badge>
+                        ))}
+                        {user.modules.length > 2 && (
+                          <Badge variant="secondary" className="text-xs">
+                            +{user.modules.length - 2}
+                          </Badge>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-sm text-gray-400">No modules</span>
+                    )}
+                  </div>
                 </div>
                 
                 <div className="flex items-center justify-between">
@@ -283,61 +378,171 @@ export default function UserManagement() {
 
       {/* Create/Edit User Modal */}
       {(showCreateForm || editingUser) && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <Card className="w-full max-w-md">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <CardHeader>
-              <CardTitle>{editingUser ? 'Edit User' : 'Create New User'}</CardTitle>
-              <CardDescription>
-                {editingUser ? 'Update user information' : 'Add a new user to your organization'}
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>{editingUser ? 'Edit User' : 'Create New User'}</CardTitle>
+                  <CardDescription>
+                    {editingUser ? 'Update user information and module access' : 'Add a new user to your organization'}
+                  </CardDescription>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setShowCreateForm(false)
+                    setEditingUser(null)
+                    setFormData({
+                      name: '',
+                      email: '',
+                      role: 'employee',
+                      modules: [],
+                      isActive: true
+                    })
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="name">Full Name</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Enter full name"
-                />
+            <CardContent className="space-y-6">
+              {/* Basic Information */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-white">Basic Information</h3>
+                <div>
+                  <Label htmlFor="name">Full Name *</Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="Enter full name"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="email">Email *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    placeholder="Enter email address"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="role">Role *</Label>
+                  <SimpleSelect
+                    value={formData.role}
+                    onChange={(value) => setFormData({ ...formData, role: value as UserRole })}
+                    placeholder="Select role"
+                    options={[
+                      { value: 'employee', label: 'Employee' },
+                      { value: 'manager', label: 'Manager' },
+                      { value: 'hr_manager', label: 'HR Manager' },
+                      { value: 'tenant_admin', label: 'Tenant Admin' },
+                      { value: 'sub_admin', label: 'Sub Admin' }
+                    ]}
+                  />
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="isActive"
+                    checked={formData.isActive}
+                    onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked as boolean })}
+                  />
+                  <Label htmlFor="isActive">Active User</Label>
+                </div>
+              </div>
+
+              {/* Module Assignment */}
+              <div className="space-y-4 border-t pt-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">Module Access</h3>
+                    <p className="text-sm text-gray-400">Select modules this user can access</p>
+                  </div>
+                  {availableModules.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        if (formData.modules.length === availableModules.length) {
+                          setFormData({ ...formData, modules: [] })
+                        } else {
+                          setFormData({ ...formData, modules: availableModules.map(m => m.id) })
+                        }
+                      }}
+                    >
+                      {formData.modules.length === availableModules.length ? 'Deselect All' : 'Select All'}
+                    </Button>
+                  )}
+                </div>
+                
+                {availableModules.length === 0 ? (
+                  <div className="text-center py-8 text-gray-400">
+                    <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                    <p>No modules available for this tenant</p>
+                    <p className="text-sm mt-1">Please assign modules to your tenant first</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {availableModules.map((module) => {
+                      const isSelected = formData.modules.includes(module.id)
+                      return (
+                        <div
+                          key={module.id}
+                          onClick={() => handleModuleToggle(module.id)}
+                          className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                            isSelected
+                              ? 'border-blue-500 bg-blue-500/10'
+                              : 'border-gray-600 hover:border-gray-500'
+                          }`}
+                        >
+                          <div className="flex items-start space-x-3">
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => handleModuleToggle(module.id)}
+                            />
+                            <div className="flex-1">
+                              <div className="flex items-center justify-between">
+                                <Label className="font-medium text-white cursor-pointer">
+                                  {module.name}
+                                </Label>
+                                {isSelected && (
+                                  <CheckCircle className="w-4 h-4 text-blue-500" />
+                                )}
+                              </div>
+                              <p className="text-sm text-gray-400 mt-1">{module.description}</p>
+                              {module.features && module.features.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-1">
+                                  {module.features.slice(0, 2).map((feature, idx) => (
+                                    <Badge key={idx} variant="secondary" className="text-xs">
+                                      {feature}
+                                    </Badge>
+                                  ))}
+                                  {module.features.length > 2 && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      +{module.features.length - 2} more
+                                    </Badge>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
               
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="Enter email address"
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="role">Role</Label>
-                <SimpleSelect
-                  value={formData.role}
-                  onChange={(value) => setFormData({ ...formData, role: value as UserRole })}
-                  placeholder="Select role"
-                  options={[
-                    { value: 'employee', label: 'Employee' },
-                    { value: 'manager', label: 'Manager' },
-                    { value: 'hr_manager', label: 'HR Manager' },
-                    { value: 'admin', label: 'Admin' }
-                  ]}
-                />
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="isActive"
-                  checked={formData.isActive}
-                  onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked as boolean })}
-                />
-                <Label htmlFor="isActive">Active User</Label>
-              </div>
-              
-              <div className="flex space-x-2 pt-4">
+              <div className="flex space-x-2 pt-4 border-t">
                 <Button
                   onClick={editingUser ? handleUpdateUser : handleCreateUser}
                   className="flex-1"

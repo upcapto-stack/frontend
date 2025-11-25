@@ -1,11 +1,5 @@
 import { useState, useEffect } from 'react'
 import { apiClient } from '@/lib/api'
-import { 
-  fallbackPlatformMetrics, 
-  fallbackSystemAlerts, 
-  fallbackRecentActivities, 
-  fallbackTenants 
-} from '@/lib/fallback-data'
 
 // Generic API hook
 export function useApi<T>(
@@ -37,27 +31,23 @@ export function useApi<T>(
   return { data, loading, error, refetch: fetchData }
 }
 
-// Platform Metrics Hook with fallback
+// Platform Metrics Hook - NO FALLBACK - Show real errors
 export function usePlatformMetrics() {
   const { data, loading, error, refetch } = useApi(() => apiClient.getPlatformMetrics())
   
-  // Use fallback data if API fails
-  const finalData = error ? fallbackPlatformMetrics : data
-  
-  return { data: finalData, loading, error, refetch }
+  // Return real data or null - don't hide errors with fallback
+  return { data, loading, error, refetch }
 }
 
-// Tenants Hook with fallback
+// Tenants Hook - NO FALLBACK - Show real errors
 export function useTenants(params?: { search?: string; status?: string; page?: number; limit?: number }) {
   const { data, loading, error, refetch } = useApi(
     () => apiClient.getTenants(params),
     [params?.search, params?.status, params?.page, params?.limit]
   )
   
-  // Use fallback data if API fails
-  const finalData = error ? fallbackTenants : data
-  
-  return { data: finalData, loading, error, refetch }
+  // Return real data or null - don't hide errors with fallback
+  return { data, loading, error, refetch }
 }
 
 // Users Hook
@@ -68,24 +58,20 @@ export function useUsers(params?: { search?: string; role?: string; tenantId?: s
   )
 }
 
-// System Alerts Hook with fallback
+// System Alerts Hook - NO FALLBACK - Show real errors
 export function useSystemAlerts() {
   const { data, loading, error, refetch } = useApi(() => apiClient.getSystemAlerts())
   
-  // Use fallback data if API fails
-  const finalData = error ? fallbackSystemAlerts : data
-  
-  return { data: finalData, loading, error, refetch }
+  // Return real data or null - don't hide errors with fallback
+  return { data, loading, error, refetch }
 }
 
-// Recent Activities Hook with fallback
+// Recent Activities Hook - NO FALLBACK - Show real errors
 export function useRecentActivities(limit: number = 10) {
   const { data, loading, error, refetch } = useApi(() => apiClient.getRecentActivities(limit), [limit])
   
-  // Use fallback data if API fails
-  const finalData = error ? fallbackRecentActivities : data
-  
-  return { data: finalData, loading, error, refetch }
+  // Return real data or null - don't hide errors with fallback
+  return { data, loading, error, refetch }
 }
 
 // Analytics Hook

@@ -30,72 +30,36 @@ export default function StoreManagementPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
 
-  // Mock data for demonstration
-  const mockStores = [
-    {
-      id: '1',
-      name: 'Mumbai Central Store',
-      address: '123, MG Road, Fort',
-      city: 'Mumbai',
-      state: 'Maharashtra',
-      pincode: '400001',
-      phone: '+91 22 1234 5678',
-      email: 'mumbai@company.com',
-      status: 'ACTIVE',
-      employeeCount: 15,
-      manager: 'Ramesh Gupta',
-      openingDate: '2020-01-15',
-      lastUpdated: '2024-01-15'
-    },
-    {
-      id: '2',
-      name: 'Delhi NCR Store',
-      address: '456, CP Market, Connaught Place',
-      city: 'Delhi',
-      state: 'Delhi',
-      pincode: '110001',
-      phone: '+91 11 2345 6789',
-      email: 'delhi@company.com',
-      status: 'ACTIVE',
-      employeeCount: 12,
-      manager: 'Kavita Singh',
-      openingDate: '2021-03-01',
-      lastUpdated: '2024-01-14'
-    },
-    {
-      id: '3',
-      name: 'Bangalore Central Store',
-      address: '789, Brigade Road, MG Road',
-      city: 'Bangalore',
-      state: 'Karnataka',
-      pincode: '560001',
-      phone: '+91 80 3456 7890',
-      email: 'bangalore@company.com',
-      status: 'ACTIVE',
-      employeeCount: 18,
-      manager: 'Suresh Kumar',
-      openingDate: '2019-06-15',
-      lastUpdated: '2024-01-13'
-    },
-    {
-      id: '4',
-      name: 'Chennai Express Store',
-      address: '321, Anna Salai, T. Nagar',
-      city: 'Chennai',
-      state: 'Tamil Nadu',
-      pincode: '600017',
-      phone: '+91 44 4567 8901',
-      email: 'chennai@company.com',
-      status: 'INACTIVE',
-      employeeCount: 0,
-      manager: 'Amit Patel',
-      openingDate: '2022-01-10',
-      lastUpdated: '2024-01-10'
-    }
-  ]
-
   useEffect(() => {
-    setStores(mockStores)
+    const fetchStores = async () => {
+      setLoading(true)
+      try {
+        const response = await fetch('/api/stores', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          if (result.success && result.data) {
+            setStores(result.data)
+          } else {
+            console.error('Failed to load stores:', result.error)
+          }
+        } else {
+          console.error('Failed to load stores:', response.statusText)
+        }
+      } catch (error) {
+        console.error('Error loading stores:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchStores()
   }, [])
 
   const filteredStores = stores.filter(store => {

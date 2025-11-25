@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for registration, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for registration, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Mock response (fallback)

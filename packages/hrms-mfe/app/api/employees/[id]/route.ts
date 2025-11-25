@@ -71,7 +71,7 @@ export async function GET(
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? error.message : error)
+          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? (error as Error)?.message : error)
           continue
         }
       }
@@ -84,27 +84,37 @@ export async function GET(
         )
       }
 
-      // If all endpoints failed, fall through to mock data
+      // If all endpoints failed, return error
       if (!response || !response.ok) {
-        console.warn(`All backend endpoints failed, falling back to mock data. Last error:`, lastError?.message)
+        console.error(`All backend endpoints failed for employee ${id}. Last error:`, (lastError as Error)?.message)
+        return NextResponse.json(
+          { 
+            success: false, 
+            error: 'Failed to fetch employee from backend', 
+            message: 'Backend API is unavailable. Please try again later.' 
+          },
+          { status: 503 }
+        )
       }
+
+      // Success - return real data
+      const data = await response.json()
+      return NextResponse.json({
+        success: true,
+        data: data.data || data,
+        message: 'Employee retrieved successfully'
+      })
     }
 
-    // Fallback to mock data
-    const employee = mockEmployees.find(emp => emp.id === id || emp.employeeId === id)
-
-    if (!employee) {
-      return NextResponse.json(
-        { success: false, error: 'Employee not found' },
-        { status: 404 }
-      )
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: employee,
-      message: 'Employee retrieved successfully (mock data)'
-    })
+    // If USE_MOCK is true (shouldn't happen), return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching employee:', error)
     return NextResponse.json(
@@ -177,32 +187,26 @@ export async function PUT(
         }
       }
 
-      console.warn(`All backend endpoints failed for employee update, falling back to mock data. Last error:`, lastError?.message)
-    }
-
-    // Fallback to mock data
-    const employeeIndex = mockEmployees.findIndex(emp => emp.id === id || emp.employeeId === id)
-
-    if (employeeIndex === -1) {
+      console.error(`All backend endpoints failed for employee update. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
-        { success: false, error: 'Employee not found' },
-        { status: 404 }
+        { 
+          success: false, 
+          error: 'Failed to update employee in backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
       )
     }
 
-    // Update mock employee
-    mockEmployees[employeeIndex] = {
-      ...mockEmployees[employeeIndex],
-      ...body,
-      id: mockEmployees[employeeIndex].id,
-      employeeId: mockEmployees[employeeIndex].employeeId
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockEmployees[employeeIndex],
-      message: 'Employee updated successfully (mock data)'
-    })
+    // If USE_MOCK is true (shouldn't happen), return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error updating employee:', error)
     return NextResponse.json(
@@ -273,21 +277,26 @@ export async function DELETE(
         }
       }
 
-      console.warn(`All backend endpoints failed for employee deletion, falling back to mock data. Last error:`, lastError?.message)
-    }
-
-    // Fallback to mock data
-    const employeeIndex = mockEmployees.findIndex(emp => emp.id === id || emp.employeeId === id)
-
-    if (employeeIndex === -1) {
+      console.error(`All backend endpoints failed for employee deletion. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
-        { success: false, error: 'Employee not found' },
-        { status: 404 }
+        { 
+          success: false, 
+          error: 'Failed to delete employee from backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
       )
     }
 
-    // Remove from mock array
-    mockEmployees.splice(employeeIndex, 1)
+    // If USE_MOCK is true (shouldn't happen), return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
+      },
+      { status: 503 }
+    )
 
     return NextResponse.json({
       success: true,

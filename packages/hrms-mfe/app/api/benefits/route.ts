@@ -37,8 +37,8 @@ export async function GET(request: NextRequest) {
         `${HRMS_API_URL}/benefits?${queryParams.toString()}`,
         `${BACKEND_API_URL}/hr/benefits?${queryParams.toString()}`,
         `${BACKEND_API_URL}/hr/benefits?${queryParams.toString()}`,
-        `${API_BASE_URL}${apiPrefix}/hr/benefits?${queryParams.toString()}`,
-        `${API_BASE_URL}${apiPrefix}/hr/benefits?${queryParams.toString()}`
+        `${API_BASE_URL}/api/hr/benefits?${queryParams.toString()}`,
+        `${API_BASE_URL}/api/hr/benefits?${queryParams.toString()}`
       ]
 
       let response: Response | null = null
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for benefits, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for benefits, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Fallback to mock benefits data
@@ -310,7 +310,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for benefit creation, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for benefit creation, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
     
     // Mock create benefit

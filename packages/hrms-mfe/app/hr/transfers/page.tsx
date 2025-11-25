@@ -29,64 +29,36 @@ export default function TransferManagementPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
 
-  // Mock data for demonstration
-  const mockTransfers = [
-    {
-      id: '1',
-      employeeName: 'Ramesh Gupta',
-      employeeId: 'EMP001',
-      fromStore: 'Mumbai Central Store',
-      toStore: 'Delhi NCR Store',
-      requestDate: '2024-01-10',
-      status: 'PENDING',
-      approvedBy: '-',
-      effectiveDate: '2024-02-01',
-      reason: 'Better career opportunities and family relocation',
-      notes: 'Employee has shown excellent performance in Mumbai store'
-    },
-    {
-      id: '2',
-      employeeName: 'Kavita Singh',
-      employeeId: 'EMP002',
-      fromStore: 'Delhi NCR Store',
-      toStore: 'Bangalore Central Store',
-      requestDate: '2024-01-08',
-      status: 'APPROVED',
-      approvedBy: 'Rajesh Kumar',
-      effectiveDate: '2024-01-25',
-      reason: 'Personal reasons and better work environment',
-      notes: 'Approved by HR Manager'
-    },
-    {
-      id: '3',
-      employeeName: 'Suresh Kumar',
-      employeeId: 'EMP003',
-      fromStore: 'Bangalore Central Store',
-      toStore: 'Chennai Express Store',
-      requestDate: '2024-01-05',
-      status: 'REJECTED',
-      approvedBy: 'Amit Patel',
-      effectiveDate: '-',
-      reason: 'Career growth and new challenges',
-      notes: 'Rejected due to operational requirements'
-    },
-    {
-      id: '4',
-      employeeName: 'Anita Desai',
-      employeeId: 'EMP004',
-      fromStore: 'Chennai Express Store',
-      toStore: 'Mumbai Central Store',
-      requestDate: '2024-01-12',
-      status: 'COMPLETED',
-      approvedBy: 'Priya Sharma',
-      effectiveDate: '2024-01-20',
-      reason: 'Family relocation to Mumbai',
-      notes: 'Transfer completed successfully'
-    }
-  ]
-
   useEffect(() => {
-    setTransfers(mockTransfers)
+    const fetchTransfers = async () => {
+      setLoading(true)
+      try {
+        const response = await fetch('/api/transfers', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          if (result.success && result.data) {
+            setTransfers(result.data)
+          } else {
+            console.error('Failed to load transfers:', result.error)
+          }
+        } else {
+          console.error('Failed to load transfers:', response.statusText)
+        }
+      } catch (error) {
+        console.error('Error loading transfers:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchTransfers()
   }, [])
 
   const filteredTransfers = transfers.filter(transfer => {

@@ -69,24 +69,25 @@ export const Modal: React.FC<ModalProps> = ({
         <div 
           className={`
             relative w-full ${sizeClasses[size]}
-            bg-white/10 backdrop-blur-sm 
+            bg-white dark:bg-slate-800
             rounded-lg shadow-xl 
             transform transition-all
+            border border-gray-200 dark:border-slate-700
           `}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           {(title || showCloseButton) && (
-            <div className="flex items-center justify-between p-6 border-b border-white/20">
+            <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-slate-700">
               {title && (
-                <h3 className="text-xl font-semibold text-white">
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
                   {title}
                 </h3>
               )}
               {showCloseButton && (
                 <button
                   onClick={onClose}
-                  className="text-gray-200 hover:text-gray-300 dark:hover:text-gray-200 focus:outline-none"
+                  className="text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200 focus:outline-none"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -101,7 +102,7 @@ export const Modal: React.FC<ModalProps> = ({
           
           {/* Footer */}
           {footer && (
-            <div className="flex items-center justify-end space-x-3 p-6 border-t border-white/20">
+            <div className="flex items-center justify-end space-x-3 p-6 border-t border-gray-200 dark:border-slate-700">
               {footer}
             </div>
           )}

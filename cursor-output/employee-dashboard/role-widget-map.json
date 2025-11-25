@@ -1,0 +1,110 @@
+{
+  "version": "1.0.0",
+  "description": "Default widget configuration per role and tenant flags",
+  "roles": {
+    "employee": {
+      "defaultWidgets": [
+        {
+          "id": "checkin",
+          "title": "Check In/Out",
+          "alwaysVisible": true,
+          "order": 1,
+          "size": "medium",
+          "permissions": ["attendance.checkin"]
+        },
+        {
+          "id": "active-timer",
+          "title": "Active Timer",
+          "alwaysVisible": true,
+          "order": 2,
+          "size": "medium",
+          "permissions": ["time.start"]
+        },
+        {
+          "id": "today-tasks",
+          "title": "Today's Tasks",
+          "alwaysVisible": true,
+          "order": 3,
+          "size": "large",
+          "permissions": ["tasks.view"]
+        },
+        {
+          "id": "payroll-preview",
+          "title": "Payroll Preview",
+          "alwaysVisible": false,
+          "order": 4,
+          "size": "medium",
+          "permissions": ["payroll.preview"]
+        },
+        {
+          "id": "leave-balance",
+          "title": "Leave Balance",
+          "alwaysVisible": true,
+          "order": 5,
+          "size": "medium",
+          "permissions": ["leave.request"]
+        },
+        {
+          "id": "notifications",
+          "title": "Notifications",
+          "alwaysVisible": true,
+          "order": 6,
+          "size": "medium",
+          "permissions": []
+        },
+        {
+          "id": "performance-mini",
+          "title": "Performance",
+          "alwaysVisible": false,
+          "order": 7,
+          "size": "small",
+          "permissions": ["performance.view"]
+        },
+        {
+          "id": "my-profile-quick",
+          "title": "My Profile",
+          "alwaysVisible": false,
+          "order": 8,
+          "size": "small",
+          "permissions": []
+        }
+      ],
+      "defaultLayout": {
+        "lg": [
+          { "i": "checkin", "x": 0, "y": 0, "w": 4, "h": 4 },
+          { "i": "active-timer", "x": 4, "y": 0, "w": 4, "h": 4 },
+          { "i": "leave-balance", "x": 8, "y": 0, "w": 4, "h": 4 },
+          { "i": "today-tasks", "x": 0, "y": 4, "w": 8, "h": 6 },
+          { "i": "payroll-preview", "x": 8, "y": 4, "w": 4, "h": 6 },
+          { "i": "notifications", "x": 0, "y": 10, "w": 6, "h": 4 },
+          { "i": "performance-mini", "x": 6, "y": 10, "w": 3, "h": 4 },
+          { "i": "my-profile-quick", "x": 9, "y": 10, "w": 3, "h": 4 }
+        ],
+        "md": [
+          { "i": "checkin", "x": 0, "y": 0, "w": 6, "h": 4 },
+          { "i": "active-timer", "x": 6, "y": 0, "w": 6, "h": 4 },
+          { "i": "leave-balance", "x": 0, "y": 4, "w": 6, "h": 4 },
+          { "i": "today-tasks", "x": 0, "y": 8, "w": 12, "h": 6 },
+          { "i": "payroll-preview", "x": 6, "y": 4, "w": 6, "h": 4 },
+          { "i": "notifications", "x": 0, "y": 14, "w": 12, "h": 4 }
+        ],
+        "sm": [
+          { "i": "checkin", "x": 0, "y": 0, "w": 12, "h": 4 },
+          { "i": "active-timer", "x": 0, "y": 4, "w": 12, "h": 4 },
+          { "i": "leave-balance", "x": 0, "y": 8, "w": 12, "h": 4 },
+          { "i": "today-tasks", "x": 0, "y": 12, "w": 12, "h": 6 },
+          { "i": "payroll-preview", "x": 0, "y": 18, "w": 12, "h": 4 },
+          { "i": "notifications", "x": 0, "y": 22, "w": 12, "h": 4 }
+        ]
+      }
+    }
+  },
+  "tenantFlags": {
+    "enablePayrollPreview": true,
+    "enablePerformanceWidget": true,
+    "enableRosterValidation": true,
+    "enableGPSValidation": true,
+    "enableQRCodeCheckIn": false
+  }
+}
+

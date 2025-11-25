@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/employees?${queryParams.toString()}`, // Primary: Backend actual endpoint
         `${HRMS_API_URL}/employees?${queryParams.toString()}`, // Fallback: HRMS_API_URL already includes /hr
-        `${API_BASE_URL}${apiPrefix}/hr/employees?${queryParams.toString()}`
+        `${API_BASE_URL}/api/hr/employees?${queryParams.toString()}`
       ]
 
       let response: Response | null = null
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.error(`All backend endpoints failed for employees. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for employees. Last error:`, (lastError as Error)?.message)
       // Return error instead of mock data
       return NextResponse.json(
         { 
@@ -192,7 +192,7 @@ export async function POST(request: NextRequest) {
       }
 
       // All backend endpoints failed - return error instead of mock data
-      console.error(`All backend endpoints failed for employee creation. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for employee creation. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
         { 
           success: false, 

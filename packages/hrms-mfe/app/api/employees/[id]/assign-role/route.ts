@@ -78,31 +78,26 @@ export async function POST(
         }
       }
 
-      console.warn(`All backend endpoints failed for role assignment, falling back to mock data. Last error:`, lastError?.message)
-    }
-
-    // Fallback to mock data
-    const employeeIndex = mockEmployees.findIndex(emp => emp.id === id || emp.employeeId === id)
-
-    if (employeeIndex === -1) {
+      console.error(`All backend endpoints failed for role assignment. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
-        { success: false, error: 'Employee not found' },
-        { status: 404 }
+        { 
+          success: false, 
+          error: 'Failed to assign role in backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
       )
     }
 
-    // Update mock employee with role
-    mockEmployees[employeeIndex] = {
-      ...mockEmployees[employeeIndex],
-      role: roleName,
-      updatedAt: new Date().toISOString()
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockEmployees[employeeIndex],
-      message: 'Role assigned successfully (mock data)'
-    })
+    // If USE_MOCK is true (shouldn't happen), return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error assigning role:', error)
     return NextResponse.json(

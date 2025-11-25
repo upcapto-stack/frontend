@@ -8,6 +8,27 @@ const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BA
 const HRMS_API_URL = `${BACKEND_API_URL}/hr`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 
+// Helper function to safely parse JSON response, handling HTML error pages
+async function safeParseJsonResponse(response: Response): Promise<{ isHtml: boolean; data?: any; error?: string }> {
+  try {
+    // Clone response to read text without consuming the original
+    const text = await response.clone().text()
+    const contentType = response.headers.get('content-type') || ''
+    
+    // Check if response is HTML
+    if (contentType.includes('text/html') || text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+      return { isHtml: true, error: 'Server returned HTML error page instead of JSON' }
+    }
+    
+    // Try to parse as JSON
+    const data = JSON.parse(text)
+    return { isHtml: false, data }
+  } catch (error) {
+    // If JSON parsing fails, it might be HTML or invalid JSON
+    return { isHtml: false, error: error instanceof Error ? (error as Error)?.message : 'Failed to parse response' }
+  }
+}
+
 // GET /api/roster - Get roster entries
 export async function GET(request: NextRequest) {
   try {
@@ -56,13 +77,26 @@ export async function GET(request: NextRequest) {
           })
 
           if (response.ok) {
-            const data = await response.json()
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              continue
+            }
+            if (parsed.error) {
+              console.warn(`Failed to parse response from ${backendUrl}:`, parsed.error)
+              continue
+            }
             console.log('✅ Successfully fetched roster from:', backendUrl)
             return NextResponse.json({
               success: true,
-              data: data.data || data
+              data: parsed.data?.data || parsed.data
             })
           } else {
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              continue
+            }
             console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
           }
         } catch (error) {
@@ -72,51 +106,26 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for roster, falling back to mock data. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for roster. Last error:`, (lastError as Error)?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to fetch roster from backend',
+          message: (lastError as Error)?.message || 'Backend API is not available'
+        },
+        { status: 503 }
+      )
     }
 
-    // Mock roster data
-    const mockRoster = [
-      {
-        id: '1',
-        employeeId: 'EMP001',
-        employeeName: 'Ramesh Gupta',
-        storeId: 'STORE001',
-        storeName: 'Mumbai Central Store',
-        date: '2024-01-20',
-        shift: 'MORNING',
-        shiftStart: '09:00',
-        shiftEnd: '18:00',
-        status: 'ASSIGNED',
-        createdAt: '2024-01-15T10:00:00Z'
+    // If USE_MOCK is true but we shouldn't reach here, return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Roster data not available',
+        message: 'Backend API is not configured'
       },
-      {
-        id: '2',
-        employeeId: 'EMP002',
-        employeeName: 'Kavita Singh',
-        storeId: 'STORE002',
-        storeName: 'Delhi NCR Store',
-        date: '2024-01-20',
-        shift: 'EVENING',
-        shiftStart: '14:00',
-        shiftEnd: '23:00',
-        status: 'ASSIGNED',
-        createdAt: '2024-01-15T10:00:00Z'
-      }
-    ]
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        roster: mockRoster,
-        pagination: {
-          page,
-          limit,
-          totalRecords: mockRoster.length,
-          totalPages: 1
-        }
-      }
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching roster:', error)
     return NextResponse.json(
@@ -169,17 +178,30 @@ export async function POST(request: NextRequest) {
           })
 
           if (response.ok) {
-            const data = await response.json()
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              continue
+            }
+            if (parsed.error) {
+              console.warn(`Failed to parse response from ${backendUrl}:`, parsed.error)
+              continue
+            }
             console.log('✅ Successfully created roster at:', backendUrl)
-            const rosterData = data.data || data
+            const rosterData = parsed.data?.data || parsed.data
             // Send notification
             await sendRosterNotification(rosterData)
             return NextResponse.json({
               success: true,
               data: rosterData,
-              message: data.message || 'Roster created successfully'
+              message: parsed.data?.message || 'Roster created successfully'
             })
           } else {
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              continue
+            }
             console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
           }
         } catch (error) {
@@ -189,25 +211,26 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for roster creation, falling back to mock data. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for roster creation. Last error:`, (lastError as Error)?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to create roster in backend',
+          message: (lastError as Error)?.message || 'Backend API is not available'
+        },
+        { status: 503 }
+      )
     }
 
-    // Mock response
-    const newRoster = {
-      id: Date.now().toString(),
-      ...body,
-      status: 'ASSIGNED',
-      createdAt: new Date().toISOString()
-    }
-
-    // Send notification (mock)
-    await sendRosterNotification(newRoster)
-
-    return NextResponse.json({
-      success: true,
-      data: newRoster,
-      message: 'Roster created successfully'
-    })
+    // If USE_MOCK is true but we shouldn't reach here, return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Roster creation not available',
+        message: 'Backend API is not configured'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error creating roster:', error)
     return NextResponse.json(
@@ -259,9 +282,17 @@ export async function PUT(request: NextRequest) {
           })
 
           if (response.ok) {
-            const data = await response.json()
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              continue
+            }
+            if (parsed.error) {
+              console.warn(`Failed to parse response from ${backendUrl}:`, parsed.error)
+              continue
+            }
             console.log('✅ Successfully updated roster at:', backendUrl)
-            const rosterData = data.data || data
+            const rosterData = parsed.data?.data || parsed.data
             // Send notification if store or shift changed
             if (body.storeId || body.shift) {
               await sendRosterNotification(rosterData)
@@ -269,9 +300,14 @@ export async function PUT(request: NextRequest) {
             return NextResponse.json({
               success: true,
               data: rosterData,
-              message: data.message || 'Roster updated successfully'
+              message: parsed.data?.message || 'Roster updated successfully'
             })
           } else {
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              continue
+            }
             console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
           }
         } catch (error) {
@@ -281,14 +317,26 @@ export async function PUT(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for roster update, falling back to mock data. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for roster update. Last error:`, (lastError as Error)?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to update roster in backend',
+          message: (lastError as Error)?.message || 'Backend API is not available'
+        },
+        { status: 503 }
+      )
     }
 
-    return NextResponse.json({
-      success: true,
-      data: { ...body, updatedAt: new Date().toISOString() },
-      message: 'Roster updated successfully'
-    })
+    // If USE_MOCK is true but we shouldn't reach here, return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Roster update not available',
+        message: 'Backend API is not configured'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error updating roster:', error)
     return NextResponse.json(
@@ -340,13 +388,22 @@ export async function DELETE(request: NextRequest) {
           })
 
           if (response.ok) {
-            const data = await response.json()
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              continue
+            }
             console.log('✅ Successfully deleted roster at:', backendUrl)
             return NextResponse.json({
               success: true,
-              message: data.message || 'Roster deleted successfully'
+              message: parsed.data?.message || 'Roster deleted successfully'
             })
           } else {
+            const parsed = await safeParseJsonResponse(response)
+            if (parsed.isHtml) {
+              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              continue
+            }
             console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
           }
         } catch (error) {
@@ -356,13 +413,26 @@ export async function DELETE(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for roster deletion, falling back to mock data. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for roster deletion. Last error:`, (lastError as Error)?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to delete roster from backend',
+          message: (lastError as Error)?.message || 'Backend API is not available'
+        },
+        { status: 503 }
+      )
     }
 
-    return NextResponse.json({
-      success: true,
-      message: 'Roster deleted successfully'
-    })
+    // If USE_MOCK is true but we shouldn't reach here, return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Roster deletion not available',
+        message: 'Backend API is not configured'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error deleting roster:', error)
     return NextResponse.json(

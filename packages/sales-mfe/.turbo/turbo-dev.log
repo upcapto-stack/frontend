@@ -4,14 +4,11 @@
 
    ▲ Next.js 15.5.6
    - Local:        http://localhost:3006
-   - Network:      http://192.168.1.12:3006
+   - Network:      http://192.168.1.7:3006
    - Environments: .env.local
    - Experiments (use with caution):
      · serverActions
      · optimizePackageImports
 
  ✓ Starting...
- ✓ Ready in 3.9s
- ○ Compiling /_not-found ...
- ✓ Compiled /_not-found in 2.4s (620 modules)
- GET /users 404 in 3105ms
+ ✓ Ready in 2.1s

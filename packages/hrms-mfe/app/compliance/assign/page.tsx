@@ -79,7 +79,7 @@ export default function ComplianceAssignmentPage() {
     selectionMethod: '',
     department: '',
     role: '',
-    individualEmployees: [],
+    individualEmployees: [] as string[],
     assignmentDate: '',
     dueDate: '',
     priority: '',

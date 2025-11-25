@@ -16,8 +16,8 @@ export default function BenefitsDashboardPage() {
     utilizationRate: 85
   })
   const [loading, setLoading] = useState(true)
-  const [recentActivity, setRecentActivity] = useState([])
-  const [pendingTasks, setPendingTasks] = useState([])
+  const [recentActivity, setRecentActivity] = useState<Array<{ activity: string; time: string; type: string }>>([])
+  const [pendingTasks, setPendingTasks] = useState<Array<{ task: string; priority: string; action: string }>>([])
 
   // Fetch benefits data from backend
   useEffect(() => {

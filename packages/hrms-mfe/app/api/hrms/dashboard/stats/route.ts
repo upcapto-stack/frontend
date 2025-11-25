@@ -5,37 +5,9 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
-// Mock data for dashboard stats
-const mockStats = {
-  totalEmployees: 1247,
-  activeEmployees: 1156,
-  newHires: 47,
-  attendanceRate: 94.2,
-  totalStores: 5,
-  avgSalary: 85000,
-  pendingLeaves: 23,
-  performanceScore: 4.3,
-  totalPrograms: 8,
-  activePrograms: 7,
-  totalEnrolled: 1189,
-  avgCoverage: 87.5,
-  totalCost: 1250000,
-  satisfaction: 4.6
-}
-
 // GET /api/hr/dashboard/stats
 export async function GET(request: NextRequest) {
   try {
-    // If using mock data, return immediately
-    if (USE_MOCK) {
-      return NextResponse.json({
-        success: true,
-        data: mockStats,
-        message: 'Dashboard statistics retrieved successfully (mock data)'
-      })
-    }
 
     // Try to fetch from real backend API - try multiple endpoint patterns
     try {
@@ -46,8 +18,8 @@ export async function GET(request: NextRequest) {
       const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/reports/employee`, // Backend reports endpoint
         `${BACKEND_API_URL}/dashboard/stats`, // If dashboard service exists
-        `${API_BASE_URL}${apiPrefix}/hr/reports/employee`,
-        `${API_BASE_URL}${apiPrefix}/dashboard/stats`
+        `${API_BASE_URL}/api/hr/reports/employee`,
+        `${API_BASE_URL}/api/dashboard/stats`
       ]
 
       let response: Response | null = null
@@ -86,38 +58,38 @@ export async function GET(request: NextRequest) {
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? error.message : error)
+          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? (error as Error)?.message : error)
           continue
         }
       }
 
       if (!response || !response.ok) {
-        console.warn(`All backend endpoints failed, falling back to mock data. Last error:`, lastError?.message)
+        console.error(`All backend endpoints failed for dashboard stats. Last error:`, (lastError as Error)?.message)
         return NextResponse.json({
-          success: true,
-          data: mockStats,
-          message: 'Dashboard statistics retrieved successfully (fallback to mock data)'
-        })
+          success: false,
+          error: 'Failed to fetch dashboard statistics from backend',
+          message: 'Backend API is unavailable. Please try again later.'
+        }, { status: 503 })
       }
 
       const data = await response.json()
       
-      // Ensure the data has the expected structure
+      // Use real data only - no fallback to mock
       const stats = {
-        totalEmployees: data.totalEmployees || data.total_employees || mockStats.totalEmployees,
-        activeEmployees: data.activeEmployees || data.active_employees || mockStats.activeEmployees,
-        newHires: data.newHires || data.new_hires || mockStats.newHires,
-        attendanceRate: data.attendanceRate || data.attendance_rate || mockStats.attendanceRate,
-        totalStores: data.totalStores || data.total_stores || mockStats.totalStores,
-        avgSalary: data.avgSalary || data.average_salary || mockStats.avgSalary,
-        pendingLeaves: data.pendingLeaves || data.pending_leaves || mockStats.pendingLeaves,
-        performanceScore: data.performanceScore || data.performance_score || mockStats.performanceScore,
-        totalPrograms: data.totalPrograms || data.total_programs || mockStats.totalPrograms,
-        activePrograms: data.activePrograms || data.active_programs || mockStats.activePrograms,
-        totalEnrolled: data.totalEnrolled || data.total_enrolled || mockStats.totalEnrolled,
-        avgCoverage: data.avgCoverage || data.average_coverage || mockStats.avgCoverage,
-        totalCost: data.totalCost || data.total_cost || mockStats.totalCost,
-        satisfaction: data.satisfaction || data.satisfaction_score || mockStats.satisfaction
+        totalEmployees: data.totalEmployees || data.total_employees || 0,
+        activeEmployees: data.activeEmployees || data.active_employees || 0,
+        newHires: data.newHires || data.new_hires || 0,
+        attendanceRate: data.attendanceRate || data.attendance_rate || 0,
+        totalStores: data.totalStores || data.total_stores || 0,
+        avgSalary: data.avgSalary || data.average_salary || 0,
+        pendingLeaves: data.pendingLeaves || data.pending_leaves || 0,
+        performanceScore: data.performanceScore || data.performance_score || 0,
+        totalPrograms: data.totalPrograms || data.total_programs || 0,
+        activePrograms: data.activePrograms || data.active_programs || 0,
+        totalEnrolled: data.totalEnrolled || data.total_enrolled || 0,
+        avgCoverage: data.avgCoverage || data.average_coverage || 0,
+        totalCost: data.totalCost || data.total_cost || 0,
+        satisfaction: data.satisfaction || data.satisfaction_score || 0
       }
 
       return NextResponse.json({
@@ -127,12 +99,12 @@ export async function GET(request: NextRequest) {
       })
 
     } catch (backendError) {
-      console.warn('Backend API error, falling back to mock data:', backendError)
+      console.error('Backend API error:', backendError)
       return NextResponse.json({
-        success: true,
-        data: mockStats,
-        message: 'Dashboard statistics retrieved successfully (fallback to mock data)'
-      })
+        success: false,
+        error: 'Failed to fetch dashboard statistics from backend',
+        message: 'Backend API is unavailable. Please try again later.'
+      }, { status: 503 })
     }
 
   } catch (error) {

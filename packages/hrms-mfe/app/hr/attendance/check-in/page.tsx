@@ -17,10 +17,10 @@ import {
 } from 'lucide-react'
 
 export default function CheckInOutPage() {
-  const [currentLocation, setCurrentLocation] = useState(null)
+  const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null)
   const [isCheckingIn, setIsCheckingIn] = useState(true)
-  const [capturedPhoto, setCapturedPhoto] = useState(null)
-  const [attendanceHistory, setAttendanceHistory] = useState([])
+  const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null)
+  const [attendanceHistory, setAttendanceHistory] = useState<any[]>([])
 
   useEffect(() => {
     getCurrentLocation()

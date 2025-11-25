@@ -66,7 +66,7 @@ export async function GET(
     }
     
     // All endpoints failed - return error instead of mock data
-    console.error(`All backend endpoints failed for letter ${id}. Last error:`, lastError?.message)
+    console.error(`All backend endpoints failed for letter ${id}. Last error:`, (lastError as Error)?.message)
     return NextResponse.json(
       { 
         success: false, 
@@ -142,7 +142,7 @@ export async function PUT(
     }
     
     // All endpoints failed - return error instead of mock data
-    console.error(`All backend endpoints failed for updating letter ${id}. Last error:`, lastError?.message)
+    console.error(`All backend endpoints failed for updating letter ${id}. Last error:`, (lastError as Error)?.message)
     return NextResponse.json(
       { 
         success: false, 

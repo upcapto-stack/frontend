@@ -12,7 +12,16 @@ import {
   Settings,
   Search,
   Filter,
-  Mail} from 'lucide-react'
+  Mail,
+  Users,
+  Award,
+  Crown,
+  Gift,
+  Star,
+  TrendingUp,
+  Clock,
+  ShoppingCart,
+  CheckCircle} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function MemberManagementPage() {

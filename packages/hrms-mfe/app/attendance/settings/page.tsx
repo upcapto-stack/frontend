@@ -116,7 +116,7 @@ export default function AttendanceSettingsPage() {
 
   const handleCancel = () => {
     // Reset form or navigate back
-    router.push('/')
+    window.location.href = '/'
   }
 
   return (

@@ -10,7 +10,15 @@ import {
   Sun,
   Moon,
   Settings,
-  Calendar} from 'lucide-react'
+  Calendar,
+  Award,
+  Clock,
+  Crown,
+  Gift,
+  Percent,
+  Star,
+  Target,
+  TrendingUp} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function SpecialOffersPage() {

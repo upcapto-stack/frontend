@@ -15,8 +15,14 @@ import {
   Square,
   ArrowLeft,
   Sun,
-  Moon
-} from 'lucide-react'
+  Moon,
+  Users,
+  DollarSign,
+  Globe,
+  Megaphone,
+  Target,
+  TrendingUp,
+  BarChart} from 'lucide-react'
 import SimpleLayout from '../../components/SimpleLayout'
 
 export default function CampaignsDashboard() {

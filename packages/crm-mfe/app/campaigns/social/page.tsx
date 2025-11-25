@@ -15,7 +15,11 @@ import {
   ArrowLeft,
   Sun,
   Moon,
-  Send} from 'lucide-react'
+  Send,
+  Users,
+  Heart,
+  MessageCircle,
+  Share} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 // Social media icons - using Share2 as placeholder since lucide-react doesn't have specific social icons

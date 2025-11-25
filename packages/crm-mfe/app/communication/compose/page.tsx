@@ -10,7 +10,11 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Send, Save, X, 
-  Upload, Paperclip, Calendar } from 'lucide-react';
+  Upload, Paperclip, Calendar,
+  Mail,
+  MessageSquare,
+  Bell,
+  Phone } from 'lucide-react';
 
 export default function MessageComposer() {
   const [messageType, setMessageType] = useState('email');

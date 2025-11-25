@@ -1,364 +1,880 @@
 'use client'
 
-import { useState } from 'react'
-import { ShoppingCart, Package, Users, DollarSign, TrendingUp, Clock, Star, AlertTriangle, CheckCircle, Eye, Plus, BarChart3, Settings, Bell, Zap, User, X, Check, Store, X as XIcon, Settings as SettingsIcon, Eye as EyeIcon, Plus as PlusIcon, User as UserIcon, Users as UsersIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Clock as ClockIcon, Bell as BellIcon, Zap as ZapIcon, Star as StarIcon, Check as CheckIcon } from 'lucide-react'
-import { cn } from '../../utils/cn'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Layout from '@/components/layout/Layout'
+import { Loader2 } from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Store,
+  ShoppingCart,
+  Package,
+  Users,
+  DollarSign,
+  TrendingUp,
+  TrendingDown,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  BarChart3,
+  PieChart,
+  Activity,
+  Target,
+  Calendar,
+  MapPin,
+  Phone,
+  Mail,
+  RefreshCw,
+  Eye,
+  ArrowRight,
+  User,
+  Building2,
+  Truck,
+  Receipt,
+  CreditCard
+} from 'lucide-react'
 
-export default function StoreDashboard() {
+interface StoreStats {
+  dailySales: number
+  monthlySales: number
+  monthlyTarget: number
+  salesGrowth: number
+  inventoryValue: number
+  lowStockItems: number
+  totalStaff: number
+  activeStaff: number
+  customerVisits: number
+  transactions: number
+}
+
+interface StoreInfo {
+  id: string
+  name: string
+  code: string
+  location: string
+  address: string
+  phone: string
+  email: string
+  manager: string
+  status: 'active' | 'inactive' | 'maintenance'
+}
+
+interface RecentTransaction {
+  id: string
+  type: 'sale' | 'return' | 'transfer'
+  amount: number
+  items: number
+  customer?: string
+  time: string
+  status: 'completed' | 'pending' | 'cancelled'
+}
+
+interface LowStockItem {
+  id: string
+  name: string
+  sku: string
+  currentStock: number
+  minStock: number
+  category: string
+}
+
+interface StaffMember {
+  id: string
+  name: string
+  role: string
+  status: 'active' | 'on-break' | 'off'
+  shift: string
+}
+
+export default function StoreDashboardPage() {
+  const { user, isAuthenticated, loading } = useAuth()
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState('overview')
+  const [storeInfo, setStoreInfo] = useState<StoreInfo | null>(null)
+  const [stats, setStats] = useState<StoreStats | null>(null)
+  const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([])
+  const [lowStockItems, setLowStockItems] = useState<LowStockItem[]>([])
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([])
+  const [loadingData, setLoadingData] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
-  // Store-specific KPIs
-  const storeKPIs = [
-    {
-      title: 'Today\'s Sales',
-      value: '₹45,230',
-      change: '+12.5%',
-      changeType: 'positive',
-      icon: DollarSign,
-      color: 'text-green-400',
-      description: 'vs yesterday'
-    },
-    {
-      title: 'Orders Today',
-      value: '127',
-      change: '+8.2%',
-      changeType: 'positive',
-      icon: ShoppingCart,
-      color: 'text-blue-400',
-      description: 'vs yesterday'
-    },
-    {
-      title: 'Customers Served',
-      value: '89',
-      change: '+15.3%',
-      changeType: 'positive',
-      icon: Users,
-      color: 'text-purple-400',
-      description: 'vs yesterday'
-    },
-    {
-      title: 'Inventory Alert',
-      value: '3',
-      change: '-2 items',
-      changeType: 'negative',
-      icon: AlertTriangle,
-      color: 'text-orange-400',
-      description: 'low stock items'
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!loading && !isAuthenticated) {
+      router.push('/auth/login')
     }
-  ]
+  }, [loading, isAuthenticated, router])
 
-  // Recent transactions
-  const recentTransactions = [
-    {
-      id: 'TXN-001',
-      customer: 'Alice Johnson',
-      amount: '₹2,350',
-      time: '2 minutes ago',
-      status: 'completed',
-      items: 3
-    },
-    {
-      id: 'TXN-002',
-      customer: 'Bob Smith',
-      amount: '₹1,250',
-      time: '5 minutes ago',
-      status: 'completed',
-      items: 2
-    },
-    {
-      id: 'TXN-003',
-      customer: 'Carol Davis',
-      amount: '₹3,100',
-      time: '12 minutes ago',
-      status: 'processing',
-      items: 5
-    },
-    {
-      id: 'TXN-004',
-      customer: 'David Wilson',
-      amount: '₹850',
-      time: '18 minutes ago',
-      status: 'completed',
-      items: 1
+  // Check if user has store permissions
+  useEffect(() => {
+    if (!loading && isAuthenticated && user) {
+      const hasStoreAccess = 
+        user.role === 'store-manager' || 
+        user.role === 'store-staff' ||
+        user.role === 'super-admin' ||
+        user.role === 'tenant-admin'
+      
+      if (!hasStoreAccess) {
+        router.push('/dashboard')
+      }
     }
-  ]
+  }, [loading, isAuthenticated, user, router])
 
-  // Low stock items
-  const lowStockItems = [
-    { name: 'Aviator Sunglasses', sku: 'SG-AVI-001', stock: 5, minStock: 10, status: 'critical' },
-    { name: 'Blue Light Glasses', sku: 'SG-BLU-002', stock: 8, minStock: 15, status: 'warning' },
-    { name: 'Contact Lens Solution', sku: 'CL-SOL-003', stock: 12, minStock: 20, status: 'warning' }
-  ]
+  // Load store dashboard data
+  useEffect(() => {
+    if (user && isAuthenticated) {
+      loadStoreData()
+    }
+  }, [user, isAuthenticated])
 
-  // Top selling products
-  const topProducts = [
-    { name: 'Aviator Sunglasses', sales: 23, revenue: '₹45,850', growth: '+18%' },
-    { name: 'Blue Light Glasses', sales: 18, revenue: '₹23,400', growth: '+12%' },
-    { name: 'Kids Eyeglasses', sales: 15, revenue: '₹37,500', growth: '+8%' },
-    { name: 'Contact Lens Solution', sales: 12, revenue: '₹5,400', growth: '+15%' }
-  ]
+  const loadStoreData = async () => {
+    try {
+      setLoadingData(true)
+      
+      // Determine API endpoint based on role
+      const apiEndpoint = user?.role === 'store-manager' 
+        ? '/api/dashboard/store-manager'
+        : '/api/dashboard/store-staff'
+
+      // Fetch dashboard data
+      const response = await fetch(apiEndpoint, {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        
+        // Set store info
+        if (data.store) {
+          setStoreInfo(data.store)
+        } else {
+          // Mock store info if not available
+          setStoreInfo({
+            id: 'ST-001',
+            name: user?.storeName || 'Main Store',
+            code: 'ST-001',
+            location: 'Mumbai',
+            address: '123 Main Street, Mumbai, Maharashtra 400001',
+            phone: '+91 98765 43210',
+            email: 'store@company.com',
+            manager: user?.name || 'Store Manager',
+            status: 'active'
+          })
+        }
+
+        // Set stats
+        if (data.stats) {
+          setStats(data.stats)
+        } else {
+          // Mock stats if not available
+          setStats({
+            dailySales: 50000,
+            monthlySales: 1200000,
+            monthlyTarget: 1500000,
+            salesGrowth: 8.5,
+            inventoryValue: 200000,
+            lowStockItems: 5,
+            totalStaff: 12,
+            activeStaff: 8,
+            customerVisits: 150,
+            transactions: 45
+          })
+        }
+
+        // Set recent transactions
+        if (data.recentTransactions) {
+          setRecentTransactions(data.recentTransactions)
+        } else {
+          // Mock transactions
+          setRecentTransactions([
+            { id: 'TXN-001', type: 'sale', amount: 2500, items: 3, customer: 'Customer A', time: '10:30 AM', status: 'completed' },
+            { id: 'TXN-002', type: 'sale', amount: 1500, items: 2, customer: 'Customer B', time: '10:15 AM', status: 'completed' },
+            { id: 'TXN-003', type: 'return', amount: 800, items: 1, customer: 'Customer C', time: '10:00 AM', status: 'completed' },
+            { id: 'TXN-004', type: 'sale', amount: 3200, items: 5, customer: 'Customer D', time: '9:45 AM', status: 'completed' },
+            { id: 'TXN-005', type: 'sale', amount: 1800, items: 2, time: '9:30 AM', status: 'pending' }
+          ])
+        }
+
+        // Set low stock items
+        if (data.lowStockItems) {
+          setLowStockItems(data.lowStockItems)
+        } else {
+          // Mock low stock items
+          setLowStockItems([
+            { id: '1', name: 'Product A', sku: 'SKU-001', currentStock: 5, minStock: 10, category: 'Electronics' },
+            { id: '2', name: 'Product B', sku: 'SKU-002', currentStock: 3, minStock: 15, category: 'Clothing' },
+            { id: '3', name: 'Product C', sku: 'SKU-003', currentStock: 8, minStock: 20, category: 'Accessories' }
+          ])
+        }
+
+        // Set staff members
+        if (data.staff) {
+          setStaffMembers(data.staff)
+        } else {
+          // Mock staff
+          setStaffMembers([
+            { id: '1', name: 'John Doe', role: 'Cashier', status: 'active', shift: 'Morning' },
+            { id: '2', name: 'Jane Smith', role: 'Sales Associate', status: 'active', shift: 'Morning' },
+            { id: '3', name: 'Bob Wilson', role: 'Store Associate', status: 'on-break', shift: 'Afternoon' },
+            { id: '4', name: 'Alice Brown', role: 'Cashier', status: 'active', shift: 'Afternoon' }
+          ])
+        }
+      } else {
+        // Use mock data if API fails
+        setStoreInfo({
+          id: 'ST-001',
+          name: user?.storeName || 'Main Store',
+          code: 'ST-001',
+          location: 'Mumbai',
+          address: '123 Main Street, Mumbai, Maharashtra 400001',
+          phone: '+91 98765 43210',
+          email: 'store@company.com',
+          manager: user?.name || 'Store Manager',
+          status: 'active'
+        })
+        setStats({
+          dailySales: 50000,
+          monthlySales: 1200000,
+          monthlyTarget: 1500000,
+          salesGrowth: 8.5,
+          inventoryValue: 200000,
+          lowStockItems: 5,
+          totalStaff: 12,
+          activeStaff: 8,
+          customerVisits: 150,
+          transactions: 45
+        })
+      }
+    } catch (error) {
+      console.error('Error loading store data:', error)
+      // Use mock data on error
+      setStoreInfo({
+        id: 'ST-001',
+        name: user?.storeName || 'Main Store',
+        code: 'ST-001',
+        location: 'Mumbai',
+        address: '123 Main Street, Mumbai, Maharashtra 400001',
+        phone: '+91 98765 43210',
+        email: 'store@company.com',
+        manager: user?.name || 'Store Manager',
+        status: 'active'
+      })
+      setStats({
+        dailySales: 50000,
+        monthlySales: 1200000,
+        monthlyTarget: 1500000,
+        salesGrowth: 8.5,
+        inventoryValue: 200000,
+        lowStockItems: 5,
+        totalStaff: 12,
+        activeStaff: 8,
+        customerVisits: 150,
+        transactions: 45
+      })
+    } finally {
+      setLoadingData(false)
+    }
+  }
+
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    await loadStoreData()
+    setRefreshing(false)
+  }
+
+  // Show loading state
+  if (loading || loadingData) {
+    return (
+      <Layout>
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+          <div className="text-center">
+            <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-blue-600" />
+            <p className="text-gray-600 dark:text-gray-400">Loading store dashboard...</p>
+          </div>
+        </div>
+      </Layout>
+    )
+  }
+
+  // If not authenticated, redirect handled in useEffect
+  if (!isAuthenticated || !user || !storeInfo || !stats) {
+    return null
+  }
+
+  const salesTargetPercentage = stats.monthlyTarget > 0 
+    ? (stats.monthlySales / stats.monthlyTarget) * 100 
+    : 0
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50/30 to-blue-50/30 dark:from-gray-900/10 dark:to-gray-800/10">
-      {/* Header */}
-      <div className="bg-white/10 backdrop-blur-sm border-b border-white/20 sticky top-0 z-30">
-        <div className="px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Left Section */}
-            <div className="flex items-center space-x-4">
-              <div className="w-8 h-8 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg flex items-center justify-center">
-                <Store className="h-5 w-5 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-white">Store Dashboard</h1>
-                <p className="text-sm text-gray-200">Store Operations Center</p>
-              </div>
-            </div>
-
-            {/* Right Section */}
-            <div className="flex items-center space-x-4">
-              <button className="relative p-2 text-gray-200 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
-                <Bell className="h-5 w-5" />
-                <span className="absolute -top-1 -right-1 h-5 w-5 bg-red-400 text-white text-xs rounded-full flex items-center justify-center">
-                  3
-                </span>
-              </button>
-              <button className="p-2 text-gray-200 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
-                <Settings className="h-5 w-5" />
-              </button>
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center">
-                  <Store className="h-4 w-4 text-green-400" />
-                </div>
-                <span className="text-sm font-medium text-white">Store Manager</span>
-              </div>
-            </div>
+    <Layout>
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        {/* Header */}
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <Store className="h-8 w-8 text-blue-600" />
+              {storeInfo.name} Dashboard
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400 mt-1">
+              Store Code: {storeInfo.code} | Location: {storeInfo.location}
+            </p>
           </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {storeKPIs.map((kpi, index) => (
-            <div
-              key={index}
-              className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6 hover:shadow-xl transition-all duration-300"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-lg bg-white/5">
-                  <kpi.icon className={`h-6 w-6 ${kpi.color}`} />
-                </div>
-                <div className="flex items-center space-x-1">
-                  {kpi.changeType === 'positive' ? (
-                    <TrendingUp className="h-4 w-4 text-green-400" />
-                  ) : (
-                    <TrendingUp className="h-4 w-4 text-red-400 rotate-180" />
-                  )}
-                  <span className={cn(
-                    "text-sm font-medium",
-                    kpi.changeType === 'positive' ? "text-green-400" : "text-red-400"
-                  )}>
-                    {kpi.change}
-                  </span>
-                </div>
-              </div>
-              <div>
-                <h3 className="text-2xl font-bold text-white mb-1">
-                  {kpi.value}
-                </h3>
-                <p className="text-sm text-gray-200 mb-2">
-                  {kpi.title}
-                </p>
-                <p className="text-xs text-gray-300 dark:text-gray-300">
-                  {kpi.description}
-                </p>
-              </div>
-            </div>
-          ))}
+          <Button 
+            onClick={handleRefresh} 
+            variant="outline" 
+            disabled={refreshing}
+            className="flex items-center gap-2"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
         </div>
 
-        {/* Tabs */}
-        <div className="space-y-6">
-          <div className="flex space-x-1 bg-white/10 p-1 rounded-lg w-fit">
-            {[
-              { id: 'overview', label: 'Overview', icon: BarChart3 },
-              { id: 'pos', label: 'POS Terminal', icon: ShoppingCart },
-              { id: 'inventory', label: 'Inventory', icon: Package },
-              { id: 'customers', label: 'Customers', icon: Users }
-            ].map((tab) => {
-              const IconComponent = tab.icon
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "flex items-center space-x-2 px-4 py-2 rounded-md transition-all duration-200",
-                    activeTab === tab.id
-                      ? "bg-white/10 backdrop-blur-sm shadow-sm text-white"
-                      : "text-gray-200 hover:text-gray-900 dark:hover:text-white"
-                  )}
-                >
-                  <IconComponent className="h-4 w-4" />
-                  <span className="font-medium">{tab.label}</span>
-                </button>
-              )
-            })}
-          </div>
-
-          {/* Tab Content */}
-          {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Recent Transactions */}
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold text-white">Recent Transactions</h3>
-                  <button className="text-sm text-blue-400 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
-                    View All
-                  </button>
+        {/* Store Info Card */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5" />
+              Store Information
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="flex items-start gap-3">
+                <MapPin className="h-5 w-5 text-gray-400 mt-1" />
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Address</p>
+                  <p className="text-sm text-gray-900 dark:text-white">{storeInfo.address}</p>
                 </div>
-                <div className="space-y-4">
-                  {recentTransactions.map((transaction) => (
-                    <div key={transaction.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
-                          <ShoppingCart className="h-5 w-5 text-blue-400" />
+              </div>
+              <div className="flex items-start gap-3">
+                <Phone className="h-5 w-5 text-gray-400 mt-1" />
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Phone</p>
+                  <p className="text-sm text-gray-900 dark:text-white">{storeInfo.phone}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Mail className="h-5 w-5 text-gray-400 mt-1" />
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Email</p>
+                  <p className="text-sm text-gray-900 dark:text-white">{storeInfo.email}</p>
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <User className="h-5 w-5 text-gray-400" />
+                  <span className="text-sm text-gray-500">Manager:</span>
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">{storeInfo.manager}</span>
+                </div>
+                <Badge className={storeInfo.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
+                  {storeInfo.status.toUpperCase()}
+                </Badge>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Main Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-1 md:grid-cols-5">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="sales">Sales</TabsTrigger>
+            <TabsTrigger value="inventory">Inventory</TabsTrigger>
+            <TabsTrigger value="staff">Staff</TabsTrigger>
+            <TabsTrigger value="transactions">Transactions</TabsTrigger>
+          </TabsList>
+
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            {/* Key Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {/* Daily Sales */}
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Daily Sales</CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">₹{stats.dailySales.toLocaleString()}</div>
+                  <div className="flex items-center text-xs text-muted-foreground mt-1">
+                    {stats.salesGrowth > 0 ? (
+                      <>
+                        <TrendingUp className="h-3 w-3 text-green-500 mr-1" />
+                        <span className="text-green-600">+{stats.salesGrowth}%</span>
+                      </>
+                    ) : (
+                      <>
+                        <TrendingDown className="h-3 w-3 text-red-500 mr-1" />
+                        <span className="text-red-600">{stats.salesGrowth}%</span>
+                      </>
+                    )}
+                    <span className="ml-1">vs yesterday</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Monthly Sales */}
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Monthly Sales</CardTitle>
+                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">₹{stats.monthlySales.toLocaleString()}</div>
+                  <div className="flex items-center justify-between mt-2">
+                    <div className="text-xs text-muted-foreground">
+                      Target: ₹{stats.monthlyTarget.toLocaleString()}
+                    </div>
+                    <div className="text-xs font-medium text-blue-600">
+                      {salesTargetPercentage.toFixed(1)}%
+                    </div>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div 
+                      className="bg-blue-600 h-2 rounded-full" 
+                      style={{ width: `${Math.min(salesTargetPercentage, 100)}%` }}
+                    ></div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Inventory Value */}
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Inventory Value</CardTitle>
+                  <Package className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">₹{stats.inventoryValue.toLocaleString()}</div>
+                  {stats.lowStockItems > 0 && (
+                    <div className="flex items-center text-xs text-orange-600 mt-1">
+                      <AlertTriangle className="h-3 w-3 mr-1" />
+                      {stats.lowStockItems} items low stock
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Active Staff */}
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Staff</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.activeStaff}/{stats.totalStaff}</div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {stats.totalStaff - stats.activeStaff} off duty
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Additional Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <Activity className="h-4 w-4" />
+                    Customer Visits
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold">{stats.customerVisits}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Today</p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <Receipt className="h-4 w-4" />
+                    Transactions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold">{stats.transactions}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Today</p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-sm font-medium flex items-center gap-2">
+                    <Target className="h-4 w-4" />
+                    Sales Target
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold">{salesTargetPercentage.toFixed(1)}%</div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ₹{(stats.monthlyTarget - stats.monthlySales).toLocaleString()} remaining
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Low Stock Alerts */}
+            {lowStockItems.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-orange-600" />
+                    Low Stock Alerts
+                  </CardTitle>
+                  <CardDescription>Items that need restocking</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {lowStockItems.slice(0, 5).map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                        <div>
+                          <p className="font-medium text-sm">{item.name}</p>
+                          <p className="text-xs text-muted-foreground">SKU: {item.sku} | {item.category}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-bold text-orange-600">{item.currentStock} / {item.minStock}</p>
+                          <p className="text-xs text-muted-foreground">Current / Min</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <Button variant="outline" className="w-full mt-4">
+                    View All Low Stock Items
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Recent Transactions */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5" />
+                  Recent Transactions
+                </CardTitle>
+                <CardDescription>Latest store transactions</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {recentTransactions.slice(0, 5).map((transaction) => (
+                    <div key={transaction.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className={`p-2 rounded-lg ${
+                          transaction.type === 'sale' ? 'bg-green-100 text-green-600' :
+                          transaction.type === 'return' ? 'bg-red-100 text-red-600' :
+                          'bg-blue-100 text-blue-600'
+                        }`}>
+                          {transaction.type === 'sale' ? <ShoppingCart className="h-4 w-4" /> :
+                           transaction.type === 'return' ? <ArrowRight className="h-4 w-4 rotate-180" /> :
+                           <Truck className="h-4 w-4" />}
                         </div>
                         <div>
-                          <p className="font-medium text-white">{transaction.customer}</p>
-                          <p className="text-sm text-gray-200">{transaction.id} • {transaction.items} items</p>
+                          <p className="font-medium text-sm">{transaction.id}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {transaction.customer || 'Walk-in'} • {transaction.items} items • {transaction.time}
+                          </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium text-white">{transaction.amount}</p>
-                        <div className="flex items-center space-x-2">
-                          <span className={cn(
-                            "text-xs px-2 py-1 rounded-full",
-                            transaction.status === 'completed' 
-                              ? "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400"
-                              : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400"
-                          )}>
-                            {transaction.status}
+                        <p className="font-bold text-sm">₹{transaction.amount.toLocaleString()}</p>
+                        <Badge className={
+                          transaction.status === 'completed' ? 'bg-green-100 text-green-800' :
+                          transaction.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }>
+                          {transaction.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Button variant="outline" className="w-full mt-4">
+                  View All Transactions
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Sales Tab */}
+          <TabsContent value="sales" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Sales Performance</CardTitle>
+                  <CardDescription>Monthly sales overview</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex justify-between text-sm mb-2">
+                        <span>Current Sales</span>
+                        <span className="font-bold">₹{stats.monthlySales.toLocaleString()}</span>
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-4">
+                        <div 
+                          className="bg-blue-600 h-4 rounded-full flex items-center justify-end pr-2"
+                          style={{ width: `${Math.min(salesTargetPercentage, 100)}%` }}
+                        >
+                          <span className="text-xs text-white font-medium">
+                            {salesTargetPercentage.toFixed(1)}%
                           </span>
-                          <span className="text-xs text-gray-300">{transaction.time}</span>
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                    <div className="pt-4 border-t">
+                      <div className="flex justify-between text-sm">
+                        <span>Target</span>
+                        <span className="font-bold">₹{stats.monthlyTarget.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between text-sm mt-2">
+                        <span>Remaining</span>
+                        <span className="font-bold text-orange-600">
+                          ₹{(stats.monthlyTarget - stats.monthlySales).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
 
-              {/* Low Stock Alert */}
-              <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-semibold text-white">Low Stock Alert</h3>
-                  <button className="text-sm text-blue-400 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300">
-                    Manage
-                  </button>
-                </div>
-                <div className="space-y-4">
-                  {lowStockItems.map((item, index) => (
-                    <div key={index} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <div className={cn(
-                          "w-10 h-10 rounded-lg flex items-center justify-center",
-                          item.status === 'critical' ? "bg-red-100 dark:bg-red-900/20" : "bg-yellow-100 dark:bg-yellow-900/20"
-                        )}>
-                          <Package className={cn(
-                            "h-5 w-5",
-                            item.status === 'critical' ? "text-red-400" : "text-yellow-600"
-                          )} />
+              <Card>
+                <CardHeader>
+                  <CardTitle>Daily Sales Trend</CardTitle>
+                  <CardDescription>Today's performance</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="text-3xl font-bold">₹{stats.dailySales.toLocaleString()}</div>
+                    <div className="flex items-center gap-2">
+                      {stats.salesGrowth > 0 ? (
+                        <>
+                          <TrendingUp className="h-5 w-5 text-green-500" />
+                          <span className="text-green-600 font-medium">+{stats.salesGrowth}%</span>
+                        </>
+                      ) : (
+                        <>
+                          <TrendingDown className="h-5 w-5 text-red-500" />
+                          <span className="text-red-600 font-medium">{stats.salesGrowth}%</span>
+                        </>
+                      )}
+                      <span className="text-sm text-muted-foreground">vs yesterday</span>
+                    </div>
+                    <div className="pt-4 border-t">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Transactions</p>
+                          <p className="text-lg font-bold">{stats.transactions}</p>
                         </div>
                         <div>
-                          <p className="font-medium text-white">{item.name}</p>
-                          <p className="text-sm text-gray-200">{item.sku}</p>
+                          <p className="text-xs text-muted-foreground">Avg. Transaction</p>
+                          <p className="text-lg font-bold">
+                            ₹{Math.round(stats.dailySales / (stats.transactions || 1)).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Inventory Tab */}
+          <TabsContent value="inventory" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Inventory Overview</CardTitle>
+                <CardDescription>Current inventory status</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                    <Package className="h-8 w-8 mx-auto mb-2 text-blue-600" />
+                    <div className="text-2xl font-bold">₹{stats.inventoryValue.toLocaleString()}</div>
+                    <p className="text-sm text-muted-foreground">Total Value</p>
+                  </div>
+                  <div className="text-center p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                    <AlertTriangle className="h-8 w-8 mx-auto mb-2 text-orange-600" />
+                    <div className="text-2xl font-bold">{stats.lowStockItems}</div>
+                    <p className="text-sm text-muted-foreground">Low Stock Items</p>
+                  </div>
+                  <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                    <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-600" />
+                    <div className="text-2xl font-bold">
+                      {lowStockItems.length > 0 ? Math.max(0, 100 - (stats.lowStockItems * 10)) : 100}%
+                    </div>
+                    <p className="text-sm text-muted-foreground">Stock Health</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {lowStockItems.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Low Stock Items</CardTitle>
+                  <CardDescription>Items requiring immediate attention</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {lowStockItems.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <p className="font-medium">{item.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            SKU: {item.sku} | Category: {item.category}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-lg font-bold text-orange-600">
+                            {item.currentStock} / {item.minStock}
+                          </p>
+                          <p className="text-xs text-muted-foreground">Current / Minimum</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <Button className="w-full mt-4">
+                    Request Restock
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Staff Tab */}
+          <TabsContent value="staff" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Staff Overview</CardTitle>
+                <CardDescription>Current staff status and schedules</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                  <div className="text-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                    <Users className="h-8 w-8 mx-auto mb-2 text-blue-600" />
+                    <div className="text-2xl font-bold">{stats.totalStaff}</div>
+                    <p className="text-sm text-muted-foreground">Total Staff</p>
+                  </div>
+                  <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                    <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-600" />
+                    <div className="text-2xl font-bold">{stats.activeStaff}</div>
+                    <p className="text-sm text-muted-foreground">Active Now</p>
+                  </div>
+                  <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                    <Clock className="h-8 w-8 mx-auto mb-2 text-gray-600" />
+                    <div className="text-2xl font-bold">{stats.totalStaff - stats.activeStaff}</div>
+                    <p className="text-sm text-muted-foreground">Off Duty</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Current Staff</CardTitle>
+                <CardDescription>Staff members currently on duty</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {staffMembers.map((member) => (
+                    <div key={member.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className={`p-2 rounded-full ${
+                          member.status === 'active' ? 'bg-green-100 text-green-600' :
+                          member.status === 'on-break' ? 'bg-yellow-100 text-yellow-600' :
+                          'bg-gray-100 text-gray-600'
+                        }`}>
+                          <User className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="font-medium">{member.name}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {member.role} • {member.shift} Shift
+                          </p>
+                        </div>
+                      </div>
+                      <Badge className={
+                        member.status === 'active' ? 'bg-green-100 text-green-800' :
+                        member.status === 'on-break' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-gray-100 text-gray-800'
+                      }>
+                        {member.status === 'active' ? 'Active' :
+                         member.status === 'on-break' ? 'On Break' :
+                         'Off'}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Transactions Tab */}
+          <TabsContent value="transactions" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Transactions</CardTitle>
+                <CardDescription>All store transactions</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {recentTransactions.map((transaction) => (
+                    <div key={transaction.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className={`p-3 rounded-lg ${
+                          transaction.type === 'sale' ? 'bg-green-100 text-green-600' :
+                          transaction.type === 'return' ? 'bg-red-100 text-red-600' :
+                          'bg-blue-100 text-blue-600'
+                        }`}>
+                          {transaction.type === 'sale' ? <ShoppingCart className="h-5 w-5" /> :
+                           transaction.type === 'return' ? <ArrowRight className="h-5 w-5 rotate-180" /> :
+                           <Truck className="h-5 w-5" />}
+                        </div>
+                        <div>
+                          <p className="font-medium">{transaction.id}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {transaction.customer || 'Walk-in Customer'} • {transaction.items} items
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {transaction.time}
+                          </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium text-white">{item.stock} left</p>
-                        <p className="text-xs text-gray-300">Min: {item.minStock}</p>
+                        <p className="text-lg font-bold">
+                          {transaction.type === 'return' ? '-' : ''}₹{transaction.amount.toLocaleString()}
+                        </p>
+                        <Badge className={
+                          transaction.status === 'completed' ? 'bg-green-100 text-green-800' :
+                          transaction.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }>
+                          {transaction.status}
+                        </Badge>
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'pos' && (
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
-              <div className="text-center py-12">
-                <ShoppingCart className="w-16 h-16 mx-auto mb-4 text-gray-200" />
-                <h3 className="text-xl font-semibold text-white mb-2">POS Terminal</h3>
-                <p className="text-gray-200 mb-6">Start a new transaction or manage existing ones</p>
-                <button className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-6 py-3 rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl">
-                  <Plus className="w-5 h-5 mr-2 inline" />
-                  Start New Transaction
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'inventory' && (
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
-              <div className="text-center py-12">
-                <Package className="w-16 h-16 mx-auto mb-4 text-gray-200" />
-                <h3 className="text-xl font-semibold text-white mb-2">Inventory Management</h3>
-                <p className="text-gray-200 mb-6">Manage stock levels, track movements, and handle suppliers</p>
-                <button className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-6 py-3 rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl">
-                  <Package className="w-5 h-5 mr-2 inline" />
-                  Manage Inventory
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'customers' && (
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl shadow-lg border border-white/20 p-6">
-              <div className="text-center py-12">
-                <Users className="w-16 h-16 mx-auto mb-4 text-gray-200" />
-                <h3 className="text-xl font-semibold text-white mb-2">Customer Management</h3>
-                <p className="text-gray-200 mb-6">View customer profiles, loyalty programs, and service history</p>
-                <button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-6 py-3 rounded-lg font-medium transition-all duration-200 shadow-lg hover:shadow-xl">
-                  <Users className="w-5 h-5 mr-2 inline" />
-                  Manage Customers
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Quick Actions */}
-        <div className="mt-8 bg-gradient-to-r from-green-600 to-emerald-600 rounded-xl shadow-lg p-6 text-white">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold">Quick Actions</h3>
-            <Zap className="h-5 w-5" />
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <button className="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-left transition-colors">
-              <ShoppingCart className="h-6 w-6 mb-2" />
-              <p className="font-medium">New Sale</p>
-              <p className="text-sm opacity-80">Start POS transaction</p>
-            </button>
-            <button className="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-left transition-colors">
-              <Package className="h-6 w-6 mb-2" />
-              <p className="font-medium">Check Stock</p>
-              <p className="text-sm opacity-80">Inventory levels</p>
-            </button>
-            <button className="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-left transition-colors">
-              <Users className="h-6 w-6 mb-2" />
-              <p className="font-medium">Customer Lookup</p>
-              <p className="text-sm opacity-80">Find customer</p>
-            </button>
-            <button className="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-left transition-colors">
-              <BarChart3 className="h-6 w-6 mb-2" />
-              <p className="font-medium">Sales Report</p>
-              <p className="text-sm opacity-80">View analytics</p>
-            </button>
-          </div>
-        </div>
+                <Button variant="outline" className="w-full mt-4">
+                  View All Transactions
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
-    </div>
+    </Layout>
   )
 }

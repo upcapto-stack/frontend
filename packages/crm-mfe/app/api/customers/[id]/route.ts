@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 // GET /api/customers/[id] - Get customer by ID
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const customerId = params.id
+    const { id: customerId } = await params
 
     // Mock customer data - in real implementation, fetch from database
     const customers = {
@@ -205,10 +205,10 @@ export async function GET(
 // PUT /api/customers/[id] - Update customer by ID
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const customerId = params.id
+    const { id: customerId } = await params
     const body = await request.json()
 
     // In real implementation, check if customer exists and update
@@ -242,10 +242,10 @@ export async function PUT(
 // DELETE /api/customers/[id] - Delete customer by ID
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const customerId = params.id
+    const { id: customerId } = await params
 
     // In real implementation, check if customer exists and delete
     console.log('Deleting customer:', customerId)

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
+import { DatePicker } from '@etelios/shared/components/ui'
 import { ArrowLeft, ArrowRight, Save, Shield, CreditCard, Building, Info } from 'lucide-react'
 import Link from 'next/link'
 
@@ -314,10 +315,9 @@ export default function OnboardingStep3Page() {
                       id="ifsc_code"
                       value={formData.bank_account.ifsc_code}
                       onChange={(e) => handleInputChange('bank_account.ifsc_code', formatIFSC(e.target.value))}
-                      className={errors['bank_account.ifsc_code'] ? 'border-[#EF4444]' : ''}
+                      className={`uppercase ${errors['bank_account.ifsc_code'] ? 'border-[#EF4444]' : ''}`}
                       placeholder="ABCD0123456"
                       maxLength={11}
-                      className="uppercase"
                     />
                     {errors['bank_account.ifsc_code'] && (
                       <p className="text-sm text-[#EF4444]">{errors['bank_account.ifsc_code']}</p>
@@ -401,22 +401,21 @@ export default function OnboardingStep3Page() {
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      <Label className="text-[#111827]">Previous Employment Period</Label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Input
-                          type="date"
-                          value={formData.previous_employment.from_date}
-                          onChange={(e) => handleInputChange('previous_employment.from_date', e.target.value)}
-                          placeholder="From"
-                        />
-                        <Input
-                          type="date"
-                          value={formData.previous_employment.to_date}
-                          onChange={(e) => handleInputChange('previous_employment.to_date', e.target.value)}
-                          placeholder="To"
-                        />
-                      </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <DatePicker
+                        label="From Date"
+                        value={formData.previous_employment.from_date}
+                        onChange={(value) => handleInputChange('previous_employment.from_date', value)}
+                        placeholder="From"
+                        className="w-full"
+                      />
+                      <DatePicker
+                        label="To Date"
+                        value={formData.previous_employment.to_date}
+                        onChange={(value) => handleInputChange('previous_employment.to_date', value)}
+                        placeholder="To"
+                        className="w-full"
+                      />
                     </div>
 
                     <div className="space-y-2">

@@ -178,14 +178,62 @@ export async function POST(request: NextRequest) {
       notes: body.notes || ''
     }
 
-    // In real implementation, save to database
-    console.log('Creating tenant:', newTenant)
+    // Try to create tenant via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/tenants`,
+      `${BACKEND_API_URL}/admin/tenants`,
+      `${API_BASE_URL}/api/admin/tenants`
+    ]
 
-    return NextResponse.json({
-      success: true,
-      data: newTenant,
-      message: 'Tenant created successfully'
-    }, { status: 201 })
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to create tenant at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            })
+          },
+          body: JSON.stringify(newTenant),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully created tenant at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result || newTenant,
+            message: result.message || 'Tenant created successfully'
+          }, { status: 201 })
+        } else {
+          const errorData = await response.json().catch(() => ({}))
+          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to create tenant at ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed - return error
+    console.error(`All backend endpoints failed for tenant creation. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to create tenant in backend', 
+        message: 'Backend API is unavailable. Tenant was not saved. Please try again later.' 
+      },
+      { status: 503 }
+    )
 
   } catch (error) {
     console.error('Error creating tenant:', error)

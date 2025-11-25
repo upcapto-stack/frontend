@@ -1,145 +1,141 @@
-// Service Worker for POS Offline Functionality
-// Only run in browser/service worker context
-if (typeof self !== 'undefined') {
-const CACHE_NAME = 'etelios-pos-v1'
-const OFFLINE_URL = '/pos/offline'
+/**
+ * Service Worker - Auto-generated from service-worker.ts
+ * This file should be generated at build time
+ */
 
-// Assets to cache
-const urlsToCache = [
+const CACHE_NAME = 'etelios-v1';
+const STATIC_CACHE_NAME = 'etelios-static-v1';
+const API_CACHE_NAME = 'etelios-api-v1';
+
+const STATIC_ASSETS = [
   '/',
-  '/pos',
-  '/offline',
-  '/manifest.json'
-]
+  '/favicon.ico',
+];
 
-// Install event
+const API_CACHE_PATTERNS = [
+  /\/api\/dashboard/,
+  /\/api\/auth\/me/,
+];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => {
-        console.log('Opened cache')
-        return cache.addAll(urlsToCache)
-      })
-  )
-  self.skipWaiting()
-})
+    caches.open(STATIC_CACHE_NAME).then((cache) => {
+      return cache.addAll(STATIC_ASSETS);
+    })
+  );
+  self.skipWaiting();
+});
 
-// Activate event
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName)
-          }
-        })
-      )
-    })
-  )
-  self.clients.claim()
-})
-
-// Fetch event
-self.addEventListener('fetch', (event) => {
-  // API requests - network first, cache fallback
-  if (event.request.url.includes('/api/')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          // Clone response
-          const responseToCache = response.clone()
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache)
+        cacheNames
+          .filter((name) => {
+            return name !== CACHE_NAME && 
+                   name !== STATIC_CACHE_NAME && 
+                   name !== API_CACHE_NAME;
           })
-          return response
-        })
-        .catch(() => {
-          return caches.match(event.request)
-        })
-    )
-    return
+          .map((name) => caches.delete(name))
+      );
+    })
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+
+  if (request.method !== 'GET') {
+    return;
   }
 
-  // Other requests - cache first, network fallback
-  event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        return response || fetch(event.request)
-      })
-      .catch(() => {
-        // If both cache and network fail, show offline page
-        if (event.request.mode === 'navigate') {
-          return caches.match(OFFLINE_URL)
-        }
-      })
-  )
-})
-
-// Background sync for offline orders
-self.addEventListener('sync', (event) => {
-  if (event.tag === 'sync-orders') {
-    event.waitUntil(syncOfflineOrders())
+  if (!url.protocol.startsWith('http')) {
+    return;
   }
-})
 
-async function syncOfflineOrders() {
-  const db = await openDB()
-  const orders = await getAllPendingOrders(db)
+  if (isStaticAsset(url.pathname)) {
+    event.respondWith(cacheFirst(request, STATIC_CACHE_NAME));
+    return;
+  }
+
+  if (isAPIRequest(url.pathname)) {
+    event.respondWith(networkFirst(request, API_CACHE_NAME));
+    return;
+  }
+
+  if (request.headers.get('accept')?.includes('text/html')) {
+    event.respondWith(networkFirst(request, CACHE_NAME));
+    return;
+  }
+
+  event.respondWith(staleWhileRevalidate(request, CACHE_NAME));
+});
+
+async function cacheFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
   
-  for (const order of orders) {
-    try {
-      const response = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(order)
-      })
-      
-      if (response.ok) {
-        await deleteOrder(db, order.id)
-      }
-    } catch (error) {
-      console.error('Failed to sync order:', order.id, error)
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      cache.put(request, response.clone());
     }
+    return response;
+  } catch (error) {
+    const offlinePage = await cache.match('/offline');
+    if (offlinePage) {
+      return offlinePage;
+    }
+    throw error;
   }
 }
 
-// IndexedDB helpers
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('EteliosPOS', 1)
-    
-    request.onerror = () => reject(request.error)
-    request.onsuccess = () => resolve(request.result)
-    
-    request.onupgradeneeded = (event) => {
-      const db = event.target.result
-      if (!db.objectStoreNames.contains('offline_orders')) {
-        db.createObjectStore('offline_orders', { keyPath: 'id', autoIncrement: true })
-      }
+async function networkFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      cache.put(request, response.clone());
     }
-  })
+    return response;
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) {
+      return cached;
+    }
+    throw error;
+  }
 }
 
-function getAllPendingOrders(db) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(['offline_orders'], 'readonly')
-    const store = transaction.objectStore('offline_orders')
-    const request = store.getAll()
-    
-    request.onerror = () => reject(request.error)
-    request.onsuccess = () => resolve(request.result)
-  })
+async function staleWhileRevalidate(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  
+  const fetchPromise = fetch(request).then((response) => {
+    if (response.ok) {
+      cache.put(request, response.clone());
+    }
+    return response;
+  });
+
+  return cached || fetchPromise;
 }
 
-function deleteOrder(db, orderId) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(['offline_orders'], 'readwrite')
-    const store = transaction.objectStore('offline_orders')
-    const request = store.delete(orderId)
-    
-    request.onerror = () => reject(request.error)
-    request.onsuccess = () => resolve()
-  })
+function isStaticAsset(pathname) {
+  return (
+    pathname.match(/\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot)$/) !== null ||
+    pathname.startsWith('/_next/static/')
+  );
 }
+
+function isAPIRequest(pathname) {
+  return pathname.startsWith('/api/') || 
+         API_CACHE_PATTERNS.some(pattern => pattern.test(pathname));
 }

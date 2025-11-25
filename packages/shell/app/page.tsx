@@ -9,7 +9,7 @@ import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { MockLoginButton } from '@/components/MockLoginButton'
-import { getHRMSUrl, getFinancialUrl } from '@/lib/microservice-urls'
+import { getHRMSUrl, getFinancialUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function Home() {
   const { theme, setTheme } = useTheme()
@@ -59,66 +59,25 @@ export default function Home() {
     
     // Only auto-redirect if user has seen landing page or explicitly wants to skip
     if (user?.role && isAuthenticated && (skipLanding || hasSeenLanding)) {
-      switch (user.role.toLowerCase()) {
-        case 'super-admin':
-        case 'superadmin':
-          // Redirect to Admin MFE
-          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+      const role = user.role.toLowerCase()
+      
+      // Super-admin → Admin MFE (separate dashboard)
+      if (role === 'super-admin' || role === 'superadmin') {
+        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+        if (adminMfeUrl) {
           window.location.href = `${adminMfeUrl}/super-admin`
           return
-          break
-        case 'admin':
-        case 'tenant-admin':
-          router.push('/tenant-admin')
-          break
-        case 'manager':
-          router.push('/dashboard/manager')
-          break
-        case 'hr':
-        case 'hr_manager':
-          const HRMS_URL = getHRMSUrl()
-          if (HRMS_URL) {
-            try {
-              const currentUrl = new URL(window.location.href)
-              const hrmsUrl = new URL(HRMS_URL, window.location.origin)
-              
-              if (currentUrl.origin === hrmsUrl.origin) {
-                // Same origin - use router.push
-                sessionStorage.setItem('hrms_referrer', window.location.href)
-                router.push(hrmsUrl.pathname || '/hrms')
-              } else {
-                // Different origin - use window.location.href
-                sessionStorage.setItem('hrms_referrer', window.location.href)
-                window.location.href = HRMS_URL
-              }
-            } catch {
-              console.error('❌ HRMS URL not configured properly')
-            }
-          } else {
-            console.error('❌ HRMS URL not configured properly')
-          }
-          break
-        case 'accountant':
-          const FINANCIAL_URL = getFinancialUrl()
-          if (FINANCIAL_URL) {
-            try {
-              const currentUrl = new URL(window.location.href)
-              const financialUrl = new URL(FINANCIAL_URL, window.location.origin)
-              
-              if (currentUrl.origin === financialUrl.origin) {
-                // Same origin - use router.push
-                router.push(financialUrl.pathname || '/financial')
-              } else {
-                // Different origin - use window.location.href
-                window.location.href = FINANCIAL_URL
-              }
-            } catch {
-              console.error('❌ Financial URL not configured properly')
-            }
-          } else {
-            console.error('❌ Financial URL not configured properly')
-          }
-          break
+        }
+      }
+      // Admin/Tenant-admin → Separate tenant-admin dashboard
+      else if (role === 'admin' || role === 'tenant-admin') {
+        router.push('/tenant-admin')
+        return
+      }
+      // All other employees → Unified /dashboard with dynamic widgets
+      else {
+        router.push('/dashboard')
+        return
       }
     }
   }, [user?.role, isAuthenticated, router])
@@ -385,13 +344,33 @@ export default function Home() {
                           const currentUrl = new URL(window.location.href)
                           const hrmsUrl = new URL(HRMS_URL, window.location.origin)
                           
+                          // Store shell dashboard URL as referrer (not current URL)
+                          const SHELL_URL = getShellUrl()
+                          let userRole = 'employee'
+                          try {
+                            const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+                            if (userStr) {
+                              const user = JSON.parse(userStr)
+                              userRole = user.role || 'employee'
+                            } else {
+                              userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+                            }
+                          } catch {}
+                          const role = userRole.toLowerCase()
+                          let dashboardUrl = `${SHELL_URL}/dashboard`
+                          if (role === 'super-admin' || role === 'superadmin') {
+                            const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+                            dashboardUrl = adminMfeUrl ? `${adminMfeUrl}/super-admin` : `${SHELL_URL}/tenant-admin`
+                          } else if (role === 'admin' || role === 'tenant-admin') {
+                            dashboardUrl = `${SHELL_URL}/tenant-admin`
+                          }
+                          sessionStorage.setItem('hrms_referrer', dashboardUrl)
+                          
                           if (currentUrl.origin === hrmsUrl.origin) {
                             // Same origin - use router.push
-                            sessionStorage.setItem('hrms_referrer', window.location.href)
                             router.push(hrmsUrl.pathname || '/hrms')
                           } else {
                             // Different origin - use window.location.href
-                            sessionStorage.setItem('hrms_referrer', window.location.href)
                             window.location.href = HRMS_URL
                           }
                         } catch {
@@ -707,10 +686,23 @@ export default function Home() {
                     sessionStorage.setItem('hasSeenLanding', 'true')
                     if (user?.role) {
                       const role = user.role.toLowerCase()
-                      if (role === 'manager') router.push('/dashboard/manager')
-                      else if (role === 'super-admin' || role === 'superadmin') router.push('/admin/super-admin')
-                      else if (role === 'admin' || role === 'tenant-admin') router.push('/tenant-admin')
-                      else router.push('/dashboard')
+                      // Super-admin → Admin MFE (separate dashboard)
+                      if (role === 'super-admin' || role === 'superadmin') {
+                        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+                        if (adminMfeUrl) {
+                          window.location.href = `${adminMfeUrl}/super-admin`
+                        } else {
+                          router.push('/dashboard')
+                        }
+                      }
+                      // Admin/Tenant-admin → Separate tenant-admin dashboard
+                      else if (role === 'admin' || role === 'tenant-admin') {
+                        router.push('/tenant-admin')
+                      }
+                      // All other employees → Unified /dashboard
+                      else {
+                        router.push('/dashboard')
+                      }
                     } else {
                       router.push('/dashboard')
                     }

@@ -255,12 +255,12 @@ export async function POST(request: NextRequest) {
     const leadId = `LEAD-${Date.now().toString().slice(-6)}`
 
     // Calculate lead score based on various factors
-    const calculateLeadScore = (leadData: any) => {
+    const calculateLeadScore = (leadData: { budget?: number; source?: string; decisionMaker?: boolean; timeline?: string }) => {
       let score = 5.0 // Base score
       
       // Budget factor
-      if (leadData.budget > 500000) score += 2.0
-      else if (leadData.budget > 200000) score += 1.0
+      if (leadData.budget && leadData.budget > 500000) score += 2.0
+      else if (leadData.budget && leadData.budget > 200000) score += 1.0
       
       // Source factor
       if (leadData.source === 'Referral') score += 1.5

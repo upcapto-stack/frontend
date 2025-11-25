@@ -5,12 +5,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import dynamic from 'next/dynamic';
 import { 
-  User, 
+  User as UserIcon, 
   Building2, 
   Users, 
   DollarSign, 
-  TrendingUp, 
+  TrendingUp,
+  TrendingDown,
   Package, 
   ShoppingCart,
   BarChart3,
@@ -41,9 +43,34 @@ import {
   Download,
   Upload,
   Filter,
-  MoreHorizontal
+  MoreHorizontal,
+  GraduationCap,
+  PieChart,
+  LineChart,
+  Activity,
+  AlertTriangle,
+  UserPlus,
+  UserMinus,
+  Calculator,
+  CreditCard,
+  Banknote,
+  Receipt,
+  Warehouse,
+  Truck,
+  RefreshCw,
+  ChevronDown
 } from 'lucide-react';
 import { RBACService, User, UserRole } from '@/lib/rbac';
+
+// Dynamic import for WidgetRenderer (only for employee role with interactive widgets)
+const WidgetRenderer = dynamic(() => import('@/components/dashboard/WidgetRenderer'), {
+  loading: () => (
+    <div className="flex items-center justify-center h-64">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+  ),
+  ssr: false
+});
 
 interface DashboardWidget {
   id: string;
@@ -81,95 +108,99 @@ interface QuickAction {
 
 interface DashboardProps {
   user: User;
+  widgets?: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    component?: string;
+    alwaysVisible?: boolean;
+    permission?: {
+      module: string;
+      resource: string;
+      action: string;
+    };
+    order?: number;
+    category?: 'basic' | 'module' | 'analytics' | 'reports' | 'admin';
+    icon?: string;
+    color?: string;
+    size?: 'small' | 'medium' | 'large' | 'full';
+    value?: string | number;
+    change?: string;
+    trend?: 'up' | 'down' | 'neutral';
+    action?: {
+      label: string;
+      path: string;
+    };
+  }>; // Widgets from registry
 }
 
-export default function DynamicDashboard({ user }: DashboardProps) {
+export default function DynamicDashboard({ user, widgets: propsWidgets }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('overview');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Get role-specific widgets and actions
-  const widgets = getRoleWidgets(user);
+  // Use widgets from props if provided, otherwise get from role
+  const widgets = propsWidgets && propsWidgets.length > 0 
+    ? propsWidgets 
+    : getRoleWidgets(user);
   const quickActions = getRoleQuickActions(user);
   const notifications = getRoleNotifications(user);
 
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
-        <div className="px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Logo and Title */}
-            <div className="flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="md:hidden mr-2"
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-              >
-                {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </Button>
-              <div className="flex items-center">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center mr-3">
-                  <Shield className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-                    {getRoleTitle(user.role)} Dashboard
-                  </h1>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Welcome back, {user.name}
-                  </p>
-                </div>
-              </div>
-            </div>
+  // Debug: Log widgets
+  useEffect(() => {
+    console.log('DynamicDashboard - User role:', user.role)
+    console.log('DynamicDashboard - Widgets received:', widgets)
+    console.log('DynamicDashboard - Widgets with component:', widgets.filter(w => w.component))
+  }, [widgets, user.role])
 
-            {/* Search and Actions */}
-            <div className="flex items-center space-x-4">
-              <div className="relative hidden md:block">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  className="pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-              
-              <Button variant="ghost" size="sm" className="relative">
-                <Bell className="h-5 w-5" />
-                {notifications.length > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                    {notifications.length}
-                  </span>
-                )}
-              </Button>
+  // Check if we have interactive widgets (with component property) for employee role
+  const widgetsWithComponent = widgets.filter(w => w.component)
+  const hasInteractiveWidgets = widgetsWithComponent.length > 0
+  const isEmployeeRole = user.role === 'employee'
 
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 bg-gradient-to-r from-green-400 to-blue-500 rounded-full flex items-center justify-center">
-                  <User className="h-4 w-4 text-white" />
-                </div>
-                <div className="hidden md:block">
-                  <p className="text-sm font-medium text-gray-900 dark:text-white">{user.name}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 capitalize">{user.role.replace('-', ' ')}</p>
-                </div>
-              </div>
-            </div>
-        </header>
+  // If employee role with interactive widgets, use WidgetRenderer
+  if (isEmployeeRole && hasInteractiveWidgets) {
+    return (
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-6" style={{ textAlign: 'left' }}>
+        {/* Dashboard Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            Welcome back, {user.name || 'Employee'}
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Manage your workday, tasks, and performance
+          </p>
+        </div>
 
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out md:translate-x-0 md:static md:inset-0`}>
-          <div className="p-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Navigation</h2>
-            <nav className="space-y-2">
-              {getRoleNavigation(user).map((item, index) => (
-                <NavigationItem key={index} item={item} user={user} />
-              ))}
-            </nav>
+        {/* Widget Renderer for interactive widgets */}
+        {widgetsWithComponent.length > 0 ? (
+          <WidgetRenderer 
+            user={user} 
+            widgets={widgetsWithComponent}
+            role={user.role}
+          />
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-gray-500 dark:text-gray-400">No widgets available</p>
+            <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">
+              Total widgets: {widgets.length}
+            </p>
           </div>
-        </aside>
+        )}
+      </div>
+    );
+  }
 
-        {/* Main Content */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8">
+  // Otherwise, use existing static widget display
+  return (
+    <div className="w-full">
+      {/* Dashboard Header */}
+      <div className="mb-6">
+        <p className="text-lg font-semibold text-gray-900 dark:text-white">
+          Welcome back, {user.name || 'Employee'}
+        </p>
+      </div>
+
+      {/* Main Content */}
+      <div className="w-full">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className="grid w-full grid-cols-1 md:grid-cols-4">
               <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -178,68 +209,115 @@ export default function DynamicDashboard({ user }: DashboardProps) {
               <TabsTrigger value="settings">Settings</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="overview" className="space-y-6">
+            <TabsContent value="overview" className="space-y-6 mt-6">
               {/* Quick Actions */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {quickActions.map((action) => (
-                  <Card key={action.id} className="hover:shadow-lg transition-shadow cursor-pointer group">
-                    <CardContent className="p-4">
-                      <div className="flex items-center space-x-3">
-                        <div className={`p-2 rounded-lg ${action.color}`}>
-                          <action.icon className="h-5 w-5 text-white" />
-                        </div>
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                            {action.label}
-                          </h3>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {action.description}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              {quickActions && quickActions.length > 0 && (
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {quickActions.map((action) => (
+                      <Card key={action.id} className="hover:shadow-xl transition-all duration-200 cursor-pointer group border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                        <CardContent className="p-5">
+                          <div className="flex items-center space-x-4">
+                            <div className={`p-3 rounded-xl ${action.color} shadow-md group-hover:scale-110 transition-transform`}>
+                              <action.icon className="h-6 w-6 text-white" />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="font-semibold text-base text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                {action.label}
+                              </h3>
+                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                                {action.description}
+                              </p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-              {/* Key Metrics */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {widgets.map((widget) => (
-                  <Card key={widget.id} className="hover:shadow-lg transition-shadow">
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                      <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                        {widget.title}
-                      </CardTitle>
-                      <div className={`p-2 rounded-lg ${widget.color}`}>
-                        <widget.icon className="h-4 w-4 text-white" />
+              {/* Widgets Grid - Grouped by Category */}
+              {(() => {
+                // Group widgets by category
+                const widgetsByCategory = widgets.reduce((acc, widget) => {
+                  const category = widget.category || 'module'
+                  if (!acc[category]) {
+                    acc[category] = []
+                  }
+                  acc[category].push(widget)
+                  return acc
+                }, {} as Record<string, typeof widgets>)
+
+                return Object.entries(widgetsByCategory).map(([category, categoryWidgets]) => (
+                  <div key={category} className="space-y-4">
+                    {/* Category Header */}
+                    {category !== 'basic' && (
+                      <div className="flex items-center space-x-2">
+                        <h2 className="text-lg font-semibold text-gray-900 dark:text-white capitalize">
+                          {category === 'module' ? 'Module Features' : category}
+                        </h2>
+                        <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700"></div>
                       </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {widget.value}
-                      </div>
-                      {widget.change && (
-                        <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mt-1">
-                          <TrendingUp className={`h-3 w-3 mr-1 ${
-                            widget.trend === 'up' ? 'text-green-500' : 
-                            widget.trend === 'down' ? 'text-red-500' : 'text-gray-500'
-                          }`} />
-                          {widget.change}
-                        </div>
-                      )}
-                      {widget.action && (
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="mt-2 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-                        >
-                          {widget.action.label} →
-                        </Button>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+                    )}
+                    
+                    {/* Widgets Grid */}
+                    <div className={`grid grid-cols-1 md:grid-cols-2 ${category === 'basic' ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-6`}>
+                      {categoryWidgets.map((widget: any) => {
+                        // Get icon component dynamically
+                        const IconComponent = getIconComponent(widget.icon || 'Activity')
+                        
+                        return (
+                          <Card key={widget.id} className="hover:shadow-lg transition-all duration-200 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                              <CardTitle className="text-base font-semibold text-gray-900 dark:text-white">
+                                {widget.title}
+                              </CardTitle>
+                              <div className={`p-2.5 rounded-lg ${widget.color || 'bg-gradient-to-br from-blue-500 to-blue-600'} shadow-sm`}>
+                                <IconComponent className="h-5 w-5 text-white" />
+                              </div>
+                            </CardHeader>
+                            <CardContent className="pt-0">
+                              {widget.description && (
+                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                                  {widget.description}
+                                </p>
+                              )}
+                              <div className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                                {widget.value || '—'}
+                              </div>
+                              {widget.change && (
+                                <div className="flex items-center text-sm font-medium mt-2">
+                                  <TrendingUp className={`h-4 w-4 mr-1 ${
+                                    widget.trend === 'up' ? 'text-green-500' : 
+                                    widget.trend === 'down' ? 'text-red-500' : 'text-gray-500'
+                                  }`} />
+                                  <span className={
+                                    widget.trend === 'up' ? 'text-green-600 dark:text-green-400' : 
+                                    widget.trend === 'down' ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400'
+                                  }>
+                                    {widget.change}
+                                  </span>
+                                </div>
+                              )}
+                              {widget.action && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="mt-3 w-full text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-900/20"
+                                >
+                                  {widget.action.label} →
+                                </Button>
+                              )}
+                            </CardContent>
+                          </Card>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))
+              })()}
 
               {/* Notifications */}
               {notifications.length > 0 && (
@@ -324,7 +402,6 @@ export default function DynamicDashboard({ user }: DashboardProps) {
               </Card>
             </TabsContent>
           </Tabs>
-        </main>
       </div>
     </div>
   );
@@ -394,8 +471,8 @@ function getRoleTitle(role: UserRole): string {
 }
 
 function getRoleWidgets(user: User): DashboardWidget[] {
-  // This would return role-specific widgets
-  // Implementation based on the detailed requirements
+  // This function is kept for backward compatibility
+  // Widgets are now provided via props from WidgetRegistry
   return [];
 }
 
@@ -413,4 +490,61 @@ function getRoleNotifications(user: User): any[] {
 function getRoleNavigation(user: User): any[] {
   // This would return role-specific navigation
   return [];
+}
+
+// Helper function to get icon component by name
+function getIconComponent(iconName: string): React.ComponentType<any> {
+  const iconMap: Record<string, React.ComponentType<any>> = {
+    Briefcase,
+    Clock,
+    Calendar,
+    Users,
+    UserCheck,
+    Award,
+    GraduationCap,
+    DollarSign,
+    TrendingUp,
+    TrendingDown,
+    AlertCircle,
+    PieChart,
+    Package,
+    ShoppingCart,
+    BarChart3,
+    FileText,
+    Activity,
+    Target,
+    AlertTriangle,
+    CheckCircle,
+    Building2,
+    Store,
+    UserPlus,
+    UserMinus,
+    Shield,
+    Crown,
+    Zap,
+    Star,
+    Plus,
+    Eye,
+    Edit,
+    Trash2,
+    Download,
+    Upload,
+    Filter,
+    MoreHorizontal,
+    Menu,
+    X,
+    Home: Building2,
+    Settings,
+    Bell,
+    Search,
+    Calculator,
+    CreditCard,
+    Banknote,
+    Receipt,
+    Warehouse,
+    Truck,
+    RefreshCw
+  }
+  
+  return iconMap[iconName] || Activity
 }

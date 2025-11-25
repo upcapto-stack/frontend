@@ -9,7 +9,14 @@ import {
   ArrowLeft,
   Sun,
   Moon,
-  Settings} from 'lucide-react'
+  Settings,
+  Award,
+  Clock,
+  Crown,
+  Gift,
+  ShoppingCart,
+  Star,
+  TrendingUp} from 'lucide-react'
 import SimpleLayout from '../../../components/SimpleLayout'
 
 export default function RewardsPage() {

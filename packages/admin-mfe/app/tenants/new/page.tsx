@@ -58,7 +58,7 @@ export default function NewTenantPage() {
     { id: 'enterprise', name: 'Enterprise', price: '$299/month', storage: '500GB', users: 'Unlimited' }
   ]
 
-  const handleInputChange = (field: keyof TenantFormData, value: any) => {
+  const handleInputChange = (field: keyof TenantFormData, value: Record<string, unknown>) => {
     setFormData(prev => ({
       ...prev,
       [field]: value

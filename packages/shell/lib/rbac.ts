@@ -365,29 +365,28 @@ export class RBACService {
 
   /**
    * Get user's dashboard based on role
+   * Super-admin and Admin have separate dashboards
+   * All other employees use unified /dashboard with dynamic widgets
    */
   static getUserDashboard(user: User): string {
-    const dashboardMap: Record<UserRole, string> = {
-      'super-admin': '/admin/super-admin',
-      'tenant-admin': '/tenant-admin',
-      'hr-head': '/dashboard/hr-head',
-      'finance-head': '/dashboard/finance-head',
-      'sales-head': '/dashboard/sales-head',
-      'inventory-head': '/dashboard/inventory-head',
-      'manager': '/dashboard/manager',
-      'hr-manager': '/dashboard/hr-manager',
-      'finance-manager': '/dashboard/finance-manager',
-      'sales-manager': '/dashboard/sales-manager',
-      'store-manager': '/dashboard/store-manager',
-      'hr-staff': '/dashboard/hr-staff',
-      'finance-staff': '/dashboard/finance-staff',
-      'sales-staff': '/dashboard/sales-staff',
-      'store-staff': '/dashboard/store-staff',
-      'employee': '/employee-dashboard',
-      'customer': '/customer-dashboard',
-    };
+    // Super-admin → Admin MFE (separate dashboard)
+    if (user.role === 'super-admin') {
+      const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+      if (adminMfeUrl) {
+        return `${adminMfeUrl}/super-admin`
+      }
+      // Fallback if admin MFE not configured
+      return '/dashboard'
+    }
 
-    return dashboardMap[user.role] || '/dashboard';
+    // Admin/Tenant-admin → Separate tenant-admin dashboard
+    if (user.role === 'tenant-admin' || user.role === 'admin') {
+      return '/tenant-admin'
+    }
+
+    // All other employees (hr-head, finance-head, manager, employee, etc.)
+    // → Unified /dashboard with dynamic widgets based on permissions
+    return '/dashboard'
   }
 
   /**

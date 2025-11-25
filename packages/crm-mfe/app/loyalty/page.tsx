@@ -11,7 +11,11 @@ import {
   Sun,
   Moon,
   BarChart3,
-  UserPlus} from 'lucide-react'
+  UserPlus,
+  Users,
+  Crown,
+  TrendingUp,
+  Award} from 'lucide-react'
 import SimpleLayout from '../../components/SimpleLayout'
 
 export default function LoyaltyDashboard() {
@@ -109,7 +113,7 @@ export default function LoyaltyDashboard() {
       value: '800',
       change: '+50 from last month',
       color: 'green',
-      icon: GiftIcon
+      icon: Gift
     },
     {
       title: 'Redeemed Rewards',

@@ -23,7 +23,9 @@ import {
   Store,
   Navigation,
   ExternalLink,
-  Percent
+  Percent,
+  FlaskConical,
+  Factory
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -38,7 +40,7 @@ interface Branch {
   googleMapsLink?: string
   gst: string
   gstPercentage?: number
-  nature: 'STORE' | 'WAREHOUSE' | 'OFFICE'
+  nature: 'STORE' | 'WAREHOUSE' | 'OFFICE' | 'LAB' | 'PLANT'
   useAsWarehouse: boolean
   status: 'ACTIVE' | 'INACTIVE'
   createdAt: string
@@ -58,7 +60,7 @@ export default function BranchManagementPage() {
     googleMapsUrl: '', // For pasting Google Maps URL
     gst: '',
     gstPercentage: '',
-    nature: 'STORE' as 'STORE' | 'WAREHOUSE' | 'OFFICE',
+    nature: 'STORE' as 'STORE' | 'WAREHOUSE' | 'OFFICE' | 'LAB' | 'PLANT',
     useAsWarehouse: false,
     status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE'
   })
@@ -330,6 +332,10 @@ export default function BranchManagementPage() {
         return <Warehouse className="w-4 h-4" />
       case 'OFFICE':
         return <Building2 className="w-4 h-4" />
+      case 'LAB':
+        return <FlaskConical className="w-4 h-4" />
+      case 'PLANT':
+        return <Factory className="w-4 h-4" />
       default:
         return <Building2 className="w-4 h-4" />
     }
@@ -337,12 +343,14 @@ export default function BranchManagementPage() {
 
   const getNatureBadge = (nature: string) => {
     const colors = {
-      STORE: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-      WAREHOUSE: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
-      OFFICE: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
+      STORE: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800',
+      WAREHOUSE: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 border border-orange-200 dark:border-orange-800',
+      OFFICE: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 border border-purple-200 dark:border-purple-800',
+      LAB: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 border border-green-200 dark:border-green-800',
+      PLANT: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 border border-red-200 dark:border-red-800'
     }
     return (
-      <Badge className={colors[nature as keyof typeof colors] || 'bg-gray-100 text-gray-800'}>
+      <Badge className={colors[nature as keyof typeof colors] || 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'}>
         <span className="flex items-center gap-1">
           {getNatureIcon(nature)}
           {nature}
@@ -455,6 +463,32 @@ export default function BranchManagementPage() {
                 </div>
               </CardContent>
             </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Labs</p>
+                    <p className="text-2xl font-bold text-black dark:text-white">
+                      {branches.filter(b => b.nature === 'LAB').length}
+                    </p>
+                  </div>
+                  <FlaskConical className="w-8 h-8 text-green-500" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Plants</p>
+                    <p className="text-2xl font-bold text-black dark:text-white">
+                      {branches.filter(b => b.nature === 'PLANT').length}
+                    </p>
+                  </div>
+                  <Factory className="w-8 h-8 text-red-500" />
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Branches List */}
@@ -475,7 +509,7 @@ export default function BranchManagementPage() {
                 {branches.map((branch) => (
                   <div 
                     key={branch.id} 
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                    className="flex items-center justify-between p-4 border border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
                   >
                     <div className="flex items-center space-x-4 flex-1">
                       <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
@@ -486,11 +520,11 @@ export default function BranchManagementPage() {
                           <h3 className="font-semibold text-black dark:text-white">{branch.name}</h3>
                           {getNatureBadge(branch.nature)}
                           {branch.useAsWarehouse && (
-                            <Badge variant="outline" className="text-xs">
+                            <Badge variant="outline" className="text-xs border-gray-300 dark:border-slate-600 text-gray-700 dark:text-gray-300">
                               Used as Warehouse
                             </Badge>
                           )}
-                          <Badge className={branch.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
+                          <Badge className={branch.status === 'ACTIVE' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'}>
                             {branch.status}
                           </Badge>
                         </div>
@@ -528,7 +562,7 @@ export default function BranchManagementPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleEdit(branch)}
-                        className="border-blue-500 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900"
+                        className="border-blue-500 dark:border-blue-400 text-blue-500 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30"
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
@@ -536,7 +570,7 @@ export default function BranchManagementPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => handleDelete(branch.id)}
-                        className="border-red-500 text-red-500 hover:bg-red-50 dark:hover:bg-red-900"
+                        className="border-red-500 dark:border-red-400 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -556,65 +590,69 @@ export default function BranchManagementPage() {
 
           {/* Add/Edit Dialog */}
           {isDialogOpen && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-              <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                <CardHeader>
+            <div className="fixed inset-0 bg-black/50 dark:bg-black/70 flex items-center justify-center z-50 p-4" onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                handleCancel()
+              }
+            }}>
+              <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-xl">
+                <CardHeader className="border-b border-gray-200 dark:border-slate-700">
                   <CardTitle className="text-black dark:text-white">
                     {editingBranch ? 'Edit Branch' : 'Add New Branch'}
                   </CardTitle>
-                  <CardDescription className="text-gray-600 dark:text-gray-400">
+                  <CardDescription className="text-gray-600 dark:text-gray-300">
                     {editingBranch ? 'Update branch information' : 'Enter branch details below'}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-4 bg-white dark:bg-slate-800">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="name" className="text-black dark:text-white">
-                        Branch Name <span className="text-red-500">*</span>
+                      <Label htmlFor="name" className="text-black dark:text-white font-medium">
+                        Branch Name <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
                         id="name"
                         value={formData.name}
                         onChange={(e) => handleInputChange('name', e.target.value)}
                         placeholder="e.g., Mumbai Central Store"
-                        className={errors.name ? 'border-red-500' : ''}
+                        className={`${errors.name ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                       />
-                      {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+                      {errors.name && <p className="text-sm text-red-500 dark:text-red-400">{errors.name}</p>}
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="code" className="text-black dark:text-white">
-                        Store Code <span className="text-red-500">*</span>
+                      <Label htmlFor="code" className="text-black dark:text-white font-medium">
+                        Store Code <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
                         id="code"
                         value={formData.code}
                         onChange={(e) => handleInputChange('code', e.target.value.toUpperCase())}
                         placeholder="e.g., ST001, WH001"
-                        className={errors.code ? 'border-red-500' : ''}
+                        className={`${errors.code ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                       />
-                      {errors.code && <p className="text-sm text-red-500">{errors.code}</p>}
+                      {errors.code && <p className="text-sm text-red-500 dark:text-red-400">{errors.code}</p>}
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="address" className="text-black dark:text-white">
-                      Store Address <span className="text-red-500">*</span>
+                    <Label htmlFor="address" className="text-black dark:text-white font-medium">
+                      Store Address <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="address"
                       value={formData.address}
                       onChange={(e) => handleInputChange('address', e.target.value)}
                       placeholder="Complete address with city, state, pincode"
-                      className={errors.address ? 'border-red-500' : ''}
+                      className={`${errors.address ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                     />
-                    {errors.address && <p className="text-sm text-red-500">{errors.address}</p>}
-                    <p className="text-xs text-gray-500">Enter full address for attendance geolocation</p>
+                    {errors.address && <p className="text-sm text-red-500 dark:text-red-400">{errors.address}</p>}
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Enter full address for attendance geolocation</p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="googleMapsUrl" className="text-black dark:text-white">
-                      Google Maps URL <span className="text-gray-500 text-xs">(Optional)</span>
+                    <Label htmlFor="googleMapsUrl" className="text-black dark:text-white font-medium">
+                      Google Maps URL <span className="text-gray-500 dark:text-gray-400 text-xs">(Optional)</span>
                     </Label>
                     <Input
                       id="googleMapsUrl"
@@ -622,15 +660,15 @@ export default function BranchManagementPage() {
                       value={formData.googleMapsUrl}
                       onChange={(e) => handleInputChange('googleMapsUrl', e.target.value)}
                       placeholder="Paste Google Maps URL here (e.g., https://maps.google.com/?q=19.0760,72.8777)"
-                      className={errors.googleMapsUrl ? 'border-red-500' : ''}
+                      className={`${errors.googleMapsUrl ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                     />
-                    {errors.googleMapsUrl && <p className="text-sm text-red-500">{errors.googleMapsUrl}</p>}
-                    <p className="text-xs text-gray-500">
+                    {errors.googleMapsUrl && <p className="text-sm text-red-500 dark:text-red-400">{errors.googleMapsUrl}</p>}
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       Paste Google Maps URL to auto-fetch latitude and longitude. 
                       Supported formats: maps.google.com, goo.gl/maps, etc.
                     </p>
                     {formData.googleMapsUrl && formData.latitude && formData.longitude && (
-                      <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded text-xs text-green-700 dark:text-green-400 flex items-center gap-2">
+                      <div className="p-2 bg-green-50 dark:bg-green-900/30 rounded text-xs text-green-700 dark:text-green-300 flex items-center gap-2 border border-green-200 dark:border-green-800">
                         <span>✓</span>
                         <span>Coordinates extracted: {formData.latitude}, {formData.longitude}</span>
                       </div>
@@ -639,8 +677,8 @@ export default function BranchManagementPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="latitude" className="text-black dark:text-white">
-                        Latitude <span className="text-gray-500 text-xs">(Optional)</span>
+                      <Label htmlFor="latitude" className="text-black dark:text-white font-medium">
+                        Latitude <span className="text-gray-500 dark:text-gray-400 text-xs">(Optional)</span>
                       </Label>
                       <Input
                         id="latitude"
@@ -649,15 +687,15 @@ export default function BranchManagementPage() {
                         value={formData.latitude}
                         onChange={(e) => handleInputChange('latitude', e.target.value)}
                         placeholder="e.g., 19.0760"
-                        className={errors.latitude ? 'border-red-500' : ''}
+                        className={`${errors.latitude ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                       />
-                      {errors.latitude && <p className="text-sm text-red-500">{errors.latitude}</p>}
-                      <p className="text-xs text-gray-500">Auto-filled from Google Maps URL or enter manually</p>
+                      {errors.latitude && <p className="text-sm text-red-500 dark:text-red-400">{errors.latitude}</p>}
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Auto-filled from Google Maps URL or enter manually</p>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="longitude" className="text-black dark:text-white">
-                        Longitude <span className="text-gray-500 text-xs">(Optional)</span>
+                      <Label htmlFor="longitude" className="text-black dark:text-white font-medium">
+                        Longitude <span className="text-gray-500 dark:text-gray-400 text-xs">(Optional)</span>
                       </Label>
                       <Input
                         id="longitude"
@@ -666,20 +704,20 @@ export default function BranchManagementPage() {
                         value={formData.longitude}
                         onChange={(e) => handleInputChange('longitude', e.target.value)}
                         placeholder="e.g., 72.8777"
-                        className={errors.longitude ? 'border-red-500' : ''}
+                        className={`${errors.longitude ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                       />
-                      {errors.longitude && <p className="text-sm text-red-500">{errors.longitude}</p>}
-                      <p className="text-xs text-gray-500">Auto-filled from Google Maps URL or enter manually</p>
+                      {errors.longitude && <p className="text-sm text-red-500 dark:text-red-400">{errors.longitude}</p>}
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Auto-filled from Google Maps URL or enter manually</p>
                     </div>
                   </div>
 
                   {formData.latitude && formData.longitude && (
-                    <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                    <div className="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
                       <a
                         href={`https://www.google.com/maps?q=${formData.latitude},${formData.longitude}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                        className="flex items-center gap-2 text-blue-600 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200 font-medium"
                       >
                         <Navigation className="w-4 h-4" />
                         <span>Preview on Google Maps</span>
@@ -690,24 +728,24 @@ export default function BranchManagementPage() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="gst" className="text-black dark:text-white">
-                        GST Number <span className="text-red-500">*</span>
+                      <Label htmlFor="gst" className="text-black dark:text-white font-medium">
+                        GST Number <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
                         id="gst"
                         value={formData.gst}
                         onChange={(e) => handleInputChange('gst', e.target.value.toUpperCase())}
                         placeholder="e.g., 27AABCU9603R1ZM"
-                        className={errors.gst ? 'border-red-500' : ''}
+                        className={`${errors.gst ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500`}
                         maxLength={15}
                       />
-                      {errors.gst && <p className="text-sm text-red-500">{errors.gst}</p>}
-                      <p className="text-xs text-gray-500">Format: 15 characters (e.g., 27AABCU9603R1ZM)</p>
+                      {errors.gst && <p className="text-sm text-red-500 dark:text-red-400">{errors.gst}</p>}
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Format: 15 characters (e.g., 27AABCU9603R1ZM)</p>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="gstPercentage" className="text-black dark:text-white">
-                        GST Percentage <span className="text-gray-500 text-xs">(Optional)</span>
+                      <Label htmlFor="gstPercentage" className="text-black dark:text-white font-medium">
+                        GST Percentage <span className="text-gray-500 dark:text-gray-400 text-xs">(Optional)</span>
                       </Label>
                       <div className="relative">
                         <Input
@@ -719,44 +757,56 @@ export default function BranchManagementPage() {
                           value={formData.gstPercentage}
                           onChange={(e) => handleInputChange('gstPercentage', e.target.value)}
                           placeholder="e.g., 18"
-                          className={errors.gstPercentage ? 'border-red-500' : ''}
+                          className={`${errors.gstPercentage ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 pr-10`}
                         />
-                        <Percent className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Percent className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
                       </div>
-                      {errors.gstPercentage && <p className="text-sm text-red-500">{errors.gstPercentage}</p>}
-                      <p className="text-xs text-gray-500">GST percentage applicable (0-100%)</p>
+                      {errors.gstPercentage && <p className="text-sm text-red-500 dark:text-red-400">{errors.gstPercentage}</p>}
+                      <p className="text-xs text-gray-500 dark:text-gray-400">GST percentage applicable (0-100%)</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="nature" className="text-black dark:text-white">
-                        Branch Nature <span className="text-red-500">*</span>
+                      <Label htmlFor="nature" className="text-black dark:text-white font-medium">
+                        Branch Nature <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Select
                         value={formData.nature}
-                        onValueChange={(value: 'STORE' | 'WAREHOUSE' | 'OFFICE') => handleInputChange('nature', value)}
+                        onValueChange={(value: 'STORE' | 'WAREHOUSE' | 'OFFICE' | 'LAB' | 'PLANT') => handleInputChange('nature', value)}
                       >
-                        <SelectTrigger className={errors.nature ? 'border-red-500' : ''}>
-                          <SelectValue />
+                        <SelectTrigger className={`${errors.nature ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-slate-600'} bg-white dark:bg-slate-700 text-black dark:text-white`}>
+                          <SelectValue className="text-black dark:text-white" />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="STORE">
+                        <SelectContent className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-lg">
+                          <SelectItem value="STORE" className="text-black dark:text-white focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer">
                             <span className="flex items-center gap-2">
                               <Store className="w-4 h-4" />
                               Store
                             </span>
                           </SelectItem>
-                          <SelectItem value="WAREHOUSE">
+                          <SelectItem value="WAREHOUSE" className="text-black dark:text-white focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer">
                             <span className="flex items-center gap-2">
                               <Warehouse className="w-4 h-4" />
                               Warehouse
                             </span>
                           </SelectItem>
-                          <SelectItem value="OFFICE">
+                          <SelectItem value="OFFICE" className="text-black dark:text-white focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer">
                             <span className="flex items-center gap-2">
                               <Building2 className="w-4 h-4" />
                               Office
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="LAB" className="text-black dark:text-white focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer">
+                            <span className="flex items-center gap-2">
+                              <FlaskConical className="w-4 h-4" />
+                              Lab
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="PLANT" className="text-black dark:text-white focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer">
+                            <span className="flex items-center gap-2">
+                              <Factory className="w-4 h-4" />
+                              Plant
                             </span>
                           </SelectItem>
                         </SelectContent>
@@ -764,51 +814,53 @@ export default function BranchManagementPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="status" className="text-black dark:text-white">
-                        Status <span className="text-red-500">*</span>
+                      <Label htmlFor="status" className="text-black dark:text-white font-medium">
+                        Status <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Select
                         value={formData.status}
                         onValueChange={(value: 'ACTIVE' | 'INACTIVE') => handleInputChange('status', value)}
                       >
-                        <SelectTrigger>
-                          <SelectValue />
+                        <SelectTrigger className="border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-black dark:text-white">
+                          <SelectValue className="text-black dark:text-white" />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="ACTIVE">Active</SelectItem>
-                          <SelectItem value="INACTIVE">Inactive</SelectItem>
+                        <SelectContent className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-lg">
+                          <SelectItem value="ACTIVE" className="text-black dark:text-white focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer">Active</SelectItem>
+                          <SelectItem value="INACTIVE" className="text-black dark:text-white focus:bg-gray-100 dark:focus:bg-slate-700 cursor-pointer">Inactive</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-2 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <div className="flex items-start space-x-2 p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800">
                     <Checkbox
                       id="useAsWarehouse"
                       checked={formData.useAsWarehouse}
                       onCheckedChange={(checked) => handleInputChange('useAsWarehouse', checked)}
+                      className="mt-1"
                     />
                     <Label 
                       htmlFor="useAsWarehouse" 
-                      className="text-sm text-black dark:text-white cursor-pointer flex-1"
+                      className="text-sm text-black dark:text-white cursor-pointer flex-1 font-medium"
                     >
                       Use branch as warehouse (for stock transfer)
-                      <span className="block text-xs text-gray-600 dark:text-gray-400 mt-1">
+                      <span className="block text-xs text-gray-600 dark:text-gray-300 mt-1 font-normal">
                         For companies with fewer stores, admin can completely manage assigned stores. 
                         This allows the branch to function as both a store/office and warehouse for stock transfer purposes.
                       </span>
                     </Label>
                   </div>
 
-                  <div className="flex justify-end space-x-2 pt-4">
+                  <div className="flex justify-end space-x-2 pt-4 border-t border-gray-200 dark:border-slate-700">
                     <Button
                       variant="outline"
                       onClick={handleCancel}
+                      className="border-gray-300 dark:border-slate-600 text-black dark:text-white hover:bg-gray-50 dark:hover:bg-slate-700"
                     >
                       Cancel
                     </Button>
                     <Button
-                      className="bg-orange-400 hover:bg-orange-600 text-white"
+                      className="bg-orange-400 hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600 text-white"
                       onClick={handleSubmit}
                       disabled={submitting}
                     >

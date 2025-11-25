@@ -49,7 +49,7 @@ import {
   Copy,
   Send,
   Archive,
-  Unarchive,
+  ArchiveRestore as Unarchive,
   ToggleLeft,
   ToggleRight,
   X,

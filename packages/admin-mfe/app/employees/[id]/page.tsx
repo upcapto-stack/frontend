@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,8 @@ import {
   Activity
 } from 'lucide-react'
 
-export default function EmployeeView({ params }: { params: { id: string } }) {
+export default function EmployeeView({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [employee, setEmployee] = useState<{

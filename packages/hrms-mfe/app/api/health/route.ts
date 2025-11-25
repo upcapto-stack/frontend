@@ -23,7 +23,7 @@ export async function GET() {
         status: 'unhealthy',
         timestamp: new Date().toISOString(),
         service: 'hrms',
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? (error as Error)?.message : 'Unknown error',
       },
       { status: 500 }
     )

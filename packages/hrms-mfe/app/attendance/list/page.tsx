@@ -59,7 +59,7 @@ export default function AttendanceListPage() {
         
         if (result.success && result.data) {
           setAttendanceRecords(result.data)
-          setPagination(result.pagination || pagination)
+          setPagination((result as any).pagination || pagination)
         }
       } catch (error) {
         console.error('Error fetching attendance records:', error)

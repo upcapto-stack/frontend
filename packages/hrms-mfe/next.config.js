@@ -1,8 +1,8 @@
 const { NextFederationPlugin } = require('@module-federation/nextjs-mf');
 
-// For separate app services, no basePath needed (each service has its own domain)
-// basePath removed - services run on root path of their own domain
-const basePath = undefined;
+// Support nested route deployments (e.g., /hrms, /jts)
+// Can be set via environment variable: NEXT_PUBLIC_BASE_PATH=/hrms
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
 // Get publicPath for Module Federation - use localhost in dev, full URL in production
 const publicPath = process.env.NODE_ENV === 'production' 
   ? (process.env.NEXT_PUBLIC_MFE_URL || 'http://localhost:3002')
@@ -12,15 +12,15 @@ const publicPath = process.env.NODE_ENV === 'production'
 const nextConfig = {
   // Use standalone output for production Docker builds
   output: 'standalone',
-  // No basePath needed for separate app services
-  basePath: undefined,
-  // No assetPrefix needed for separate app services
-  assetPrefix: undefined,
+  // Support nested route deployments (e.g., /hrms/attendance)
+  basePath: basePath,
+  // Set assetPrefix to match basePath for proper asset loading
+  assetPrefix: basePath,
   eslint: {
-    ignoreDuringBuilds: true,
+    ignoreDuringBuilds: true, // Temporarily ignore ESLint errors for build test
   },
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   // Test pages are excluded via middleware.ts in production
   images: {
@@ -36,6 +36,8 @@ const nextConfig = {
   generateBuildId: async () => {
     return `build-${Date.now()}`;
   },
+  // Transpile shared package
+  transpilePackages: ['@etelios/shared'],
   // Rewrites to handle all routes
   async rewrites() {
     return [

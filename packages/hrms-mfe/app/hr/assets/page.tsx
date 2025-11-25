@@ -27,88 +27,44 @@ import {
 } from 'lucide-react'
 
 export default function AssetManagementPage() {
-  const [assets, setAssets] = useState([])
+  const [assets, setAssets] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
   const [filterCategory, setFilterCategory] = useState('all')
 
-  // Mock data for demonstration
-  const mockAssets = [
-    {
-      id: '1',
-      assetId: 'AST001',
-      assetName: 'Dell Laptop - OptiPlex 7090',
-      category: 'IT Equipment',
-      description: 'High-performance laptop for store operations',
-      purchaseDate: '2023-01-15',
-      purchaseValue: 75000,
-      assignedTo: 'Ramesh Gupta',
-      location: 'Mumbai Central Store',
-      status: 'ACTIVE',
-      lastMaintenance: '2024-01-10',
-      nextMaintenance: '2024-04-10'
-    },
-    {
-      id: '2',
-      assetId: 'AST002',
-      assetName: 'Canon Camera - EOS R5',
-      category: 'Photography Equipment',
-      description: 'Professional camera for product photography',
-      purchaseDate: '2023-03-20',
-      purchaseValue: 250000,
-      assignedTo: 'Kavita Singh',
-      location: 'Delhi NCR Store',
-      status: 'ACTIVE',
-      lastMaintenance: '2024-01-05',
-      nextMaintenance: '2024-04-05'
-    },
-    {
-      id: '3',
-      assetId: 'AST003',
-      assetName: 'HP Printer - LaserJet Pro',
-      category: 'Office Equipment',
-      description: 'High-speed laser printer for documents',
-      purchaseDate: '2022-11-10',
-      purchaseValue: 35000,
-      assignedTo: 'Suresh Kumar',
-      location: 'Bangalore Central Store',
-      status: 'MAINTENANCE',
-      lastMaintenance: '2024-01-12',
-      nextMaintenance: '2024-01-20'
-    },
-    {
-      id: '4',
-      assetId: 'AST004',
-      assetName: 'Apple iPad Pro 12.9"',
-      category: 'IT Equipment',
-      description: 'Tablet for customer demonstrations',
-      purchaseDate: '2023-06-15',
-      purchaseValue: 120000,
-      assignedTo: 'Anita Desai',
-      location: 'Chennai Express Store',
-      status: 'ACTIVE',
-      lastMaintenance: '2023-12-15',
-      nextMaintenance: '2024-03-15'
-    },
-    {
-      id: '5',
-      assetId: 'AST005',
-      assetName: 'Samsung Monitor - 27" 4K',
-      category: 'IT Equipment',
-      description: 'High-resolution monitor for design work',
-      purchaseDate: '2022-08-20',
-      purchaseValue: 45000,
-      assignedTo: '-',
-      location: 'Warehouse',
-      status: 'DISPOSED',
-      lastMaintenance: '2023-10-20',
-      nextMaintenance: '-'
-    }
-  ]
-
   useEffect(() => {
-    setAssets(mockAssets)
+    const fetchAssets = async () => {
+      setLoading(true)
+      try {
+        // Try to fetch from API - if no API exists, show empty state
+        const response = await fetch('/api/hr/assets', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          if (result.success && result.data) {
+            setAssets(result.data)
+          }
+        } else if (response.status === 404) {
+          // API doesn't exist yet - show empty state
+          setAssets([])
+        }
+      } catch (error) {
+        console.error('Error loading assets:', error)
+        // Show empty state on error
+        setAssets([])
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAssets()
   }, [])
 
   const filteredAssets = assets.filter(asset => {

@@ -4,8 +4,39 @@
  */
 
 // Get API base URL from environment variables
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
-export const HRMS_API_URL = process.env.NEXT_PUBLIC_HRMS_API_URL || `${API_BASE_URL}/hr`
+const getBaseUrl = () => {
+  return process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
+}
+
+/**
+ * Construct service URL from base URL
+ * All services use the same base URL: NEXT_PUBLIC_API_BASE_URL
+ * Format: {BASE_URL}/api/{service}
+ */
+const constructServiceUrl = (servicePath: string): string => {
+  const base = getBaseUrl()
+  if (!base) {
+    return ''
+  }
+  
+  // If base already includes /api, use it directly
+  if (base.includes('/api')) {
+    // If servicePath already starts with /api, remove /api from base
+    if (servicePath.startsWith('/api')) {
+      const cleanBase = base.replace(/\/api\/?$/, '')
+      return `${cleanBase}${servicePath}`
+    }
+    // If servicePath doesn't start with /api, append to base
+    return `${base}${servicePath.startsWith('/') ? servicePath : '/' + servicePath}`
+  }
+  
+  // If base doesn't have /api, add it
+  return `${base}${servicePath.startsWith('/') ? servicePath : '/' + servicePath}`
+}
+
+export const API_BASE_URL = getBaseUrl()
+// All service URLs are constructed from the same base URL
+export const HRMS_API_URL = constructServiceUrl('/api/hr')
 // Optimized timeout configurations
 export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '10000', 10) // 10 seconds default (reduced from 30s)
 export const API_TIMEOUT_GET = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT_GET || '8000', 10) // 8 seconds for GET requests
@@ -14,11 +45,11 @@ export const API_TIMEOUT_HEALTH = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT_H
 // Force real-time data - no mock data fallbacks
 export const USE_MOCK_API = false // Always use real backend APIs
 
-// Payroll Service URLs
-export const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/payroll'
-export const HR_SERVICE_URL = process.env.NEXT_PUBLIC_HR_SERVICE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/hr'
-export const ATTENDANCE_SERVICE_URL = process.env.NEXT_PUBLIC_ATTENDANCE_SERVICE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/attendance'
-export const FINANCIAL_SERVICE_URL = process.env.NEXT_PUBLIC_FINANCIAL_SERVICE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api/financial'
+// All service URLs constructed from base URL
+export const PAYROLL_API_URL = constructServiceUrl('/api/payroll')
+export const HR_SERVICE_URL = constructServiceUrl('/api/hr')
+export const ATTENDANCE_SERVICE_URL = constructServiceUrl('/api/attendance')
+export const FINANCIAL_SERVICE_URL = constructServiceUrl('/api/financial')
 
 /**
  * API Endpoints for HRMS Module

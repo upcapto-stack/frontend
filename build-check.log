@@ -1,0 +1,15 @@
+
+> etelios-erp-monorepo@1.0.0 prebuild /Users/yuvrajsingh/Documents/hrms-frontend
+> pnpm type-check
+
+
+> etelios-erp-monorepo@1.0.0 type-check /Users/yuvrajsingh/Documents/hrms-frontend
+> turbo run type-check
+
+turbo 2.6.1
+
+  x Missing tasks in project
+  `->   x Could not find task `type-check` in project
+
+ ELIFECYCLE  Command failed with exit code 1.
+ ELIFECYCLE  Command failed with exit code 1.

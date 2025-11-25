@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server'
 // POST /api/leads/[id]/convert - Convert lead to customer
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const leadId = params.id
+    const { id: leadId } = await params
     const body = await request.json()
 
     // Mock lead data - in real implementation, fetch from database
@@ -135,10 +135,10 @@ function calculateTimeToConversion(leadCreationDate: string): number {
 // GET /api/leads/[id]/convert - Get conversion eligibility and preview
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const leadId = params.id
+    const { id: leadId } = await params
 
     // Mock lead data - in real implementation, fetch from database
     const mockLead = {

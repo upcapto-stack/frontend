@@ -615,7 +615,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
 
   const handleLogout = () => {
     localStorage.removeItem('user')
-    router.push('/login')
+    router.push('/auth/login')
   }
 
   // Filter modules and items based on user role - only show items user has access to

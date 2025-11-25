@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import AdminLayout from '@/components/layout/AdminLayout'
+import { usePlatformMetrics } from '@/hooks/useApi'
 
 export default function SuperAdminDashboard() {
   const [authChecked, setAuthChecked] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const { data: platformMetrics, loading: metricsLoading, error: metricsError } = usePlatformMetrics()
 
   // Authentication check
   useEffect(() => {
@@ -58,24 +59,45 @@ export default function SuperAdminDashboard() {
           </div>
 
           {/* Simple Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="text-2xl font-bold text-blue-600">47</div>
-              <div className="text-gray-600">Total Tenants</div>
+          {metricsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white rounded-lg shadow p-6 animate-pulse">
+                  <div className="h-8 bg-gray-200 rounded w-20 mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded w-32"></div>
+                </div>
+              ))}
             </div>
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="text-2xl font-bold text-green-600">12,847</div>
-              <div className="text-gray-600">Total Users</div>
+          ) : metricsError ? (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-6 mb-8">
+              <p className="text-red-800">Failed to load metrics: {metricsError}</p>
             </div>
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="text-2xl font-bold text-purple-600">$2.8M</div>
-              <div className="text-gray-600">Total Revenue</div>
+          ) : platformMetrics ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <div className="bg-white rounded-lg shadow p-6">
+                <div className="text-2xl font-bold text-blue-600">{platformMetrics.activeTenants || 0}</div>
+                <div className="text-gray-600">Total Tenants</div>
+              </div>
+              <div className="bg-white rounded-lg shadow p-6">
+                <div className="text-2xl font-bold text-green-600">{platformMetrics.totalUsers?.toLocaleString() || 0}</div>
+                <div className="text-gray-600">Total Users</div>
+              </div>
+              <div className="bg-white rounded-lg shadow p-6">
+                <div className="text-2xl font-bold text-purple-600">
+                  ${((platformMetrics.totalRevenue || 0) / 1000000).toFixed(1)}M
+                </div>
+                <div className="text-gray-600">Total Revenue</div>
+              </div>
+              <div className="bg-white rounded-lg shadow p-6">
+                <div className="text-2xl font-bold text-orange-600">{platformMetrics.systemUptime || 0}%</div>
+                <div className="text-gray-600">System Uptime</div>
+              </div>
             </div>
-            <div className="bg-white rounded-lg shadow p-6">
-              <div className="text-2xl font-bold text-orange-600">99.9%</div>
-              <div className="text-gray-600">System Uptime</div>
+          ) : (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 mb-8">
+              <p className="text-gray-600">No metrics data available</p>
             </div>
-          </div>
+          )}
 
           {/* Simple Navigation */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

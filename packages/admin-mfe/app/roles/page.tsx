@@ -6,7 +6,24 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { Shield, Users, Building2, DollarSign, Package, ShoppingCart, Settings, Save } from 'lucide-react'
+import { Shield, Users, Building2, DollarSign, Package, ShoppingCart, Settings, Save, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react'
+
+// Simple toast notification function (fallback if react-hot-toast is not available)
+const toast = {
+  success: (message: string) => {
+    console.log('✅', message)
+    // You can add a custom toast implementation here
+    alert(message)
+  },
+  error: (message: string) => {
+    console.error('❌', message)
+    alert(message)
+  },
+  info: (message: string) => {
+    console.info('ℹ️', message)
+    alert(message)
+  }
+}
 
 interface Permission {
   id: string
@@ -28,6 +45,8 @@ export default function RolesPage() {
   const [selectedRole, setSelectedRole] = useState('admin')
   const [permissions, setPermissions] = useState<Permission[]>([])
   const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const roles = [
     { id: 'admin', name: 'Admin', description: 'Full system access with all permissions' },
@@ -145,6 +164,62 @@ export default function RolesPage() {
 
   const categories = ['user_management', 'hr_management', 'financial_management', 'inventory_management', 'sales_management', 'system_administration']
 
+  const handleSavePermissions = async () => {
+    setSaving(true)
+    setError(null)
+    
+    try {
+      // Get selected permissions
+      const selectedPermissions = permissions
+        .filter(p => p.checked)
+        .map(p => {
+          // Convert permission format to module.resource.action
+          const parts = p.id.split('_')
+          if (parts.length >= 2) {
+            const action = parts[0] // create, edit, delete, view, etc.
+            const resource = parts.slice(1).join('_') // users, employees, etc.
+            return {
+              module: p.category.replace('_management', '').replace('_', '-'),
+              resource: resource,
+              action: action
+            }
+          }
+          return p.id
+        })
+
+      // Call API to save permissions
+      // Use shell package API route (cross-origin if needed)
+      const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || (typeof window !== 'undefined' ? window.location.origin.replace(':3007', ':3000') : 'http://localhost:3000')
+      const response = await fetch(`${shellUrl}/api/admin/permissions/assign`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
+        },
+        body: JSON.stringify({
+          role: selectedRole,
+          permissions: selectedPermissions
+        })
+      })
+
+      const result = await response.json()
+
+      if (response.ok && result.success) {
+        toast.success(`Permissions saved successfully for ${roles.find(r => r.id === selectedRole)?.name || selectedRole}`)
+        setError(null)
+      } else {
+        throw new Error(result.message || 'Failed to save permissions')
+      }
+    } catch (error: any) {
+      console.error('Error saving permissions:', error)
+      const errorMessage = error.message || 'Failed to save permissions. Please try again.'
+      setError(errorMessage)
+      toast.error(errorMessage)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   if (loading) {
     return (
       <AdminLayout>
@@ -207,6 +282,22 @@ export default function RolesPage() {
                 </div>
               </div>
 
+              {/* Error Message */}
+              {error && (
+                <div className="mb-8 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 px-4 py-3 rounded-lg flex items-center">
+                  <AlertCircle className="h-5 w-5 mr-2" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {/* Success Message */}
+              {!error && !saving && permissions.some(p => p.checked) && (
+                <div className="mb-8 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200 px-4 py-3 rounded-lg flex items-center">
+                  <CheckCircle className="h-5 w-5 mr-2" />
+                  <span>{permissions.filter(p => p.checked).length} permissions selected for {roles.find(r => r.id === selectedRole)?.name || selectedRole}</span>
+                </div>
+              )}
+
               {/* Permissions Matrix */}
               <div className="bg-gradient-to-br from-white/90 to-white/70 dark:from-slate-800/90 dark:to-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 rounded-xl p-8 shadow-xl">
                 <h2 className="text-2xl font-bold text-center text-slate-900 dark:text-white mb-8">PERMISSIONS MATRIX</h2>
@@ -262,15 +353,83 @@ export default function RolesPage() {
                 </div>
                 
                 {/* Save Button */}
-                <div className="mt-8 flex justify-end">
+                <div className="mt-8 flex justify-end space-x-4">
+                  <Button 
+                    variant="outline"
+                    className="px-8"
+                    onClick={async () => {
+                      setLoading(true)
+                      try {
+                        // Reload permissions
+                        const demoPermissions: Permission[] = [
+                          { id: 'create_users', name: 'Create Users', description: 'Add new users to the system', category: 'user_management', checked: true },
+                          { id: 'edit_users', name: 'Edit Users', description: 'Modify existing user information', category: 'user_management', checked: true },
+                          { id: 'delete_users', name: 'Delete Users', description: 'Remove users from the system', category: 'user_management', checked: true },
+                          { id: 'view_users', name: 'View Users', description: 'Access user information', category: 'user_management', checked: true },
+                          { id: 'assign_roles', name: 'Assign Roles', description: 'Change user roles and permissions', category: 'user_management', checked: true },
+                          { id: 'reset_passwords', name: 'Reset Passwords', description: 'Reset user passwords', category: 'user_management', checked: true },
+                          { id: 'deactivate_users', name: 'Deactivate Users', description: 'Disable user accounts', category: 'user_management', checked: true },
+                          { id: 'manage_employees', name: 'Manage Employees', description: 'Full employee lifecycle management', category: 'hr_management', checked: true },
+                          { id: 'view_payroll', name: 'View Payroll', description: 'Access payroll information', category: 'hr_management', checked: true },
+                          { id: 'process_transfers', name: 'Process Transfers', description: 'Handle employee transfers', category: 'hr_management', checked: true },
+                          { id: 'hr_reports', name: 'HR Reports', description: 'Generate HR analytics and reports', category: 'hr_management', checked: true },
+                          { id: 'attendance_management', name: 'Attendance Management', description: 'Track and manage attendance', category: 'hr_management', checked: true },
+                          { id: 'leave_management', name: 'Leave Management', description: 'Handle leave requests and approvals', category: 'hr_management', checked: true },
+                          { id: 'performance_reviews', name: 'Performance Reviews', description: 'Conduct and manage performance reviews', category: 'hr_management', checked: true },
+                          { id: 'view_financial_reports', name: 'View Financial Reports', description: 'Access financial analytics', category: 'financial_management', checked: true },
+                          { id: 'process_payments', name: 'Process Payments', description: 'Handle payment transactions', category: 'financial_management', checked: true },
+                          { id: 'manage_budgets', name: 'Manage Budgets', description: 'Create and manage budgets', category: 'financial_management', checked: true },
+                          { id: 'gst_management', name: 'GST Management', description: 'Handle GST calculations and reports', category: 'financial_management', checked: true },
+                          { id: 'tax_reports', name: 'Tax Reports', description: 'Generate tax-related reports', category: 'financial_management', checked: true },
+                          { id: 'financial_analytics', name: 'Financial Analytics', description: 'Access advanced financial analytics', category: 'financial_management', checked: true },
+                          { id: 'manage_products', name: 'Manage Products', description: 'Add, edit, and remove products', category: 'inventory_management', checked: true },
+                          { id: 'stock_management', name: 'Stock Management', description: 'Track and manage inventory levels', category: 'inventory_management', checked: true },
+                          { id: 'purchase_orders', name: 'Purchase Orders', description: 'Create and manage purchase orders', category: 'inventory_management', checked: true },
+                          { id: 'asset_management', name: 'Asset Management', description: 'Track company assets', category: 'inventory_management', checked: true },
+                          { id: 'inventory_reports', name: 'Inventory Reports', description: 'Generate inventory analytics', category: 'inventory_management', checked: true },
+                          { id: 'supplier_management', name: 'Supplier Management', description: 'Manage supplier relationships', category: 'inventory_management', checked: true },
+                          { id: 'pos_operations', name: 'POS Operations', description: 'Handle point of sale transactions', category: 'sales_management', checked: true },
+                          { id: 'sales_reports', name: 'Sales Reports', description: 'Generate sales analytics', category: 'sales_management', checked: true },
+                          { id: 'customer_management', name: 'Customer Management', description: 'Manage customer information', category: 'sales_management', checked: true },
+                          { id: 'prescription_management', name: 'Prescription Management', description: 'Handle prescription workflows', category: 'sales_management', checked: true },
+                          { id: 'sales_analytics', name: 'Sales Analytics', description: 'Access sales performance data', category: 'sales_management', checked: true },
+                          { id: 'discount_management', name: 'Discount Management', description: 'Create and manage discounts', category: 'sales_management', checked: true },
+                          { id: 'system_settings', name: 'System Settings', description: 'Configure system parameters', category: 'system_administration', checked: true },
+                          { id: 'user_management', name: 'User Management', description: 'Manage system users', category: 'system_administration', checked: true },
+                          { id: 'security_settings', name: 'Security Settings', description: 'Configure security policies', category: 'system_administration', checked: true },
+                          { id: 'backup_recovery', name: 'Backup & Recovery', description: 'Handle system backups', category: 'system_administration', checked: true },
+                          { id: 'system_monitoring', name: 'System Monitoring', description: 'Monitor system performance', category: 'system_administration', checked: true },
+                          { id: 'audit_logs', name: 'Audit Logs', description: 'Access system audit trails', category: 'system_administration', checked: true }
+                        ]
+                        setPermissions(demoPermissions)
+                        toast.success('Permissions refreshed')
+                      } catch (error) {
+                        toast.error('Failed to refresh permissions')
+                      } finally {
+                        setLoading(false)
+                      }
+                    }}
+                    disabled={loading || saving}
+                  >
+                    <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </Button>
                   <Button 
                     className="bg-blue-600 hover:bg-blue-700 text-white px-8"
-                    onClick={() => {
-                      // Add save logic here
-                    }}
+                    onClick={handleSavePermissions}
+                    disabled={loading || saving}
                   >
-                    <Save className="h-4 w-4 mr-2" />
-                    Save Permissions
+                    {saving ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        Save Permissions
+                      </>
+                    )}
                   </Button>
                 </div>
               </div>

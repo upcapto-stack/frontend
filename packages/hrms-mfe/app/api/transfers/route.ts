@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
         `${HRMS_API_URL}/transfers?${params.toString()}`,
         `${BACKEND_API_URL}/transfers?${params.toString()}`, // Primary: Backend actual endpoint
         `${BACKEND_API_URL}/hr/transfers?${params.toString()}`, // Fallback
-        `${API_BASE_URL}${apiPrefix}/transfers?${params.toString()}`
+        `${API_BASE_URL}/api/transfers?${params.toString()}`
       ]
 
       let response: Response | null = null
@@ -70,35 +70,26 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for transfers, falling back to mock data. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for transfers. Last error:`, (lastError as Error)?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to fetch transfers from backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
+      )
     }
 
-    // Fallback to mock data
-    const mockTransfers = [
-      {
-        id: '1',
-        employeeId: 'EMP001',
-        employeeName: 'Ramesh Gupta',
-        fromStore: 'Mumbai Central Store',
-        toStore: 'Delhi NCR Store',
-        requestDate: '2024-01-10',
-        effectiveDate: '2024-02-01',
-        status: 'PENDING',
-        reason: 'Better career opportunities'
-      }
-    ]
-
-    return NextResponse.json({
-      success: true,
-      data: mockTransfers,
-      pagination: {
-        page,
-        limit,
-        totalRecords: mockTransfers.length,
-        totalPages: 1
+    // If USE_MOCK is true (shouldn't happen), return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
       },
-      message: 'Transfers retrieved successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching transfers:', error)
     return NextResponse.json(
@@ -168,26 +159,26 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for transfer creation, falling back to mock data. Last error:`, lastError?.message)
+      console.error(`All backend endpoints failed for transfer creation. Last error:`, (lastError as Error)?.message)
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Failed to create transfer in backend', 
+          message: 'Backend API is unavailable. Please try again later.' 
+        },
+        { status: 503 }
+      )
     }
 
-    // Fallback to mock response
-    const newTransfer = {
-      id: `TRF-${Date.now()}`,
-      employeeId,
-      requestedStoreId,
-      effectiveDate,
-      reason,
-      status: 'PENDING',
-      requestDate: new Date().toISOString(),
-      createdAt: new Date().toISOString()
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: newTransfer,
-      message: 'Transfer request created successfully (mock)'
-    }, { status: 201 })
+    // If USE_MOCK is true (shouldn't happen), return error
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error creating transfer:', error)
     return NextResponse.json(

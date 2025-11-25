@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,10 +13,18 @@ import {
   Target,
   Heart ,
   Activity,
-  BarChart3
+  BarChart3,
+  DollarSign,
+  Bell,
+  Star,
+  Award,
+  Crown,
+  CheckCircle,
+  AlertCircle
 } from 'lucide-react'
 
-export default function CustomerDetailView({ params }: { params: { id: string } }) {
+export default function CustomerDetailView({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [customer, setCustomer] = useState({
@@ -150,7 +158,7 @@ export default function CustomerDetailView({ params }: { params: { id: string } 
     }
   }
 
-  const getStatusIcon = (status: string) => {
+  const getStatusIcon = (status: string): typeof CheckCircle => {
     switch (status) {
       case 'Active':
         return CheckCircle

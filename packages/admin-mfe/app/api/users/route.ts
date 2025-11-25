@@ -98,16 +98,44 @@ export async function POST(request: NextRequest) {
     // Validate required fields
     const requiredFields = ['firstName', 'lastName', 'email', 'role', 'tenantId']
     for (const field of requiredFields) {
-      if (!body[field]) {
-        return NextResponse.json(
-          { 
-            success: false, 
-            error: `${field} is required`,
-            message: 'Validation failed'
-          },
-          { status: 400 }
-        )
+      if (!body[field] && field !== 'firstName' && field !== 'lastName') {
+        // Allow name to be in 'name' field as well
+        if (field === 'firstName' && !body.name && !body.firstName) {
+          return NextResponse.json(
+            { 
+              success: false, 
+              error: 'name or firstName is required',
+              message: 'Validation failed'
+            },
+            { status: 400 }
+          )
+        }
+        if (field === 'lastName' && !body.name && !body.lastName) {
+          continue // Skip if name is provided
+        }
+        if (field !== 'firstName' && field !== 'lastName') {
+          return NextResponse.json(
+            { 
+              success: false, 
+              error: `${field} is required`,
+              message: 'Validation failed'
+            },
+            { status: 400 }
+          )
+        }
       }
+    }
+
+    // Prepare user data for backend
+    const userData = {
+      ...body,
+      // Handle name field - split if provided as single name
+      firstName: body.firstName || (body.name ? body.name.split(' ')[0] : ''),
+      lastName: body.lastName || (body.name ? body.name.split(' ').slice(1).join(' ') : ''),
+      // Include modules if provided
+      modules: body.modules || [],
+      // Include permissions if provided
+      permissions: body.permissions || []
     }
 
     // Try to create via backend API
@@ -132,7 +160,7 @@ export async function POST(request: NextRequest) {
               'Authorization': request.headers.get('authorization') || ''
             })
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(userData),
           credentials: 'include',
           signal: AbortSignal.timeout(15000)
         })
@@ -196,6 +224,18 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    // Prepare user data for backend - handle name field
+    const userData = {
+      ...body,
+      // Handle name field - split if provided as single name
+      firstName: body.firstName || (body.name ? body.name.split(' ')[0] : undefined),
+      lastName: body.lastName || (body.name ? body.name.split(' ').slice(1).join(' ') : undefined),
+      // Include modules if provided
+      modules: body.modules || [],
+      // Include permissions if provided
+      permissions: body.permissions || []
+    }
+
     // Try to update via backend API
     const possibleEndpoints = [
       `${ADMIN_API_URL}/users/${body.id}`,
@@ -218,7 +258,7 @@ export async function PUT(request: NextRequest) {
               'Authorization': request.headers.get('authorization') || ''
             })
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(userData),
           credentials: 'include',
           signal: AbortSignal.timeout(15000)
         })

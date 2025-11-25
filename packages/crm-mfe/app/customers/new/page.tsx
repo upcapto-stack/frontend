@@ -18,7 +18,7 @@ export default function NewCustomerPage() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>()
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   // Form Data
   const [formData, setFormData] = useState({
@@ -96,7 +96,7 @@ export default function NewCustomerPage() {
       [field]: value
     }))
     // Clear error when user starts typing
-    if (errors[field]) {
+    if (errors && errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }))
     }
   }

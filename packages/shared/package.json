@@ -1,14 +1,35 @@
 {
   "name": "@etelios/shared",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
     "./components": "./src/components/index.ts",
+    "./components/ui": "./src/components/ui/index.ts",
+    "./components/jts": "./src/components/jts/index.ts",
+    "./components/forms": "./src/components/forms/index.ts",
+    "./components/navigation": "./src/components/navigation/index.ts",
+    "./components/layout": "./src/components/layout/index.ts",
+    "./components/auth": "./src/components/auth/PermissionWrapper.tsx",
     "./hooks": "./src/hooks/index.ts",
     "./services": "./src/services/index.ts",
+    "./services/dashboard": "./src/services/dashboard/index.ts",
+    "./services/organization": "./src/services/organization/index.ts",
     "./types": "./src/types/index.ts",
-    "./utils": "./src/utils/index.ts"
+    "./types/module": "./src/types/module.ts",
+    "./utils": "./src/utils/index.ts",
+    "./stores": "./src/stores/index.ts",
+    "./lib/api-client": "./src/lib/api-client.ts",
+    "./lib/cross-module-navigation": "./src/lib/cross-module-navigation.ts",
+    "./lib/rbac": "./src/lib/rbac.ts",
+    "./config/routes": "./src/config/routes.ts",
+    "./lib/rate-limiter": "./src/lib/rate-limiter.ts",
+    "./lib/cache-manager": "./src/lib/cache-manager.ts",
+    "./lib/circuit-breaker": "./src/lib/circuit-breaker.ts",
+    "./lib/request-queue": "./src/lib/request-queue.ts",
+    "./lib/redis-client": "./src/lib/redis-client.ts",
+    "./config/rate-limit-config": "./src/config/rate-limit-config.ts",
+    "./config/cache-config": "./src/config/cache-config.ts"
   },
   "scripts": {
     "dev": "npx tsc --watch",
@@ -23,12 +44,18 @@
     "@radix-ui/react-checkbox": "^1.3.3",
     "@radix-ui/react-label": "^2.1.7",
     "@radix-ui/react-select": "^2.2.6",
+    "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-tabs": "^1.0.4",
-    "class-variance-authority": "^0.7.0"
+    "class-variance-authority": "^0.7.0",
+    "@tanstack/react-table": "^8.21.3",
+    "ioredis": "^5.3.2",
+    "axios": "^1.12.2",
+    "zustand": "^5.0.2"
   },
   "devDependencies": {
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@types/ioredis": "^5.0.0"
   }
 }

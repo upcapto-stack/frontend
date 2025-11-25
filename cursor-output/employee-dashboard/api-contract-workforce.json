@@ -1,0 +1,351 @@
+{
+  "version": "1.0.0",
+  "description": "API contracts for Employee Dashboard workforce endpoints",
+  "baseUrl": "/api",
+  "endpoints": {
+    "attendance": {
+      "getAttendance": {
+        "method": "GET",
+        "path": "/attendance",
+        "queryParams": {
+          "employeeId": "string (required)",
+          "date": "string (ISO date, required)"
+        },
+        "response": {
+          "success": true,
+          "data": [
+            {
+              "id": "string",
+              "employeeId": "string",
+              "date": "string (ISO date)",
+              "checkIn": "string (time) | null",
+              "checkOut": "string (time) | null",
+              "status": "Present | Absent | Late | On Leave | Half Day",
+              "location": {
+                "lat": "number",
+                "lng": "number"
+              }
+            }
+          ]
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "checkIn": {
+        "method": "POST",
+        "path": "/attendance",
+        "body": {
+          "employeeId": "string (required)",
+          "location": {
+            "lat": "number (required)",
+            "lng": "number (required)"
+          }
+        },
+        "response": {
+          "success": true,
+          "data": {
+            "id": "string",
+            "checkIn": "string (time)",
+            "status": "Present"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "checkOut": {
+        "method": "PATCH",
+        "path": "/attendance/{id}",
+        "body": {
+          "checkOut": "string (ISO datetime)"
+        },
+        "response": {
+          "success": true,
+          "data": {
+            "id": "string",
+            "checkOut": "string (time)"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "getStats": {
+        "method": "GET",
+        "path": "/attendance/stats",
+        "queryParams": {
+          "employeeId": "string (required)"
+        },
+        "response": {
+          "success": true,
+          "data": {
+            "thisMonthPresent": "number",
+            "totalPresent": "number",
+            "averageHours": "number"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    },
+    "timeTracking": {
+      "getTimeEntries": {
+        "method": "GET",
+        "path": "/time-tracking",
+        "queryParams": {
+          "employeeId": "string (required)",
+          "date": "string (ISO date, required)"
+        },
+        "response": {
+          "success": true,
+          "data": [
+            {
+              "id": "string",
+              "employeeId": "string",
+              "startTime": "string (ISO datetime)",
+              "endTime": "string (ISO datetime) | null",
+              "duration": "number (minutes)",
+              "status": "running | completed | paused",
+              "taskId": "string | null",
+              "projectName": "string | null"
+            }
+          ]
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "startTimer": {
+        "method": "POST",
+        "path": "/time-tracking/start",
+        "body": {
+          "employeeId": "string (required)",
+          "taskId": "string (optional)",
+          "projectName": "string (optional)"
+        },
+        "response": {
+          "success": true,
+          "data": {
+            "id": "string",
+            "startTime": "string (ISO datetime)",
+            "status": "running"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "stopTimer": {
+        "method": "POST",
+        "path": "/time-tracking/{id}/stop",
+        "response": {
+          "success": true,
+          "data": {
+            "id": "string",
+            "endTime": "string (ISO datetime)",
+            "duration": "number (minutes)",
+            "status": "completed"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "pauseTimer": {
+        "method": "POST",
+        "path": "/time-tracking/{id}/pause",
+        "response": {
+          "success": true,
+          "data": {
+            "id": "string",
+            "status": "paused"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    },
+    "roster": {
+      "getRoster": {
+        "method": "GET",
+        "path": "/roster",
+        "queryParams": {
+          "employeeId": "string (required)",
+          "date": "string (ISO date, required)"
+        },
+        "response": {
+          "success": true,
+          "data": [
+            {
+              "id": "string",
+              "employeeId": "string",
+              "date": "string (ISO date)",
+              "shiftStart": "string (time)",
+              "shiftEnd": "string (time)",
+              "storeName": "string | null"
+            }
+          ]
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    },
+    "tasks": {
+      "getTasks": {
+        "method": "GET",
+        "path": "/tasks",
+        "queryParams": {
+          "employeeId": "string (required)",
+          "status": "string (optional)"
+        },
+        "response": {
+          "success": true,
+          "data": [
+            {
+              "id": "string",
+              "title": "string",
+              "description": "string",
+              "status": "assigned | in_progress | completed",
+              "priority": "low | medium | high | critical",
+              "dueDate": "string (ISO date) | null"
+            }
+          ]
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "acceptTask": {
+        "method": "POST",
+        "path": "/tasks/{id}/accept",
+        "response": {
+          "success": true,
+          "data": {
+            "id": "string",
+            "status": "in_progress"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    },
+    "leaves": {
+      "getLeaveBalance": {
+        "method": "GET",
+        "path": "/leaves/balance",
+        "queryParams": {
+          "employeeId": "string (required)"
+        },
+        "response": {
+          "success": true,
+          "data": {
+            "earnedLeave": {
+              "total": "number",
+              "used": "number",
+              "available": "number"
+            },
+            "casualLeave": {
+              "total": "number",
+              "used": "number",
+              "available": "number"
+            },
+            "sickLeave": {
+              "total": "number",
+              "used": "number",
+              "available": "number"
+            }
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "getLeaveApplications": {
+        "method": "GET",
+        "path": "/leaves/applications",
+        "queryParams": {
+          "employeeId": "string (required)"
+        },
+        "response": {
+          "success": true,
+          "data": [
+            {
+              "id": "string",
+              "leaveType": "string",
+              "startDate": "string (ISO date)",
+              "endDate": "string (ISO date)",
+              "status": "pending | approved | rejected",
+              "days": "number"
+            }
+          ]
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    },
+    "performance": {
+      "getPerformance": {
+        "method": "GET",
+        "path": "/performance/employee/{id}",
+        "response": {
+          "success": true,
+          "data": {
+            "employeeId": "string",
+            "currentScore": "number (0-5)",
+            "goals": [
+              {
+                "id": "string",
+                "title": "string",
+                "status": "in_progress | completed",
+                "dueDate": "string (ISO date)"
+              }
+            ]
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    },
+    "payroll": {
+      "getPayrollPreview": {
+        "method": "GET",
+        "path": "/payroll/preview",
+        "queryParams": {
+          "employeeId": "string (required)"
+        },
+        "response": {
+          "success": true,
+          "data": {
+            "employeeId": "string",
+            "month": "string",
+            "grossSalary": "number",
+            "deductions": "number",
+            "netSalary": "number",
+            "deductionBreakdown": [
+              {
+                "type": "string",
+                "amount": "number"
+              }
+            ]
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      },
+      "getDeductions": {
+        "method": "GET",
+        "path": "/payroll/deductions",
+        "queryParams": {
+          "employeeId": "string (required)"
+        },
+        "response": {
+          "success": true,
+          "data": [
+            {
+              "id": "string",
+              "type": "string",
+              "amount": "number",
+              "date": "string (ISO date)",
+              "description": "string"
+            }
+          ]
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    },
+    "widgetConfig": {
+      "getWidgetConfig": {
+        "method": "GET",
+        "path": "/tenants/{id}/widget-config",
+        "response": {
+          "success": true,
+          "data": {
+            "layouts": "object (react-grid-layout Layouts)",
+            "hiddenWidgets": "string[]",
+            "widgetSettings": "object"
+          }
+        },
+        "status": "BLOCKER — BACKEND NEEDED"
+      }
+    }
+  }
+}
+

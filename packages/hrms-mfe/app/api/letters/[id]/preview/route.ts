@@ -63,7 +63,7 @@ export async function GET(
     }
     
     // All endpoints failed - return error instead of mock data
-    console.error(`All backend endpoints failed for letter preview ${id}. Last error:`, lastError?.message)
+    console.error(`All backend endpoints failed for letter preview ${id}. Last error:`, (lastError as Error)?.message)
     return NextResponse.json(
       { 
         success: false, 

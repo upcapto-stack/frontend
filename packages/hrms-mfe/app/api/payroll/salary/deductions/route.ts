@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deductions, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for deductions, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Fallback to mock deductions data
@@ -198,7 +198,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deduction creation, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for deduction creation, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Mock add response
@@ -285,7 +285,7 @@ export async function PUT(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deduction update, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for deduction update, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Mock update response
@@ -367,7 +367,7 @@ export async function DELETE(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deduction deletion, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for deduction deletion, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Mock delete response

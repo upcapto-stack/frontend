@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { safeFetch, getErrorMessage } from '@/lib/api-utils'
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
+import { handleBackToShell } from '@/lib/back-navigation'
 import { 
   ArrowLeft, 
   Calendar as CalendarIcon,
@@ -31,8 +33,25 @@ import {
   Bell,
   FileText,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Zap
 } from 'lucide-react'
+import { CrossModuleLink } from '@etelios/shared/components/navigation'
+
+// Helper function to get user role
+function getUserRole(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+    if (userData) {
+      const user = JSON.parse(userData)
+      return user.role || null
+    }
+  } catch (e) {
+    console.warn('Error getting user role:', e)
+  }
+  return null
+}
 
 interface RosterEntry {
   id: string
@@ -71,6 +90,9 @@ const SHIFTS = [
 ]
 
 export default function RosterManagementPage() {
+  const searchParams = useSearchParams()
+  const viewParam = searchParams?.get('view')
+  const [userRole, setUserRole] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [roster, setRoster] = useState<RosterEntry[]>([])
   const [employees, setEmployees] = useState<Employee[]>([])
@@ -84,6 +106,15 @@ export default function RosterManagementPage() {
   const [uploading, setUploading] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+  const [formattedDate, setFormattedDate] = useState<string>('')
+
+  // Force employee view if view=employee query parameter is present
+  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+
+  useEffect(() => {
+    const role = getUserRole()
+    setUserRole(role)
+  }, [])
 
   const [formData, setFormData] = useState({
     employeeId: '',
@@ -104,10 +135,48 @@ export default function RosterManagementPage() {
     fetchStores()
   }, [])
 
+  // Format date for display (client-side only to avoid hydration mismatch)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const date = new Date(selectedDate)
+      const formatted = date.toLocaleDateString('en-IN', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      })
+      setFormattedDate(formatted)
+    }
+  }, [selectedDate])
+
   // Fetch roster
   useEffect(() => {
     fetchRoster()
-  }, [selectedDate, selectedStore, selectedShift])
+  }, [selectedDate, selectedStore, selectedShift, isEmployee])
+
+  // Refresh roster when page becomes visible (e.g., coming back from unified workforce)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        // Refresh roster when page becomes visible (e.g., coming back from unified workforce)
+        fetchRoster()
+      }
+    }
+
+    const handleFocus = () => {
+      // Refresh roster when window regains focus
+      fetchRoster()
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('focus', handleFocus)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleFocus)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []) // Only run once on mount - fetchRoster is stable
 
   const fetchEmployees = async () => {
     try {
@@ -155,6 +224,14 @@ export default function RosterManagementPage() {
       queryParams.set('endDate', selectedDate)
       if (selectedStore !== 'all') queryParams.set('storeId', selectedStore)
       if (selectedShift !== 'all') queryParams.set('shift', selectedShift)
+      
+      // For employee view, add employeeId to filter
+      if (isEmployee) {
+        const employeeId = getCurrentEmployeeId()
+        if (employeeId) {
+          queryParams.set('employeeId', employeeId)
+        }
+      }
 
       const result = await safeFetch(`/api/roster?${queryParams.toString()}`)
       
@@ -167,6 +244,21 @@ export default function RosterManagementPage() {
     } finally {
       setLoading(false)
     }
+  }
+  
+  // Helper function to get employee ID
+  function getCurrentEmployeeId(): string | null {
+    if (typeof window === 'undefined') return null
+    try {
+      const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+      if (userData) {
+        const user = JSON.parse(userData)
+        return user.id || user.employeeId || null
+      }
+    } catch (e) {
+      console.warn('Error getting employee ID:', e)
+    }
+    return null
   }
 
   const handleShiftChange = (shift: string) => {
@@ -341,10 +433,131 @@ export default function RosterManagementPage() {
     setSelectedDate(date.toISOString().split('T')[0])
   }
 
+  // Employee View - No AppLayout
+  if (isEmployee) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => handleBackToShell('hrms_referrer')}
+                  className="flex items-center space-x-2"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Back to Dashboard</span>
+                </Button>
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                    My Roster
+                  </h1>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    View your shift schedule and roster
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Date Selector */}
+          <Card className="mb-6">
+            <CardContent className="p-4">
+              <div className="flex flex-col sm:flex-row gap-4 items-center">
+                <div className="flex items-center gap-2">
+                  <CalendarIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Select Date</Label>
+                </div>
+                <Input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="max-w-xs"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Roster Calendar View */}
+          <Card>
+            <CardHeader>
+              <CardTitle>My Roster Schedule</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+                </div>
+              ) : roster.length > 0 ? (
+                <div className="space-y-4">
+                  {roster.map((entry) => {
+                    const shiftConfig = SHIFTS.find(s => s.value === entry.shift)
+                    return (
+                      <div key={entry.id} className="p-4 border rounded-lg hover:shadow-md transition-shadow">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 mb-2">
+                              <Badge className={shiftConfig?.color || ''}>
+                                {shiftConfig?.label || entry.shift}
+                              </Badge>
+                              <span className="text-sm text-gray-600 dark:text-gray-400">
+                                {entry.shiftStart} - {entry.shiftEnd}
+                              </span>
+                            </div>
+                            <p className="font-medium text-gray-900 dark:text-white">{entry.storeName}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
+                              {new Date(entry.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                            </p>
+                          </div>
+                          <Badge variant={entry.status === 'CONFIRMED' ? 'default' : 'outline'}>
+                            {entry.status}
+                          </Badge>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <CalendarIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-600 dark:text-gray-400">No roster entries found for this date</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    )
+  }
+
+  // Admin View - With AppLayout
   return (
     <AppLayout>
       <div className="min-h-screen bg-gradient-to-br from-blue-50 via-teal-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-teal-900 p-3 sm:p-4 md:p-6">
         <div className="max-w-7xl mx-auto">
+          {/* Banner for New Unified Workforce System */}
+          <div className="mb-4 p-4 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg shadow-lg">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex-1">
+                <h2 className="text-lg font-bold text-white mb-1">
+                  New Unified Workforce Engine Available!
+                </h2>
+                <p className="text-sm text-indigo-100">
+                  Experience the next-generation roster management with AI-powered optimization, multi-environment support (Retail, Office, Warehouse, Lab), drag & drop transfers, and real-time performance metrics.
+                </p>
+              </div>
+              <Link href="/roster/workforce">
+                <Button className="bg-white text-indigo-600 hover:bg-indigo-50 font-semibold">
+                  <Zap className="w-4 h-4 mr-2" />
+                  Try Unified Workforce
+                </Button>
+              </Link>
+            </div>
+          </div>
+
           {/* Header */}
           <div className="mb-4 sm:mb-6 lg:mb-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
@@ -390,6 +603,14 @@ export default function RosterManagementPage() {
                     disabled={uploading}
                   />
                 </label>
+                <Button
+                  onClick={() => fetchRoster()}
+                  className="bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2"
+                >
+                  <RefreshCw className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">Refresh</span>
+                  <span className="sm:hidden">Refresh</span>
+                </Button>
                 <Button
                   onClick={handleSyncAttendance}
                   disabled={syncing}
@@ -648,7 +869,7 @@ export default function RosterManagementPage() {
                 Roster Entries ({filteredRoster.length})
               </CardTitle>
               <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-                Employee assignments for {new Date(selectedDate).toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                Employee assignments for {formattedDate || selectedDate}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -733,6 +954,29 @@ export default function RosterManagementPage() {
                   </table>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Cross-Module Links */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="border-b border-gray-200 dark:border-gray-700">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">Related Modules</CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">Quick access to related workforce modules</CardDescription>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+                <CrossModuleLink module="hrms" href="/attendance">
+                  <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-700 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-600 cursor-pointer transition-all duration-200 h-full group">
+                    <CardHeader className="p-4">
+                      <CardTitle className="flex items-center space-x-2 text-sm sm:text-base text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                        <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" />
+                        <span>View Attendance</span>
+                      </CardTitle>
+                      <CardDescription className="text-xs mt-2 text-gray-600 dark:text-gray-400">Check attendance records for scheduled employees</CardDescription>
+                    </CardHeader>
+                  </Card>
+                </CrossModuleLink>
+              </div>
             </CardContent>
           </Card>
         </div>

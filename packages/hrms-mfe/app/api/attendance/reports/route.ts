@@ -62,60 +62,38 @@ export async function GET(request: NextRequest) {
           }
         }
       } catch (backendError) {
-        // Fall through to mock data
+        console.error('Backend API error:', backendError)
+        return NextResponse.json(
+          { 
+            success: false, 
+            error: 'Failed to fetch attendance report from backend', 
+            message: 'Backend API is unavailable. Please try again later.' 
+          },
+          { status: 503 }
+        )
       }
     }
 
-    // Fallback to mock data - Generate report based on parameters
-    const reportData = await generateAttendanceReport({
-      reportType,
-      dateFrom,
-      dateTo,
-      department,
-      store,
-      employeeId
-    })
-
-    // Return different formats based on request
-    if (format === 'csv') {
-      const csvData = convertToCSV(reportData)
-      return new NextResponse(csvData, {
-        headers: {
-          'Content-Type': 'text/csv',
-          'Content-Disposition': `attachment; filename="attendance-report-${new Date().toISOString().split('T')[0]}.csv"`
-        }
-      })
-    } else if (format === 'excel') {
-      // In real implementation, generate Excel file
-      return NextResponse.json({
-        success: true,
-        data: reportData,
-        message: 'Excel report generated successfully',
-        downloadUrl: `/api/attendance/reports/download?reportId=${Date.now()}`
-      })
-    } else {
-      return NextResponse.json({
-        success: true,
-        data: reportData,
-        metadata: {
-          reportType,
-          dateFrom,
-          dateTo,
-          department,
-          store,
-          employeeId,
-          generatedAt: new Date().toISOString(),
-          totalRecords: reportData.length
-        }
-      })
-    }
-  } catch (error) {
+    // If USE_MOCK is true (shouldn't happen), return error
     return NextResponse.json(
-      { success: false, error: 'Failed to generate attendance report' },
+      { 
+        success: false, 
+        error: 'Mock data mode disabled', 
+        message: 'Backend API is required. Please configure API_BASE_URL.' 
+      },
+      { status: 503 }
+    )
+  } catch (error) {
+    console.error('Error generating attendance report:', error)
+    return NextResponse.json(
+      { success: false, error: 'Failed to generate attendance report', message: 'Internal server error' },
       { status: 500 }
     )
   }
 }
+
+// Helper function to generate report (kept for reference but not used when mock disabled)
+// This function is defined below at line 186
 
 // POST /api/attendance/reports - Email report
 export async function POST(request: NextRequest) {

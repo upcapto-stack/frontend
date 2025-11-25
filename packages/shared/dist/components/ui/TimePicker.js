@@ -1,0 +1,18 @@
+/**
+ * Unified Time Picker Component
+ * Consistent time picker across all modules
+ */
+'use client';
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Clock } from 'lucide-react';
+import { Input } from './input';
+import { Label } from './label';
+import { cn } from '../../utils/cn';
+export function TimePicker({ value, onChange, label, placeholder = 'Select time', required = false, disabled = false, min, max, className, error }) {
+    const handleChange = (e) => {
+        if (onChange) {
+            onChange(e.target.value);
+        }
+    };
+    return (_jsxs("div", { className: cn('space-y-2', className), children: [label && (_jsxs(Label, { className: "text-sm font-medium text-gray-700 dark:text-gray-300", children: [label, required && _jsx("span", { className: "text-red-500 ml-1", children: "*" })] })), _jsxs("div", { className: "relative", children: [_jsx(Clock, { className: "absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" }), _jsx(Input, { type: "time", value: value || '', onChange: handleChange, placeholder: placeholder, required: required, disabled: disabled, min: min, max: max, className: cn('pl-10', error && 'border-red-500 focus:border-red-500 focus:ring-red-500') })] }), error && (_jsx("p", { className: "text-sm text-red-500 dark:text-red-400", children: error }))] }));
+}

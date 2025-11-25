@@ -31,8 +31,10 @@ import {
   CheckCircle,
   XCircle,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  DollarSign
 } from 'lucide-react'
+import { CrossModuleLink } from '@etelios/shared/components/navigation'
 // Using Next.js API routes instead of direct backend calls
 
 interface TimeEntry {
@@ -736,6 +738,41 @@ export default function TimeTrackingPage() {
                 })}
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Cross-Module Links */}
+        <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
+          <CardHeader className="border-b border-gray-200 dark:border-gray-700">
+            <CardTitle className="text-lg text-gray-900 dark:text-white">Related Modules</CardTitle>
+            <CardDescription className="text-sm text-gray-600 dark:text-gray-400">Quick access to related workforce modules</CardDescription>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <CrossModuleLink module="hrms" href="/payroll">
+                <Card className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-700 shadow-sm hover:shadow-md hover:border-purple-300 dark:hover:border-purple-600 cursor-pointer transition-all duration-200 h-full group">
+                  <CardHeader className="p-4">
+                    <CardTitle className="flex items-center space-x-2 text-sm sm:text-base text-gray-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                      <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600 dark:text-purple-400" />
+                      <span>Process Payroll</span>
+                    </CardTitle>
+                    <CardDescription className="text-xs mt-2 text-gray-600 dark:text-gray-400">Process payroll based on tracked time</CardDescription>
+                  </CardHeader>
+                </Card>
+              </CrossModuleLink>
+
+              <CrossModuleLink module="hrms" href="/attendance">
+                <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-700 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-600 cursor-pointer transition-all duration-200 h-full group">
+                  <CardHeader className="p-4">
+                    <CardTitle className="flex items-center space-x-2 text-sm sm:text-base text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                      <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" />
+                      <span>View Attendance</span>
+                    </CardTitle>
+                    <CardDescription className="text-xs mt-2 text-gray-600 dark:text-gray-400">Check attendance records</CardDescription>
+                  </CardHeader>
+                </Card>
+              </CrossModuleLink>
+            </div>
           </CardContent>
         </Card>
       </div>

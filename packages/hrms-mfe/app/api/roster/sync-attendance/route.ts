@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
           storeId: roster.storeId,
           storeName: roster.storeName,
           success: false,
-          message: error.message || 'Sync failed'
+          message: (error as Error)?.message || 'Sync failed'
         })
       }
     }
@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
 
 
 

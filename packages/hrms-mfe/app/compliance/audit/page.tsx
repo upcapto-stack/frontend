@@ -77,7 +77,7 @@ import {
   FileEdit,
   Trash2,
   Archive,
-  Unarchive
+  ArchiveRestore as Unarchive
 } from 'lucide-react'
 
 export default function ComplianceAuditPage() {

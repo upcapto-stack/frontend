@@ -66,54 +66,52 @@ export default function CompanyManagement() {
 
   const loadCompanies = async () => {
     setLoading(true)
+    setError(null)
     try {
-      // Mock data - replace with actual API call
-      const mockCompanies: Company[] = [
-        {
-          id: '1',
-          name: 'ABC Corp',
-          code: 'ABC',
-          admin: 'John Doe',
-          adminEmail: 'john@abccorp.com',
-          employees: 150,
-          stores: 5,
-          status: 'active',
-          industry: 'Retail',
-          subscriptionPlan: 'Enterprise',
-          createdAt: '2024-01-15',
-          address: {
-            street: '123 Business St',
-            city: 'Mumbai',
-            state: 'Maharashtra',
-            country: 'India'
-          }
+      // Fetch companies from backend API
+      const response = await fetch('/api/admin/tenants', {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
         },
-        {
-          id: '2',
-          name: 'XYZ Ltd',
-          code: 'XYZ',
-          admin: 'Jane Smith',
-          adminEmail: 'jane@xyzltd.com',
-          employees: 75,
-          stores: 3,
-          status: 'active',
-          industry: 'Manufacturing',
-          subscriptionPlan: 'Professional',
-          createdAt: '2024-02-20',
+        credentials: 'include',
+      })
+
+      if (response.ok) {
+        const result = await response.json()
+        const tenants = result.data || result || []
+        
+        // Transform backend tenant data to Company format
+        const companies: Company[] = tenants.map((tenant: any) => ({
+          id: tenant.id || tenant.tenantId || '',
+          name: tenant.name || '',
+          code: tenant.subdomain || tenant.code || '',
+          admin: tenant.contact?.primaryContact || tenant.adminName || '',
+          adminEmail: tenant.email || tenant.contact?.primaryEmail || '',
+          employees: tenant.usage?.users || 0,
+          stores: tenant.stores || 0,
+          status: tenant.status?.toLowerCase() || 'active',
+          industry: tenant.industry || '',
+          subscriptionPlan: tenant.plan || 'Basic',
+          createdAt: tenant.createdAt?.split('T')[0] || new Date().toISOString().split('T')[0],
           address: {
-            street: '456 Industrial Ave',
-            city: 'Delhi',
-            state: 'Delhi',
-            country: 'India'
+            street: tenant.address?.split(',')[0] || '',
+            city: tenant.city || '',
+            state: tenant.state || '',
+            country: tenant.country || 'India'
           }
-        }
-      ]
-      
-      setCompanies(mockCompanies)
-      setError(null)
-    } catch (error) {
+        }))
+        
+        setCompanies(companies)
+        return
+      } else {
+        throw new Error(`Failed to load companies: ${response.statusText}`)
+      }
+    } catch (error: any) {
       console.error('Error loading companies:', error)
-      setError('Failed to load companies. Please try again.')
+      setError(error.message || 'Failed to load companies from backend API.')
+      // Don't use fallback data - show error to user
+      setCompanies([])
     } finally {
       setLoading(false)
     }
@@ -158,20 +156,56 @@ export default function CompanyManagement() {
     if (!validateForm()) return
     
     setLoading(true)
+    setError(null)
     try {
-      // Mock API call - replace with actual implementation
+      // Call backend API to create tenant/company
+      const response = await fetch('/api/admin/tenants', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: newCompany.name,
+          domain: `${newCompany.code.toLowerCase()}.etelios.com`,
+          subdomain: newCompany.code.toLowerCase(),
+          email: newCompany.adminEmail,
+          phone: newCompany.adminPhone,
+          address: `${newCompany.address.street}, ${newCompany.address.city}`,
+          city: newCompany.address.city,
+          state: newCompany.address.state,
+          country: newCompany.address.country,
+          plan: newCompany.subscriptionPlan === 'enterprise' ? 'Enterprise' : 
+                newCompany.subscriptionPlan === 'professional' ? 'Professional' : 'Basic',
+          primaryContact: newCompany.adminName,
+          primaryEmail: newCompany.adminEmail,
+          primaryPhone: newCompany.adminPhone,
+          industry: newCompany.industry,
+          notes: `Company Code: ${newCompany.code}`
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || `Failed to create company: ${response.statusText}`)
+      }
+
+      const result = await response.json()
+      const createdCompany = result.data || result
+
+      // Update local state with created company
       const newCompanyData: Company = {
-        id: Date.now().toString(),
-        name: newCompany.name,
+        id: createdCompany.id || Date.now().toString(),
+        name: createdCompany.name || newCompany.name,
         code: newCompany.code,
         admin: newCompany.adminName,
         adminEmail: newCompany.adminEmail,
         employees: 0,
         stores: 0,
-        status: 'pending',
-        industry: newCompany.industry,
-        subscriptionPlan: newCompany.subscriptionPlan,
-        createdAt: new Date().toISOString().split('T')[0],
+        status: createdCompany.status || 'pending',
+        industry: createdCompany.industry || newCompany.industry,
+        subscriptionPlan: createdCompany.plan || newCompany.subscriptionPlan,
+        createdAt: createdCompany.createdAt || new Date().toISOString().split('T')[0],
         address: newCompany.address
       }
       
@@ -193,10 +227,12 @@ export default function CompanyManagement() {
         }
       })
       setErrors({})
-      setError(null)
-    } catch (error) {
+      
+      // Reload companies to get latest data from backend
+      await loadCompanies()
+    } catch (error: any) {
       console.error('Error creating company:', error)
-      setError('Failed to create company. Please try again.')
+      setError(error.message || 'Failed to create company. Please try again.')
     } finally {
       setLoading(false)
     }

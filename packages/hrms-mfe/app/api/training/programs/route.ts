@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for training programs, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for training programs, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Fallback to mock training programs data
@@ -196,7 +196,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for training program creation, falling back to mock data. Last error:`, lastError?.message)
+      console.warn(`All backend endpoints failed for training program creation, falling back to mock data. Last error:`, (lastError as Error)?.message)
     }
 
     // Mock program creation

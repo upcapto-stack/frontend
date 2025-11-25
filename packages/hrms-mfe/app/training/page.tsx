@@ -1,11 +1,28 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { BookOpen, Users, TrendingUp, Award, ArrowLeft } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { trainingApiRequest } from '@/lib/config/training-api-config'
+import { handleBackToShell } from '@/lib/back-navigation'
+
+// Helper function to get user role
+function getUserRole(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+    if (userData) {
+      const user = JSON.parse(userData)
+      return user.role || null
+    }
+  } catch (e) {
+    console.warn('Error getting user role:', e)
+  }
+  return null
+}
 
 interface DashboardStats {
   assignedLessons: number
@@ -28,6 +45,9 @@ interface StoreLeaderboard {
 }
 
 export default function TrainerDashboard() {
+  const searchParams = useSearchParams()
+  const viewParam = searchParams?.get('view')
+  const [userRole, setUserRole] = useState<string | null>(null)
   const [stats, setStats] = useState<DashboardStats>({
     assignedLessons: 0,
     activeTrainees: 0,
@@ -37,6 +57,14 @@ export default function TrainerDashboard() {
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([])
   const [leaderboard, setLeaderboard] = useState<StoreLeaderboard[]>([])
   const [loading, setLoading] = useState(true)
+
+  // Force employee view if view=employee query parameter is present
+  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+
+  useEffect(() => {
+    const role = getUserRole()
+    setUserRole(role)
+  }, [])
 
   useEffect(() => {
     fetchDashboardData()
@@ -70,17 +98,23 @@ export default function TrainerDashboard() {
     }
   }
 
-  return (
-    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 max-w-full overflow-x-hidden">
-      {/* Back Button */}
-      <div className="mb-4">
-        <Link href="/">
-          <Button variant="ghost" size="sm" className="gap-2">
-            <ArrowLeft className="h-4 w-4" />
-            Back to HR Dashboard
-          </Button>
-        </Link>
-      </div>
+  // Employee View - Standalone
+  if (isEmployee) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="max-w-7xl mx-auto p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6">
+          {/* Back Button */}
+          <div className="mb-4">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="gap-2"
+              onClick={() => handleBackToShell('hrms_referrer')}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Dashboard
+            </Button>
+          </div>
 
       {/* Header Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
@@ -286,6 +320,183 @@ export default function TrainerDashboard() {
               <div className="text-center py-8 text-gray-500">No recent activity</div>
             )}
           </div>
+        </CardContent>
+      </Card>
+        </div>
+      </div>
+    )
+  }
+
+  // Admin View - With AppLayout (if needed)
+  return (
+    <div className="p-3 sm:p-4 lg:p-6 space-y-4 sm:space-y-6 max-w-full overflow-x-hidden">
+      {/* Back Button */}
+      <div className="mb-4">
+        <Link href="/">
+          <Button variant="ghost" size="sm" className="gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            Back to HR Dashboard
+          </Button>
+        </Link>
+      </div>
+
+      {/* Header Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+        {/* Assigned Lessons */}
+        <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-150">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+              Assigned Lessons
+            </CardTitle>
+            <div className="w-12 h-12 bg-[#0062FF] bg-opacity-10 rounded-xl flex items-center justify-center">
+              <BookOpen className="h-6 w-6 text-[#0062FF]" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-gray-900 dark:text-white">
+              {loading ? '...' : stats.assignedLessons}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Total lessons assigned
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Active Trainees */}
+        <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-150">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+              Active Trainees
+            </CardTitle>
+            <div className="w-12 h-12 bg-green-500 bg-opacity-10 rounded-xl flex items-center justify-center">
+              <Users className="h-6 w-6 text-green-500" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-gray-900 dark:text-white">
+              {loading ? '...' : stats.activeTrainees}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Currently training
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Average Completion Rate */}
+        <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-150">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+              Avg Completion Rate
+            </CardTitle>
+            <div className="w-12 h-12 bg-purple-500 bg-opacity-10 rounded-xl flex items-center justify-center">
+              <TrendingUp className="h-6 w-6 text-purple-500" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-gray-900 dark:text-white">
+              {loading ? '...' : `${stats.avgCompletionRate}%`}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Overall completion
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Certificates Issued */}
+        <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-150">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
+              Certificates Issued
+            </CardTitle>
+            <div className="w-12 h-12 bg-yellow-500 bg-opacity-10 rounded-xl flex items-center justify-center">
+              <Award className="h-6 w-6 text-yellow-500" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-gray-900 dark:text-white">
+              {loading ? '...' : stats.certificatesIssued}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Total certificates
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Store Leaderboard */}
+      <Card className="border-0 shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+            Store Leaderboard
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-center py-8 text-gray-500">Loading...</div>
+          ) : leaderboard.length > 0 ? (
+            <div className="space-y-3">
+              {leaderboard.map((store, index) => (
+                <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold ${
+                      index === 0 ? 'bg-yellow-500' :
+                      index === 1 ? 'bg-gray-400' :
+                      index === 2 ? 'bg-orange-600' :
+                      'bg-gray-300 dark:bg-gray-600'
+                    }`}>
+                      {index + 1}
+                    </div>
+                    <div>
+                      <p className="font-medium text-gray-900 dark:text-white">{store.store}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {store.completionRate}% completion
+                      </p>
+                    </div>
+                  </div>
+                  <div className="w-24 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div 
+                      className="bg-blue-500 h-2 rounded-full transition-all"
+                      style={{ width: `${store.completionRate}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">No leaderboard data</div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Recent Activity */}
+      <Card className="border-0 shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+            Recent Activity
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="text-center py-8 text-gray-500">Loading...</div>
+          ) : recentActivity.length > 0 ? (
+            <div className="space-y-3">
+              {recentActivity.map((activity) => (
+                <div key={activity.id} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center">
+                    <BookOpen className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-medium text-gray-900 dark:text-white">{activity.title}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      {activity.type} {activity.user && `by ${activity.user}`} • {activity.timestamp}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">No recent activity</div>
+          )}
         </CardContent>
       </Card>
     </div>

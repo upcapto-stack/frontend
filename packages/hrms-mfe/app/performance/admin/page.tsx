@@ -58,10 +58,16 @@ export default function AdminPerformanceDashboard() {
               </Link>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <button className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+              <button 
+                onClick={() => router.push('/performance/admin/notifications')}
+                className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300 transition-colors"
+              >
                 <Bell className="w-5 h-5" />
               </button>
-              <button className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+              <button 
+                onClick={() => router.push('/performance/admin/settings')}
+                className="p-2 text-gray-400 hover:text-gray-500 dark:hover:text-gray-300 transition-colors"
+              >
                 <Settings className="w-5 h-5" />
               </button>
             </div>
@@ -101,7 +107,13 @@ export default function AdminPerformanceDashboard() {
                 <option value="quarter">This Quarter</option>
                 <option value="year">This Year</option>
               </select>
-              <button className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+              <button 
+                onClick={() => {
+                  // Export report functionality
+                  alert('Exporting report... This feature will be implemented soon!')
+                }}
+                className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm transition-colors"
+              >
                 <Download className="w-4 h-4" />
                 Export Report
               </button>
@@ -167,53 +179,62 @@ export default function AdminPerformanceDashboard() {
             </h3>
             
             <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+              <button 
+                onClick={() => router.push('/performance/admin/stores/mumbai-001')}
+                className="w-full flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg hover:bg-yellow-100 dark:hover:bg-yellow-900/30 transition-colors cursor-pointer text-left"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center">
                     <span className="text-white font-bold">1</span>
                   </div>
                   <div>
                     <span className="font-medium">ETELIOS-MUMBAI-001</span>
-                    <p className="text-sm text-gray-600">₹4,20,000 (105%)</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">₹4,20,000 (105%)</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Trophy className="w-5 h-5 text-yellow-500" />
                   <span className="text-sm font-bold text-yellow-600">🏆</span>
                 </div>
-              </div>
+              </button>
               
-              <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+              <button 
+                onClick={() => router.push('/performance/admin/stores/delhi-002')}
+                className="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer text-left"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center">
                     <span className="text-white font-bold">2</span>
                   </div>
                   <div>
                     <span className="font-medium">ETELIOS-DELHI-002</span>
-                    <p className="text-sm text-gray-600">₹3,80,000 (95%)</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">₹3,80,000 (95%)</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Award className="w-5 h-5 text-gray-500" />
-                  <span className="text-sm font-bold text-gray-600">🥈</span>
+                  <span className="text-sm font-bold text-gray-600 dark:text-gray-400">🥈</span>
                 </div>
-              </div>
+              </button>
               
-              <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+              <button 
+                onClick={() => router.push('/performance/admin/stores/bangalore-003')}
+                className="w-full flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors cursor-pointer text-left"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
                     <span className="text-white font-bold">3</span>
                   </div>
                   <div>
                     <span className="font-medium">ETELIOS-BANGALORE-003</span>
-                    <p className="text-sm text-gray-600">₹3,50,000 (87%)</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">₹3,50,000 (87%)</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Award className="w-5 h-5 text-orange-500" />
                   <span className="text-sm font-bold text-orange-600">🥉</span>
                 </div>
-              </div>
+              </button>
             </div>
           </div>
 
@@ -228,47 +249,62 @@ export default function AdminPerformanceDashboard() {
               <div>
                 <h4 className="font-semibold mb-3 text-green-800 dark:text-green-200">Top Performers</h4>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded">
+                  <button 
+                    onClick={() => router.push('/performance/admin/employees/rajesh-kumar')}
+                    className="w-full flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors cursor-pointer text-left"
+                  >
                     <div className="flex items-center gap-2">
                       <Star className="w-4 h-4 text-green-500" />
                       <span className="text-sm">Rajesh Kumar (Mumbai)</span>
                     </div>
                     <span className="text-sm font-bold text-green-600">4.8/5.0</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded">
+                  </button>
+                  <button 
+                    onClick={() => router.push('/performance/admin/employees/priya-sharma')}
+                    className="w-full flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors cursor-pointer text-left"
+                  >
                     <div className="flex items-center gap-2">
                       <Star className="w-4 h-4 text-green-500" />
                       <span className="text-sm">Priya Sharma (Delhi)</span>
                     </div>
                     <span className="text-sm font-bold text-green-600">4.7/5.0</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded">
+                  </button>
+                  <button 
+                    onClick={() => router.push('/performance/admin/employees/amit-singh')}
+                    className="w-full flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors cursor-pointer text-left"
+                  >
                     <div className="flex items-center gap-2">
                       <Star className="w-4 h-4 text-green-500" />
                       <span className="text-sm">Amit Singh (Bangalore)</span>
                     </div>
                     <span className="text-sm font-bold text-green-600">4.6/5.0</span>
-                  </div>
+                  </button>
                 </div>
               </div>
               
               <div>
                 <h4 className="font-semibold mb-3 text-red-800 dark:text-red-200">Needs Improvement</h4>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded">
+                  <button 
+                    onClick={() => router.push('/performance/admin/employees/suresh-patel')}
+                    className="w-full flex items-center justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors cursor-pointer text-left"
+                  >
                     <div className="flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-red-500" />
                       <span className="text-sm">Suresh Patel (Chennai)</span>
                     </div>
                     <span className="text-sm font-bold text-red-600">2.8/5.0</span>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded">
+                  </button>
+                  <button 
+                    onClick={() => router.push('/performance/admin/employees/ravi-kumar')}
+                    className="w-full flex items-center justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors cursor-pointer text-left"
+                  >
                     <div className="flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-red-500" />
                       <span className="text-sm">Ravi Kumar (Pune)</span>
                     </div>
                     <span className="text-sm font-bold text-red-600">3.1/5.0</span>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -282,36 +318,48 @@ export default function AdminPerformanceDashboard() {
             </h3>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <button className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+              <button 
+                onClick={() => router.push('/performance/admin/rules')}
+                className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left cursor-pointer"
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <Shield className="w-5 h-5 text-red-500" />
                   <span className="font-medium">Performance Rules</span>
                 </div>
-                <p className="text-sm text-gray-600">Edit rules, thresholds, alerts</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Edit rules, thresholds, alerts</p>
               </button>
               
-              <button className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+              <button 
+                onClick={() => router.push('/performance/admin/incentive-structure')}
+                className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left cursor-pointer"
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <Trophy className="w-5 h-5 text-orange-500" />
                   <span className="font-medium">Incentive Structure</span>
                 </div>
-                <p className="text-sm text-gray-600">Edit incentives, payouts, rewards</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Edit incentives, payouts, rewards</p>
               </button>
               
-              <button className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+              <button 
+                onClick={() => router.push('/performance/admin/review-cycles')}
+                className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left cursor-pointer"
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <Calendar className="w-5 h-5 text-blue-500" />
                   <span className="font-medium">Review Cycles</span>
                 </div>
-                <p className="text-sm text-gray-600">Set periods, workflows, deadlines</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Set periods, workflows, deadlines</p>
               </button>
               
-              <button className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+              <button 
+                onClick={() => router.push('/performance/admin/reporting')}
+                className="p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-left cursor-pointer"
+              >
                 <div className="flex items-center gap-2 mb-2">
                   <BarChart3 className="w-5 h-5 text-purple-500" />
                   <span className="font-medium">Reporting</span>
                 </div>
-                <p className="text-sm text-gray-600">Configure reports, alerts, export</p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Configure reports, alerts, export</p>
               </button>
             </div>
           </div>

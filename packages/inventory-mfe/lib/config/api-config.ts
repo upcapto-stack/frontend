@@ -9,11 +9,36 @@
  * - Environment variable नहीं होने पर automatically mock data use होगा
  */
 
+/**
+ * Construct Inventory API URL from base URL
+ * All services use the same base URL: NEXT_PUBLIC_API_BASE_URL
+ */
+function getInventoryAPIUrl(): string {
+  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
+  if (!baseUrl) return ''
+  
+  // If base already includes /api, use it directly
+  if (baseUrl.includes('/api')) {
+    // If base ends with /api, append /inventory
+    if (baseUrl.endsWith('/api')) {
+      return `${baseUrl}/inventory`
+    }
+    // If base ends with /api/, append inventory
+    if (baseUrl.endsWith('/api/')) {
+      return `${baseUrl}inventory`
+    }
+    // Base has /api somewhere, append /inventory
+    return `${baseUrl}/inventory`
+  }
+  
+  // If base doesn't have /api, add it
+  return `${baseUrl}/api/inventory`
+}
+
 // API Base URL - Environment variable से लो, नहीं तो mock mode
 export const API_CONFIG = {
-  // Main Inventory API URL
-  INVENTORY_API_BASE_URL: 
-    process.env.NEXT_PUBLIC_INVENTORY_API_URL || '',
+  // Main Inventory API URL - constructed from base URL
+  INVENTORY_API_BASE_URL: getInventoryAPIUrl(),
   
   // Internal Next.js API routes (for mock data)
   INTERNAL_API_BASE_URL: '/api/inventory',
@@ -22,7 +47,7 @@ export const API_CONFIG = {
   TIMEOUT: parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10),
   
   // Whether to use real API or mock data
-  USE_REAL_API: !!process.env.NEXT_PUBLIC_INVENTORY_API_URL,
+  USE_REAL_API: !!(process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL),
   
   // Check if API is available
   isApiAvailable(): boolean {

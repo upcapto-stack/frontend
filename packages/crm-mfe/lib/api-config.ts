@@ -4,32 +4,32 @@
  */
 
 // Get API base URL from environment variables
-// API_BASE_URL should be the backend base URL (e.g., https://backend.azurewebsites.net/api)
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+// All services use the same base URL: NEXT_PUBLIC_API_BASE_URL
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
 
-// CRM API URL - if explicitly set, use it; otherwise construct from API_BASE_URL
-// Handle both cases: API_BASE_URL with /api suffix and without
+/**
+ * Construct CRM API URL from base URL
+ * Format: {BASE_URL}/api/crm
+ */
 function getCRMAPIUrl(): string {
-  // If CRM_API_URL is explicitly set, use it
-  if (process.env.NEXT_PUBLIC_CRM_API_URL) {
-    return process.env.NEXT_PUBLIC_CRM_API_URL
+  if (!API_BASE_URL) return ''
+  
+  // If base already includes /api, use it directly
+  if (API_BASE_URL.includes('/api')) {
+    // If base ends with /api, append /crm
+    if (API_BASE_URL.endsWith('/api')) {
+      return `${API_BASE_URL}/crm`
+    }
+    // If base ends with /api/, append crm
+    if (API_BASE_URL.endsWith('/api/')) {
+      return `${API_BASE_URL}crm`
+    }
+    // Base has /api somewhere, append /crm
+    return `${API_BASE_URL}/crm`
   }
   
-  // Otherwise, construct from API_BASE_URL
-  const baseUrl = API_BASE_URL.trim()
-  
-  // If API_BASE_URL already ends with /api, just append /crm
-  if (baseUrl.endsWith('/api')) {
-    return `${baseUrl}/crm`
-  }
-  
-  // If API_BASE_URL ends with /api/, append crm
-  if (baseUrl.endsWith('/api/')) {
-    return `${baseUrl}crm`
-  }
-  
-  // Otherwise, append /api/crm
-  return `${baseUrl}/api/crm`
+  // If base doesn't have /api, add it
+  return `${API_BASE_URL}/api/crm`
 }
 
 export const CRM_API_URL = getCRMAPIUrl()
