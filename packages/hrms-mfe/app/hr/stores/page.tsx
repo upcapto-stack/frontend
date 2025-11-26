@@ -34,10 +34,14 @@ export default function StoreManagementPage() {
     const fetchStores = async () => {
       setLoading(true)
       try {
-        const response = await fetch('/api/stores', {
+        // Use the correct API endpoint
+        const response = await fetch('/api/hr/stores', {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+            ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
+              'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+            })
           },
           credentials: 'include',
         })
@@ -45,12 +49,13 @@ export default function StoreManagementPage() {
         if (response.ok) {
           const result = await response.json()
           if (result.success && result.data) {
-            setStores(result.data)
+            setStores(Array.isArray(result.data) ? result.data : [])
           } else {
-            console.error('Failed to load stores:', result.error)
+            console.error('Failed to load stores:', result.error || result.message)
           }
         } else {
-          console.error('Failed to load stores:', response.statusText)
+          const errorData = await response.json().catch(() => ({}))
+          console.error('Failed to load stores:', errorData.message || response.statusText)
         }
       } catch (error) {
         console.error('Error loading stores:', error)
@@ -78,15 +83,70 @@ export default function StoreManagementPage() {
     }
   }
 
-  const handleViewStore = (store: any) => {
+  const handleViewStore = async (store: any) => {
+    try {
+      const response = await fetch(`/api/hr/stores/${store.id}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
+            'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+          })
+        },
+        credentials: 'include',
+      })
+
+      if (response.ok) {
+        const result = await response.json()
+        if (result.success && result.data) {
+          // Open store details modal or navigate to detail page
+          alert(`Store: ${result.data.name || store.name}\nCode: ${result.data.code || store.code}\nStatus: ${result.data.status || store.status}`)
+        }
+      }
+    } catch (error) {
+      console.error('Error viewing store:', error)
+      alert('Failed to load store details')
     }
+  }
 
   const handleEditStore = (store: any) => {
+    // Navigate to edit page or open edit modal
+    alert(`Edit store: ${store.name}`)
+  }
+
+  const handleDeleteStore = async (store: any) => {
+    if (!confirm(`Are you sure you want to delete store "${store.name}"?`)) {
+      return
     }
 
-  const handleDeleteStore = (store: any) => {
-    if (confirm('Are you sure you want to delete this store?')) {
-      setStores(stores.filter(s => s.id !== store.id))
+    try {
+      const response = await fetch(`/api/hr/stores/${store.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
+            'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
+          })
+        },
+        credentials: 'include',
+      })
+
+      if (response.ok) {
+        const result = await response.json()
+        if (result.success) {
+          // Remove from local state
+          setStores(stores.filter(s => s.id !== store.id))
+          alert('Store deleted successfully')
+        } else {
+          alert(result.message || 'Failed to delete store')
+        }
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        alert(errorData.message || 'Failed to delete store')
+      }
+    } catch (error) {
+      console.error('Error deleting store:', error)
+      alert('Failed to delete store')
     }
   }
 
@@ -107,13 +167,137 @@ export default function StoreManagementPage() {
             </div>
           </div>
           
-          {/* Stores Content */}
+          {/* Search and Filter */}
           <Card>
-            <CardHeader>
-              <CardTitle>Stores</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-gray-600 dark:text-gray-400">Store management functionality coming soon...</p>
+            <CardContent className="pt-6">
+              <div className="flex gap-4 mb-6">
+                <div className="flex-1 relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Input
+                    placeholder="Search stores by name, city, or state..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value)}
+                    className="px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                  >
+                    <option value="all">All Status</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                  </select>
+                  <Button className="flex items-center gap-2">
+                    <Plus className="h-4 w-4" />
+                    Add Store
+                  </Button>
+                </div>
+              </div>
+
+              {/* Stores List */}
+              {loading ? (
+                <div className="text-center py-8">
+                  <p className="text-gray-600 dark:text-gray-400">Loading stores...</p>
+                </div>
+              ) : filteredStores.length === 0 ? (
+                <div className="text-center py-8">
+                  <Building2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-600 dark:text-gray-400">No stores found</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredStores.map((store: any) => {
+                    const statusBadge = getStatusBadge(store.status)
+                    const StatusIcon = statusBadge.icon
+                    return (
+                      <Card key={store.id} className="hover:shadow-lg transition-shadow">
+                        <CardContent className="pt-6">
+                          <div className="flex items-start justify-between mb-4">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                                <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                              </div>
+                              <div>
+                                <h3 className="font-semibold text-gray-900 dark:text-white">{store.name || store.storeName}</h3>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">{store.code || store.storeCode}</p>
+                              </div>
+                            </div>
+                            <Badge className={statusBadge.bg}>
+                              <StatusIcon className="h-3 w-3 mr-1" />
+                              {store.status}
+                            </Badge>
+                          </div>
+
+                          <div className="space-y-2 mb-4">
+                            {store.address && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                                <MapPin className="h-4 w-4" />
+                                <span>{store.address}</span>
+                              </div>
+                            )}
+                            {(store.city || store.state) && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                                <MapPin className="h-4 w-4" />
+                                <span>{[store.city, store.state].filter(Boolean).join(', ')}</span>
+                              </div>
+                            )}
+                            {store.phone && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                                <Phone className="h-4 w-4" />
+                                <span>{store.phone}</span>
+                              </div>
+                            )}
+                            {store.email && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                                <Mail className="h-4 w-4" />
+                                <span>{store.email}</span>
+                              </div>
+                            )}
+                            {store.employees && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                                <Users className="h-4 w-4" />
+                                <span>{store.employees} employees</span>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex gap-2 pt-4 border-t">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleViewStore(store)}
+                              className="flex-1"
+                            >
+                              <Eye className="h-4 w-4 mr-1" />
+                              View
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditStore(store)}
+                              className="flex-1"
+                            >
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleDeleteStore(store)}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

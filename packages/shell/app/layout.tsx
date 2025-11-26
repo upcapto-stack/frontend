@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@etelios/shared/components/ErrorBoundary'
 import { ServiceWorkerRegistration } from './components/ServiceWorkerRegistration'
 import { NotificationProvider } from '@/context/NotificationContext'
 import { QueryProvider } from './providers/QueryProvider'
+import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 
 // Load Poppins font using Next.js font optimization
 const poppins = Poppins({
@@ -55,6 +56,7 @@ export default function RootLayout({
           <QueryProvider>
             <ThemeProvider>
               <NotificationProvider>
+                <HiddenAdminAccess />
                 {children}
               </NotificationProvider>
             </ThemeProvider>

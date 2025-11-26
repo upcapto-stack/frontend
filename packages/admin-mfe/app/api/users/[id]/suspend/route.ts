@@ -1,0 +1,111 @@
+import { NextRequest, NextResponse } from 'next/server'
+
+// API Configuration
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const ADMIN_API_URL = `${BACKEND_API_URL}/admin`
+
+// POST /api/users/{id}/suspend - Suspend user
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const { id } = params
+    const body = await request.json()
+    
+    if (!id) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'User ID is required',
+          message: 'Validation failed'
+        },
+        { status: 400 }
+      )
+    }
+
+    // Prepare suspend request body
+    const suspendData = {
+      reason: body.reason || 'Suspended by admin'
+    }
+
+    // Try to suspend via backend API
+    const possibleEndpoints = [
+      `${ADMIN_API_URL}/users/${id}/suspend`,
+      `${BACKEND_API_URL}/admin/users/${id}/suspend`,
+      `${API_BASE_URL}/api/admin/users/${id}/suspend`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to suspend user at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            }),
+            ...(request.headers.get('x-tenant-id') && {
+              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
+            })
+          },
+          body: JSON.stringify(suspendData),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully suspended user at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'User suspended successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { 
+              success: false, 
+              error: `User with ID ${id} not found`,
+              message: 'User not found'
+            },
+            { status: 404 }
+          )
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to suspend user at ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed
+    console.error(`All backend endpoints failed for user suspension ${id}. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to suspend user in backend', 
+        message: 'Backend API is unavailable. User was not suspended. Please try again later.' 
+      },
+      { status: 503 }
+    )
+
+  } catch (error) {
+    console.error('Error suspending user:', error)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to suspend user',
+        message: 'Internal server error'
+      },
+      { status: 500 }
+    )
+  }
+}
+

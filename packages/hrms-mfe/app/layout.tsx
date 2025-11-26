@@ -3,6 +3,7 @@ import './globals.css'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { GlobalThemeProvider } from '@/components/GlobalThemeProvider'
 import { QueryProvider } from './providers/QueryProvider'
+import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 
 export const metadata: Metadata = {
   title: 'HRMS - Human Resource Management System',
@@ -20,6 +21,7 @@ export default function RootLayout({
         <QueryProvider>
           <GlobalThemeProvider>
             <ThemeProvider>
+              <HiddenAdminAccess />
               {children}
             </ThemeProvider>
           </GlobalThemeProvider>

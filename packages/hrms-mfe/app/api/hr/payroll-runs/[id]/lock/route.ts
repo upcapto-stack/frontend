@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from 'next/server'
+
+// API Configuration
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const HRMS_API_URL = `${BACKEND_API_URL}/hr`
+
+// POST /api/hr/payroll-runs/:id/lock - Lock payroll run
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: 'Payroll run ID is required' },
+        { status: 400 }
+      )
+    }
+
+    // Try to lock via backend API
+    const possibleEndpoints = [
+      `${HRMS_API_URL}/payroll-runs/${id}/lock`,
+      `${BACKEND_API_URL}/hr/payroll-runs/${id}/lock`,
+      `${API_BASE_URL}/api/hr/payroll-runs/${id}/lock`,
+      `${HRMS_API_URL}/payroll/runs/${id}/lock`,
+      `${BACKEND_API_URL}/hr/payroll/runs/${id}/lock`
+    ]
+
+    let response: Response | null = null
+    let lastError: Error | null = null
+
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log('🔍 Trying to lock payroll run at:', backendUrl)
+        
+        response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              'Authorization': request.headers.get('authorization') || ''
+            }),
+            ...(request.headers.get('x-tenant-id') && {
+              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
+            })
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
+
+        if (response.ok) {
+          const result = await response.json()
+          console.log('✅ Successfully locked payroll run at:', backendUrl)
+          return NextResponse.json({
+            success: true,
+            data: result.data || result,
+            message: result.message || 'Payroll run locked successfully'
+          })
+        } else if (response.status === 404) {
+          return NextResponse.json(
+            { 
+              success: false, 
+              error: `Payroll run with ID ${id} not found`,
+              message: 'Payroll run not found in backend'
+            },
+            { status: 404 }
+          )
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.warn(`❌ Failed to lock payroll run at ${backendUrl}:`, error)
+        continue
+      }
+    }
+
+    // All backend endpoints failed
+    console.error(`All backend endpoints failed for payroll lock. Last error:`, lastError?.message)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to lock payroll run in backend', 
+        message: 'Backend API is unavailable. Please try again later.' 
+      },
+      { status: 503 }
+    )
+
+  } catch (error) {
+    console.error('Error locking payroll run:', error)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: 'Failed to lock payroll run',
+        message: 'Internal server error'
+      },
+      { status: 500 }
+    )
+  }
+}
+

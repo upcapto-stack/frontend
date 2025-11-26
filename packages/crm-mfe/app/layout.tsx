@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { GlobalThemeProvider } from '@/components/GlobalThemeProvider'
+import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 
 export const metadata: Metadata = {
   title: 'Etelios ERP - CRM Module',
@@ -20,6 +21,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <GlobalThemeProvider>
+          <HiddenAdminAccess />
           {children}
         </GlobalThemeProvider>
       </body>

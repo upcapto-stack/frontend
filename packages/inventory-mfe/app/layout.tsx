@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import { useState } from 'react'
 import './globals.css'
+import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { 
   Menu, 
   X, 
@@ -216,6 +217,7 @@ export default function InventoryLayout({
   return (
     <html lang="en" className={darkMode ? 'dark' : ''} suppressHydrationWarning>
       <body className={`${inter.className} ${darkMode ? 'dark:bg-gray-900' : 'bg-gray-50'}`} suppressHydrationWarning>
+        <HiddenAdminAccess />
         <div className="min-h-screen flex">
           {/* Sidebar */}
           <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-[60] w-64 sm:w-80 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:relative lg:z-[55]`}>

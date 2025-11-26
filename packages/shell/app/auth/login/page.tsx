@@ -145,13 +145,30 @@ export default function LoginPage() {
                             backendError?.message?.includes('timeout') ||
                             backendError?.message?.includes('aborted')
         
+        // Check if it's a 404 or network error
+        const isNotFoundError = backendError?.message?.includes('404') || 
+                               backendError?.message?.includes('not found') ||
+                               backendError?.message?.includes('Failed to fetch')
+        
         if (isProduction) {
-          // In production, don't fallback to mock - show error instead
-          throw new Error(backendError.message || 'Login failed. Please check your credentials.')
+          // In production, provide helpful error message
+          let errorMessage = 'Login failed. Please check your credentials.'
+          
+          if (isNotFoundError) {
+            errorMessage = 'Backend service is currently unavailable. Please contact support or try again later.'
+          } else if (isAbortError) {
+            errorMessage = 'Request timed out. Please check your internet connection and try again.'
+          } else if (backendError?.message) {
+            errorMessage = backendError.message
+          }
+          
+          throw new Error(errorMessage)
         } else {
           // Development mode: fallback to mock login if backend unavailable
           if (isAbortError) {
             console.warn('Backend request timed out or was aborted, using mock login')
+          } else if (isNotFoundError) {
+            console.warn('Backend API endpoint not found (404), using mock login')
           } else {
             console.warn('Backend login failed, using mock login:', backendError.message)
           }
@@ -260,13 +277,30 @@ export default function LoginPage() {
                             backendError?.message?.includes('timeout') ||
                             backendError?.message?.includes('aborted')
         
+        // Check if it's a 404 or network error
+        const isNotFoundError = backendError?.message?.includes('404') || 
+                               backendError?.message?.includes('not found') ||
+                               backendError?.message?.includes('Failed to fetch')
+        
         if (isProduction) {
-          // In production, don't fallback to mock - show error instead
-          throw new Error(backendError.message || 'Login failed. Please check your credentials.')
+          // In production, provide helpful error message
+          let errorMessage = 'Login failed. Please check your credentials.'
+          
+          if (isNotFoundError) {
+            errorMessage = 'Backend service is currently unavailable. Please contact support or try again later.'
+          } else if (isAbortError) {
+            errorMessage = 'Request timed out. Please check your internet connection and try again.'
+          } else if (backendError?.message) {
+            errorMessage = backendError.message
+          }
+          
+          throw new Error(errorMessage)
         } else {
           // Development mode: fallback to mock login if backend unavailable
           if (isAbortError) {
             console.warn('Backend request timed out or was aborted, using mock login')
+          } else if (isNotFoundError) {
+            console.warn('Backend API endpoint not found (404), using mock login')
           } else {
             console.warn('Backend login failed, using mock login:', backendError.message)
           }
@@ -287,14 +321,9 @@ export default function LoginPage() {
       // Determine redirect path based on role
       let redirectPath = '/dashboard'
       
-      // Super-admin → Admin MFE (separate dashboard)
+      // Super-admin → Dedicated super-admin route (which redirects to Admin MFE)
       if (authResponse.user.role === 'super-admin' || authResponse.user.role === 'super_admin') {
-        const adminUrl = getAdminMfeUrl()
-        if (adminUrl) {
-          redirectPath = `${adminUrl}/super-admin`
-        } else {
-          redirectPath = '/dashboard' // Fallback if admin MFE not configured
-        }
+        redirectPath = '/super-admin'
       }
       // Admin/Tenant-admin → Separate tenant-admin dashboard
       else if (authResponse.user.role === 'tenant-admin' || authResponse.user.role === 'admin') {

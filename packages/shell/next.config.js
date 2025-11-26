@@ -136,8 +136,18 @@ const nextConfig = {
     pagesBufferLength: 2,
   },
 
+  // Increase build timeout
+  staticPageGenerationTimeout: 120,
+
   // Webpack configuration
   webpack: (config, { isServer, dev }) => {
+    // Increase webpack timeout to prevent ETIMEDOUT errors
+    config.watchOptions = {
+      ...config.watchOptions,
+      aggregateTimeout: 600,
+      poll: 1000,
+    };
+
     // Set up path aliases
     config.resolve.alias = config.resolve.alias || {};
     const sharedPath = require('path').resolve(__dirname, '../shared/src');
@@ -240,19 +250,27 @@ const nextConfig = {
     
     // Add API rewrite if configured
     if (apiBaseUrl) {
+      // Normalize API base URL - remove trailing slashes
+      let normalizedApiUrl = apiBaseUrl.replace(/\/+$/, '');
+      
+      // If apiBaseUrl already ends with /api, use it as is
+      // Otherwise, ensure it has /api
+      if (!normalizedApiUrl.endsWith('/api')) {
+        normalizedApiUrl = normalizedApiUrl.endsWith('/api/') 
+          ? normalizedApiUrl.slice(0, -1) // Remove trailing slash
+          : `${normalizedApiUrl}/api`;
+      }
+      
       rewrites.push({
         source: '/api/:path*',
-        destination: `${apiBaseUrl}/:path*`,
+        destination: `${normalizedApiUrl}/:path*`,
       });
     } else {
-      console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API rewrites will be disabled.');
+      // Don't warn in production builds - it's expected if using direct API calls
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. API rewrites will be disabled.');
+      }
     }
-    
-    // Ensure all routes are handled by Next.js
-    rewrites.push({
-      source: '/:path*',
-      destination: '/:path*',
-    });
     
     return rewrites;
   },

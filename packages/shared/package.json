@@ -11,6 +11,7 @@
     "./components/navigation": "./src/components/navigation/index.ts",
     "./components/layout": "./src/components/layout/index.ts",
     "./components/auth": "./src/components/auth/PermissionWrapper.tsx",
+    "./components/HiddenAdminAccess": "./src/components/HiddenAdminAccess.tsx",
     "./hooks": "./src/hooks/index.ts",
     "./services": "./src/services/index.ts",
     "./services/dashboard": "./src/services/dashboard/index.ts",

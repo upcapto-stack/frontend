@@ -274,15 +274,9 @@ export default function DashboardPage() {
   // Handle super-admin and admin redirects
   useEffect(() => {
     if (!authLoading && isAuthenticated && user) {
-      // Redirect super-admin to admin MFE or tenant-admin
+      // Redirect super-admin to dedicated super-admin route (which redirects to Admin MFE)
       if (user.role === 'super-admin' || user.role === 'super_admin') {
-        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-        if (adminMfeUrl) {
-          window.location.href = `${adminMfeUrl}/super-admin`
-          return
-        }
-        // Fallback to tenant-admin if admin MFE not configured
-        router.push('/tenant-admin')
+        router.push('/super-admin')
         return
       }
       // Redirect tenant-admin and admin to tenant-admin dashboard

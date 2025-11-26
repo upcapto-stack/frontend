@@ -34,10 +34,20 @@ class AuthService {
   private userKey = 'user_data'
 
   constructor() {
-    this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
+    // Get base URL from environment variable
+    // Support both with and without /api suffix
+    this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || 
+                   process.env.API_BASE_URL || 
+                   'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+    
     // Normalize baseURL - remove trailing slashes
     if (this.baseURL) {
       this.baseURL = this.baseURL.replace(/\/+$/, '')
+    }
+    
+    // Log warning if baseURL is not set (only in development)
+    if (process.env.NODE_ENV === 'development' && !this.baseURL) {
+      console.warn('⚠️ NEXT_PUBLIC_API_BASE_URL is not set. Using default backend URL.')
     }
   }
   
@@ -49,15 +59,9 @@ class AuthService {
     // Normalize endpoint - ensure it starts with /
     const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
     
-    // If baseURL already ends with /api, use endpoint as is
-    // If baseURL doesn't end with /api, check if we need to add it
-    if (this.baseURL.endsWith('/api')) {
+    // If baseURL already ends with /api (with or without trailing slash), use endpoint as is
+    if (this.baseURL.endsWith('/api') || this.baseURL.endsWith('/api/')) {
       // BaseURL already has /api, just use the endpoint
-      return normalizedEndpoint
-    }
-    
-    // If baseURL ends with /api/, same thing
-    if (this.baseURL.endsWith('/api/')) {
       return normalizedEndpoint
     }
     
@@ -66,14 +70,21 @@ class AuthService {
       return normalizedEndpoint
     }
     
-    // If baseURL doesn't have /api, add it
-    // But first check if endpoint already has /api
+    // If endpoint already starts with /api (without trailing slash), add trailing slash
     if (normalizedEndpoint.startsWith('/api')) {
       return normalizedEndpoint
     }
     
     // Add /api prefix if baseURL doesn't have it
     return `/api${normalizedEndpoint}`
+  }
+  
+  /**
+   * Get full API URL for an endpoint
+   */
+  private getFullApiUrl(endpoint: string): string {
+    const apiEndpoint = this.ensureApiEndpoint(endpoint)
+    return `${this.baseURL}${apiEndpoint}`
   }
 
   /**
@@ -84,9 +95,15 @@ class AuthService {
     const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
 
     try {
-      // Ensure endpoint uses /api/ prefix
-      const loginEndpoint = this.ensureApiEndpoint('/auth/login')
-      const response = await fetch(`${this.baseURL}${loginEndpoint}`, {
+      // Build full API URL
+      const loginUrl = this.getFullApiUrl('/auth/login')
+      
+      // Log URL in development for debugging
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🔐 Login URL:', loginUrl)
+      }
+      
+      const response = await fetch(loginUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -151,8 +168,8 @@ class AuthService {
         const controller = new AbortController()
         const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout for logout
 
-        const logoutEndpoint = this.ensureApiEndpoint('/auth/logout')
-        await fetch(`${this.baseURL}${logoutEndpoint}`, {
+        const logoutUrl = this.getFullApiUrl('/auth/logout')
+        await fetch(logoutUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -191,8 +208,8 @@ class AuthService {
         return null
       }
 
-      const refreshEndpoint = this.ensureApiEndpoint('/auth/refresh')
-      const response = await fetch(`${this.baseURL}${refreshEndpoint}`, {
+      const refreshUrl = this.getFullApiUrl('/auth/refresh')
+      const response = await fetch(refreshUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -236,8 +253,8 @@ class AuthService {
         return null
       }
 
-      const meEndpoint = this.ensureApiEndpoint('/auth/me')
-      const response = await fetch(`${this.baseURL}${meEndpoint}`, {
+      const meUrl = this.getFullApiUrl('/auth/me')
+      const response = await fetch(meUrl, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -251,7 +268,7 @@ class AuthService {
         }
 
         // Retry with new token
-        const retryResponse = await fetch(`${this.baseURL}${meEndpoint}`, {
+        const retryResponse = await fetch(meUrl, {
           headers: {
             'Authorization': `Bearer ${newToken}`,
           },
@@ -395,8 +412,8 @@ class AuthService {
       throw new Error('Not authenticated')
     }
 
-    const changePasswordEndpoint = this.ensureApiEndpoint('/auth/change-password')
-    const response = await fetch(`${this.baseURL}${changePasswordEndpoint}`, {
+    const changePasswordUrl = this.getFullApiUrl('/auth/change-password')
+    const response = await fetch(changePasswordUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -418,8 +435,8 @@ class AuthService {
    * Forgot password
    */
   async forgotPassword(email: string): Promise<void> {
-    const forgotPasswordEndpoint = this.ensureApiEndpoint('/auth/forgot-password')
-    const response = await fetch(`${this.baseURL}${forgotPasswordEndpoint}`, {
+    const forgotPasswordUrl = this.getFullApiUrl('/auth/forgot-password')
+    const response = await fetch(forgotPasswordUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -437,8 +454,8 @@ class AuthService {
    * Reset password
    */
   async resetPassword(token: string, newPassword: string): Promise<void> {
-    const resetPasswordEndpoint = this.ensureApiEndpoint('/auth/reset-password')
-    const response = await fetch(`${this.baseURL}${resetPasswordEndpoint}`, {
+    const resetPasswordUrl = this.getFullApiUrl('/auth/reset-password')
+    const response = await fetch(resetPasswordUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -61,13 +61,10 @@ export default function Home() {
     if (user?.role && isAuthenticated && (skipLanding || hasSeenLanding)) {
       const role = user.role.toLowerCase()
       
-      // Super-admin → Admin MFE (separate dashboard)
+      // Super-admin → Dedicated super-admin route (which redirects to Admin MFE)
       if (role === 'super-admin' || role === 'superadmin') {
-        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-        if (adminMfeUrl) {
-          window.location.href = `${adminMfeUrl}/super-admin`
-          return
-        }
+        router.push('/super-admin')
+        return
       }
       // Admin/Tenant-admin → Separate tenant-admin dashboard
       else if (role === 'admin' || role === 'tenant-admin') {
