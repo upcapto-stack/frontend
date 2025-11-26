@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import AppLayout from '@/components/AppLayout'
+import { Button } from '@/components/ui/button'
 
 export default function PerformanceAnalytics() {
   const router = useRouter()
