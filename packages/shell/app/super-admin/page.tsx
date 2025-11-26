@@ -1,0 +1,137 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/hooks/useAuth'
+import { AlertCircle, ExternalLink, Loader2 } from 'lucide-react'
+import { Button } from '@etelios/shared/components/ui'
+import Layout from '@/components/layout/Layout'
+
+export default function SuperAdminDashboard() {
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const [redirectError, setRedirectError] = useState<string | null>(null)
+  const [isRedirecting, setIsRedirecting] = useState(true)
+
+  useEffect(() => {
+    // Check authentication
+    if (!authLoading && !isAuthenticated) {
+      window.location.href = '/auth/login'
+      return
+    }
+
+    // Check if user is super-admin
+    if (!authLoading && user && user.role !== 'super-admin' && user.role !== 'super_admin') {
+      // Not a super-admin, redirect to appropriate dashboard
+      if (user.role === 'admin' || user.role === 'tenant-admin' || user.role === 'tenant_admin') {
+        window.location.href = '/tenant-admin'
+      } else {
+        window.location.href = '/dashboard'
+      }
+      return
+    }
+
+    // Get Admin MFE URL - check both variable names for compatibility
+    // Priority: 1. NEXT_PUBLIC_ADMIN_MFE_URL, 2. NEXT_PUBLIC_ADMIN_URL
+    let adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || process.env.NEXT_PUBLIC_ADMIN_URL
+
+    if (!adminMfeUrl || adminMfeUrl === 'undefined' || adminMfeUrl.trim() === '') {
+      // Admin MFE URL not configured
+      setRedirectError('Admin MFE URL is not configured. Please set NEXT_PUBLIC_ADMIN_MFE_URL or NEXT_PUBLIC_ADMIN_URL environment variable.')
+      setIsRedirecting(false)
+      return
+    }
+
+    // Trim whitespace
+    adminMfeUrl = adminMfeUrl.trim()
+
+    // Handle relative paths (e.g., "/admin" - convert to full URL)
+    if (adminMfeUrl.startsWith('/')) {
+      // It's a relative path, convert to full URL using current origin
+      adminMfeUrl = window.location.origin + adminMfeUrl
+      console.log('🔄 Converted relative path to full URL:', adminMfeUrl)
+    }
+
+    // Redirect to Admin MFE
+    const redirectUrl = `${adminMfeUrl}/super-admin`
+    console.log('🔄 Redirecting Super Admin to Admin MFE:', redirectUrl)
+    
+    // Small delay to show loading state
+    setTimeout(() => {
+      window.location.href = redirectUrl
+    }, 500)
+  }, [authLoading, isAuthenticated, user])
+
+  // Show loading state
+  if (authLoading || isRedirecting) {
+    return (
+      <Layout>
+        <div className="min-h-screen bg-gray-50 dark:bg-slate-900 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4">
+              <Loader2 className="h-12 w-12 text-purple-600" />
+            </div>
+            <p className="text-gray-600 dark:text-gray-400 text-lg font-medium">
+              Redirecting to Super Admin Dashboard...
+            </p>
+            <p className="text-gray-500 dark:text-gray-500 text-sm mt-2">
+              Please wait while we redirect you to the Admin MFE
+            </p>
+          </div>
+        </div>
+      </Layout>
+    )
+  }
+
+  // Show error if Admin MFE URL not configured
+  if (redirectError) {
+    return (
+      <Layout>
+        <div className="min-h-screen bg-gray-50 dark:bg-slate-900 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-red-200 dark:border-red-800 p-6">
+            <div className="flex items-start gap-4">
+              <div className="flex-shrink-0">
+                <AlertCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
+                  Admin MFE Not Configured
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-slate-400 mb-4">
+                  {redirectError}
+                </p>
+                <div className="bg-gray-50 dark:bg-slate-900 rounded-md p-3 mb-4 space-y-2">
+                  <p className="text-xs font-mono text-gray-700 dark:text-slate-300">
+                    Variables checked:
+                  </p>
+                  <p className="text-xs text-gray-600 dark:text-slate-400">
+                    NEXT_PUBLIC_ADMIN_MFE_URL: {process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'undefined'}
+                  </p>
+                  <p className="text-xs text-gray-600 dark:text-slate-400">
+                    NEXT_PUBLIC_ADMIN_URL: {process.env.NEXT_PUBLIC_ADMIN_URL || 'undefined'}
+                  </p>
+                </div>
+                <div className="flex gap-3">
+                  <Button
+                    onClick={() => window.location.href = '/tenant-admin'}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Go to Tenant Admin
+                  </Button>
+                  <Button
+                    onClick={() => window.location.reload()}
+                    className="flex-1"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Layout>
+    )
+  }
+
+  return null
+}
+
