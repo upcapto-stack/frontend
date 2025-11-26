@@ -35,25 +35,45 @@ class AuthService {
 
   constructor() {
     this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
-    if (!this.baseURL) {
-      } else if (!this.baseURL.includes('/api')) {
-      }
+    // Normalize baseURL - remove trailing slashes
+    if (this.baseURL) {
+      this.baseURL = this.baseURL.replace(/\/+$/, '')
+    }
   }
   
   /**
-   * Helper to ensure endpoint uses /api/ prefix
+   * Helper to build full endpoint URL
+   * Handles baseURL that may or may not include /api
    */
   private ensureApiEndpoint(endpoint: string): string {
+    // Normalize endpoint - ensure it starts with /
+    const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
+    
+    // If baseURL already ends with /api, use endpoint as is
+    // If baseURL doesn't end with /api, check if we need to add it
+    if (this.baseURL.endsWith('/api')) {
+      // BaseURL already has /api, just use the endpoint
+      return normalizedEndpoint
+    }
+    
+    // If baseURL ends with /api/, same thing
+    if (this.baseURL.endsWith('/api/')) {
+      return normalizedEndpoint
+    }
+    
     // If endpoint already starts with /api/, return as is
-    if (endpoint.startsWith('/api/')) {
-      return endpoint
+    if (normalizedEndpoint.startsWith('/api/')) {
+      return normalizedEndpoint
     }
-    // If endpoint starts with / but not /api/, prepend /api
-    if (endpoint.startsWith('/')) {
-      return `/api${endpoint}`
+    
+    // If baseURL doesn't have /api, add it
+    // But first check if endpoint already has /api
+    if (normalizedEndpoint.startsWith('/api')) {
+      return normalizedEndpoint
     }
-    // If endpoint doesn't start with /, prepend /api/
-    return `/api/${endpoint}`
+    
+    // Add /api prefix if baseURL doesn't have it
+    return `/api${normalizedEndpoint}`
   }
 
   /**

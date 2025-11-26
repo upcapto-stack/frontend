@@ -274,14 +274,19 @@ export default function DashboardPage() {
   // Handle super-admin and admin redirects
   useEffect(() => {
     if (!authLoading && isAuthenticated && user) {
-      if (user.role === 'super-admin') {
+      // Redirect super-admin to admin MFE or tenant-admin
+      if (user.role === 'super-admin' || user.role === 'super_admin') {
         const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
         if (adminMfeUrl) {
           window.location.href = `${adminMfeUrl}/super-admin`
           return
         }
+        // Fallback to tenant-admin if admin MFE not configured
+        router.push('/tenant-admin')
+        return
       }
-      if (user.role === 'tenant-admin' || user.role === 'admin') {
+      // Redirect tenant-admin and admin to tenant-admin dashboard
+      if (user.role === 'tenant-admin' || user.role === 'admin' || user.role === 'tenant_admin') {
         router.push('/tenant-admin')
         return
       }
@@ -291,11 +296,13 @@ export default function DashboardPage() {
   // React Query hooks
   const employeeId = user?.id || ''
 
-  const { data: attendanceStats, isLoading: attendanceLoading } = useQuery({
+  const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useQuery({
     queryKey: ['attendance-stats', employeeId],
     queryFn: () => fetchAttendanceStats(employeeId),
     enabled: !!employeeId && isAuthenticated,
     staleTime: 5 * 60 * 1000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
   // Fetch today's attendance record for punch out
@@ -326,60 +333,76 @@ export default function DashboardPage() {
     }
   }, [todayAttendanceData])
 
-  const { data: performance, isLoading: perfLoading } = useQuery({
+  const { data: performance, isLoading: perfLoading, error: perfError } = useQuery({
     queryKey: ['performance', employeeId],
     queryFn: () => fetchPerformance(employeeId),
     enabled: !!employeeId && isAuthenticated,
     staleTime: 5 * 60 * 1000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
-  const { data: roster, isLoading: rosterLoading } = useQuery({
+  const { data: roster, isLoading: rosterLoading, error: rosterError } = useQuery({
     queryKey: ['roster', employeeId],
     queryFn: () => fetchRoster(employeeId),
     enabled: !!employeeId && isAuthenticated,
     staleTime: 10 * 60 * 1000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
-  const { data: payroll, isLoading: payrollLoading } = useQuery({
+  const { data: payroll, isLoading: payrollLoading, error: payrollError } = useQuery({
     queryKey: ['payroll', employeeId],
     queryFn: () => fetchPayroll(employeeId),
     enabled: !!employeeId && isAuthenticated,
     staleTime: 30 * 60 * 1000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
-  const { data: timeEntries = [], isLoading: timeLoading } = useQuery({
+  const { data: timeEntries = [], isLoading: timeLoading, error: timeError } = useQuery({
     queryKey: ['time-tracking', employeeId],
     queryFn: () => fetchTimeTracking(employeeId),
     enabled: !!employeeId && isAuthenticated,
     refetchInterval: 60000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
-  const { data: tasks = [], isLoading: tasksLoading } = useQuery({
+  const { data: tasks = [], isLoading: tasksLoading, error: tasksError } = useQuery({
     queryKey: ['tasks', employeeId],
     queryFn: () => fetchTasks(employeeId),
     enabled: !!employeeId && isAuthenticated,
     staleTime: 30 * 1000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
-  const { data: goals, isLoading: goalsLoading } = useQuery({
+  const { data: goals, isLoading: goalsLoading, error: goalsError } = useQuery({
     queryKey: ['goals', employeeId],
     queryFn: () => fetchGoals(employeeId),
     enabled: !!employeeId && isAuthenticated,
     staleTime: 5 * 60 * 1000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
-  const { data: leaves, isLoading: leavesLoading } = useQuery({
+  const { data: leaves, isLoading: leavesLoading, error: leavesError } = useQuery({
     queryKey: ['leaves', employeeId],
     queryFn: () => fetchLeaves(employeeId),
     enabled: !!employeeId && isAuthenticated,
     staleTime: 5 * 60 * 1000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
-  const { data: notifications, isLoading: notifLoading } = useQuery({
+  const { data: notifications, isLoading: notifLoading, error: notifError } = useQuery({
     queryKey: ['notifications'],
     queryFn: fetchNotifications,
     enabled: isAuthenticated,
     refetchInterval: 30000,
+    retry: 1,
+    retryDelay: 1000,
   })
 
   // Cleanup camera on unmount - MUST be before any conditional returns
@@ -673,6 +696,10 @@ export default function DashboardPage() {
                     payrollLoading || timeLoading || tasksLoading || goalsLoading || 
                     leavesLoading || notifLoading
 
+  // Check for critical errors
+  const hasCriticalError = attendanceError || perfError || rosterError || payrollError || 
+                           timeError || tasksError || goalsError || leavesError || notifError
+
   // Show loading state
   if (authLoading || isLoading) {
     return (
@@ -696,6 +723,9 @@ export default function DashboardPage() {
   if (!isAuthenticated || !user) {
     return null
   }
+
+  // Show error banner if there are API errors (but still render dashboard with fallback data)
+  const showErrorBanner = hasCriticalError && !isLoading
 
   // Get user initials for avatar
   const userInitials = user.name
@@ -762,6 +792,29 @@ export default function DashboardPage() {
               </Button>
             </div>
           </header>
+
+          {/* Error Banner */}
+          {showErrorBanner && (
+            <div className="w-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 text-sm flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <div className="font-semibold text-amber-900 dark:text-amber-200 mb-1">
+                  Some data is temporarily unavailable
+                </div>
+                <div className="text-amber-700 dark:text-amber-300">
+                  We're showing you cached or default data. The dashboard is still functional, but some features may be limited. Please try refreshing the page.
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.reload()}
+                className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+              >
+                Refresh
+              </Button>
+            </div>
+          )}
 
           {/* AI STRIP */}
           {aiInsights.length > 0 && (
