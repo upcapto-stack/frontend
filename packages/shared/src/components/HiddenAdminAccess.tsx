@@ -146,12 +146,24 @@ export function HiddenAdminAccess() {
     if (passkey === PASSKEY) {
       // Correct passkey - redirect to admin MFE super-admin page
       const adminUrl = buildModuleUrl('admin', '/super-admin')
-      if (adminUrl) {
+      
+      if (adminUrl && adminUrl.trim() !== '') {
+        // Valid URL from buildModuleUrl
         window.location.href = adminUrl
       } else {
-        // Fallback: try to construct URL manually
-        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3006'
-        window.location.href = `${adminMfeUrl}/super-admin`
+        // Check if we're in production
+        const isProduction = process.env.NODE_ENV === 'production' || 
+                           process.env.NEXT_PUBLIC_APP_ENV === 'production'
+        
+        if (isProduction) {
+          // Production: Show error if admin MFE URL not configured
+          setError('Admin MFE URL is not configured. Please set NEXT_PUBLIC_ADMIN_MFE_URL environment variable.')
+          console.error('❌ NEXT_PUBLIC_ADMIN_MFE_URL is not set in production. Cannot redirect to admin dashboard.')
+        } else {
+          // Development: Use localhost fallback
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3006'
+          window.location.href = `${adminMfeUrl}/super-admin`
+        }
       }
     } else {
       setError('Invalid passkey. Please try again.')
@@ -169,7 +181,7 @@ export function HiddenAdminAccess() {
     <>
       {/* Progress indicator when holding spacebar */}
       {holdProgress > 0 && holdProgress < 100 && (
-        <div className="fixed top-4 right-4 z-[9999] bg-black/80 text-white px-4 py-2 rounded-lg shadow-lg">
+        <div className="fixed top-4 right-4 z-[99999] bg-black/80 text-white px-4 py-2 rounded-lg shadow-lg">
           <div className="flex items-center gap-3">
             <div className="w-32 h-2 bg-gray-700 rounded-full overflow-hidden">
               <div
@@ -186,8 +198,8 @@ export function HiddenAdminAccess() {
 
       {/* Passkey Dialog */}
       {showPasskeyDialog && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-md mx-4">
+        <div className="fixed inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm" style={{ zIndex: 999999 }}>
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-md mx-4 relative" style={{ zIndex: 1000000 }}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
                 🔐 Admin Access
