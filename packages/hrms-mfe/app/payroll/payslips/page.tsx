@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+export const dynamic = 'force-dynamic'
+
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -79,7 +81,7 @@ interface Employee {
   department: string
 }
 
-export default function PayslipGenerationPage() {
+function PayslipGenerationContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
@@ -1058,5 +1060,17 @@ export default function PayslipGenerationPage() {
         </Card>
       </div>
     </AppLayout>
+  )
+}
+
+export default function PayslipGenerationPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    }>
+      <PayslipGenerationContent />
+    </Suspense>
   )
 }

@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -45,7 +45,7 @@ function getUserRole(): string | null {
   return null
 }
 
-export default function JTSPerformanceReviewsPage() {
+function JTSPerformanceReviewsContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
@@ -1129,6 +1129,18 @@ export default function JTSPerformanceReviewsPage() {
         </Modal>
       </div>
     </AppLayout>
+  )
+}
+
+export default function JTSPerformanceReviewsPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    }>
+      <JTSPerformanceReviewsContent />
+    </Suspense>
   )
 }
 

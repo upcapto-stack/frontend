@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -91,7 +91,7 @@ const SHIFTS = [
   { value: 'NIGHT', label: 'Night', start: '22:00', end: '06:00', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' }
 ]
 
-export default function RosterManagementPage() {
+function RosterManagementContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
@@ -984,6 +984,18 @@ export default function RosterManagementPage() {
         </div>
       </div>
     </AppLayout>
+  )
+}
+
+export default function RosterManagementPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    }>
+      <RosterManagementContent />
+    </Suspense>
   )
 }
 

@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+export const dynamic = 'force-dynamic'
+
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -80,7 +82,7 @@ const fetchTasks = async (filters: any) => {
   }
 }
 
-export default function MyTasksPage() {
+function MyTasksPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
@@ -510,5 +512,17 @@ export default function MyTasksPage() {
         )}
       </div>
     </AppLayout>
+  )
+}
+
+export default function MyTasksPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    }>
+      <MyTasksPageContent />
+    </Suspense>
   )
 }

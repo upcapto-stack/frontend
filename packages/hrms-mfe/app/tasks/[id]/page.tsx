@@ -1,6 +1,8 @@
 'use client'
 
-import { use, useState, useEffect } from 'react'
+export const dynamic = 'force-dynamic'
+
+import { use, useState, useEffect, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -43,7 +45,7 @@ function getUserRole(): string | null {
   return null
 }
 
-export default function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
+function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -916,5 +918,17 @@ export default function TaskDetailPage({ params }: { params: Promise<{ id: strin
         </div>
       </div>
     </AppLayout>
+  )
+}
+
+export default function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    }>
+      <TaskDetailContent params={params} />
+    </Suspense>
   )
 }
