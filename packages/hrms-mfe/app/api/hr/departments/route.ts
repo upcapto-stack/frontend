@@ -45,9 +45,12 @@ export async function GET(request: NextRequest) {
         `${BACKEND_API_URL}/hr/departments`
       ]
 
+      let response: Response | null = null
+      let lastError: Error | null = null
+
       for (const backendUrl of possibleEndpoints) {
         try {
-          const response = await fetch(backendUrl, {
+          response = await fetch(backendUrl, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
@@ -67,14 +70,83 @@ export async function GET(request: NextRequest) {
               message: 'Departments fetched successfully'
             })
           }
+
+          // Handle 404 - return empty array for list endpoints
+          if (response.status === 404) {
+            return NextResponse.json({
+              success: true,
+              data: [],
+              message: 'No departments found'
+            })
+          }
+
+          // Handle 429 - rate limit
+          if (response.status === 429) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Rate limit exceeded',
+                message: 'Too many requests. Please try again later.'
+              },
+              { status: 429 }
+            )
+          }
+
+          // Handle 500 - server error
+          if (response.status === 500) {
+            console.error('Backend returned 500 error')
+            continue // Try next endpoint
+          }
+
+          // Handle 502/503/504 - service unavailable
+          if ([502, 503, 504].includes(response.status)) {
+            console.warn(`Backend returned ${response.status}, trying next endpoint`)
+            continue // Try next endpoint
+          }
+
+          // Other errors - log and continue
+          console.warn(`Backend returned ${response.status}`)
+          continue
         } catch (error) {
-          // Don't log URLs to prevent exposing sensitive environment variables
+          lastError = error as Error
           console.warn('Failed to fetch departments from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
       
-      // All endpoints failed - return error instead of mock data
+      // All endpoints failed - determine error type
+      if (response?.status === 404) {
+        // 404 from backend - return empty array
+        return NextResponse.json({
+          success: true,
+          data: [],
+          message: 'No departments found'
+        })
+      }
+
+      if (response?.status === 429) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Rate limit exceeded',
+            message: 'Too many requests. Please try again later.'
+          },
+          { status: 429 }
+        )
+      }
+
+      if (response?.status === 500) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Internal server error',
+            message: 'Backend server error. Please try again later.'
+          },
+          { status: 500 }
+        )
+      }
+
+      // Network error or service unavailable
       return NextResponse.json(
         { 
           success: false, 
@@ -110,9 +182,12 @@ export async function POST(request: NextRequest) {
         `${BACKEND_API_URL}/hr/departments`
       ]
 
+      let response: Response | null = null
+      let lastError: Error | null = null
+
       for (const backendUrl of possibleEndpoints) {
         try {
-          const response = await fetch(backendUrl, {
+          response = await fetch(backendUrl, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -133,14 +208,88 @@ export async function POST(request: NextRequest) {
               message: data.message || 'Department created successfully'
             }, { status: 201 })
           }
+
+          // Handle 404 - resource not found
+          if (response.status === 404) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Resource not found',
+                message: 'The requested resource was not found'
+              },
+              { status: 404 }
+            )
+          }
+
+          // Handle 429 - rate limit
+          if (response.status === 429) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Rate limit exceeded',
+                message: 'Too many requests. Please try again later.'
+              },
+              { status: 429 }
+            )
+          }
+
+          // Handle 500 - server error
+          if (response.status === 500) {
+            console.error('Backend returned 500 error')
+            continue // Try next endpoint
+          }
+
+          // Handle 502/503/504 - service unavailable
+          if ([502, 503, 504].includes(response.status)) {
+            console.warn(`Backend returned ${response.status}, trying next endpoint`)
+            continue // Try next endpoint
+          }
+
+          // Other errors - log and continue
+          console.warn(`Backend returned ${response.status}`)
+          continue
         } catch (error) {
-          // Don't log URLs to prevent exposing sensitive environment variables
+          lastError = error as Error
           console.warn('Failed to create department at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
       
-      // All endpoints failed - return error instead of mock data
+      // All endpoints failed - determine error type
+      if (response?.status === 404) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Resource not found',
+            message: 'The requested resource was not found'
+          },
+          { status: 404 }
+        )
+      }
+
+      if (response?.status === 429) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Rate limit exceeded',
+            message: 'Too many requests. Please try again later.'
+          },
+          { status: 429 }
+        )
+      }
+
+      if (response?.status === 500) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Internal server error',
+            message: 'Backend server error. Please try again later.'
+          },
+          { status: 500 }
+        )
+      }
+
+      // Network error or service unavailable
       return NextResponse.json(
         { 
           success: false, 

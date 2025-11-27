@@ -155,8 +155,16 @@ function isAPIRequest(pathname) {
 export function registerServiceWorker() {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker
-                .register('/sw.js')
+            // Check if service worker file exists before registering
+            fetch('/sw.js', { method: 'HEAD' })
+                .then((response) => {
+                if (response.ok) {
+                    return navigator.serviceWorker.register('/sw.js');
+                }
+                else {
+                    throw new Error('Service Worker file not found');
+                }
+            })
                 .then((registration) => {
                 console.log('Service Worker registered:', registration.scope);
                 // Check for updates
@@ -173,7 +181,11 @@ export function registerServiceWorker() {
                 });
             })
                 .catch((error) => {
-                console.error('Service Worker registration failed:', error);
+                // Only log error in development, silently fail in production
+                if (process.env.NODE_ENV === 'development') {
+                    console.warn('Service Worker registration failed (non-critical):', error.message);
+                }
+                // Don't throw error - service worker is optional
             });
         });
     }

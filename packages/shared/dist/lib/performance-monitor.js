@@ -112,9 +112,10 @@ class PerformanceMonitor {
         const responseTime = endTime - startTime;
         this.metrics.apiResponseTime = responseTime;
         this.reportMetric('apiResponseTime', responseTime, { url });
-        // Log slow API calls
+        // Log slow API calls (sanitize URL to prevent exposing sensitive information)
         if (responseTime > 1000) {
-            console.warn(`Slow API call: ${url} took ${responseTime}ms`);
+            const sanitizedUrl = url.replace(/https?:\/\/[^\/]+/, '[backend]');
+            console.warn(`Slow API call: ${sanitizedUrl} took ${responseTime}ms`);
         }
     }
     /**

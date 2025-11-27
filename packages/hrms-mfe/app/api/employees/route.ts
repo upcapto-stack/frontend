@@ -77,20 +77,56 @@ export async function GET(request: NextRequest) {
               pagination: data.pagination,
               message: data.message || 'Employees retrieved successfully'
             })
-          } else {
-            // Better error logging to distinguish between different error types
-            if (response.status === 401) {
-              console.warn(`🔒 Authentication required (401) for backend endpoint - Backend exists but needs auth token`)
-            } else if (response.status === 403) {
-              console.warn(`🚫 Forbidden (403) for backend endpoint - Token valid but insufficient permissions`)
-            } else if (response.status === 404) {
-              console.warn(`❌ Not Found (404) for backend endpoint - Endpoint may not be implemented in backend yet`)
-            } else if (response.status === 503) {
-              console.warn(`⚠️  Service Unavailable (503) for backend endpoint - Backend service is down`)
-            } else {
-              console.warn(`⚠️  Backend API returned ${response.status} for backend endpoint`)
-            }
           }
+
+          // Handle 404 - return empty array for list endpoints
+          if (response.status === 404) {
+            return NextResponse.json({
+              success: true,
+              data: [],
+              pagination: {
+                page: parseInt(searchParams.get('page') || '1'),
+                limit: parseInt(searchParams.get('limit') || '25'),
+                total: 0,
+                totalPages: 0
+              },
+              message: 'No employees found'
+            })
+          }
+
+          // Handle 429 - rate limit
+          if (response.status === 429) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Rate limit exceeded',
+                message: 'Too many requests. Please try again later.'
+              },
+              { status: 429 }
+            )
+          }
+
+          // Handle 500 - server error
+          if (response.status === 500) {
+            console.error('Backend returned 500 error')
+            continue // Try next endpoint
+          }
+
+          // Handle 502/503/504 - service unavailable
+          if ([502, 503, 504].includes(response.status)) {
+            console.warn(`Backend returned ${response.status}, trying next endpoint`)
+            continue // Try next endpoint
+          }
+
+          // Better error logging to distinguish between different error types
+          if (response.status === 401) {
+            console.warn(`🔒 Authentication required (401) for backend endpoint - Backend exists but needs auth token`)
+          } else if (response.status === 403) {
+            console.warn(`🚫 Forbidden (403) for backend endpoint - Token valid but insufficient permissions`)
+          } else {
+            console.warn(`⚠️  Backend API returned ${response.status} for backend endpoint`)
+          }
+          continue
         } catch (error) {
           lastError = error as Error
           console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
@@ -98,8 +134,46 @@ export async function GET(request: NextRequest) {
         }
       }
 
+      // All backend endpoints failed - determine error type
+      const { searchParams } = new URL(request.url)
+      if (response?.status === 404) {
+        return NextResponse.json({
+          success: true,
+          data: [],
+          pagination: {
+            page: parseInt(searchParams.get('page') || '1'),
+            limit: parseInt(searchParams.get('limit') || '25'),
+            total: 0,
+            totalPages: 0
+          },
+          message: 'No employees found'
+        })
+      }
+
+      if (response?.status === 429) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Rate limit exceeded',
+            message: 'Too many requests. Please try again later.'
+          },
+          { status: 429 }
+        )
+      }
+
+      if (response?.status === 500) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Internal server error',
+            message: 'Backend server error. Please try again later.'
+          },
+          { status: 500 }
+        )
+      }
+
+      // Network error or service unavailable
       console.error(`All backend endpoints failed for employees. Last error:`, (lastError as Error)?.message)
-      // Return error instead of mock data
       return NextResponse.json(
         { 
           success: false, 

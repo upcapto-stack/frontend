@@ -66,15 +66,51 @@ export async function GET(request: NextRequest) {
               data: result.data || result,
               message: result.message || 'Stores retrieved successfully'
             })
-          } else {
-            // Check if error response is HTML
-            const contentType = response.headers.get('content-type') || ''
-            if (contentType.includes('text/html')) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
-              continue
-            }
-            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
+
+          // Handle 404 - return empty array for list endpoints
+          if (response.status === 404) {
+            return NextResponse.json({
+              success: true,
+              data: [],
+              message: 'No stores found'
+            })
+          }
+
+          // Handle 429 - rate limit
+          if (response.status === 429) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Rate limit exceeded',
+                message: 'Too many requests. Please try again later.'
+              },
+              { status: 429 }
+            )
+          }
+
+          // Handle 500 - server error
+          if (response.status === 500) {
+            console.error('Backend returned 500 error')
+            continue // Try next endpoint
+          }
+
+          // Handle 502/503/504 - service unavailable
+          if ([502, 503, 504].includes(response.status)) {
+            console.warn(`Backend returned ${response.status}, trying next endpoint`)
+            continue // Try next endpoint
+          }
+
+          // Check if error response is HTML
+          const contentType = response.headers.get('content-type') || ''
+          if (contentType.includes('text/html')) {
+            console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
+            continue
+          }
+
+          // Other errors - log and continue
+          console.warn(`Backend API returned ${response.status} for backend endpoint`)
+          continue
         } catch (error) {
           lastError = error as Error
           console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
@@ -82,6 +118,38 @@ export async function GET(request: NextRequest) {
         }
       }
 
+      // All backend endpoints failed - determine error type
+      if (response?.status === 404) {
+        return NextResponse.json({
+          success: true,
+          data: [],
+          message: 'No stores found'
+        })
+      }
+
+      if (response?.status === 429) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Rate limit exceeded',
+            message: 'Too many requests. Please try again later.'
+          },
+          { status: 429 }
+        )
+      }
+
+      if (response?.status === 500) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Internal server error',
+            message: 'Backend server error. Please try again later.'
+          },
+          { status: 500 }
+        )
+      }
+
+      // Network error or service unavailable
       console.error(`All backend endpoints failed for stores. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
         { 

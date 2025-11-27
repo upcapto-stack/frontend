@@ -63,6 +63,49 @@ export async function GET(request: NextRequest) {
             message: result.message || 'Training progress retrieved successfully'
           })
         }
+
+        // Handle 404 - return empty array for list endpoints
+        if (response.status === 404) {
+          return NextResponse.json({
+            success: true,
+            data: [],
+            pagination: {
+              page: 1,
+              limit: 25,
+              total: 0,
+              totalPages: 0
+            },
+            message: 'No training progress found'
+          })
+        }
+
+        // Handle 429 - rate limit
+        if (response.status === 429) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Rate limit exceeded',
+              message: 'Too many requests. Please try again later.'
+            },
+            { status: 429 }
+          )
+        }
+
+        // Handle 500 - server error
+        if (response.status === 500) {
+          console.error('Backend returned 500 error')
+          continue // Try next endpoint
+        }
+
+        // Handle 502/503/504 - service unavailable
+        if ([502, 503, 504].includes(response.status)) {
+          console.warn(`Backend returned ${response.status}, trying next endpoint`)
+          continue // Try next endpoint
+        }
+
+        // Other errors - log and continue
+        console.warn(`Backend returned ${response.status}`)
+        continue
       } catch (error) {
         lastError = error as Error
         // Don't log URLs to prevent exposing sensitive environment variables
@@ -71,7 +114,44 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // All backend endpoints failed
+    // All backend endpoints failed - determine error type
+    if (response?.status === 404) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+        pagination: {
+          page: 1,
+          limit: 25,
+          total: 0,
+          totalPages: 0
+        },
+        message: 'No training progress found'
+      })
+    }
+
+    if (response?.status === 429) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Rate limit exceeded',
+          message: 'Too many requests. Please try again later.'
+        },
+        { status: 429 }
+      )
+    }
+
+    if (response?.status === 500) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Internal server error',
+          message: 'Backend server error. Please try again later.'
+        },
+        { status: 500 }
+      )
+    }
+
+    // Network error or service unavailable
     console.error(`All backend endpoints failed for training progress. Last error:`, lastError?.message)
     return NextResponse.json(
       { 

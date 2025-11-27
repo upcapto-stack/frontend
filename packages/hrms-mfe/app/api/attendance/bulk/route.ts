@@ -61,9 +61,47 @@ export async function POST(request: NextRequest) {
               data: data.data || data,
               message: data.message || 'Bulk operation completed successfully'
             })
-          } else {
-            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
+
+          // Handle 404 - resource not found
+          if (response.status === 404) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Resource not found',
+                message: 'The requested resource was not found'
+              },
+              { status: 404 }
+            )
+          }
+
+          // Handle 429 - rate limit
+          if (response.status === 429) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: 'Rate limit exceeded',
+                message: 'Too many requests. Please try again later.'
+              },
+              { status: 429 }
+            )
+          }
+
+          // Handle 500 - server error
+          if (response.status === 500) {
+            console.error('Backend returned 500 error')
+            continue // Try next endpoint
+          }
+
+          // Handle 502/503/504 - service unavailable
+          if ([502, 503, 504].includes(response.status)) {
+            console.warn(`Backend returned ${response.status}, trying next endpoint`)
+            continue // Try next endpoint
+          }
+
+          // Other errors - log and continue
+          console.warn(`Backend API returned ${response.status} for backend endpoint`)
+          continue
         } catch (error) {
           lastError = error as Error
           console.warn('Failed to process bulk attendance at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')

@@ -38,13 +38,91 @@ export async function GET(request: NextRequest) {
             message: 'Stats fetched successfully'
           })
         }
+
+        // Handle 404 - return empty stats
+        if (response.status === 404) {
+          return NextResponse.json({
+            success: true,
+            data: {
+              total: 0,
+              active: 0,
+              inactive: 0,
+              pending: 0
+            },
+            message: 'No compliance statistics available'
+          })
+        }
+
+        // Handle 429 - rate limit
+        if (response.status === 429) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Rate limit exceeded',
+              message: 'Too many requests. Please try again later.'
+            },
+            { status: 429 }
+          )
+        }
+
+        // Handle 500 - server error
+        if (response.status === 500) {
+          console.error('Backend returned 500 error')
+          continue // Try next endpoint
+        }
+
+        // Handle 502/503/504 - service unavailable
+        if ([502, 503, 504].includes(response.status)) {
+          console.warn(`Backend returned ${response.status}, trying next endpoint`)
+          continue // Try next endpoint
+        }
+
+        // Other errors - log and continue
+        console.warn(`Backend returned ${response.status}`)
+        continue
       } catch (error) {
         console.warn('Failed to fetch stats from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
 
-    // If all endpoints failed, return error
+    // All backend endpoints failed - determine error type
+    if (response?.status === 404) {
+      return NextResponse.json({
+        success: true,
+        data: {
+          total: 0,
+          active: 0,
+          inactive: 0,
+          pending: 0
+        },
+        message: 'No compliance statistics available'
+      })
+    }
+
+    if (response?.status === 429) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Rate limit exceeded',
+          message: 'Too many requests. Please try again later.'
+        },
+        { status: 429 }
+      )
+    }
+
+    if (response?.status === 500) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Internal server error',
+          message: 'Backend server error. Please try again later.'
+        },
+        { status: 500 }
+      )
+    }
+
+    // Network error or service unavailable
     console.error(`All backend endpoints failed for compliance stats`)
     return NextResponse.json(
       { 

@@ -33,8 +33,74 @@ export async function GET(request: NextRequest) {
           message: data.message || 'Payroll statistics retrieved successfully'
         })
       }
+
+      // Handle 404 - return empty stats
+      if (response.status === 404) {
+        return NextResponse.json({
+          success: true,
+          data: {
+            totalPayroll: 0,
+            totalEmployees: 0,
+            averageSalary: 0,
+            pendingPayslips: 0
+          },
+          message: 'No payroll statistics available'
+        })
+      }
+
+      // Handle 429 - rate limit
+      if (response.status === 429) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Rate limit exceeded',
+            message: 'Too many requests. Please try again later.'
+          },
+          { status: 429 }
+        )
+      }
+
+      // Handle 500 - server error
+      if (response.status === 500) {
+        console.error('Backend returned 500 error')
+        throw new Error('Backend server error')
+      }
+
+      // Handle 502/503/504 - service unavailable
+      if ([502, 503, 504].includes(response.status)) {
+        console.warn(`Backend returned ${response.status}`)
+        throw new Error('Service unavailable')
+      }
+
+      // Other errors
+      console.warn(`Backend returned ${response.status}`)
+      throw new Error(`Backend returned ${response.status}`)
     } catch (backendError) {
       console.error('Backend API error:', backendError)
+      
+      // If it's a known error, return appropriate status
+      if (backendError instanceof Error) {
+        if (backendError.message.includes('429')) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Rate limit exceeded',
+              message: 'Too many requests. Please try again later.'
+            },
+            { status: 429 }
+          )
+        }
+        if (backendError.message.includes('500')) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: 'Internal server error',
+              message: 'Backend server error. Please try again later.'
+            },
+            { status: 500 }
+          )
+        }
+      }
     }
 
     // If all endpoints failed, return error
