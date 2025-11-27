@@ -39,7 +39,7 @@ export async function GET(
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('🔍 Trying to fetch employee from:', backendUrl)
+          console.log('🔍 Trying to fetch employee from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -55,7 +55,7 @@ export async function GET(
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully fetched employee from:', backendUrl)
+            console.log('✅ Successfully fetched employee from backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -63,7 +63,7 @@ export async function GET(
             })
           } else {
             const errorText = await response.text().catch(() => '')
-            console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`❌ Backend API returned ${response.status} for backend endpoint`)
             if (response.status === 404) {
               // Employee not found, break and return 404
               break
@@ -71,7 +71,7 @@ export async function GET(
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? (error as Error)?.message : error)
+          console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? (error as Error)?.message : error)
           continue
         }
       }
@@ -153,7 +153,7 @@ export async function PUT(
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('🔍 Trying to update employee at:', backendUrl)
+          console.log('🔍 Trying to update employee at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'PUT',
@@ -170,7 +170,7 @@ export async function PUT(
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully updated employee at:', backendUrl)
+            console.log('✅ Successfully updated employee at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -178,11 +178,11 @@ export async function PUT(
             })
           } else {
             const errorData = await response.json().catch(() => ({}))
-            console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+            console.warn(`❌ Backend API returned ${response.status} for backend endpoint:`, errorData)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`❌ Failed to update employee at ${backendUrl}:`, error)
+          console.warn('❌ Failed to update employee at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -244,7 +244,7 @@ export async function DELETE(
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('🔍 Trying to delete employee at:', backendUrl)
+          console.log('🔍 Trying to delete employee at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'DELETE',
@@ -260,7 +260,7 @@ export async function DELETE(
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully deleted employee at:', backendUrl)
+            console.log('✅ Successfully deleted employee at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -268,11 +268,11 @@ export async function DELETE(
             })
           } else {
             const errorData = await response.json().catch(() => ({}))
-            console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+            console.warn(`❌ Backend API returned ${response.status} for backend endpoint:`, errorData)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`❌ Failed to delete employee at ${backendUrl}:`, error)
+          console.warn('❌ Failed to delete employee at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch users from:', backendUrl)
+        console.log('🔍 Trying to fetch users from backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'GET',
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully fetched users from:', backendUrl)
+          console.log('✅ Successfully fetched users from backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to create user at:', backendUrl)
+        console.log('🔍 Trying to create user at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -167,7 +167,7 @@ export async function POST(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully created user at:', backendUrl)
+          console.log('✅ Successfully created user at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -175,11 +175,11 @@ export async function POST(request: NextRequest) {
           }, { status: 201 })
         } else {
           const errorData = await response.json().catch(() => ({}))
-          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+          console.warn(`❌ Backend API returned ${response.status} for backend endpoint:`, errorData)
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to create user at ${backendUrl}:`, error)
+        console.warn('❌ Failed to create user at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -248,7 +248,7 @@ export async function PUT(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to update user at:', backendUrl)
+        console.log('🔍 Trying to update user at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'PUT',
@@ -265,7 +265,7 @@ export async function PUT(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully updated user at:', backendUrl)
+          console.log('✅ Successfully updated user at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -279,7 +279,7 @@ export async function PUT(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to update user at ${backendUrl}:`, error)
+        console.warn('❌ Failed to update user at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -337,7 +337,7 @@ export async function DELETE(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to delete user at:', backendUrl)
+        console.log('🔍 Trying to delete user at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'DELETE',
@@ -352,7 +352,7 @@ export async function DELETE(request: NextRequest) {
         })
 
         if (response.ok) {
-          console.log('✅ Successfully deleted user at:', backendUrl)
+          console.log('✅ Successfully deleted user at backend endpoint')
           return NextResponse.json({
             success: true,
             message: 'User deleted successfully'
@@ -365,7 +365,7 @@ export async function DELETE(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to delete user at ${backendUrl}:`, error)
+        console.warn('❌ Failed to delete user at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

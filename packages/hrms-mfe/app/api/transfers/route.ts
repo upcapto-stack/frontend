@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch transfers from:', backendUrl)
+          console.log('Trying to fetch transfers from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully fetched transfers from:', backendUrl)
+            console.log('✅ Successfully fetched transfers from backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -61,11 +61,11 @@ export async function GET(request: NextRequest) {
               message: data.message || 'Transfers retrieved successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to create transfer at:', backendUrl)
+          console.log('Trying to create transfer at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -143,18 +143,18 @@ export async function POST(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully created transfer at:', backendUrl)
+            console.log('✅ Successfully created transfer at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
               message: data.message || 'Transfer request created successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to create transfer at ${backendUrl}:`, error)
+          console.warn('Failed to create transfer at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

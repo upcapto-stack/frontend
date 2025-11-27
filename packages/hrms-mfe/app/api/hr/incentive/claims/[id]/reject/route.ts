@@ -43,7 +43,7 @@ export async function POST(
             })
           }
         } catch (error) {
-          console.warn(`Failed to reject claim at ${backendUrl}:`, error)
+          console.warn('Failed to reject claim at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

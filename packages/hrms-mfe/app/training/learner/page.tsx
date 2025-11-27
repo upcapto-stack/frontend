@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Play, Lock, CheckCircle, Award } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -17,6 +18,7 @@ interface TrainingCard {
 }
 
 export default function LearnerDashboard() {
+  const router = useRouter()
   const [trainings, setTrainings] = useState<TrainingCard[]>([
     {
       id: '1',
@@ -71,6 +73,10 @@ export default function LearnerDashboard() {
           <Card
             key={training.id}
             className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-150 cursor-pointer"
+            onClick={() => {
+              // Navigate to training detail page
+              router.push(`/training/learner/${training.id}`)
+            }}
           >
             <div className="relative">
               {/* Thumbnail */}
@@ -109,6 +115,16 @@ export default function LearnerDashboard() {
                   className="bg-[#0062FF] hover:bg-[#0052E6]"
                   size="sm"
                   disabled={training.status === 'Assigned'}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    if (training.progress === 100) {
+                      // View certificate
+                      router.push(`/training/learner/${training.id}/certificate`)
+                    } else {
+                      // Start/Continue training
+                      router.push(`/training/learner/${training.id}`)
+                    }
+                  }}
                 >
                   {training.progress === 100 ? (
                     <>

@@ -39,11 +39,24 @@ function mockLogin(email, role) {
   localStorage.setItem('user_data', JSON.stringify(mockUser))
   
   const maxAge = 30 * 24 * 60 * 60 // 30 days
-  document.cookie = `access_token=${mockAccessToken}; path=/; max-age=${maxAge}; SameSite=lax`
-  document.cookie = `refresh_token=${mockRefreshToken}; path=/; max-age=${maxAge}; SameSite=lax`
+  // Set cookies with proper domain and path
+  document.cookie = `access_token=${mockAccessToken}; path=/; max-age=${maxAge}; SameSite=lax; Secure=false`
+  document.cookie = `refresh_token=${mockRefreshToken}; path=/; max-age=${maxAge}; SameSite=lax; Secure=false`
+  // Also set userRole cookie for middleware compatibility
+  document.cookie = `userRole=${role}; path=/; max-age=${maxAge}; SameSite=lax; Secure=false`
   
   console.log('✅ Mock login successful!', mockUser)
-  window.location.href = '/dashboard'
+  console.log('🔑 Token:', mockAccessToken)
+  console.log('👤 Role:', role)
+  
+  // Role-based redirect
+  if (role === 'super-admin' || role === 'super_admin') {
+    window.location.href = '/super-admin'
+  } else if (role === 'admin' || role === 'tenant-admin') {
+    window.location.href = '/tenant-admin'
+  } else {
+    window.location.href = '/dashboard'
+  }
 }
 
 // Use करें:

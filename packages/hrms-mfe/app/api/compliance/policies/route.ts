@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch policies from ${backendUrl}:`, error)
+          console.warn('Failed to fetch policies from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
             }, { status: 201 })
           }
         } catch (error) {
-          console.warn(`Failed to create policy at ${backendUrl}:`, error)
+          console.warn('Failed to create policy at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

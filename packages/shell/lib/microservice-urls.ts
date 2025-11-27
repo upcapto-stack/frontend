@@ -56,8 +56,8 @@ export function getMicroserviceUrl(
     }
     
     // If envVar is undefined or empty, log detailed error
+    // Don't log envVar value to prevent exposing sensitive URLs
     console.error(`❌ ${serviceName} URL (NEXT_PUBLIC_${serviceName.toUpperCase()}_URL) is not set!`)
-    console.error(`   envVar value:`, envVar)
     console.error(`   envVar type:`, typeof envVar)
     console.error(`   This variable needs to be set at BUILD TIME in Pipeline Variables, not just App Service Configuration!`)
 

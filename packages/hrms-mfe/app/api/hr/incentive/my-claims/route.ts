@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch my claims from ${backendUrl}:`, error)
+          console.warn('Failed to fetch my claims from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server'
 // Define role-based route access
 const roleRoutes = {
   'super-admin': [
+    '/super-admin',
     '/admin/super-admin',
     '/admin',
     '/admin/companies',

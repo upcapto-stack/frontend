@@ -60,7 +60,7 @@ export async function GET(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`Failed to fetch letter from ${backendUrl}:`, error)
+        console.warn('Failed to fetch letter from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -136,7 +136,7 @@ export async function PUT(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`Failed to update letter at ${backendUrl}:`, error)
+        console.warn('Failed to update letter at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

@@ -36,7 +36,7 @@ export async function GET(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch tenant from:', backendUrl)
+        console.log('🔍 Trying to fetch tenant from backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'GET',
@@ -55,7 +55,7 @@ export async function GET(
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully fetched tenant from:', backendUrl)
+          console.log('✅ Successfully fetched tenant from backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -73,7 +73,7 @@ export async function GET(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -134,7 +134,7 @@ export async function PUT(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to update tenant at:', backendUrl)
+        console.log('🔍 Trying to update tenant at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'PUT',
@@ -154,7 +154,7 @@ export async function PUT(
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully updated tenant at:', backendUrl)
+          console.log('✅ Successfully updated tenant at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -172,7 +172,7 @@ export async function PUT(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to update tenant at ${backendUrl}:`, error)
+        console.warn('❌ Failed to update tenant at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -232,7 +232,7 @@ export async function DELETE(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to delete tenant at:', backendUrl)
+        console.log('🔍 Trying to delete tenant at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'DELETE',
@@ -250,7 +250,7 @@ export async function DELETE(
         })
 
         if (response.ok || response.status === 204) {
-          console.log('✅ Successfully deleted tenant at:', backendUrl)
+          console.log('✅ Successfully deleted tenant at backend endpoint')
           return NextResponse.json({
             success: true,
             message: 'Tenant deleted successfully'
@@ -267,7 +267,7 @@ export async function DELETE(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to delete tenant at ${backendUrl}:`, error)
+        console.warn('❌ Failed to delete tenant at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

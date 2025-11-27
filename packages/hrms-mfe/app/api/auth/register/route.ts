@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('🔍 Trying to register employee at:', backendUrl)
+          console.log('🔍 Trying to register employee at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully registered employee at:', backendUrl)
+            console.log('✅ Successfully registered employee at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -55,11 +55,11 @@ export async function POST(request: NextRequest) {
             })
           } else {
             const errorData = await response.json().catch(() => ({}))
-            console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+            console.warn(`❌ Backend API returned ${response.status} for backend endpoint:`, errorData)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`❌ Failed to register employee at ${backendUrl}:`, error)
+          console.warn('❌ Failed to register employee at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

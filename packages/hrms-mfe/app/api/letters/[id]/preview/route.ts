@@ -57,7 +57,7 @@ export async function GET(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`Failed to fetch letter preview from ${backendUrl}:`, error)
+        console.warn('Failed to fetch letter preview from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

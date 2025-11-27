@@ -47,12 +47,12 @@ export default function SuperAdminDashboard() {
     if (adminMfeUrl.startsWith('/')) {
       // It's a relative path, convert to full URL using current origin
       adminMfeUrl = window.location.origin + adminMfeUrl
-      console.log('🔄 Converted relative path to full URL:', adminMfeUrl)
+      // Don't log URLs to prevent exposing sensitive environment variables
     }
 
     // Redirect to Admin MFE
     const redirectUrl = `${adminMfeUrl}/super-admin`
-    console.log('🔄 Redirecting Super Admin to Admin MFE:', redirectUrl)
+    // Don't log URLs to prevent exposing sensitive environment variables
     
     // Small delay to show loading state
     setTimeout(() => {

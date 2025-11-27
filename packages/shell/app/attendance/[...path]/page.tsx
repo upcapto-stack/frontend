@@ -78,7 +78,7 @@ export default function AttendanceCatchAll() {
         }
         
         sessionStorage.setItem('hrms_referrer', referrerUrl)
-        console.log('✅ Stored shell dashboard URL as HRMS referrer:', referrerUrl, 'for role:', role)
+        // Don't log URLs to prevent exposing sensitive environment variables
       }
 
       // Build the target URL

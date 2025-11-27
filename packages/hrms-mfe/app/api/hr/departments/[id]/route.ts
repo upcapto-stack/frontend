@@ -41,7 +41,8 @@ export async function GET(
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch department from ${backendUrl}:`, error)
+          // Don't log URLs to prevent exposing sensitive environment variables
+          console.warn('Failed to fetch department from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -100,7 +101,8 @@ export async function PUT(
             })
           }
         } catch (error) {
-          console.warn(`Failed to update department at ${backendUrl}:`, error)
+          // Don't log URLs to prevent exposing sensitive environment variables
+          console.warn('Failed to update department at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -161,7 +163,8 @@ export async function DELETE(
             })
           }
         } catch (error) {
-          console.warn(`Failed to delete department at ${backendUrl}:`, error)
+          // Don't log URLs to prevent exposing sensitive environment variables
+          console.warn('Failed to delete department at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

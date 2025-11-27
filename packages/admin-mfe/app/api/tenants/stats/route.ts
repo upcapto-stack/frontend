@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch tenant stats from:', backendUrl)
+        console.log('🔍 Trying to fetch tenant stats from backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'GET',
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully fetched tenant stats from:', backendUrl)
+          console.log('✅ Successfully fetched tenant stats from backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

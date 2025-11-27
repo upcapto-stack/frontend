@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch deductions from:', backendUrl)
+          console.log('Trying to fetch deductions from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -53,18 +53,18 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully fetched deductions from:', backendUrl)
+            console.log('✅ Successfully fetched deductions from backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
               message: data.message || 'Deductions retrieved successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to add deduction at:', backendUrl)
+          console.log('Trying to add deduction at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -182,18 +182,18 @@ export async function POST(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully added deduction at:', backendUrl)
+            console.log('✅ Successfully added deduction at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
               message: data.message || 'Deduction added successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to add deduction at ${backendUrl}:`, error)
+          console.warn('Failed to add deduction at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -252,7 +252,7 @@ export async function PUT(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to update deduction at:', backendUrl)
+          console.log('Trying to update deduction at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'PUT',
@@ -269,18 +269,18 @@ export async function PUT(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully updated deduction at:', backendUrl)
+            console.log('✅ Successfully updated deduction at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
               message: data.message || 'Deduction updated successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to update deduction at ${backendUrl}:`, error)
+          console.warn('Failed to update deduction at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -336,7 +336,7 @@ export async function DELETE(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to delete deduction at:', backendUrl)
+          console.log('Trying to delete deduction at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'DELETE',
@@ -352,17 +352,17 @@ export async function DELETE(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully deleted deduction at:', backendUrl)
+            console.log('✅ Successfully deleted deduction at backend endpoint')
             return NextResponse.json({
               success: true,
               message: data.message || 'Deduction deleted successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to delete deduction at ${backendUrl}:`, error)
+          console.warn('Failed to delete deduction at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

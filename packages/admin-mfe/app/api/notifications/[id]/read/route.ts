@@ -36,7 +36,7 @@ export async function PUT(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to mark notification as read at:', backendUrl)
+        console.log('🔍 Trying to mark notification as read at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'PUT',
@@ -55,7 +55,7 @@ export async function PUT(
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully marked notification as read at:', backendUrl)
+          console.log('✅ Successfully marked notification as read at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -73,7 +73,7 @@ export async function PUT(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to mark notification as read at ${backendUrl}:`, error)
+        console.warn('❌ Failed to mark notification as read at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

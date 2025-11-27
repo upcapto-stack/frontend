@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to process payroll at:', backendUrl)
+          console.log('Trying to process payroll at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -46,18 +46,18 @@ export async function POST(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully started payroll processing at:', backendUrl)
+            console.log('✅ Successfully started payroll processing at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
               message: data.message || 'Payroll processing started successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to process payroll at ${backendUrl}:`, error)
+          console.warn('Failed to process payroll at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
             })
           }
         } catch (error) {
-          console.warn(`Failed to validate export at ${backendUrl}:`, error)
+          console.warn('Failed to validate export at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

@@ -83,7 +83,7 @@ export default function PurchaseCatchAll() {
         }
         
         sessionStorage.setItem('inventory_referrer', referrerUrl)
-        console.log('✅ Stored shell dashboard URL as Inventory referrer:', referrerUrl, 'for role:', role)
+        // Don't log URLs to prevent exposing sensitive environment variables
       }
 
       // Build the target URL (purchase routes go to inventory microservice)

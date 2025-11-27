@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch tenants from:', backendUrl)
+        console.log('🔍 Trying to fetch tenants from backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'GET',
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully fetched tenants from:', backendUrl)
+          console.log('✅ Successfully fetched tenants from backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to create tenant at:', backendUrl)
+        console.log('🔍 Trying to create tenant at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully created tenant at:', backendUrl)
+          console.log('✅ Successfully created tenant at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result || newTenant,
@@ -215,11 +215,11 @@ export async function POST(request: NextRequest) {
           }, { status: 201 })
         } else {
           const errorData = await response.json().catch(() => ({}))
-          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+          console.warn(`❌ Backend API returned ${response.status} for backend endpoint:`, errorData)
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to create tenant at ${backendUrl}:`, error)
+        console.warn('❌ Failed to create tenant at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

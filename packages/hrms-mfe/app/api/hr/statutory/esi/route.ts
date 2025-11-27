@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
             }, { status: 201 })
           }
         } catch (error) {
-          console.warn(`Failed to generate ESI export at ${backendUrl}:`, error)
+          console.warn('Failed to generate ESI export at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

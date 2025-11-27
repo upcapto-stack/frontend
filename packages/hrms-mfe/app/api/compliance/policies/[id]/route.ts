@@ -46,7 +46,7 @@ export async function GET(
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch policy from ${backendUrl}:`, error)
+          console.warn('Failed to fetch policy from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -116,7 +116,7 @@ export async function PUT(
             })
           }
         } catch (error) {
-          console.warn(`Failed to update policy at ${backendUrl}:`, error)
+          console.warn('Failed to update policy at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -190,7 +190,7 @@ export async function DELETE(
             })
           }
         } catch (error) {
-          console.warn(`Failed to delete policy at ${backendUrl}:`, error)
+          console.warn('Failed to delete policy at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

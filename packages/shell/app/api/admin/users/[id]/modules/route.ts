@@ -36,7 +36,7 @@ export async function POST(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to assign modules to user at:', backendUrl)
+        console.log('🔍 Trying to assign modules to user at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -53,7 +53,7 @@ export async function POST(
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully assigned modules at:', backendUrl)
+          console.log('✅ Successfully assigned modules at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -62,7 +62,7 @@ export async function POST(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to assign modules at ${backendUrl}:`, error)
+        console.warn('❌ Failed to assign modules at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -119,7 +119,7 @@ export async function PUT(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to update user modules at:', backendUrl)
+        console.log('🔍 Trying to update user modules at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'PUT',
@@ -136,7 +136,7 @@ export async function PUT(
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully updated modules at:', backendUrl)
+          console.log('✅ Successfully updated modules at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -145,7 +145,7 @@ export async function PUT(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to update modules at ${backendUrl}:`, error)
+        console.warn('❌ Failed to update modules at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

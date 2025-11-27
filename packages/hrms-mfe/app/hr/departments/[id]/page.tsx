@@ -30,8 +30,11 @@ export default function DepartmentDetailPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (deptId) {
+    if (deptId && deptId !== 'undefined') {
       fetchDepartment()
+    } else {
+      setLoading(false)
+      setDepartment(null)
     }
   }, [deptId])
 
@@ -97,12 +100,19 @@ export default function DepartmentDetailPage() {
               <p className="text-gray-600 dark:text-gray-400">{department.code}</p>
             </div>
           </div>
-          <Link href={`/hr/departments/${department.id}/edit`}>
-            <Button>
+          {department.id && department.id !== 'undefined' ? (
+            <Link href={`/hr/departments/${department.id}/edit`}>
+              <Button>
+                <Edit className="h-4 w-4 mr-2" />
+                Edit Department
+              </Button>
+            </Link>
+          ) : (
+            <Button disabled>
               <Edit className="h-4 w-4 mr-2" />
               Edit Department
             </Button>
-          </Link>
+          )}
         </div>
 
         {/* Department Details */}

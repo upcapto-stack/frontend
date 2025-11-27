@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch activities from:', backendUrl)
+        console.log('🔍 Trying to fetch activities from backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'GET',
@@ -36,15 +36,16 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const data = await response.json()
-          console.log('✅ Successfully fetched activities from:', backendUrl)
+          console.log('✅ Successfully fetched activities from backend endpoint')
           return NextResponse.json(data.data || data)
         } else {
           const errorData = await response.json().catch(() => ({}))
-          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+          console.warn(`❌ Backend API returned ${response.status} for backend endpoint:`, errorData)
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to fetch activities from ${backendUrl}:`, error)
+        // Don't log URLs to prevent exposing sensitive environment variables
+        console.warn('❌ Failed to fetch activities from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

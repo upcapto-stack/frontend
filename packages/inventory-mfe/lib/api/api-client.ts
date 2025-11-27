@@ -49,7 +49,9 @@ apiClient.interceptors.response.use(
       ? new Date().getTime() - error.config.metadata.startTime.getTime()
       : 0
     
-    console.error(`❌ API Error: ${error.config?.method?.toUpperCase()} ${error.config?.url} (${duration}ms)`, error.response?.data || error.message)
+    // Sanitize URL to prevent exposing sensitive information
+    const sanitizedUrl = error.config?.url ? error.config.url.replace(/https?:\/\/[^\/]+/, '[backend]') : '[unknown]'
+    console.error(`❌ API Error: ${error.config?.method?.toUpperCase()} ${sanitizedUrl} (${duration}ms)`, error.response?.data || error.message)
     
     // Handle common errors
     if (error.response?.status === 401) {

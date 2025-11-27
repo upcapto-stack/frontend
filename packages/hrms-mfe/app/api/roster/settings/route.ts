@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch roster settings from:', backendUrl)
+          console.log('Trying to fetch roster settings from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -76,12 +76,12 @@ export async function GET(request: NextRequest) {
             const text = await response.clone().text()
             
             if (contentType.includes('text/html') || text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
-              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
               continue
             }
             
             const data = JSON.parse(text)
-            console.log('✅ Successfully fetched roster settings from:', backendUrl)
+            console.log('✅ Successfully fetched roster settings from backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data
@@ -90,14 +90,14 @@ export async function GET(request: NextRequest) {
             // Check if error response is HTML
             const contentType = response.headers.get('content-type') || ''
             if (contentType.includes('text/html')) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to save roster settings to:', backendUrl)
+          console.log('Trying to save roster settings to backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -173,12 +173,12 @@ export async function POST(request: NextRequest) {
             const text = await response.clone().text()
             
             if (contentType.includes('text/html') || text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
-              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
               continue
             }
             
             const data = JSON.parse(text)
-            console.log('✅ Successfully saved roster settings to:', backendUrl)
+            console.log('✅ Successfully saved roster settings to backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -188,14 +188,14 @@ export async function POST(request: NextRequest) {
             // Check if error response is HTML
             const contentType = response.headers.get('content-type') || ''
             if (contentType.includes('text/html')) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to save to ${backendUrl}:`, error)
+          console.warn('Failed to save to backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -254,7 +254,7 @@ export async function PUT(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to update roster settings at:', backendUrl)
+          console.log('Trying to update roster settings at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'PUT',
@@ -275,12 +275,12 @@ export async function PUT(request: NextRequest) {
             const text = await response.clone().text()
             
             if (contentType.includes('text/html') || text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
-              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
               continue
             }
             
             const data = JSON.parse(text)
-            console.log('✅ Successfully updated roster settings at:', backendUrl)
+            console.log('✅ Successfully updated roster settings at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -290,14 +290,14 @@ export async function PUT(request: NextRequest) {
             // Check if error response is HTML
             const contentType = response.headers.get('content-type') || ''
             if (contentType.includes('text/html')) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to update at ${backendUrl}:`, error)
+          console.warn('Failed to update at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

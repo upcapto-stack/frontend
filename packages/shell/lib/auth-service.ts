@@ -98,10 +98,8 @@ class AuthService {
       // Build full API URL
       const loginUrl = this.getFullApiUrl('/auth/login')
       
-      // Log URL in development for debugging
-      if (process.env.NODE_ENV === 'development') {
-        console.log('🔐 Login URL:', loginUrl)
-      }
+      // Don't log URLs to prevent exposing sensitive environment variables
+      // URL logging removed for security
       
       const response = await fetch(loginUrl, {
         method: 'POST',

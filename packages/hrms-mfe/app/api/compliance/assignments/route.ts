@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch assignments from ${backendUrl}:`, error)
+          console.warn('Failed to fetch assignments from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
             }, { status: 201 })
           }
         } catch (error) {
-          console.warn(`Failed to create assignment at ${backendUrl}:`, error)
+          console.warn('Failed to create assignment at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

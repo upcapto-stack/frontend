@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch letters from ${backendUrl}:`, error)
+          console.warn('Failed to fetch letters from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -178,7 +178,7 @@ export async function POST(request: NextRequest) {
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to create letter at ${backendUrl}:`, error)
+          console.warn('Failed to create letter at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

@@ -72,7 +72,7 @@ export function getGatewayInfoMessage(): string {
 export function validateAndRejectGatewayInfo(data: any, backendUrl?: string): boolean {
   if (shouldRejectGatewayInfo(data)) {
     if (backendUrl) {
-      console.warn(`⚠️  Gateway info received instead of data from ${backendUrl} - Backend proxy not forwarding correctly`)
+      console.warn(`⚠️  Gateway info received instead of data from backend endpoint - Backend proxy not forwarding correctly`)
     } else {
       console.warn('⚠️  Gateway info received instead of data - Backend proxy not forwarding correctly')
     }

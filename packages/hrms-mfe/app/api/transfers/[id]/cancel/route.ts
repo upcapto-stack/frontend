@@ -29,7 +29,7 @@ export async function POST(
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to cancel transfer at:', backendUrl)
+          console.log('Trying to cancel transfer at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -45,18 +45,18 @@ export async function POST(
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully cancelled transfer at:', backendUrl)
+            console.log('✅ Successfully cancelled transfer at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
               message: data.message || 'Transfer cancelled successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to cancel transfer at ${backendUrl}:`, error)
+          console.warn('Failed to cancel transfer at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

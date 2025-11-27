@@ -55,7 +55,7 @@ export async function PATCH(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to update task status at:', backendUrl)
+        console.log('🔍 Trying to update task status at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'PATCH',
@@ -75,7 +75,7 @@ export async function PATCH(
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully updated task status at:', backendUrl)
+          console.log('✅ Successfully updated task status at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -93,7 +93,7 @@ export async function PATCH(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to update task status at ${backendUrl}:`, error)
+        console.warn('❌ Failed to update task status at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

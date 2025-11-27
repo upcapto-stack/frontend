@@ -68,7 +68,8 @@ export async function GET(request: NextRequest) {
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch departments from ${backendUrl}:`, error)
+          // Don't log URLs to prevent exposing sensitive environment variables
+          console.warn('Failed to fetch departments from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -133,7 +134,8 @@ export async function POST(request: NextRequest) {
             }, { status: 201 })
           }
         } catch (error) {
-          console.warn(`Failed to create department at ${backendUrl}:`, error)
+          // Don't log URLs to prevent exposing sensitive environment variables
+          console.warn('Failed to create department at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

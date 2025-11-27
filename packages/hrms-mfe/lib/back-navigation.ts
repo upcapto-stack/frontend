@@ -212,18 +212,20 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
       
       // Validate: Only use referrer if it's from shell
       if (isShellUrl(storedReferrer)) {
-        console.log('✅ Using validated stored referrer:', storedReferrer)
+        // Don't log URLs to prevent exposing sensitive environment variables
         sessionStorage.removeItem(referrerKey)
         window.location.href = storedReferrer
         return
       } else {
         // Invalid referrer (from another microservice) - remove it and continue
-        console.warn('⚠️ Stored referrer is not from shell, ignoring:', storedReferrer)
+        // Don't log URLs to prevent exposing sensitive environment variables
+        console.warn('⚠️ Stored referrer is not from shell, ignoring')
         sessionStorage.removeItem(referrerKey)
       }
     } catch (error) {
       // Invalid URL format - remove it and continue
-      console.warn('⚠️ Invalid stored referrer URL format, removing:', storedReferrer)
+      // Don't log URLs to prevent exposing sensitive environment variables
+      console.warn('⚠️ Invalid stored referrer URL format, removing')
       sessionStorage.removeItem(referrerKey)
     }
   }
@@ -252,7 +254,7 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
   // This is ALWAYS valid and will work
   if (shellUrlValid && shellUrlObj) {
     const dashboardUrl = getDashboardUrl(SHELL_URL)
-    console.log('🔙 Back navigation to dashboard:', dashboardUrl)
+    // Don't log URLs to prevent exposing sensitive environment variables
     window.location.href = dashboardUrl
     return
   }
@@ -276,7 +278,7 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
           const region = hostParts.length > 1 ? hostParts[1] : 'centralindia-01'
           const fallbackShellUrl = `https://${shellAppServiceName}.${region}.azurewebsites.net`
           const dashboardUrl = getDashboardUrl(fallbackShellUrl)
-          console.log('🔙 Back navigation (Azure fallback):', dashboardUrl)
+          // Don't log URLs to prevent exposing sensitive environment variables
           window.location.href = dashboardUrl
           return
         }
@@ -287,7 +289,7 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
     if (currentHost.includes('localhost') || currentHost.includes('127.0.0.1')) {
       const fallbackShellUrl = window.location.origin.replace(/:\d+$/, ':3000')
       const dashboardUrl = getDashboardUrl(fallbackShellUrl)
-      console.log('🔙 Back navigation (localhost fallback):', dashboardUrl)
+      // Don't log URLs to prevent exposing sensitive environment variables
       window.location.href = dashboardUrl
       return
     }

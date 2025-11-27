@@ -41,7 +41,7 @@ export async function GET(
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch Form-16 from ${backendUrl}:`, error)
+          console.warn('Failed to fetch Form-16 from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

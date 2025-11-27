@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('🔍 Trying to fetch dashboard stats from:', backendUrl)
+          console.log('🔍 Trying to fetch dashboard stats from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const responseData = await response.json()
-            console.log('✅ Successfully fetched dashboard stats from:', backendUrl)
+            console.log('✅ Successfully fetched dashboard stats from backend endpoint')
             console.log('📊 Response data:', JSON.stringify(responseData).substring(0, 200))
             return NextResponse.json({
               success: true,
@@ -53,12 +53,12 @@ export async function GET(request: NextRequest) {
             })
           } else {
             const errorText = await response.text().catch(() => '')
-            console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`❌ Backend API returned ${response.status} for backend endpoint`)
             console.warn(`Error response:`, errorText.substring(0, 200))
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? (error as Error)?.message : error)
+          console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? (error as Error)?.message : error)
           continue
         }
       }

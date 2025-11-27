@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch roster from:', backendUrl)
+          console.log('Trying to fetch roster from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -79,14 +79,14 @@ export async function GET(request: NextRequest) {
           if (response.ok) {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
               continue
             }
             if (parsed.error) {
-              console.warn(`Failed to parse response from ${backendUrl}:`, parsed.error)
+              console.warn('Failed to parse response from backend endpoint:', parsed.error)
               continue
             }
-            console.log('✅ Successfully fetched roster from:', backendUrl)
+            console.log('✅ Successfully fetched roster from backend endpoint')
             return NextResponse.json({
               success: true,
               data: parsed.data?.data || parsed.data
@@ -94,14 +94,14 @@ export async function GET(request: NextRequest) {
           } else {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to create roster at:', backendUrl)
+          console.log('Trying to create roster at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -180,14 +180,14 @@ export async function POST(request: NextRequest) {
           if (response.ok) {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
               continue
             }
             if (parsed.error) {
-              console.warn(`Failed to parse response from ${backendUrl}:`, parsed.error)
+              console.warn('Failed to parse response from backend endpoint:', parsed.error)
               continue
             }
-            console.log('✅ Successfully created roster at:', backendUrl)
+            console.log('✅ Successfully created roster at backend endpoint')
             const rosterData = parsed.data?.data || parsed.data
             // Send notification
             await sendRosterNotification(rosterData)
@@ -199,14 +199,14 @@ export async function POST(request: NextRequest) {
           } else {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to create roster at ${backendUrl}:`, error)
+          console.warn('Failed to create roster at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -266,7 +266,7 @@ export async function PUT(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to update roster at:', backendUrl)
+          console.log('Trying to update roster at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'PUT',
@@ -284,14 +284,14 @@ export async function PUT(request: NextRequest) {
           if (response.ok) {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
               continue
             }
             if (parsed.error) {
-              console.warn(`Failed to parse response from ${backendUrl}:`, parsed.error)
+              console.warn('Failed to parse response from backend endpoint:', parsed.error)
               continue
             }
-            console.log('✅ Successfully updated roster at:', backendUrl)
+            console.log('✅ Successfully updated roster at backend endpoint')
             const rosterData = parsed.data?.data || parsed.data
             // Send notification if store or shift changed
             if (body.storeId || body.shift) {
@@ -305,14 +305,14 @@ export async function PUT(request: NextRequest) {
           } else {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to update roster at ${backendUrl}:`, error)
+          console.warn('Failed to update roster at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -373,7 +373,7 @@ export async function DELETE(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to delete roster at:', backendUrl)
+          console.log('Trying to delete roster at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'DELETE',
@@ -390,10 +390,10 @@ export async function DELETE(request: NextRequest) {
           if (response.ok) {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
               continue
             }
-            console.log('✅ Successfully deleted roster at:', backendUrl)
+            console.log('✅ Successfully deleted roster at backend endpoint')
             return NextResponse.json({
               success: true,
               message: parsed.data?.message || 'Roster deleted successfully'
@@ -401,14 +401,14 @@ export async function DELETE(request: NextRequest) {
           } else {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to delete roster at ${backendUrl}:`, error)
+          console.warn('Failed to delete roster at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

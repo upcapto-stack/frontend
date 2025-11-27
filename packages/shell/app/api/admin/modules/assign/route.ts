@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to assign module at:', backendUrl)
+        console.log('🔍 Trying to assign module at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully assigned module at:', backendUrl)
+          console.log('✅ Successfully assigned module at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to assign module at ${backendUrl}:`, error)
+        console.warn('❌ Failed to assign module at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -114,7 +114,7 @@ export async function DELETE(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to remove module at:', backendUrl)
+        console.log('🔍 Trying to remove module at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'DELETE',
@@ -129,7 +129,7 @@ export async function DELETE(request: NextRequest) {
         })
 
         if (response.ok) {
-          console.log('✅ Successfully removed module at:', backendUrl)
+          console.log('✅ Successfully removed module at backend endpoint')
           return NextResponse.json({
             success: true,
             message: 'Module removed successfully'
@@ -137,7 +137,7 @@ export async function DELETE(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to remove module at ${backendUrl}:`, error)
+        console.warn('❌ Failed to remove module at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

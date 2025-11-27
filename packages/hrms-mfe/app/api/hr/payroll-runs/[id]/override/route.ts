@@ -47,7 +47,7 @@ export async function POST(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to create payroll override at:', backendUrl)
+        console.log('🔍 Trying to create payroll override at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -70,7 +70,7 @@ export async function POST(
 
         if (response.ok || response.status === 201) {
           const result = await response.json()
-          console.log('✅ Successfully created payroll override at:', backendUrl)
+          console.log('✅ Successfully created payroll override at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -88,7 +88,7 @@ export async function POST(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to create payroll override at ${backendUrl}:`, error)
+        console.warn('❌ Failed to create payroll override at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

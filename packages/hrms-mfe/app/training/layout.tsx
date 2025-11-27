@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { 
   BookOpen, 
   Users, 
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-export default function TrainerLayout({
+function TrainerLayoutContent({
   children,
 }: {
   children: React.ReactNode
@@ -25,6 +25,24 @@ export default function TrainerLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  // Check if employee view
+  const isEmployeeView = 
+    pathname?.includes('/learner') || 
+    searchParams?.get('view') === 'employee' ||
+    (typeof window !== 'undefined' && (() => {
+      try {
+        const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
+        if (userData) {
+          const user = JSON.parse(userData)
+          return user.role?.toLowerCase() === 'employee'
+        }
+      } catch (e) {
+        // Ignore
+      }
+      return false
+    })())
 
   // Close sidebar on route change (mobile)
   useEffect(() => {
@@ -57,6 +75,15 @@ export default function TrainerLayout({
       return pathname === '/training' || pathname === '/training/'
     }
     return pathname?.startsWith(href)
+  }
+
+  // If employee view, render without trainer sidebar
+  if (isEmployeeView) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] dark:bg-gray-900">
+        {children}
+      </div>
+    )
   }
 
   return (
@@ -208,6 +235,18 @@ export default function TrainerLayout({
         />
       )}
     </div>
+  )
+}
+
+export default function TrainerLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#F8FAFC] dark:bg-gray-900">{children}</div>}>
+      <TrainerLayoutContent>{children}</TrainerLayoutContent>
+    </Suspense>
   )
 }
 

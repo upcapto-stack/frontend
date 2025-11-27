@@ -83,7 +83,7 @@ export default function CRMCatchAll() {
         }
         
         sessionStorage.setItem('crm_referrer', referrerUrl)
-        console.log('✅ Stored shell dashboard URL as CRM referrer:', referrerUrl, 'for role:', role)
+        // Don't log URLs to prevent exposing sensitive environment variables
       }
 
       // Build the target URL

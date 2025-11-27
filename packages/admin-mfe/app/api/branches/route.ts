@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch branches from:', backendUrl)
+        console.log('🔍 Trying to fetch branches from backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'GET',
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully fetched branches from:', backendUrl)
+          console.log('✅ Successfully fetched branches from backend endpoint')
           
           // Transform backend response to match frontend format
           const branches = (result.data || result).map((store: any) => ({
@@ -76,11 +76,11 @@ export async function GET(request: NextRequest) {
             message: result.message || 'Branches retrieved successfully'
           })
         } else {
-          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}`)
+          console.warn(`❌ Backend API returned ${response.status} for backend endpoint`)
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to fetch from ${backendUrl}:`, error)
+        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to create branch at:', backendUrl)
+        console.log('🔍 Trying to create branch at backend endpoint')
         
         // Transform frontend format to backend format
         const backendPayload = {
@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully created branch at:', backendUrl)
+          console.log('✅ Successfully created branch at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -174,11 +174,11 @@ export async function POST(request: NextRequest) {
           })
         } else {
           const errorData = await response.json().catch(() => ({}))
-          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+          console.warn(`❌ Backend API returned ${response.status} for backend endpoint:`, errorData)
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to create branch at ${backendUrl}:`, error)
+        console.warn('❌ Failed to create branch at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

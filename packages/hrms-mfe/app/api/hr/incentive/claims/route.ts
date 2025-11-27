@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
             })
           }
         } catch (error) {
-          console.warn(`Failed to fetch claims from ${backendUrl}:`, error)
+          console.warn('Failed to fetch claims from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
             }, { status: 201 })
           }
         } catch (error) {
-          console.warn(`Failed to create claim at ${backendUrl}:`, error)
+          console.warn('Failed to create claim at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

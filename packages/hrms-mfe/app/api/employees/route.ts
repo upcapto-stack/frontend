@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch employees from:', backendUrl)
+          console.log('Trying to fetch employees from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully fetched employees from:', backendUrl)
+            console.log('✅ Successfully fetched employees from backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -80,20 +80,20 @@ export async function GET(request: NextRequest) {
           } else {
             // Better error logging to distinguish between different error types
             if (response.status === 401) {
-              console.warn(`🔒 Authentication required (401) for ${backendUrl} - Backend exists but needs auth token`)
+              console.warn(`🔒 Authentication required (401) for backend endpoint - Backend exists but needs auth token`)
             } else if (response.status === 403) {
-              console.warn(`🚫 Forbidden (403) for ${backendUrl} - Token valid but insufficient permissions`)
+              console.warn(`🚫 Forbidden (403) for backend endpoint - Token valid but insufficient permissions`)
             } else if (response.status === 404) {
-              console.warn(`❌ Not Found (404) for ${backendUrl} - Endpoint may not be implemented in backend yet`)
+              console.warn(`❌ Not Found (404) for backend endpoint - Endpoint may not be implemented in backend yet`)
             } else if (response.status === 503) {
-              console.warn(`⚠️  Service Unavailable (503) for ${backendUrl} - Backend service is down`)
+              console.warn(`⚠️  Service Unavailable (503) for backend endpoint - Backend service is down`)
             } else {
-              console.warn(`⚠️  Backend API returned ${response.status} for ${backendUrl}`)
+              console.warn(`⚠️  Backend API returned ${response.status} for backend endpoint`)
             }
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
@@ -157,7 +157,7 @@ export async function POST(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to create employee at:', backendUrl)
+          console.log('Trying to create employee at backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'POST',
@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully created employee at:', backendUrl)
+            console.log('✅ Successfully created employee at backend endpoint')
             return NextResponse.json({
               success: true,
               data: data.data || data,
@@ -182,11 +182,11 @@ export async function POST(request: NextRequest) {
             })
           } else {
             const errorData = await response.json().catch(() => ({}))
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}:`, errorData)
+            console.warn(`Backend API returned ${response.status} for backend endpoint:`, errorData)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to create employee at ${backendUrl}:`, error)
+          console.warn('Failed to create employee at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

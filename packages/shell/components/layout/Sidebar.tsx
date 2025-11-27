@@ -474,7 +474,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   }
                   sessionStorage.setItem('hrms_referrer', dashboardUrl)
                   sessionStorage.setItem('financial_referrer', dashboardUrl)
-                  console.log('🔄 Navigating to:', item.href, 'stored dashboard:', dashboardUrl)
+                  // Don't log URLs to prevent exposing sensitive environment variables
                 }
                 // Navigate in same window - window.location.href always navigates in same window
                 // This will NOT open a new tab unless user is holding Ctrl/Cmd or middle-clicking

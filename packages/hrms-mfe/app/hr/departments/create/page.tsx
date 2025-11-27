@@ -32,7 +32,7 @@ export default function CreateDepartmentPage() {
   const [formData, setFormData] = useState({
     name: '',
     code: '',
-    managerId: '', // Changed from manager (string) to managerId (Employee ID)
+    managerId: 'none', // Changed from manager (string) to managerId (Employee ID), using 'none' instead of empty string
     location: '',
     phone: '',
     email: '',
@@ -110,7 +110,7 @@ export default function CreateDepartmentPage() {
       const departmentData = {
         name: formData.name.trim(),
         code: formData.code.trim().toUpperCase(),
-        managerId: formData.managerId || null, // Send Employee ID, not name
+        managerId: formData.managerId && formData.managerId !== 'none' ? formData.managerId : null, // Send Employee ID, not name
         location: formData.location.trim() || null,
         phone: formData.phone.trim() || null,
         email: formData.email.trim() || null,
@@ -246,7 +246,7 @@ export default function CreateDepartmentPage() {
                         <SelectValue placeholder={loadingEmployees ? "Loading managers..." : "Select Department Manager"} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">None (No Manager)</SelectItem>
+                        <SelectItem value="none">None (No Manager)</SelectItem>
                         {eligibleManagers.map((manager) => (
                           <SelectItem key={manager.id} value={manager.id}>
                             <div className="flex items-center space-x-2">

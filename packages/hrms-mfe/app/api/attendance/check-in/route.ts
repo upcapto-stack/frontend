@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to check in at:', backendUrl)
+        console.log('🔍 Trying to check in at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
 
         if (response.ok || response.status === 201) {
           const result = await response.json()
-          console.log('✅ Successfully checked in at:', backendUrl)
+          console.log('✅ Successfully checked in at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to check in at ${backendUrl}:`, error)
+        console.warn('❌ Failed to check in at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

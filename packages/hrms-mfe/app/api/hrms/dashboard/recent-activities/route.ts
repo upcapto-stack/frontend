@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch recent activities from:', backendUrl)
+          console.log('Trying to fetch recent activities from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -41,14 +41,14 @@ export async function GET(request: NextRequest) {
           })
 
           if (response.ok) {
-            console.log('✅ Successfully fetched recent activities from:', backendUrl)
+            console.log('✅ Successfully fetched recent activities from backend endpoint')
             break
           } else {
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

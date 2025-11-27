@@ -6,7 +6,7 @@ export default function SuperAdminDashboard() {
   // Redirect to Admin MFE
   useEffect(() => {
     const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-    console.log('🔄 Redirecting to Admin MFE:', `${adminMfeUrl}/super-admin`)
+    // Don't log URLs to prevent exposing sensitive environment variables
     window.location.href = `${adminMfeUrl}/super-admin`
   }, [])
 

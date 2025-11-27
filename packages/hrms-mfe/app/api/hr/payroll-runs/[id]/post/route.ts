@@ -43,7 +43,7 @@ export async function POST(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to post payroll run at:', backendUrl)
+        console.log('🔍 Trying to post payroll run at backend endpoint')
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -63,7 +63,7 @@ export async function POST(
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully posted payroll run at:', backendUrl)
+          console.log('✅ Successfully posted payroll run at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
@@ -81,7 +81,7 @@ export async function POST(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`❌ Failed to post payroll run at ${backendUrl}:`, error)
+        console.warn('❌ Failed to post payroll run at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

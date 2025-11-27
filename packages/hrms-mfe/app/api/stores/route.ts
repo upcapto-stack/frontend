@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch stores from:', backendUrl)
+          console.log('Trying to fetch stores from backend endpoint')
           
           response = await fetch(backendUrl, {
             method: 'GET',
@@ -55,12 +55,12 @@ export async function GET(request: NextRequest) {
             if (contentType.includes('text/html')) {
               const text = await response.text()
               if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
-                console.warn(`Backend API returned HTML instead of JSON for ${backendUrl}`)
+                console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
                 continue
               }
             }
             const result = await response.json()
-            console.log('✅ Successfully fetched stores from:', backendUrl)
+            console.log('✅ Successfully fetched stores from backend endpoint')
             return NextResponse.json({
               success: true,
               data: result.data || result,
@@ -70,14 +70,14 @@ export async function GET(request: NextRequest) {
             // Check if error response is HTML
             const contentType = response.headers.get('content-type') || ''
             if (contentType.includes('text/html')) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for ${backendUrl}`)
+              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
               continue
             }
-            console.warn(`Backend API returned ${response.status} for ${backendUrl}`)
+            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
         } catch (error) {
           lastError = error as Error
-          console.warn(`Failed to fetch from ${backendUrl}:`, error)
+          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }

@@ -59,7 +59,7 @@ export async function POST(
         }
       } catch (error) {
         lastError = error as Error
-        console.warn(`Failed to approve letter at ${backendUrl}:`, error)
+        console.warn('Failed to approve letter at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
