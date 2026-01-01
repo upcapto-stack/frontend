@@ -55,11 +55,15 @@ export function getMicroserviceUrl(
       return trimmedUrl
     }
     
-    // If envVar is undefined or empty, log detailed error
-    // Don't log envVar value to prevent exposing sensitive URLs
-    console.error(`❌ ${serviceName} URL (NEXT_PUBLIC_${serviceName.toUpperCase()}_URL) is not set!`)
-    console.error(`   envVar type:`, typeof envVar)
-    console.error(`   This variable needs to be set at BUILD TIME in Pipeline Variables, not just App Service Configuration!`)
+    // If envVar is undefined or empty, log warning (not error) in development
+    // In production, this should be set, but in development we can use localhost fallback
+    if (process.env.NODE_ENV === 'production') {
+      console.error(`❌ ${serviceName} URL (NEXT_PUBLIC_${serviceName.toUpperCase()}_URL) is not set!`)
+      console.error(`   This variable needs to be set at BUILD TIME in Pipeline Variables, not just App Service Configuration!`)
+    } else {
+      // In development, just use localhost fallback without error
+      // The fallback logic below will handle it
+    }
 
     // Check if we're in browser
     if (typeof window !== 'undefined') {

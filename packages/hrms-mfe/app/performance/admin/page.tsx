@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { 
   TrendingUp, 
   Target, 
@@ -29,13 +29,222 @@ import {
   AlertCircle,
   Shield,
   Eye,
-  Trash2
+  Trash2,
+  Loader2
 } from 'lucide-react'
+import { safeFetch } from '@/lib/api-utils'
+
+interface PerformanceStats {
+  totalEmployees: number
+  activeEmployees: number
+  totalRevenue: number
+  revenueTarget: number
+  averagePerformance: number
+  goalAchievement: number
+  incentivePayout: number
+  activeReviews: number
+}
+
+interface StorePerformance {
+  id: string
+  name: string
+  revenue: number
+  target: number
+  achievement: number
+  rank: number
+}
+
+interface EmployeePerformance {
+  id: string
+  name: string
+  store: string
+  rating: number
+  status: 'top' | 'needs-improvement'
+}
 
 export default function AdminPerformanceDashboard() {
   const router = useRouter()
   const [selectedStore, setSelectedStore] = useState('all')
   const [selectedPeriod, setSelectedPeriod] = useState('month')
+  const [loading, setLoading] = useState(true)
+  const [stats, setStats] = useState<PerformanceStats>({
+    totalEmployees: 0,
+    activeEmployees: 0,
+    totalRevenue: 0,
+    revenueTarget: 0,
+    averagePerformance: 0,
+    goalAchievement: 0,
+    incentivePayout: 0,
+    activeReviews: 0
+  })
+  const [storeRankings, setStoreRankings] = useState<StorePerformance[]>([])
+  const [topPerformers, setTopPerformers] = useState<EmployeePerformance[]>([])
+  const [needsImprovement, setNeedsImprovement] = useState<EmployeePerformance[]>([])
+  const [stores, setStores] = useState<Array<{ id: string; name: string }>>([])
+
+  // Fetch all data from APIs
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true)
+        console.log('📊 Fetching performance admin dashboard data...')
+
+        // Fetch dashboard stats
+        const statsResult = await safeFetch<{
+          totalEmployees?: number
+          activeEmployees?: number
+          performanceScore?: number
+          totalStores?: number
+        }>('/api/hrms/dashboard/stats')
+
+        // Fetch performance analytics
+        const analyticsResult = await safeFetch<{
+          totalRevenue?: number
+          revenueTarget?: number
+          averagePerformance?: number
+          goalAchievement?: number
+          incentivePayout?: number
+          storeRankings?: Array<{
+            storeId: string
+            storeName: string
+            revenue: number
+            target: number
+            achievement: number
+            rank: number
+          }>
+          topPerformers?: Array<{
+            employeeId: string
+            employeeName: string
+            store: string
+            rating: number
+            performance: number
+          }>
+          needsImprovement?: Array<{
+            employeeId: string
+            employeeName: string
+            store: string
+            rating: number
+            performance: number
+          }>
+        }>(`/api/hr/performance/analytics?reviewPeriod=${selectedPeriod}`)
+
+        // Fetch performance reviews for active reviews count
+        const reviewsResult = await safeFetch<{
+          data?: Array<any>
+          pagination?: { total?: number }
+        }>(`/api/hr/performance/reviews?status=active&limit=1`)
+
+        // Fetch stores list
+        const storesResult = await safeFetch<Array<{
+          id: string
+          name: string
+          code?: string
+        }>>('/api/hr/stores?limit=100')
+
+        // Update stats
+        if (statsResult.success && statsResult.data) {
+          const dashboardStats = statsResult.data
+          setStats(prev => ({
+            ...prev,
+            totalEmployees: dashboardStats.totalEmployees || 0,
+            activeEmployees: dashboardStats.activeEmployees || 0,
+            activeReviews: reviewsResult.success && reviewsResult.data?.pagination?.total 
+              ? reviewsResult.data.pagination.total 
+              : (Array.isArray(reviewsResult.data) ? reviewsResult.data.length : 0)
+          }))
+        }
+
+        // Update analytics data
+        if (analyticsResult.success && analyticsResult.data) {
+          const analytics = analyticsResult.data
+          setStats(prev => ({
+            ...prev,
+            totalRevenue: analytics.totalRevenue || 0,
+            revenueTarget: analytics.revenueTarget || 0,
+            averagePerformance: analytics.averagePerformance || 0,
+            goalAchievement: analytics.goalAchievement || 0,
+            incentivePayout: analytics.incentivePayout || 0
+          }))
+
+          // Update store rankings
+          if (analytics.storeRankings && Array.isArray(analytics.storeRankings)) {
+            setStoreRankings(analytics.storeRankings.map(store => ({
+              id: store.storeId,
+              name: store.storeName,
+              revenue: store.revenue,
+              target: store.target,
+              achievement: store.achievement,
+              rank: store.rank
+            })))
+          }
+
+          // Update top performers
+          if (analytics.topPerformers && Array.isArray(analytics.topPerformers)) {
+            setTopPerformers(analytics.topPerformers.map(emp => ({
+              id: emp.employeeId,
+              name: emp.employeeName,
+              store: emp.store,
+              rating: emp.rating,
+              status: 'top' as const
+            })))
+          }
+
+          // Update needs improvement
+          if (analytics.needsImprovement && Array.isArray(analytics.needsImprovement)) {
+            setNeedsImprovement(analytics.needsImprovement.map(emp => ({
+              id: emp.employeeId,
+              name: emp.employeeName,
+              store: emp.store,
+              rating: emp.rating,
+              status: 'needs-improvement' as const
+            })))
+          }
+        }
+
+        // Update stores list
+        if (storesResult.success && Array.isArray(storesResult.data)) {
+          setStores(storesResult.data.map(store => ({
+            id: store.id,
+            name: store.name || store.code || store.id
+          })))
+        }
+
+        console.log('✅ Performance admin dashboard data loaded')
+      } catch (error) {
+        console.error('❌ Error fetching performance admin dashboard data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [selectedPeriod, selectedStore])
+
+  // Format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(amount)
+  }
+
+  // Calculate percentage
+  const calculatePercentage = (value: number, target: number) => {
+    if (target === 0) return 0
+    return Math.round((value / target) * 100)
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-red-500 mx-auto mb-4" />
+          <p className="text-gray-600 dark:text-gray-400">Loading performance data...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -90,10 +299,9 @@ export default function AdminPerformanceDashboard() {
                 className="p-2 border border-red-200 rounded-md bg-white dark:bg-gray-700 text-sm"
               >
                 <option value="all">All Stores</option>
-                <option value="mumbai">Mumbai</option>
-                <option value="delhi">Delhi</option>
-                <option value="bangalore">Bangalore</option>
-                <option value="chennai">Chennai</option>
+                {stores.map(store => (
+                  <option key={store.id} value={store.id}>{store.name}</option>
+                ))}
               </select>
             </div>
             <div className="flex items-center gap-2">
@@ -138,8 +346,8 @@ export default function AdminPerformanceDashboard() {
                   <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Total Employees</span>
                   <Users className="w-5 h-5 text-blue-600" />
                 </div>
-                <div className="text-2xl font-bold text-blue-900 dark:text-blue-100">150</div>
-                <div className="text-xs text-blue-600 dark:text-blue-300">Active Performance Reviews: 45</div>
+                <div className="text-2xl font-bold text-blue-900 dark:text-blue-100">{stats.totalEmployees || 0}</div>
+                <div className="text-xs text-blue-600 dark:text-blue-300">Active Performance Reviews: {stats.activeReviews || 0}</div>
               </div>
               
               <div className="p-4 bg-gradient-to-r from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-lg">
@@ -147,8 +355,10 @@ export default function AdminPerformanceDashboard() {
                   <span className="text-sm font-medium text-green-800 dark:text-green-200">Total Revenue</span>
                   <DollarSign className="w-5 h-5 text-green-600" />
                 </div>
-                <div className="text-2xl font-bold text-green-900 dark:text-green-100">₹45,00,000</div>
-                <div className="text-xs text-green-600 dark:text-green-300">Target: ₹50,00,000 (90%)</div>
+                <div className="text-2xl font-bold text-green-900 dark:text-green-100">{formatCurrency(stats.totalRevenue || 0)}</div>
+                <div className="text-xs text-green-600 dark:text-green-300">
+                  Target: {formatCurrency(stats.revenueTarget || 0)} ({calculatePercentage(stats.totalRevenue || 0, stats.revenueTarget || 1)}%)
+                </div>
               </div>
               
               <div className="p-4 bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 rounded-lg">
@@ -156,8 +366,10 @@ export default function AdminPerformanceDashboard() {
                   <span className="text-sm font-medium text-purple-800 dark:text-purple-200">Average Performance</span>
                   <Star className="w-5 h-5 text-purple-600" />
                 </div>
-                <div className="text-2xl font-bold text-purple-900 dark:text-purple-100">4.2/5.0</div>
-                <div className="text-xs text-purple-600 dark:text-purple-300">Goal Achievement: 78%</div>
+                <div className="text-2xl font-bold text-purple-900 dark:text-purple-100">
+                  {stats.averagePerformance > 0 ? stats.averagePerformance.toFixed(1) : '0.0'}/5.0
+                </div>
+                <div className="text-xs text-purple-600 dark:text-purple-300">Goal Achievement: {stats.goalAchievement || 0}%</div>
               </div>
               
               <div className="p-4 bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 rounded-lg">
@@ -165,8 +377,8 @@ export default function AdminPerformanceDashboard() {
                   <span className="text-sm font-medium text-orange-800 dark:text-orange-200">Incentive Payout</span>
                   <Trophy className="w-5 h-5 text-orange-600" />
                 </div>
-                <div className="text-2xl font-bold text-orange-900 dark:text-orange-100">₹2,50,000</div>
-                <div className="text-xs text-orange-600 dark:text-orange-300">This Month</div>
+                <div className="text-2xl font-bold text-orange-900 dark:text-orange-100">{formatCurrency(stats.incentivePayout || 0)}</div>
+                <div className="text-xs text-orange-600 dark:text-orange-300">This {selectedPeriod === 'week' ? 'Week' : selectedPeriod === 'month' ? 'Month' : selectedPeriod === 'quarter' ? 'Quarter' : 'Year'}</div>
               </div>
             </div>
           </div>
@@ -179,62 +391,49 @@ export default function AdminPerformanceDashboard() {
             </h3>
             
             <div className="space-y-3">
-              <button 
-                onClick={() => router.push('/performance/admin/stores/mumbai-001')}
-                className="w-full flex items-center justify-between p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg hover:bg-yellow-100 dark:hover:bg-yellow-900/30 transition-colors cursor-pointer text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-yellow-500 rounded-full flex items-center justify-center">
-                    <span className="text-white font-bold">1</span>
-                  </div>
-                  <div>
-                    <span className="font-medium">ETELIOS-MUMBAI-001</span>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">₹4,20,000 (105%)</p>
-                  </div>
+              {storeRankings.length > 0 ? (
+                storeRankings.slice(0, 10).map((store, index) => {
+                  const rankColors = [
+                    { bg: 'bg-yellow-50 dark:bg-yellow-900/20', hover: 'hover:bg-yellow-100 dark:hover:bg-yellow-900/30', circle: 'bg-yellow-500', icon: 'text-yellow-500', emoji: '🏆' },
+                    { bg: 'bg-gray-50 dark:bg-gray-700', hover: 'hover:bg-gray-100 dark:hover:bg-gray-600', circle: 'bg-gray-400', icon: 'text-gray-500', emoji: '🥈' },
+                    { bg: 'bg-orange-50 dark:bg-orange-900/20', hover: 'hover:bg-orange-100 dark:hover:bg-orange-900/30', circle: 'bg-orange-500', icon: 'text-orange-500', emoji: '🥉' }
+                  ]
+                  const color = rankColors[index] || { bg: 'bg-gray-50 dark:bg-gray-700', hover: 'hover:bg-gray-100 dark:hover:bg-gray-600', circle: 'bg-gray-400', icon: 'text-gray-500', emoji: '' }
+                  
+                  return (
+                    <button 
+                      key={store.id}
+                      onClick={() => router.push(`/performance/admin/stores/${store.id}`)}
+                      className={`w-full flex items-center justify-between p-3 ${color.bg} ${color.hover} rounded-lg transition-colors cursor-pointer text-left`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 ${color.circle} rounded-full flex items-center justify-center`}>
+                          <span className="text-white font-bold">{store.rank || index + 1}</span>
+                        </div>
+                        <div>
+                          <span className="font-medium">{store.name}</span>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            {formatCurrency(store.revenue)} ({store.achievement}%)
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {index === 0 ? (
+                          <Trophy className={`w-5 h-5 ${color.icon}`} />
+                        ) : (
+                          <Award className={`w-5 h-5 ${color.icon}`} />
+                        )}
+                        {color.emoji && <span className="text-sm font-bold">{color.emoji}</span>}
+                      </div>
+                    </button>
+                  )
+                })
+              ) : (
+                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                  <Building2 className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                  <p>No store performance data available</p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-yellow-500" />
-                  <span className="text-sm font-bold text-yellow-600">🏆</span>
-                </div>
-              </button>
-              
-              <button 
-                onClick={() => router.push('/performance/admin/stores/delhi-002')}
-                className="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center">
-                    <span className="text-white font-bold">2</span>
-                  </div>
-                  <div>
-                    <span className="font-medium">ETELIOS-DELHI-002</span>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">₹3,80,000 (95%)</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-gray-500" />
-                  <span className="text-sm font-bold text-gray-600 dark:text-gray-400">🥈</span>
-                </div>
-              </button>
-              
-              <button 
-                onClick={() => router.push('/performance/admin/stores/bangalore-003')}
-                className="w-full flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors cursor-pointer text-left"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
-                    <span className="text-white font-bold">3</span>
-                  </div>
-                  <div>
-                    <span className="font-medium">ETELIOS-BANGALORE-003</span>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">₹3,50,000 (87%)</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-orange-500" />
-                  <span className="text-sm font-bold text-orange-600">🥉</span>
-                </div>
-              </button>
+              )}
             </div>
           </div>
 
@@ -249,62 +448,50 @@ export default function AdminPerformanceDashboard() {
               <div>
                 <h4 className="font-semibold mb-3 text-green-800 dark:text-green-200">Top Performers</h4>
                 <div className="space-y-2">
-                  <button 
-                    onClick={() => router.push('/performance/admin/employees/rajesh-kumar')}
-                    className="w-full flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors cursor-pointer text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Star className="w-4 h-4 text-green-500" />
-                      <span className="text-sm">Rajesh Kumar (Mumbai)</span>
+                  {topPerformers.length > 0 ? (
+                    topPerformers.slice(0, 5).map((employee) => (
+                      <button 
+                        key={employee.id}
+                        onClick={() => router.push(`/performance/admin/employees/${employee.id}`)}
+                        className="w-full flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors cursor-pointer text-left"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Star className="w-4 h-4 text-green-500" />
+                          <span className="text-sm">{employee.name} {employee.store ? `(${employee.store})` : ''}</span>
+                        </div>
+                        <span className="text-sm font-bold text-green-600">{employee.rating.toFixed(1)}/5.0</span>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="text-center py-4 text-gray-500 dark:text-gray-400 text-sm">
+                      No top performers data available
                     </div>
-                    <span className="text-sm font-bold text-green-600">4.8/5.0</span>
-                  </button>
-                  <button 
-                    onClick={() => router.push('/performance/admin/employees/priya-sharma')}
-                    className="w-full flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors cursor-pointer text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Star className="w-4 h-4 text-green-500" />
-                      <span className="text-sm">Priya Sharma (Delhi)</span>
-                    </div>
-                    <span className="text-sm font-bold text-green-600">4.7/5.0</span>
-                  </button>
-                  <button 
-                    onClick={() => router.push('/performance/admin/employees/amit-singh')}
-                    className="w-full flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors cursor-pointer text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Star className="w-4 h-4 text-green-500" />
-                      <span className="text-sm">Amit Singh (Bangalore)</span>
-                    </div>
-                    <span className="text-sm font-bold text-green-600">4.6/5.0</span>
-                  </button>
+                  )}
                 </div>
               </div>
               
               <div>
                 <h4 className="font-semibold mb-3 text-red-800 dark:text-red-200">Needs Improvement</h4>
                 <div className="space-y-2">
-                  <button 
-                    onClick={() => router.push('/performance/admin/employees/suresh-patel')}
-                    className="w-full flex items-center justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors cursor-pointer text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500" />
-                      <span className="text-sm">Suresh Patel (Chennai)</span>
+                  {needsImprovement.length > 0 ? (
+                    needsImprovement.slice(0, 5).map((employee) => (
+                      <button 
+                        key={employee.id}
+                        onClick={() => router.push(`/performance/admin/employees/${employee.id}`)}
+                        className="w-full flex items-center justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors cursor-pointer text-left"
+                      >
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 text-red-500" />
+                          <span className="text-sm">{employee.name} {employee.store ? `(${employee.store})` : ''}</span>
+                        </div>
+                        <span className="text-sm font-bold text-red-600">{employee.rating.toFixed(1)}/5.0</span>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="text-center py-4 text-gray-500 dark:text-gray-400 text-sm">
+                      No employees needing improvement
                     </div>
-                    <span className="text-sm font-bold text-red-600">2.8/5.0</span>
-                  </button>
-                  <button 
-                    onClick={() => router.push('/performance/admin/employees/ravi-kumar')}
-                    className="w-full flex items-center justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors cursor-pointer text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-red-500" />
-                      <span className="text-sm">Ravi Kumar (Pune)</span>
-                    </div>
-                    <span className="text-sm font-bold text-red-600">3.1/5.0</span>
-                  </button>
+                  )}
                 </div>
               </div>
             </div>

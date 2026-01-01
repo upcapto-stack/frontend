@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
     const { id } = await params
 
     if (!id) {
@@ -21,8 +20,7 @@ export async function GET(
     }
 
     // Try to fetch from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${HRMS_API_URL}/time-tracking/${id}`
         const response = await fetch(backendUrl, {
           method: 'GET',
@@ -44,30 +42,17 @@ export async function GET(
           })
         }
       } catch (backendError) {
-        console.warn('Backend API call failed, using mock response:', backendError)
-        // Fall through to mock response
+        console.error('Backend API call failed:', backendError)
+        // Backend API unavailable, return error
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Failed to fetch time tracking entry',
+            message: 'Backend API is unavailable. Please try again later.'
+          },
+          { status: 503 }
+        )
       }
-    }
-
-    // Fallback to mock response
-    const mockEntry = {
-      id,
-      employee_id: 'EMP001',
-      employee_name: 'John Doe',
-      project: 'Project Alpha',
-      task: 'Development',
-      start_time: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-      end_time: null,
-      duration: 7200,
-      status: 'active',
-      description: 'Working on feature implementation'
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockEntry,
-      message: 'Time tracking entry retrieved successfully (mock)'
-    })
   } catch (error) {
     console.error('Error fetching time tracking entry:', error)
     return NextResponse.json(
@@ -82,6 +67,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
     const { id } = await params
 
     if (!id) {
@@ -92,8 +79,7 @@ export async function DELETE(
     }
 
     // Try to delete from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${HRMS_API_URL}/time-tracking/${id}`
         const response = await fetch(backendUrl, {
           method: 'DELETE',
@@ -115,17 +101,17 @@ export async function DELETE(
           })
         }
       } catch (backendError) {
-        console.warn('Backend API call failed, using mock response:', backendError)
-        // Fall through to mock response
+        console.error('Backend API call failed:', backendError)
+        // Backend API unavailable, return error
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Failed to delete time tracking entry',
+            message: 'Backend API is unavailable. Please try again later.'
+          },
+          { status: 503 }
+        )
       }
-    }
-
-    // Fallback to mock response
-    return NextResponse.json({
-      success: true,
-      data: { id },
-      message: 'Time tracking entry deleted successfully (mock)'
-    })
   } catch (error) {
     console.error('Error deleting time tracking entry:', error)
     return NextResponse.json(

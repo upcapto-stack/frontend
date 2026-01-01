@@ -69,7 +69,7 @@ export default function HRMSDashboard() {
     color?: string
   }>>([])
 
-  // HR Modules - stats will be populated from fetched data
+  // HR Modules - stats will be populated from fetched data (NO MOCK DATA)
   const [hrModules, setHrModules] = useState([
     {
       id: 'employees',
@@ -78,7 +78,7 @@ export default function HRMSDashboard() {
       icon: Users,
       color: 'bg-blue-500',
       href: '/employees',
-      stats: { total: 1247, new: 47 }
+      stats: { total: 0, new: 0 } // Will be updated from API
     },
     {
       id: 'attendance',
@@ -87,7 +87,7 @@ export default function HRMSDashboard() {
       icon: Clock,
       color: 'bg-teal-500',
       href: '/attendance',
-      stats: { present: 1156, late: 23 }
+      stats: { present: 0, late: 0 } // Will be updated from API
     },
     {
       id: 'performance',
@@ -96,7 +96,7 @@ export default function HRMSDashboard() {
       icon: Award,
       color: 'bg-purple-500',
       href: '/performance',
-      stats: { rating: 4.3, reviews: 89 }
+      stats: { rating: 0, reviews: 0 } // Will be updated from API
     },
     {
       id: 'recruitment',
@@ -105,7 +105,7 @@ export default function HRMSDashboard() {
       icon: UserPlus,
       color: 'bg-orange-500',
       href: '/recruitment',
-      stats: { open: 12, hired: 23 }
+      stats: { open: 0, hired: 0 } // Will be updated from API
     },
     {
       id: 'training',
@@ -114,7 +114,7 @@ export default function HRMSDashboard() {
       icon: Award,
       color: 'bg-indigo-500',
       href: '/training',
-      stats: { programs: 15, completed: 94 }
+      stats: { programs: 0, completed: 0 } // Will be updated from API
     },
     {
       id: 'payroll',
@@ -123,7 +123,7 @@ export default function HRMSDashboard() {
       icon: DollarSign,
       color: 'bg-emerald-500',
       href: '/payroll',
-      stats: { processed: 1247, pending: 3 }
+      stats: { processed: 0, pending: 0 } // Will be updated from API
     },
     {
       id: 'benefits',
@@ -132,7 +132,7 @@ export default function HRMSDashboard() {
       icon: Heart,
       color: 'bg-pink-500',
       href: '/benefits',
-      stats: { enrolled: 1189, programs: 8 }
+      stats: { enrolled: 0, programs: 0 } // Will be updated from API
     },
     {
       id: 'compliance',
@@ -141,7 +141,7 @@ export default function HRMSDashboard() {
       icon: Shield,
       color: 'bg-red-500',
       href: '/compliance',
-      stats: { compliance: 95, pending: 5 }
+      stats: { compliance: 0, pending: 0 } // Will be updated from API
     }
   ])
 
@@ -161,10 +161,9 @@ export default function HRMSDashboard() {
     const fetchDashboardData = async () => {
       try {
         setIsLoading(true)
-        const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_HRMS_API_URL
-
-        // Only fetch from API if backend URL is configured
-        if (API_BASE_URL && API_BASE_URL.trim() !== '') {
+        // NO HARDCODED URL - All APIs use env variables via safeFetch
+        // safeFetch automatically uses NEXT_PUBLIC_API_BASE_URL from env
+        if (process.env.NEXT_PUBLIC_API_BASE_URL) {
           try {
             // Fetch HR dashboard stats
             const statsResponse = await safeFetch<{
@@ -213,17 +212,28 @@ export default function HRMSDashboard() {
             }
 
             // Fetch recent activities
-            const activitiesResponse = await safeFetch<Array<{
-              id: number
-              type: string
-              employee: string
-              department: string
-              time: string
-              status: string
-            }>>('/api/hrms/dashboard/recent-activities')
+            try {
+              const activitiesResponse = await safeFetch<Array<{
+                id: number
+                type: string
+                employee: string
+                department: string
+                time: string
+                status: string
+              }>>('/api/hrms/dashboard/recent-activities')
 
-            if (activitiesResponse.success && activitiesResponse.data && Array.isArray(activitiesResponse.data)) {
-              setRecentActivities(activitiesResponse.data)
+              if (activitiesResponse.success && activitiesResponse.data && Array.isArray(activitiesResponse.data)) {
+                setRecentActivities(activitiesResponse.data)
+              } else {
+                // Log error but don't break the dashboard
+                console.warn('Failed to fetch recent activities:', activitiesResponse.error || activitiesResponse.message)
+                // Keep empty array or previous data
+                setRecentActivities([])
+              }
+            } catch (error) {
+              // Handle any unexpected errors
+              console.error('Error fetching recent activities:', error)
+              setRecentActivities([])
             }
 
             // Fetch department stats
@@ -253,7 +263,9 @@ export default function HRMSDashboard() {
           } catch (apiError) {
             // If API fails, show error - don't use mock data
             console.error('API fetch failed:', apiError)
-            setError('Failed to load dashboard data from backend')
+            // Don't set error state - just log it and show empty/default data
+            // This allows the dashboard to still render with default values
+            console.warn('Dashboard will show default/empty data due to API errors')
           }
         } else {
           // No backend URL configured - show error

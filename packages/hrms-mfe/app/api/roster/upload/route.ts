@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 import { safeFetch } from '@/lib/api-utils'
 
 // POST /api/roster/upload - Upload roster from Excel/CSV

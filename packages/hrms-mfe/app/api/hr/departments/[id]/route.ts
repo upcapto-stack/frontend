@@ -1,187 +1,321 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getHrApiUrl } from '@/lib/api-config-helper'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
+/**
+ * GET /api/hr/departments/[id] - Get department by ID
+ * Proxies to backend API - REAL DATA ONLY, NO MOCK
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get HR API URL at runtime (environment variables available at runtime)
+    const HR_API_URL = getHrApiUrl()
     const { id } = await params
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    
+    const backendUrl = `${HR_API_URL}/departments/${id}`
+    console.log(`[API Proxy] GET ${backendUrl}`)
 
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${HR_API_URL}/departments/${id}`,
-        `${BACKEND_API_URL}/hr/departments/${id}`
-      ]
+    const response = await fetch(backendUrl, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { 'Authorization': authHeader } : {}),
+      },
+      signal: AbortSignal.timeout(30000), // 30 second timeout
+    })
 
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          const response = await fetch(backendUrl, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            credentials: 'include',
-            signal: AbortSignal.timeout(8000)
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              message: 'Department fetched successfully'
-            })
-          }
-        } catch (error) {
-          // Don't log URLs to prevent exposing sensitive environment variables
-          console.warn('Failed to fetch department from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-          continue
-        }
-      }
+    // Check if response is JSON before parsing
+    const contentType = response.headers.get('content-type')
+    const isJson = contentType?.includes('application/json')
+    
+    if (!isJson) {
+      const text = await response.text()
+      console.error(`[API Proxy] Non-JSON response from backend:`, {
+        status: response.status,
+        contentType,
+        textPreview: text.substring(0, 200)
+      })
+      
+      return NextResponse.json({
+        success: false,
+        error: 'Backend returned non-JSON response',
+        message: `Server returned ${contentType || 'unknown content type'}. Backend may be unavailable or misconfigured.`
+      }, { status: response.status || 500 })
     }
 
-    // Mock data fallback
+    const data = await response.json()
+    
+    // Log full backend response for debugging
+    if (!response.ok) {
+      console.error(`[API Proxy] Backend error response (GET):`, {
+        status: response.status,
+        data: JSON.stringify(data, null, 2)
+      })
+    }
+    
+    if (response.ok) {
+      console.log('✅ Successfully fetched department from backend')
+      return NextResponse.json({
+        success: true,
+        data: data.data || data,
+        message: data.message || 'Department fetched successfully'
+      })
+    }
+    
+    // Extract better error message
+    let errorMessage = data.error || data.message || data.errorMessage
+    if (response.status === 404) {
+      errorMessage = 'Department not found in backend'
+    } else if (response.status >= 500) {
+      errorMessage = data.error || data.message || 'An internal server error occurred in backend'
+    }
+    
     return NextResponse.json({
-      success: true,
-      data: null,
-      message: 'Department fetched successfully (mock)'
+      success: false,
+      data: data.data || data,
+      error: errorMessage,
+      message: data.message || `Backend returned ${response.status}`
+    }, { status: response.status })
+  } catch (error: any) {
+    console.error('[API Proxy] Error fetching department:', {
+      error: error.message,
+      stack: error.stack,
+      name: error.name
     })
-  } catch (error) {
-    console.error('Error fetching department:', error)
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch department', message: 'Internal server error' },
-      { status: 500 }
-    )
+    
+    // Check if it's the helper function error
+    if (error.message?.includes('NEXT_PUBLIC_API_BASE_URL is not set')) {
+      return NextResponse.json({
+        success: false,
+        error: 'API configuration error',
+        message: 'NEXT_PUBLIC_API_BASE_URL is not set. Please set it in .env.local'
+      }, { status: 500 })
+    }
+    
+    // Check if it's a network error (backend unreachable)
+    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+      return NextResponse.json({
+        success: false,
+        error: 'Backend API is unavailable',
+        message: 'Unable to connect to backend server. Please check if the backend is running.'
+      }, { status: 503 })
+    }
+    
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to fetch department',
+      message: error.message || 'Unknown error'
+    }, { status: 500 })
   }
 }
 
+/**
+ * PUT /api/hr/departments/[id] - Update department
+ * Proxies to backend API - REAL DATA ONLY, NO MOCK
+ */
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get HR API URL at runtime (environment variables available at runtime)
+    const HR_API_URL = getHrApiUrl()
     const { id } = await params
     const body = await request.json()
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    
+    const backendUrl = `${HR_API_URL}/departments/${id}`
+    console.log(`[API Proxy] PUT ${backendUrl}`)
+    console.log(`[API Proxy] Request body:`, JSON.stringify(body, null, 2))
 
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${HR_API_URL}/departments/${id}`,
-        `${BACKEND_API_URL}/hr/departments/${id}`
-      ]
+    const response = await fetch(backendUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { 'Authorization': authHeader } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000), // 30 second timeout
+    })
 
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          const response = await fetch(backendUrl, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            body: JSON.stringify(body),
-            credentials: 'include',
-            signal: AbortSignal.timeout(15000)
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              message: data.message || 'Department updated successfully'
-            })
-          }
-        } catch (error) {
-          // Don't log URLs to prevent exposing sensitive environment variables
-          console.warn('Failed to update department at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-          continue
-        }
-      }
+    // Check if response is JSON before parsing
+    const contentType = response.headers.get('content-type')
+    const isJson = contentType?.includes('application/json')
+    
+    if (!isJson) {
+      const text = await response.text()
+      console.error(`[API Proxy] Non-JSON response from backend:`, {
+        status: response.status,
+        contentType,
+        textPreview: text.substring(0, 200)
+      })
+      
+      return NextResponse.json({
+        success: false,
+        error: 'Backend returned non-JSON response',
+        message: `Server returned ${contentType || 'unknown content type'}. Backend may be unavailable or misconfigured.`
+      }, { status: response.status || 500 })
     }
 
-    // Mock data fallback
+    const data = await response.json()
+    
+    // Log full backend response for debugging
+    if (!response.ok) {
+      console.error(`[API Proxy] Backend error response (PUT):`, {
+        status: response.status,
+        data: JSON.stringify(data, null, 2)
+      })
+    }
+
+    if (response.ok) {
+      console.log('✅ Successfully updated department at backend')
+      return NextResponse.json({
+        success: true,
+        data: data.data || data,
+        message: data.message || 'Department updated successfully'
+      })
+    }
+    
+    // Extract better error message
+    let errorMessage = data.error || data.message || data.errorMessage
+    if (response.status === 404) {
+      errorMessage = 'Department not found in backend'
+    } else if (response.status >= 500) {
+      errorMessage = data.error || data.message || 'An internal server error occurred in backend'
+    }
+    
     return NextResponse.json({
-      success: true,
-      data: {
-        id,
-        ...body,
-        updatedAt: new Date().toISOString()
-      },
-      message: 'Department updated successfully (mock)'
+      success: false,
+      data: data.data || data,
+      error: errorMessage,
+      message: data.message || `Backend returned ${response.status}`
+    }, { status: response.status })
+  } catch (error: any) {
+    console.error('[API Proxy] Error updating department:', {
+      error: error.message,
+      stack: error.stack,
+      name: error.name
     })
-  } catch (error) {
-    console.error('Error updating department:', error)
-    return NextResponse.json(
-      { success: false, error: 'Failed to update department', message: 'Internal server error' },
-      { status: 500 }
-    )
+    
+    // Check if it's a network error (backend unreachable)
+    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+      return NextResponse.json({
+        success: false,
+        error: 'Backend API is unavailable',
+        message: 'Unable to connect to backend server. Please check if the backend is running.'
+      }, { status: 503 })
+    }
+    
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to update department',
+      message: error.message || 'Unknown error'
+    }, { status: 500 })
   }
 }
 
+/**
+ * DELETE /api/hr/departments/[id] - Delete department
+ * Proxies to backend API - REAL DATA ONLY, NO MOCK
+ */
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get HR API URL at runtime (environment variables available at runtime)
+    const HR_API_URL = getHrApiUrl()
     const { id } = await params
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    
+    const backendUrl = `${HR_API_URL}/departments/${id}`
+    console.log(`[API Proxy] DELETE ${backendUrl}`)
 
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${HR_API_URL}/departments/${id}`,
-        `${BACKEND_API_URL}/hr/departments/${id}`
-      ]
+    const response = await fetch(backendUrl, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { 'Authorization': authHeader } : {}),
+      },
+      signal: AbortSignal.timeout(30000), // 30 second timeout
+    })
 
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          const response = await fetch(backendUrl, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            credentials: 'include',
-            signal: AbortSignal.timeout(15000)
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              message: data.message || 'Department deleted successfully'
-            })
-          }
-        } catch (error) {
-          // Don't log URLs to prevent exposing sensitive environment variables
-          console.warn('Failed to delete department at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-          continue
-        }
-      }
+    // Check if response is JSON before parsing
+    const contentType = response.headers.get('content-type')
+    const isJson = contentType?.includes('application/json')
+    
+    if (!isJson) {
+      const text = await response.text()
+      console.error(`[API Proxy] Non-JSON response from backend:`, {
+        status: response.status,
+        contentType,
+        textPreview: text.substring(0, 200)
+      })
+      
+      return NextResponse.json({
+        success: false,
+        error: 'Backend returned non-JSON response',
+        message: `Server returned ${contentType || 'unknown content type'}. Backend may be unavailable or misconfigured.`
+      }, { status: response.status || 500 })
     }
 
-    // Mock data fallback
+    const data = await response.json()
+    
+    // Log full backend response for debugging
+    if (!response.ok) {
+      console.error(`[API Proxy] Backend error response (DELETE):`, {
+        status: response.status,
+        data: JSON.stringify(data, null, 2)
+      })
+    }
+
+    if (response.ok) {
+      console.log('✅ Successfully deleted department at backend')
+      return NextResponse.json({
+        success: true,
+        data: data.data || data,
+        message: data.message || 'Department deleted successfully'
+      })
+    }
+    
+    // Extract better error message
+    let errorMessage = data.error || data.message || data.errorMessage
+    if (response.status === 404) {
+      errorMessage = 'Department not found in backend'
+    } else if (response.status >= 500) {
+      errorMessage = data.error || data.message || 'An internal server error occurred in backend'
+    }
+    
     return NextResponse.json({
-      success: true,
-      data: { id },
-      message: 'Department deleted successfully (mock)'
+      success: false,
+      data: data.data || data,
+      error: errorMessage,
+      message: data.message || `Backend returned ${response.status}`
+    }, { status: response.status })
+  } catch (error: any) {
+    console.error('[API Proxy] Error deleting department:', {
+      error: error.message,
+      stack: error.stack,
+      name: error.name
     })
-  } catch (error) {
-    console.error('Error deleting department:', error)
-    return NextResponse.json(
-      { success: false, error: 'Failed to delete department', message: 'Internal server error' },
-      { status: 500 }
-    )
+    
+    // Check if it's a network error (backend unreachable)
+    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+      return NextResponse.json({
+        success: false,
+        error: 'Backend API is unavailable',
+        message: 'Unable to connect to backend server. Please check if the backend is running.'
+      }, { status: 503 })
+    }
+    
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to delete department',
+      message: error.message || 'Unknown error'
+    }, { status: 500 })
   }
 }
 

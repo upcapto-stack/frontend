@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Backend API URL - should point to the actual backend API, not the frontend
-// Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/payroll/approvals - Get pending payroll approvals
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const { searchParams } = new URL(request.url)
     const month = searchParams.get('month')
     const year = searchParams.get('year')
@@ -20,8 +17,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search') || ''
 
     // Try to fetch from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const params = new URLSearchParams()
         if (month) params.append('month', month)
         if (year) params.append('year', year)
@@ -50,148 +46,18 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        // Fall through to mock data
+        console.error('Backend API error:', backendError)
       }
-    }
 
-    // Fallback to mock pending approvals data
-    const mockApprovals = [
+    // Backend API unavailable, return error
+    return NextResponse.json(
       {
-        id: '1',
-        employeeId: 'EMP001',
-        employeeCode: 'SALES-001',
-        employeeName: 'Rajesh Kumar',
-        department: 'Sales',
-        store: 'Mumbai Central',
-        month: 12,
-        year: 2023,
-        period: 'December 2023',
-        grossSalary: 42097,
-        netSalary: 39781,
-        deductions: 2316,
-        status: 'PENDING',
-        submittedAt: '2023-12-28T10:30:00Z',
-        submittedBy: 'Payroll Processor',
-        remarks: 'Salary revision pending approval'
+        success: false,
+        error: 'Failed to fetch payroll approvals',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      {
-        id: '2',
-        employeeId: 'EMP002',
-        employeeCode: 'OPT-001',
-        employeeName: 'Priya Sharma',
-        department: 'Optometry',
-        store: 'Andheri',
-        month: 12,
-        year: 2023,
-        period: 'December 2023',
-        grossSalary: 35000,
-        netSalary: 33250,
-        deductions: 1750,
-        status: 'PENDING',
-        submittedAt: '2023-12-28T11:15:00Z',
-        submittedBy: 'Payroll Processor',
-        remarks: 'Overtime hours adjustment'
-      },
-      {
-        id: '3',
-        employeeId: 'EMP003',
-        employeeCode: 'SALES-002',
-        employeeName: 'Vikram Singh',
-        department: 'Sales',
-        store: 'Thane',
-        month: 12,
-        year: 2023,
-        period: 'December 2023',
-        grossSalary: 32000,
-        netSalary: 30400,
-        deductions: 1600,
-        status: 'PENDING',
-        submittedAt: '2023-12-28T12:00:00Z',
-        submittedBy: 'Payroll Processor',
-        remarks: 'Incentive calculation review'
-      },
-      {
-        id: '4',
-        employeeId: 'EMP004',
-        employeeCode: 'LAB-001',
-        employeeName: 'Anjali Patel',
-        department: 'Lab',
-        store: 'Powai',
-        month: 12,
-        year: 2023,
-        period: 'December 2023',
-        grossSalary: 28000,
-        netSalary: 26600,
-        deductions: 1400,
-        status: 'PENDING',
-        submittedAt: '2023-12-28T13:30:00Z',
-        submittedBy: 'Payroll Processor',
-        remarks: 'Attendance regularization'
-      },
-      {
-        id: '5',
-        employeeId: 'EMP005',
-        employeeCode: 'HR-001',
-        employeeName: 'Meera Reddy',
-        department: 'HR',
-        store: 'Mumbai Central',
-        month: 12,
-        year: 2023,
-        period: 'December 2023',
-        grossSalary: 38000,
-        netSalary: 36100,
-        deductions: 1900,
-        status: 'PENDING',
-        submittedAt: '2023-12-28T14:00:00Z',
-        submittedBy: 'Payroll Processor',
-        remarks: 'Bonus payment approval'
-      },
-      {
-        id: '6',
-        employeeId: 'EMP006',
-        employeeCode: 'SALES-003',
-        employeeName: 'Rahul Mehta',
-        department: 'Sales',
-        store: 'Andheri',
-        month: 12,
-        year: 2023,
-        period: 'December 2023',
-        grossSalary: 42000,
-        netSalary: 39900,
-        deductions: 2100,
-        status: 'PENDING',
-        submittedAt: '2023-12-28T15:00:00Z',
-        submittedBy: 'Payroll Processor',
-        remarks: 'Commission calculation'
-      }
-    ]
-
-    // Filter by status if provided
-    let filteredApprovals = mockApprovals
-    if (status && status !== 'all') {
-      filteredApprovals = mockApprovals.filter(a => a.status.toLowerCase() === status.toLowerCase())
-    }
-
-    // Filter by department if provided
-    if (department && department !== 'All') {
-      filteredApprovals = filteredApprovals.filter(a => a.department === department)
-    }
-
-    // Filter by search term if provided
-    if (search) {
-      const searchLower = search.toLowerCase()
-      filteredApprovals = filteredApprovals.filter(a =>
-        a.employeeName.toLowerCase().includes(searchLower) ||
-        a.employeeCode.toLowerCase().includes(searchLower) ||
-        a.department.toLowerCase().includes(searchLower)
-      )
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: filteredApprovals,
-      message: 'Payroll approvals retrieved successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching payroll approvals:', error)
     return NextResponse.json(
@@ -216,8 +82,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to process via backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = action === 'approve' 
           ? `${PAYROLL_API_URL}/approve`
           : `${PAYROLL_API_URL}/reject`
@@ -249,25 +114,18 @@ export async function POST(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        // Fall through to mock data
+        console.error('Backend API error:', backendError)
       }
-    }
 
-    // Fallback to mock response
-    return NextResponse.json({
-      success: true,
-      data: {
-        employeeCode,
-        month: parseInt(month),
-        year: parseInt(year),
-        status: action === 'approve' ? 'APPROVED' : 'REJECTED',
-        action,
-        remarks,
-        approvedBy: approvedBy || 'Admin User',
-        approvedAt: new Date().toISOString()
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: `Failed to ${action} payroll`,
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: `Payroll ${action}d successfully (mock)`
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error processing payroll approval:', error)
     return NextResponse.json(

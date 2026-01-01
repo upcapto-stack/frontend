@@ -53,7 +53,8 @@ export default function LeaveApprovalsPage() {
   }, [selectedStatus, selectedLeaveType, selectedEmployee, selectedDate])
 
   const statuses = ['All', 'Pending', 'Approved', 'Rejected']
-  const leaveTypes = ['All', 'Sick Leave', 'Annual Leave', 'Personal Leave', 'Maternity Leave', 'Emergency Leave']
+  // NO MOCK DATA - leaveTypes will be fetched from API
+  const [leaveTypes, setLeaveTypes] = useState<string[]>(['All'])
   const employees = ['All Employees', 'John Doe', 'Jane Smith', 'Bob Wilson', 'Alice M.', 'Mike R.']
 
   const handleSelectRecord = (recordId: string) => {

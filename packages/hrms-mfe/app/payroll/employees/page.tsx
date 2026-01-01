@@ -66,11 +66,13 @@ export default function EmployeeSalaryManagementPage() {
     fetchEmployeeSalaries()
   }, [pagination.page, searchTerm, selectedDepartment, selectedCategory, selectedStatus, selectedLocation])
 
-  const departments = ['All', 'Sales', 'Optometry', 'Management', 'Lab', 'Support', 'HR', 'IT', 'Finance']
-  const categories = ['All', 'Sales', 'Backend', 'Management', 'Support']
+  // NO MOCK DATA - departments will be fetched from API
+  const [departments, setDepartments] = useState<string[]>(['All'])
+  // NO MOCK DATA - categories will be fetched from API
+  const [categories, setCategories] = useState<string[]>(['All'])
   const statuses = ['All', 'Active', 'Inactive', 'Pending', 'Suspended']
-  const locations = ['All', 'Mumbai Central', 'Andheri', 'Powai', 'Thane', 'Pune', 'Delhi']
-
+  // NO MOCK DATA - locations will be fetched from API
+  const [locations, setLocations] = useState<string[]>(['All'])
   const handleSelectRecord = (recordId: string) => {
     if (selectedRecords.includes(recordId)) {
       setSelectedRecords(selectedRecords.filter(id => id !== recordId))

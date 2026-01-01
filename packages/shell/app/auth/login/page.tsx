@@ -128,7 +128,7 @@ export default function LoginPage() {
       // Try backend login first, fallback to mock if backend unavailable
       let authResponse: AuthResponse
       const credentials: LoginCredentials = {
-        email: formData.email,
+        emailOrEmployeeId: formData.email,  // Support both email and employee ID
         password: formData.password,
         rememberMe: formData.rememberMe
       }
@@ -260,7 +260,7 @@ export default function LoginPage() {
       // Try backend login first, fallback to mock if backend unavailable
       let authResponse: AuthResponse
       const credentials: LoginCredentials = {
-        email: email,
+        emailOrEmployeeId: email,  // Support both email and employee ID
         password: 'password123',
         rememberMe: false
       }
@@ -583,50 +583,46 @@ export default function LoginPage() {
 
             {/* Alternative Login Methods */}
             <div className="mt-8">
-              <div className="bg-white/10 dark:bg-gray-700/20 backdrop-blur-sm border border-white/20 dark:border-gray-600/20 rounded-xl p-6 shadow-lg transform hover:scale-105 transition-all duration-300 hover:shadow-xl">
-                <h3 className="text-lg font-bold text-center text-gray-900 dark:text-white mb-4">
+              <div className="bg-white/10 dark:bg-gray-700/20 backdrop-blur-sm border border-white/20 dark:border-gray-600/20 rounded-xl p-4 md:p-6 shadow-lg transform hover:scale-105 transition-all duration-300 hover:shadow-xl">
+                <h3 className="text-base md:text-lg font-bold text-center text-gray-900 dark:text-white mb-3 md:mb-4">
                   ALTERNATIVE LOGIN METHODS
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
                   <Button 
                     variant="outline" 
-                    className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-400 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-400 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg w-full"
                     onClick={() => {
                       router.push('/auth/2fa')
                     }}
                   >
-                    <Smartphone className="h-6 w-6 mb-2 text-blue-500" />
-                    <span className="text-sm">📱 Mobile Login</span>
+                    <Smartphone className="h-6 w-6 md:h-8 md:w-8 text-blue-500" />
                   </Button>
                   <Button 
                     variant="outline" 
-                    className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400 text-gray-700 dark:text-gray-300 hover:text-green-600 dark:hover:text-green-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400 text-gray-700 dark:text-gray-300 hover:text-green-600 dark:hover:text-green-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg w-full"
                     onClick={() => {
                       router.push('/auth/2fa')
                     }}
                   >
-                    <Key className="h-6 w-6 mb-2 text-green-500" />
-                    <span className="text-sm">🔐 Biometric</span>
+                    <Key className="h-6 w-6 md:h-8 md:w-8 text-green-500" />
                   </Button>
                   <Button 
                     variant="outline" 
-                    className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:border-purple-400 text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:border-purple-400 text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg w-full"
                     onClick={() => {
                       router.push('/auth/2fa')
                     }}
                   >
-                    <Mail className="h-6 w-6 mb-2 text-purple-500" />
-                    <span className="text-sm">📧 Email OTP</span>
+                    <Mail className="h-6 w-6 md:h-8 md:w-8 text-purple-500" />
                   </Button>
                   <Button 
                     variant="outline" 
-                    className="flex flex-col items-center p-4 h-auto border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-400 text-gray-700 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 hover:border-orange-400 text-gray-700 dark:text-gray-300 hover:text-orange-600 dark:hover:text-orange-400 transition-all duration-300 transform hover:scale-110 active:scale-95 shadow-md hover:shadow-lg w-full"
                     onClick={() => {
                       alert('SSO Login - Coming Soon!')
                     }}
                   >
-                    <Key className="h-6 w-6 mb-2 text-orange-500" />
-                    <span className="text-sm">🔑 SSO</span>
+                    <Key className="h-6 w-6 md:h-8 md:w-8 text-orange-500" />
                   </Button>
                 </div>
               </div>

@@ -91,26 +91,22 @@ export default function EditBenefitPage() {
       setErrorMessage('')
       setSuccessMessage('')
 
-      const response = await fetch(`/api/benefits/${benefitId}`, {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/benefits/${benefitId}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({
           ...formData,
           cost: parseFloat(formData.cost)
         })
       })
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setSuccessMessage('Benefit updated successfully!')
         setTimeout(() => {
           router.push('/benefits/list')
         }, 1500)
       } else {
-        setErrorMessage(data.message || 'Failed to update benefit')
+        setErrorMessage(result.error || result.message || 'Failed to update benefit')
         setTimeout(() => setErrorMessage(''), 5000)
       }
     } catch (error) {

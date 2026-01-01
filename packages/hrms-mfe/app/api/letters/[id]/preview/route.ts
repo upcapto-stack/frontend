@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { USE_MOCK_API } from '@/lib/api-config'
-
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_LETTER_API_URL = `${BACKEND_API_URL}/hr-letter`
-const USE_MOCK = USE_MOCK_API // Use the global constant (forced to false)
+// NO MOCK DATA - Real backend API only
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/letters/[id]/preview - Preview letter
 export async function GET(
@@ -13,9 +8,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const HR_LETTER_API_URL = `${BACKEND_API_URL}/hr-letter`
     const { id } = await params
 
-    // Always try backend first (USE_MOCK is forced to false)
+    // Always try backend first
     // Try multiple endpoint patterns - backend might use different paths
     const possibleEndpoints = [
       `${BACKEND_API_URL}/hr/letters/${id}/preview`,           // Most likely: /api/hr/letters/:id/preview

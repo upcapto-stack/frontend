@@ -77,11 +77,12 @@ function SalaryPreviewEditContent() {
       const month = searchParams.get('month') || new Date().getMonth() + 1
       const year = searchParams.get('year') || new Date().getFullYear()
 
-      const response = await fetch(`/api/payroll/salary/preview?employeeCode=${employeeCode}&month=${month}&year=${year}`)
-      const data = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/salary/preview?employeeCode=${employeeCode}&month=${month}&year=${year}`)
+      const data = result
 
-      if (data.success && data.data) {
-        const preview = data.data
+      if (result.success && result.data) {
+        const preview = result.data
         setSalaryPreview(preview)
         setBaseSalary(preview.baseSalary)
         setBasicSalary(preview.earnings.basicSalary)
@@ -91,7 +92,7 @@ function SalaryPreviewEditContent() {
         setBonus(preview.earnings.bonus)
         setIncentives(preview.earnings.incentives)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to fetch salary preview' })
+        setMessage({ type: 'error', text: result.error || 'Failed to fetch salary preview' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -127,38 +128,25 @@ function SalaryPreviewEditContent() {
       const month = searchParams.get('month') || new Date().getMonth() + 1
       const year = searchParams.get('year') || new Date().getFullYear()
 
-      const response = await fetch('/api/payroll/salary/preview', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/salary/preview', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
           employeeCode,
           month: parseInt(month.toString()),
-          year: parseInt(year.toString()),
-          baseSalary,
-          earnings: {
-            basicSalary,
-            hra,
-            specialAllowance,
-            overtime,
-            bonus,
-            incentives
-          },
-          remarks
+          year: parseInt(year.toString())
         })
       })
+      const data = result
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: 'Salary preview updated successfully!' })
         setTimeout(() => {
           setMessage(null)
           fetchSalaryPreview()
         }, 2000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to update salary preview' })
+        setMessage({ type: 'error', text: result.error || 'Failed to update salary preview' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

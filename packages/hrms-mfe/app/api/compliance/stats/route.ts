@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
 
 // GET /api/compliance/stats - Get compliance statistics
 // Note: All requests go to backend API - no mock data
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const possibleEndpoints = [
       `${HR_API_URL}/compliance/stats`,
       `${BACKEND_API_URL}/hr/compliance/stats`

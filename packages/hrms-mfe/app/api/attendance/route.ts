@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // GET /api/attendance - Get attendance records with filtering
 // Note: All requests go to backend API - no mock data
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')
@@ -36,8 +36,7 @@ export async function GET(request: NextRequest) {
     if (search) queryParams.set('search', search)
 
     // Try to fetch from real backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      // Check if base URL already includes /api, adjust endpoints accordingly
+    // Check if base URL already includes /api, adjust endpoints accordingly
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       // Backend uses /api/attendance (attendance service, not /api/hr/attendance)
       const possibleEndpoints = [
@@ -127,7 +126,6 @@ export async function GET(request: NextRequest) {
       }
 
       // All backend endpoints failed - determine error type
-      const { searchParams } = new URL(request.url)
       if (response?.status === 404) {
         return NextResponse.json({
           success: true,
@@ -174,17 +172,6 @@ export async function GET(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true (shouldn't happen), return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Mock data mode disabled', 
-        message: 'Backend API is required. Please configure API_BASE_URL.' 
-      },
-      { status: 503 }
-    )
   } catch (error) {
     return NextResponse.json(
       { success: false, error: 'Failed to fetch attendance records' },
@@ -196,6 +183,9 @@ export async function GET(request: NextRequest) {
 // POST /api/attendance - Create new attendance record
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     const {
       employeeId,
@@ -223,8 +213,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to create via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      // Backend uses /api/attendance (attendance service, not /api/hr/attendance)
+    // Backend uses /api/attendance (attendance service, not /api/hr/attendance)
       const possibleEndpoints = [
         `${BACKEND_API_URL}/attendance`, // Primary: Attendance service endpoint
         `${BACKEND_API_URL}/hr/attendance`, // Fallback: HR service
@@ -279,17 +268,6 @@ export async function POST(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true (shouldn't happen), return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Mock data mode disabled', 
-        message: 'Backend API is required. Please configure API_BASE_URL.' 
-      },
-      { status: 503 }
-    )
   } catch (error) {
     return NextResponse.json(
       { success: false, error: 'Failed to create attendance record' },

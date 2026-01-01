@@ -86,8 +86,11 @@ export default function ApplyLeavePage() {
         formDataToSend.append(`attachment_${index}`, file)
       })
 
-      const response = await fetch('/api/attendance/leave', {
+      const { getBackendUrl } = await import('@/lib/api-utils')
+      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null
+      const response = await fetch(getBackendUrl('/api/attendance/leave'), {
         method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         body: formDataToSend,
       })
       

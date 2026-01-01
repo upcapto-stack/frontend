@@ -182,7 +182,9 @@ function RosterManagementContent() {
 
   const fetchEmployees = async () => {
     try {
-      const result = await safeFetch('/api/employees?limit=1000&status=ACTIVE')
+      // Optimized: Use pagination - fetch first 200 active employees
+      // For roster, we can implement lazy loading or search if more needed
+      const result = await safeFetch('/api/hr/employees?limit=200&page=1&status=ACTIVE')
       if (result.success && result.data) {
         const empList = Array.isArray(result.data) ? result.data : (result.data.employees || [])
         setEmployees(empList)
@@ -194,7 +196,8 @@ function RosterManagementContent() {
 
   const fetchStores = async () => {
     try {
-      const result = await safeFetch('/api/stores?limit=1000')
+      // OPTIMIZED: Use pagination for stores list
+      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
       if (result.success && result.data) {
         const storeList = Array.isArray(result.data) ? result.data : []
         setStores(storeList)
@@ -366,15 +369,15 @@ function RosterManagementContent() {
 
       const data = await result.json()
 
-      if (data.success) {
+      if (result.success) {
         setMessage({ 
           type: 'success', 
-          text: `Roster uploaded successfully! ${data.data.created} entries created. Notifications sent to employees.` 
+          text: `Roster uploaded successfully! ${result.data.created} entries created. Notifications sent to employees.` 
         })
         fetchRoster()
         setTimeout(() => setMessage(null), 5000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to upload roster' })
+        setMessage({ type: 'error', text: result.error || 'Failed to upload roster' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

@@ -69,12 +69,13 @@ function PerformancePreviewContent() {
       if (year) params.append('year', year.toString())
 
       // Try to fetch from API first
-      const response = await fetch(`/api/payroll/salary/preview?${params}`)
-      const data = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/salary/preview?${params}`)
+      const data = result
 
-      if (data.success && data.data) {
+      if (result.success && result.data) {
         // Transform the data to performance format
-        const preview = data.data
+        const preview = result.data
         const performance: PerformanceData = {
           employeeCode: preview.employeeCode,
           employeeName: preview.employeeName,

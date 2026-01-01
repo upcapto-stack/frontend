@@ -57,16 +57,17 @@ export default function UnifiedWorkforcePage() {
     setLoading(true)
     try {
       // Fetch employees
-      const employeesResult = await safeFetch('/api/employees?limit=1000')
+      // Optimized: Use pagination - fetch first 200 employees
+      const employeesResult = await safeFetch('/api/hr/employees?limit=200&page=1')
       if (!employeesResult.success) {
         throw new Error(employeesResult.error || 'Failed to fetch employees')
       }
 
-      // Fetch stores/branches
-      const storesResult = await safeFetch('/api/stores?limit=1000')
+      // OPTIMIZED: Fetch stores/branches with reasonable limit for dropdown
+      const storesResult = await safeFetch('/api/hr/stores?limit=200&page=1')
       if (!storesResult.success) {
         // Try branches endpoint
-        const branchesResult = await safeFetch('/api/branches?limit=1000')
+        const branchesResult = await safeFetch('/api/branches?limit=200&page=1')
         if (!branchesResult.success) {
           throw new Error('Failed to fetch stores/branches')
         }

@@ -1,21 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Backend API URL - should point to the actual backend API, not the frontend
-// Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const body = await request.json()
     const { month, year, payrollDate, employees } = body
     
     // Try to process via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      // Backend uses /api/hr/payroll/runs (not /api/payroll/process)
+    // Backend uses /api/hr/payroll/runs (not /api/payroll/process)
       const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
       const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/payroll/runs`, // Primary: Backend actual endpoint
@@ -62,49 +60,17 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for payroll processing, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
+      console.warn(`All backend endpoints failed for payroll processing, backend API unavailable. Last error:`, (lastError as Error)?.message)
     
-    // Mock payroll processing
-    const processingResult = {
-      id: Date.now().toString(),
-      month,
-      year,
-      payrollDate,
-      totalEmployees: employees?.length || 150,
-      processedEmployees: employees?.length || 150,
-      status: 'Processing',
-      startedAt: new Date().toISOString(),
-      estimatedCompletion: new Date(Date.now() + 30 * 60 * 1000).toISOString(), // 30 minutes from now
-      steps: [
-        { step: 1, name: 'Attendance Data Import', status: 'completed', progress: 100 },
-        { step: 2, name: 'Salary Components Calculation', status: 'completed', progress: 100 },
-        { step: 3, name: 'Performance Adjustments', status: 'completed', progress: 100 },
-        { step: 4, name: 'Statutory Deductions', status: 'completed', progress: 100 },
-        { step: 5, name: 'Net Salary Calculation', status: 'in-progress', progress: 80 },
-        { step: 6, name: 'Payslip Generation', status: 'pending', progress: 0 },
-        { step: 7, name: 'Financial Integration', status: 'pending', progress: 0 },
-        { step: 8, name: 'Email Distribution', status: 'pending', progress: 0 }
-      ],
-      summary: {
-        totalGrossSalary: 4500000,
-        totalDeductions: 350000,
-        netPayroll: 4150000,
-        employerContributions: 450000,
-        totalCTC: 4950000
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to process payroll',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      errors: [
-        '3 employees have missing attendance data',
-        '2 employees have salary revision pending approval',
-        '1 employee has invalid bank account details'
-      ]
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: processingResult,
-      message: 'Payroll processing started successfully'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error starting payroll processing:', error)
     return NextResponse.json(

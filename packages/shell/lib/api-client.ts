@@ -17,8 +17,10 @@ if (typeof window !== 'undefined') {
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
 if (!API_BASE_URL) {
   console.warn('⚠️ NEXT_PUBLIC_API_BASE_URL is not set. Please set it in your .env.local file')
-} else if (!API_BASE_URL.includes('/api')) {
-  console.warn('⚠️ API_BASE_URL should include /api suffix')
+} else {
+  // Note: API_BASE_URL can be with or without /api suffix
+  // The microservice registry and helper functions handle URL construction properly
+  // This warning is informational only - the system works with both formats
 }
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000') // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3')
@@ -51,6 +53,13 @@ function resolveEndpointUrl(endpoint: string): string {
   }
 }
 
+// SSL Certificate Handling
+// In development, allow self-signed certificates if NODE_TLS_REJECT_UNAUTHORIZED is set to 0
+// This should NEVER be used in production
+const httpsAgent = typeof window === 'undefined' && process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0'
+  ? new (require('https').Agent)({ rejectUnauthorized: false })
+  : undefined
+
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -58,6 +67,8 @@ const apiClient: AxiosInstance = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  // Add HTTPS agent for SSL certificate handling in development
+  ...(httpsAgent && { httpsAgent }),
 })
 
 // Request interceptor - Add auth token and handle token refresh

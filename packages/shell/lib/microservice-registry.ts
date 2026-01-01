@@ -202,13 +202,49 @@ export class MicroserviceRegistry {
 
   private async _fetchRegistryFromBackend(): Promise<void> {
     try {
-      const response = await fetch(`${this.registry.gateway}/api`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        cache: 'no-cache'
-      })
+      // Check if gateway URL is available
+      if (!this.registry.gateway || this.registry.gateway === '') {
+        // Silently skip if gateway is not set - use default registry
+        return
+      }
+
+      // Construct the registry endpoint URL
+      // Try multiple possible endpoints
+      const gatewayUrl = this.registry.gateway.replace(/\/+$/, '') // Remove trailing slashes
+      const possibleEndpoints = [
+        `${gatewayUrl}/api/registry`,
+        `${gatewayUrl}/api/services`,
+        `${gatewayUrl}/registry`
+      ]
+      
+      let response: Response | null = null
+      let lastError: Error | null = null
+      
+      // Try each endpoint until one works
+      for (const endpoint of possibleEndpoints) {
+        try {
+          response = await fetch(endpoint, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            cache: 'no-cache',
+            signal: AbortSignal.timeout(5000) // 5 second timeout
+          })
+          
+          if (response.ok) {
+            break // Success, use this response
+          }
+        } catch (error) {
+          lastError = error as Error
+          continue // Try next endpoint
+        }
+      }
+      
+      // If no endpoint worked, silently use default registry
+      if (!response || !response.ok) {
+        return
+      }
 
       if (response.ok) {
         const data = await response.json()
@@ -227,12 +263,27 @@ export class MicroserviceRegistry {
           })
           
           this.lastUpdated = new Date()
-          console.log('✅ Microservice registry updated from backend')
+          if (process.env.NODE_ENV === 'development') {
+            console.log('✅ Microservice registry updated from backend')
+          }
+        }
+      } else {
+        // Non-200 response - silently use default registry
+        // Don't log in production to avoid console spam
+        if (process.env.NODE_ENV === 'development') {
+          console.debug(`Registry endpoint returned ${response.status}, using default registry`)
         }
       }
-    } catch (error) {
-      console.warn('⚠️ Failed to update registry from backend:', error)
-      // Continue with default registry
+    } catch (error: any) {
+      // Suppress fetch errors - backend registry endpoint might not be available
+      // This is expected in many setups, so we silently use the default registry
+      if (process.env.NODE_ENV === 'development') {
+        // Only log in development for debugging
+        if (error?.name !== 'AbortError') {
+          console.debug('⚠️ Registry endpoint not available, using default registry:', error?.message || 'Unknown error')
+        }
+      }
+      // Continue with default registry - this is not an error condition
     }
   }
 
@@ -381,8 +432,16 @@ export function getWebSocketUrl(): string {
  * Initialize registry (call this on app startup)
  */
 export async function initializeRegistry(): Promise<void> {
-  if (serviceRegistry.needsUpdate()) {
-    await serviceRegistry.updateFromBackend()
+  try {
+    if (serviceRegistry.needsUpdate()) {
+      await serviceRegistry.updateFromBackend()
+    }
+  } catch (error) {
+    // Silently handle initialization errors - default registry will be used
+    // This is expected if backend registry endpoint is not available
+    if (process.env.NODE_ENV === 'development') {
+      console.debug('Registry initialization skipped, using default registry')
+    }
   }
 }
 

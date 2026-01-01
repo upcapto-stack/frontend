@@ -286,7 +286,7 @@ export default function APIHealthCheckPage() {
                 <strong>Backend API:</strong>
                 <br />
                 <code className="text-blue-600">
-                  {process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'}
+                  {process.env.NEXT_PUBLIC_API_BASE_URL || 'Not set'}
                 </code>
               </div>
               <div>

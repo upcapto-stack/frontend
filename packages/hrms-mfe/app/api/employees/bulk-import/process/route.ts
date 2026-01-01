@@ -1,15 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 import { mockEmployees } from '@/lib/mock-employees'
 
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // POST /api/employees/bulk-import/process - Process selected records
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     const { records } = body
 
@@ -47,8 +48,7 @@ export async function POST(request: NextRequest) {
     }))
 
     // Try to process via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/employees/bulk`, // Try bulk endpoint
         `${HRMS_API_URL}/employees/bulk`, // Fallback
         `${API_BASE_URL}/api/hr/employees/bulk`
@@ -144,71 +144,17 @@ export async function POST(request: NextRequest) {
         })
       }
 
-      console.warn(`All backend endpoints failed for bulk import, will create via internal API. Last error:`, (lastError as Error)?.message)
-    }
-
-    // If backend failed, add employees directly to mockEmployees array
-    // This ensures they appear in the employee list
-    console.log('⚠️ Backend unavailable, adding employees to mock data store...')
-    let created = 0
-    let failed = 0
-    const errors: string[] = []
-
-    for (const record of validRecords) {
-      try {
-        const employee = employeesToCreate.find(e => 
-          e.email === record.email || 
-          (e.firstName === record.firstName && e.lastName === record.lastName)
-        )
-        
-        if (!employee) continue
-
-        // Check if employee already exists
-        const existingIndex = mockEmployees.findIndex(
-          emp => emp.email === employee.email || emp.employeeId === record.employeeId
-        )
-
-        if (existingIndex >= 0) {
-          // Update existing employee
-          mockEmployees[existingIndex] = {
-            ...mockEmployees[existingIndex],
-            ...employee,
-            id: mockEmployees[existingIndex].id,
-            employeeId: record.employeeId || mockEmployees[existingIndex].employeeId,
-            code: record.employeeId?.replace('EMP', 'E') || mockEmployees[existingIndex].code,
-            status: (employee as any).status || 'ACTIVE',
-            updatedAt: new Date().toISOString()
-          }
-          created++
-        } else {
-          // Add new employee
-          const newEmployee = {
-            id: (mockEmployees.length + 1).toString(),
-            employeeId: record.employeeId || `EMP${String(mockEmployees.length + 1).padStart(3, '0')}`,
-            code: record.employeeId?.replace('EMP', 'E') || `E${String(mockEmployees.length + 1).padStart(3, '0')}`,
-            ...employee,
-            status: 'ACTIVE',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          }
-          mockEmployees.push(newEmployee)
-          created++
-        }
-      } catch (error) {
-        failed++
-        errors.push(`${record.name || record.email}: ${error instanceof Error ? (error as Error)?.message : 'Failed to create'}`)
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        created,
-        failed,
-        errors
+      console.warn(`All backend endpoints failed for bulk import. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to process bulk import',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: `Successfully created ${created} out of ${validRecords.length} employees${created < validRecords.length ? ' (some failed)' : ''} (mock data)`
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error processing bulk import:', error)
     return NextResponse.json(

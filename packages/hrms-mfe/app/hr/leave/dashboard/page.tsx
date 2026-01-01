@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { safeFetch } from '@/lib/api-utils'
 import { 
   Clock, 
   CheckCircle, 
@@ -24,53 +25,172 @@ import {
   FolderTree,
   Workflow,
   Gavel,
-  Edit
+  Edit,
+  Loader2
 } from 'lucide-react'
 
 interface UrgentApproval {
   id: string
   employee: string
+  employeeName?: string
   leaveType: string
   dates: string
   days: number
+  totalDays?: number
   appliedDate: string
+  submittedAt?: string
   daysPending: number
+  startDate?: string
+  endDate?: string
+}
+
+interface LeaveStats {
+  pendingApprovals: number
+  approvedToday: number
+  rejectedToday: number
+  thisMonthApplications: number
+  totalApplications: number
+  onLeaveCurrently: number
+  expiringBalance: number
+  avgDaysPerEmployee: number
 }
 
 export default function HRLeaveDashboard() {
   const router = useRouter()
-
-  const [stats] = useState({
-    pendingApprovals: 28,
-    approvedToday: 15,
-    rejectedToday: 3,
-    thisMonthApplications: 145,
-    totalApplications: 450,
-    onLeaveCurrently: 32,
-    expiringBalance: 15,
-    avgDaysPerEmployee: 8.5
+  const [loading, setLoading] = useState(true)
+  const [stats, setStats] = useState<LeaveStats>({
+    pendingApprovals: 0,
+    approvedToday: 0,
+    rejectedToday: 0,
+    thisMonthApplications: 0,
+    totalApplications: 0,
+    onLeaveCurrently: 0,
+    expiringBalance: 0,
+    avgDaysPerEmployee: 0
   })
+  const [urgentApprovals, setUrgentApprovals] = useState<UrgentApproval[]>([])
 
-  const [urgentApprovals] = useState<UrgentApproval[]>([
-    {
-      id: '1',
-      employee: 'Rajesh Kumar',
-      leaveType: 'Earned Leave',
-      dates: '01-05 Feb 2024',
-      days: 5,
-      appliedDate: '30 Jan 2024',
-      daysPending: 1
-    },
-    {
-      id: '2',
-      employee: 'Priya Sharma',
-      leaveType: 'Sick Leave',
-      dates: '02-04 Feb 2024',
-      days: 3,
-      appliedDate: '31 Jan 2024',
-      daysPending: 1
+  useEffect(() => {
+    fetchDashboardData()
+  }, [])
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true)
+      
+      // Get current date for filtering
+      const today = new Date()
+      const todayStr = today.toISOString().split('T')[0]
+      const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0]
+      
+      // OPTIMIZED: Use smaller limits and pagination metadata for counts
+      // For pending leaves - only need count, limit to 100 (enough for urgent approvals)
+      const pendingResult = await safeFetch(`/api/hr/leaves?status=Pending&limit=100&page=1`)
+      const pendingLeaves = pendingResult.success && Array.isArray(pendingResult.data) ? pendingResult.data : []
+      const pendingCount = pendingResult.success && pendingResult.pagination?.total 
+        ? pendingResult.pagination.total 
+        : pendingLeaves.length
+      
+      // For today's approved/rejected - use date filters with smaller limit (today's data is small)
+      const approvedTodayResult = await safeFetch(`/api/hr/leaves?status=Approved&dateFrom=${todayStr}&dateTo=${todayStr}&limit=50&page=1`)
+      const approvedTodayLeaves = approvedTodayResult.success && Array.isArray(approvedTodayResult.data) ? approvedTodayResult.data : []
+      const approvedTodayCount = approvedTodayResult.success && approvedTodayResult.pagination?.total
+        ? approvedTodayResult.pagination.total
+        : approvedTodayLeaves.length
+      
+      const rejectedTodayResult = await safeFetch(`/api/hr/leaves?status=Rejected&dateFrom=${todayStr}&dateTo=${todayStr}&limit=50&page=1`)
+      const rejectedTodayLeaves = rejectedTodayResult.success && Array.isArray(rejectedTodayResult.data) ? rejectedTodayResult.data : []
+      const rejectedTodayCount = rejectedTodayResult.success && rejectedTodayResult.pagination?.total
+        ? rejectedTodayResult.pagination.total
+        : rejectedTodayLeaves.length
+      
+      // For this month - use date filter with moderate limit (monthly data can be larger)
+      const thisMonthResult = await safeFetch(`/api/hr/leaves?dateFrom=${firstDayOfMonth}&dateTo=${todayStr}&limit=200&page=1`)
+      const thisMonthLeaves = thisMonthResult.success && Array.isArray(thisMonthResult.data) ? thisMonthResult.data : []
+      const thisMonthCount = thisMonthResult.success && thisMonthResult.pagination?.total
+        ? thisMonthResult.pagination.total
+        : thisMonthLeaves.length
+      
+      // OPTIMIZED: For total count, use pagination metadata instead of fetching all data
+      // Only fetch first page to get total count from pagination
+      const allLeavesResult = await safeFetch(`/api/hr/leaves?limit=1&page=1`)
+      const totalCount = allLeavesResult.success && allLeavesResult.pagination?.total
+        ? allLeavesResult.pagination.total
+        : 0
+      
+      // OPTIMIZED: For currently on leave, fetch only approved leaves with date range filter
+      // Use date range: from 30 days ago to 30 days ahead (covers most active leaves)
+      const thirtyDaysAgo = new Date(today)
+      thirtyDaysAgo.setDate(today.getDate() - 30)
+      const thirtyDaysAhead = new Date(today)
+      thirtyDaysAhead.setDate(today.getDate() + 30)
+      
+      const onLeaveResult = await safeFetch(
+        `/api/hr/leaves?status=Approved&dateFrom=${thirtyDaysAgo.toISOString().split('T')[0]}&dateTo=${thirtyDaysAhead.toISOString().split('T')[0]}&limit=200&page=1`
+      )
+      const onLeaveData = onLeaveResult.success && Array.isArray(onLeaveResult.data) ? onLeaveResult.data : []
+      const currentlyOnLeave = onLeaveData.filter((leave: any) => {
+        if (!leave.startDate || !leave.endDate) return false
+        const start = new Date(leave.startDate)
+        const end = new Date(leave.endDate)
+        return start <= today && today <= end
+      })
+      
+      // Calculate urgent approvals (pending for more than 1 day)
+      const urgent = pendingLeaves
+        .map((leave: any) => {
+          const appliedDate = leave.submittedAt || leave.appliedDate || leave.createdAt
+          if (!appliedDate) return null
+          const applied = new Date(appliedDate)
+          const daysPending = Math.floor((today.getTime() - applied.getTime()) / (1000 * 60 * 60 * 24))
+          return {
+            id: leave.id || leave._id || '',
+            employee: leave.employeeName || leave.employee?.name || leave.employeeId || 'Unknown',
+            employeeName: leave.employeeName || leave.employee?.name,
+            leaveType: leave.leaveType || leave.type || 'Unknown',
+            dates: leave.startDate && leave.endDate 
+              ? `${new Date(leave.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })} - ${new Date(leave.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+              : 'N/A',
+            days: leave.totalDays || leave.days || 0,
+            totalDays: leave.totalDays || leave.days,
+            appliedDate: new Date(appliedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+            submittedAt: appliedDate,
+            daysPending,
+            startDate: leave.startDate,
+            endDate: leave.endDate
+          }
+        })
+        .filter((item: any): item is UrgentApproval => item !== null && item.daysPending > 1)
+        .sort((a: UrgentApproval, b: UrgentApproval) => b.daysPending - a.daysPending)
+        .slice(0, 10) // Top 10 most urgent
+      
+      // OPTIMIZED: Calculate average days per employee from this month's data only
+      // (More accurate for current period, and we already have this data)
+      const totalDays = thisMonthLeaves.reduce((sum: number, leave: any) => {
+        return sum + (leave.totalDays || leave.days || 0)
+      }, 0)
+      const uniqueEmployees = new Set(thisMonthLeaves.map((leave: any) => leave.employeeId || leave.employee?.id || '').filter(Boolean))
+      const avgDays = uniqueEmployees.size > 0 ? totalDays / uniqueEmployees.size : 0
+      
+      // Update stats using optimized counts
+      setStats({
+        pendingApprovals: pendingCount,
+        approvedToday: approvedTodayCount,
+        rejectedToday: rejectedTodayCount,
+        thisMonthApplications: thisMonthCount,
+        totalApplications: totalCount,
+        onLeaveCurrently: currentlyOnLeave.length,
+        expiringBalance: 0, // TODO: Calculate from leave balance API when available
+        avgDaysPerEmployee: Math.round(avgDays * 10) / 10
+      })
+      
+      setUrgentApprovals(urgent)
+    } catch (error) {
+      console.error('Error fetching leave dashboard data:', error)
+    } finally {
+      setLoading(false)
     }
-  ])
+  }
 
   return (
     <Layout title="HR Leave Management" subtitle="Manage all employee leave requests and approvals">
@@ -80,6 +200,7 @@ export default function HRLeaveDashboard() {
           <div className="flex items-center gap-2">
             <Clock className="h-6 w-6 text-blue-600 dark:text-blue-400" />
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">HR Leave Management</h1>
+            {loading && <Loader2 className="h-5 w-5 animate-spin text-gray-400" />}
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => router.push('/hr/leave/policies')}>
@@ -93,6 +214,14 @@ export default function HRLeaveDashboard() {
             <Button variant="outline" onClick={() => router.push('/hr/leave/reports')}>
               <Download className="h-4 w-4 mr-2" />
               Export
+            </Button>
+            <Button variant="outline" onClick={fetchDashboardData} disabled={loading}>
+              {loading ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Search className="h-4 w-4 mr-2" />
+              )}
+              Refresh
             </Button>
           </div>
         </div>
@@ -220,46 +349,58 @@ export default function HRLeaveDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {urgentApprovals.map((approval) => (
-                <div key={approval.id} className="bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge className="bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400">🔴 URGENT</Badge>
-                        <span className="text-base font-semibold text-gray-900 dark:text-white">{approval.employee}</span>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+                <span className="ml-2 text-sm text-gray-600 dark:text-gray-400">Loading urgent approvals...</span>
+              </div>
+            ) : urgentApprovals.length === 0 ? (
+              <div className="text-center py-8">
+                <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-2" />
+                <p className="text-sm text-gray-600 dark:text-gray-400">No urgent approvals pending</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {urgentApprovals.map((approval) => (
+                  <div key={approval.id} className="bg-white dark:bg-gray-800 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Badge className="bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-400">🔴 URGENT</Badge>
+                          <span className="text-base font-semibold text-gray-900 dark:text-white">{approval.employee}</span>
+                        </div>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
+                          Leave Type: {approval.leaveType} | Dates: {approval.dates} ({approval.days} days)
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-500">
+                          Applied: {approval.appliedDate} | Days Pending: {approval.daysPending} {approval.daysPending === 1 ? 'day' : 'days'}
+                        </p>
                       </div>
-                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                        Leave Type: {approval.leaveType} | Dates: {approval.dates} ({approval.days} days)
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-500">
-                        Applied: {approval.appliedDate} | Days Pending: {approval.daysPending} day
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button 
-                        size="sm" 
-                        className="bg-green-600 hover:bg-green-700 text-white"
-                        onClick={() => router.push(`/hr/leave/approve/${approval.id}`)}
-                      >
-                        Approve
-                      </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        className="border-red-300 text-red-600 hover:bg-red-50"
-                        onClick={() => router.push(`/hr/leave/approve/${approval.id}`)}
-                      >
-                        Reject
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => router.push(`/hr/leave/approve/${approval.id}`)}>
-                        View Details
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button 
+                          size="sm" 
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => router.push(`/hr/leave/approve/${approval.id}`)}
+                        >
+                          Approve
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="border-red-300 text-red-600 hover:bg-red-50"
+                          onClick={() => router.push(`/hr/leave/approve/${approval.id}`)}
+                        >
+                          Reject
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => router.push(`/hr/leave/approve/${approval.id}`)}>
+                          View Details
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

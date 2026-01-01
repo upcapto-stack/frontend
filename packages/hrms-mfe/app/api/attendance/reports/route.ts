@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // GET /api/attendance/reports - Generate attendance reports
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const reportType = searchParams.get('reportType') || 'daily'
     const dateFrom = searchParams.get('dateFrom')
@@ -29,8 +29,7 @@ export async function GET(request: NextRequest) {
     if (format) queryParams.set('format', format)
 
     // Try to fetch from real backend API
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${HRMS_API_URL}/attendance/reports?${queryParams.toString()}`
         const response = await fetch(backendUrl, {
           method: 'GET',
@@ -72,9 +71,8 @@ export async function GET(request: NextRequest) {
           { status: 503 }
         )
       }
-    }
 
-    // If USE_MOCK is true (shouldn't happen), return error
+    // Backend API unavailable, return error
     return NextResponse.json(
       { 
         success: false, 
@@ -139,75 +137,7 @@ async function generateAttendanceReport(params: any) {
   const { reportType, dateFrom, dateTo, department, store, employeeId } = params
 
   // Mock report data - In real implementation, this would query the database
-  const mockReportData = [
-    {
-      employeeId: 'EMP001',
-      employeeName: 'John Doe',
-      department: 'Sales',
-      store: 'ST001',
-      date: '2024-01-15',
-      checkIn: '09:15:00',
-      checkOut: '18:30:00',
-      totalHours: 9.25,
-      status: 'Present',
-      overtime: 0.25,
-      location: 'Mumbai, Maharashtra'
-    },
-    {
-      employeeId: 'EMP002',
-      employeeName: 'Jane Smith',
-      department: 'HR',
-      store: 'ST002',
-      date: '2024-01-15',
-      checkIn: '09:00:00',
-      checkOut: '18:00:00',
-      totalHours: 9.0,
-      status: 'Present',
-      overtime: 0,
-      location: 'Delhi, Delhi'
-    },
-    {
-      employeeId: 'EMP003',
-      employeeName: 'Bob Wilson',
-      department: 'Finance',
-      store: 'ST003',
-      date: '2024-01-15',
-      checkIn: '09:30:00',
-      checkOut: null,
-      totalHours: null,
-      status: 'Present',
-      overtime: 0,
-      location: 'Bangalore, Karnataka'
-    },
-    {
-      employeeId: 'EMP004',
-      employeeName: 'Alice M.',
-      department: 'IT',
-      store: 'ST004',
-      date: '2024-01-15',
-      checkIn: null,
-      checkOut: null,
-      totalHours: 0,
-      status: 'Absent',
-      overtime: 0,
-      location: null
-    },
-    {
-      employeeId: 'EMP005',
-      employeeName: 'Mike R.',
-      department: 'Marketing',
-      store: 'ST005',
-      date: '2024-01-15',
-      checkIn: '09:45:00',
-      checkOut: '18:15:00',
-      totalHours: 8.5,
-      status: 'Late',
-      overtime: 0,
-      location: 'Chennai, Tamil Nadu'
-    }
-  ]
-
-  // Apply filters
+    // Apply filters
   let filteredData = [...mockReportData]
 
   if (department && department !== 'All Departments') {

@@ -1,24 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // POST /api/transfers/[id]/cancel - Cancel transfer request
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const { id } = await params
 
     // Try to cancel via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      // Backend uses /api/transfers/:id/cancel
+    // Backend uses /api/transfers/:id/cancel
       const possibleEndpoints = [
         `${BACKEND_API_URL}/transfers/${id}/cancel`, // Primary: Backend actual endpoint
         `${BACKEND_API_URL}/hr/transfers/${id}/cancel` // Fallback
@@ -61,19 +59,17 @@ export async function POST(
         }
       }
 
-      console.warn(`All backend endpoints failed for transfer cancellation, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Fallback to mock response
-    return NextResponse.json({
-      success: true,
-      data: {
-        id,
-        status: 'CANCELLED',
-        cancelledAt: new Date().toISOString()
+      console.warn(`All backend endpoints failed for transfer cancellation, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to cancel transfer',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: 'Transfer cancelled successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error cancelling transfer:', error)
     return NextResponse.json(

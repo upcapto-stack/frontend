@@ -1,14 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 import { mockEmployees } from '@/lib/mock-employees'
 
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // mockEmployees is imported from @/lib/mock-employees and shared across all routes
 
 // GET /api/employees/[id] - Get single employee by ID
@@ -17,6 +14,10 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { id } = await params
 
     if (!id) {
@@ -27,8 +28,7 @@ export async function GET(
     }
 
     // Try to fetch from real backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/employees/${id}`, // Primary: Backend actual endpoint
         `${HRMS_API_URL}/employees/${id}`, // Fallback
         `${API_BASE_URL}/api/hr/employees/${id}`
@@ -104,14 +104,14 @@ export async function GET(
         data: data.data || data,
         message: 'Employee retrieved successfully'
       })
-    }
 
-    // If USE_MOCK is true (shouldn't happen), return error
+    // This should never be reached if all endpoints failed, but just in case
+    console.error(`All backend endpoints failed for employee ${id}`)
     return NextResponse.json(
       { 
         success: false, 
-        error: 'Mock data mode disabled', 
-        message: 'Backend API is required. Please configure API_BASE_URL.' 
+        error: 'Failed to fetch employee', 
+        message: 'Backend API is unavailable. Please try again later.' 
       },
       { status: 503 }
     )
@@ -130,6 +130,10 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { id } = await params
     const body = await request.json()
 
@@ -141,8 +145,7 @@ export async function PUT(
     }
 
     // Try to update via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/employees/${id}`, // Primary: Backend actual endpoint
         `${HRMS_API_URL}/employees/${id}`, // Fallback
         `${API_BASE_URL}/api/hr/employees/${id}`
@@ -196,17 +199,6 @@ export async function PUT(
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true (shouldn't happen), return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Mock data mode disabled', 
-        message: 'Backend API is required. Please configure API_BASE_URL.' 
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error updating employee:', error)
     return NextResponse.json(
@@ -222,6 +214,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { id } = await params
 
     if (!id) {
@@ -232,8 +228,7 @@ export async function DELETE(
     }
 
     // Try to delete via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/employees/${id}`, // Primary: Backend actual endpoint
         `${HRMS_API_URL}/employees/${id}`, // Fallback
         `${API_BASE_URL}/api/hr/employees/${id}`
@@ -286,22 +281,6 @@ export async function DELETE(
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true (shouldn't happen), return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Mock data mode disabled', 
-        message: 'Backend API is required. Please configure API_BASE_URL.' 
-      },
-      { status: 503 }
-    )
-
-    return NextResponse.json({
-      success: true,
-      message: 'Employee deleted successfully (mock data)'
-    })
   } catch (error) {
     console.error('Error deleting employee:', error)
     return NextResponse.json(

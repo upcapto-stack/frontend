@@ -71,7 +71,8 @@ export default function RosterSettingsPage() {
   const fetchStores = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/stores?limit=1000')
+      // OPTIMIZED: Use pagination for stores list
+      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
       if (result.success && result.data) {
         const storesData = Array.isArray(result.data) ? result.data : (result.data.stores || [])
         setStores(storesData.map((s: any) => ({

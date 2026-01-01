@@ -49,22 +49,11 @@ export default function StoreManagementPage() {
     const fetchStores = async () => {
       setLoading(true)
       try {
-        const response = await fetch('/api/hr/stores', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
-              'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-            })
-          },
-          credentials: 'include',
-        })
-
-        if (response.ok) {
-          const result = await response.json()
-          if (result.success && result.data) {
-            setStores(Array.isArray(result.data) ? result.data : [])
-          }
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch('/api/hr/stores')
+        
+        if (result.success && result.data) {
+          setStores(Array.isArray(result.data) ? result.data : [])
         }
       } catch (error) {
         console.error('Error loading stores:', error)
@@ -76,11 +65,25 @@ export default function StoreManagementPage() {
     fetchStores()
   }, [])
 
+  // Calculate stats from real data
+  const totalStores = stores.length
+  const activeStores = stores.filter(s => s.status === 'Active' || s.status === 'ACTIVE' || s.status === 'active').length
+  const totalEmployees = stores.reduce((sum, s) => sum + (s.employees || s.employeeCount || 0), 0)
+  const totalRevenue = stores.reduce((sum, s) => sum + (s.revenue || s.monthlyRevenue || 0), 0)
+  
+  // Format revenue
+  const formatRevenue = (amount: number) => {
+    if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)}Cr`
+    if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`
+    if (amount >= 1000) return `₹${(amount / 1000).toFixed(1)}K`
+    return `₹${amount}`
+  }
+
   const storeStats = [
-    { title: 'Total Stores', value: stores.length.toString(), color: 'text-blue-600', bgColor: 'bg-blue-100 dark:bg-blue-900/20' },
-    { title: 'Active Stores', value: stores.filter(s => s.status === 'Active' || s.status === 'ACTIVE').length.toString(), color: 'text-green-600', bgColor: 'bg-green-100 dark:bg-green-900/20' },
-    { title: 'Total Employees', value: stores.reduce((sum, s) => sum + (s.employees || 0), 0).toString(), color: 'text-purple-600', bgColor: 'bg-purple-100 dark:bg-purple-900/20' },
-    { title: 'Total Revenue', value: '₹2.5M', color: 'text-orange-600', bgColor: 'bg-orange-100 dark:bg-orange-900/20' }
+    { title: 'Total Stores', value: totalStores.toString(), color: 'text-blue-600', bgColor: 'bg-blue-100 dark:bg-blue-900/20' },
+    { title: 'Active Stores', value: activeStores.toString(), color: 'text-green-600', bgColor: 'bg-green-100 dark:bg-green-900/20' },
+    { title: 'Total Employees', value: totalEmployees.toString(), color: 'text-purple-600', bgColor: 'bg-purple-100 dark:bg-purple-900/20' },
+    { title: 'Total Revenue', value: totalRevenue > 0 ? formatRevenue(totalRevenue) : '₹0', color: 'text-orange-600', bgColor: 'bg-orange-100 dark:bg-orange-900/20' }
   ]
 
   const filteredStores = stores.filter(store => {
@@ -134,21 +137,13 @@ export default function StoreManagementPage() {
 
     setIsLoading(true)
     try {
-      const response = await fetch('/api/hr/stores', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/hr/stores', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
-            'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-          })
-        },
-        body: JSON.stringify(formData),
-        credentials: 'include',
+        body: JSON.stringify(formData)
       })
 
-      if (response.ok) {
-        const result = await response.json()
-        if (result.success) {
+      if (result.success) {
           // Refresh stores list
           const fetchResponse = await fetch('/api/hr/stores', {
             headers: {
@@ -191,10 +186,6 @@ export default function StoreManagementPage() {
         } else {
           alert(result.message || 'Failed to create store')
         }
-      } else {
-        const errorData = await response.json().catch(() => ({}))
-        alert(errorData.message || 'Failed to create store')
-      }
     } catch (error) {
       console.error('Error saving store:', error)
       alert('Failed to create store')
@@ -209,23 +200,14 @@ export default function StoreManagementPage() {
     }
 
     try {
-      const response = await fetch(`/api/hr/stores/${storeId}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
-            'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-          })
-        },
-        credentials: 'include',
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/hr/stores/${storeId}`, {
+        method: 'DELETE'
       })
 
-      if (response.ok) {
-        const result = await response.json()
-        if (result.success) {
-          setStores(stores.filter(s => s.id !== storeId))
-          alert('Store deleted successfully!')
-        }
+      if (result.success) {
+        setStores(stores.filter(s => s.id !== storeId))
+        alert('Store deleted successfully!')
       }
     } catch (error) {
       console.error('Error deleting store:', error)

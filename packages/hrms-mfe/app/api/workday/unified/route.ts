@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 import { safeFetch } from '@/lib/api-utils'
 
 /**

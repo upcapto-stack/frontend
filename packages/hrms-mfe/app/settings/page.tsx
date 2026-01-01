@@ -106,7 +106,8 @@ export default function HRSettingsPage() {
   const fetchBranches = async () => {
     try {
       setLoadingBranches(true)
-      const result = await safeFetch('/api/stores?limit=1000')
+      // OPTIMIZED: Use pagination for stores list
+      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
       if (result.success && result.data) {
         const branchesData = Array.isArray(result.data) ? result.data : (result.data.stores || result.data.branches || [])
         setBranches(branchesData.map((b: any) => ({

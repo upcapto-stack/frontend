@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // GET /api/attendance/stats - Get attendance statistics
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const dateFrom = searchParams.get('dateFrom')
     const dateTo = searchParams.get('dateTo')
@@ -27,8 +28,7 @@ export async function GET(request: NextRequest) {
     if (days) queryParams.set('days', days)
 
     // Try to fetch from backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/attendance/stats?${queryParams.toString()}`,
         `${BACKEND_API_URL}/hr/attendance/stats?${queryParams.toString()}`,
         `${API_BASE_URL}/api/hr/attendance/stats?${queryParams.toString()}`
@@ -171,17 +171,6 @@ export async function GET(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true but we shouldn't reach here, return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Attendance statistics not available',
-        message: 'Backend API is not configured'
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error fetching attendance statistics:', error)
     return NextResponse.json(

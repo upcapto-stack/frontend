@@ -9,11 +9,12 @@ import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Gift, Users, DollarSign, TrendingUp, Plus, Search, BarChart3, Settings, Bell, AlertTriangle, CheckCircle, Clock, Eye, Edit, Trash2, Download, Mail, MessageSquare, Smartphone, Laptop } from 'lucide-react'
 
 export default function BenefitsDashboardPage() {
+  // NO MOCK DATA - Will be populated from API
   const [benefitsStats, setBenefitsStats] = useState({
-    totalEmployees: 150,
-    activeBenefits: 8,
-    totalCost: 250000,
-    utilizationRate: 85
+    totalEmployees: 0,
+    activeBenefits: 0,
+    totalCost: 0,
+    utilizationRate: 0
   })
   const [loading, setLoading] = useState(true)
   const [recentActivity, setRecentActivity] = useState<Array<{ activity: string; time: string; type: string }>>([])
@@ -27,62 +28,47 @@ export default function BenefitsDashboardPage() {
         
         // Fetch benefits statistics
         try {
-          const statsResponse = await fetch('/api/benefits/stats')
-          if (statsResponse.ok) {
-            const contentType = statsResponse.headers.get('content-type')
-            if (contentType && contentType.includes('application/json')) {
-              const statsData = await statsResponse.json()
-              if (statsData.success) {
-                setBenefitsStats(statsData.data)
-              }
-            }
+          const { safeFetch } = await import('@/lib/api-utils')
+          const statsResult = await safeFetch('/api/benefits/stats')
+          if (statsResult.success && statsResult.data) {
+            setBenefitsStats(statsResult.data)
           }
         } catch (error) {
           console.error('Error fetching benefits stats:', error)
         }
 
-        // Fetch recent activity (optional - use mock data if API doesn't exist)
+        // Fetch recent activity - NO MOCK DATA
         try {
-          const activityResponse = await fetch('/api/benefits/activity')
-          if (activityResponse.ok) {
-            const contentType = activityResponse.headers.get('content-type')
-            if (contentType && contentType.includes('application/json')) {
-              const activityData = await activityResponse.json()
-              if (activityData.success) {
-                setRecentActivity(activityData.data)
-              }
-            }
+          const { safeFetch } = await import('@/lib/api-utils')
+          const activityResult = await safeFetch('/api/benefits/activity')
+          if (activityResult.success && activityResult.data && Array.isArray(activityResult.data)) {
+            setRecentActivity(activityResult.data)
+          } else {
+            // No mock data - show empty state
+            setRecentActivity([])
+            console.warn('Failed to fetch recent activity:', activityResult.error)
           }
         } catch (error) {
-          // Use mock data if API doesn't exist
-          setRecentActivity([
-            { activity: '5 employees enrolled in Health Insurance', time: '2 hours ago', type: 'success' },
-            { activity: 'Benefits cost updated for January 2024', time: '1 day ago', type: 'info' },
-            { activity: 'New benefit "Gym Membership" added', time: '3 days ago', type: 'success' },
-            { activity: 'Benefits utilization report generated', time: '1 week ago', type: 'info' }
-          ])
+          // No mock data - show empty state
+          console.error('Error fetching recent activity:', error)
+          setRecentActivity([])
         }
 
-        // Fetch pending tasks (optional - use mock data if API doesn't exist)
+        // Fetch pending tasks - NO MOCK DATA
         try {
-          const tasksResponse = await fetch('/api/benefits/pending-tasks')
-          if (tasksResponse.ok) {
-            const contentType = tasksResponse.headers.get('content-type')
-            if (contentType && contentType.includes('application/json')) {
-              const tasksData = await tasksResponse.json()
-              if (tasksData.success) {
-                setPendingTasks(tasksData.data)
-              }
-            }
+          const { safeFetch } = await import('@/lib/api-utils')
+          const tasksResult = await safeFetch('/api/benefits/pending-tasks')
+          if (tasksResult.success && tasksResult.data && Array.isArray(tasksResult.data)) {
+            setPendingTasks(tasksResult.data)
+          } else {
+            // No mock data - show empty state
+            setPendingTasks([])
+            console.warn('Failed to fetch pending tasks:', tasksResult.error)
           }
         } catch (error) {
-          // Use mock data if API doesn't exist
-          setPendingTasks([
-            { task: '12 employees pending benefits enrollment', priority: 'high', action: 'Review' },
-            { task: '3 benefits expiring in 30 days', priority: 'medium', action: 'Renew' },
-            { task: '5 benefit claims pending approval', priority: 'high', action: 'Approve' },
-            { task: 'Benefits cost review due for Q1 2024', priority: 'medium', action: 'Start' }
-          ])
+          // No mock data - show empty state
+          console.error('Error fetching pending tasks:', error)
+          setPendingTasks([])
         }
       } catch (error) {
         console.error('Error fetching benefits data:', error)

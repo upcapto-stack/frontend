@@ -1,18 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
     const year = searchParams.get('year')
     const period = searchParams.get('period')
 
-    if (!USE_MOCK) {
-      const url = new URL(`${HR_API_URL}/statutory/deductions`)
+    const url = new URL(`${HR_API_URL}/statutory/deductions`)
       if (year) url.searchParams.append('year', year)
       if (period) url.searchParams.append('period', period)
 
@@ -38,28 +34,18 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (error) {
-        console.warn(`Failed to fetch deductions:`, error)
+        console.error('Backend API error:', error)
       }
-    }
 
-    // Mock data fallback
-    return NextResponse.json({
-      success: true,
-      data: {
-        deductions: [],
-        summary: {
-          totalPF: 0,
-          totalESI: 0,
-          totalTDS: 0,
-          totalLWF: 0,
-          totalPT: 0,
-          grandTotal: 0,
-          currentYearTotal: 0,
-          lastYearTotal: 0
-        }
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to fetch statutory deductions',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: 'Deductions fetched successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching deductions:', error)
     return NextResponse.json(

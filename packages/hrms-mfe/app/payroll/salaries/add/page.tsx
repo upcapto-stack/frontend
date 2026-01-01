@@ -54,10 +54,11 @@ export default function AddSalaryPage() {
   const fetchEmployees = async () => {
     try {
       setLoading(true)
-      const response = await fetch('/api/employees?limit=100')
-      const data = await response.json()
-      if (data.success && data.data) {
-        setEmployees(data.data.map((emp: any) => ({
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/hr/employees?limit=100')
+      if (result.success && result.data) {
+        const employeesData = Array.isArray(result.data) ? result.data : []
+        setEmployees(employeesData.map((emp: any) => ({
           code: emp.code || emp.employeeCode,
           name: emp.name || emp.employeeName,
           department: emp.department
@@ -105,11 +106,9 @@ export default function AddSalaryPage() {
       setSaving(true)
       setMessage(null)
 
-      const response = await fetch('/api/payroll/salary/preview', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/salary/preview', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
           employeeCode: formData.employeeCode,
           month: formData.month,
@@ -126,15 +125,13 @@ export default function AddSalaryPage() {
         })
       })
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: 'Salary added successfully!' })
         setTimeout(() => {
           router.push(`/payroll/salaries/preview/edit?employeeCode=${formData.employeeCode}&month=${formData.month}&year=${formData.year}`)
         }, 2000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to add salary' })
+        setMessage({ type: 'error', text: result.error || 'Failed to add salary' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

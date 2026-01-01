@@ -45,11 +45,11 @@ export default function MarkAttendancePage() {
     const fetchEmployees = async () => {
       try {
         setLoading(true)
-        const response = await fetch('/api/employees?limit=100&status=ACTIVE')
-        const data = await response.json()
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch('/api/hr/employees?limit=100&status=ACTIVE')
         
-        if (data.success && data.data) {
-          setEmployees(data.data)
+        if (result.success && result.data) {
+          setEmployees(Array.isArray(result.data) ? result.data : [])
         }
       } catch (error) {
         console.error('Error fetching employees:', error)
@@ -188,17 +188,13 @@ export default function MarkAttendancePage() {
         hrComments: notes || ''
       }
 
-      const response = await fetch('/api/attendance', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/attendance', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify(requestBody)
       })
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setSuccessMessage('Attendance marked successfully!')
         // Reset form
         setSelectedEmployee('')
@@ -214,7 +210,7 @@ export default function MarkAttendancePage() {
           router.push('/attendance')
         }, 2000)
       } else {
-        setErrorMessage(data.error || data.message || 'Failed to mark attendance')
+        setErrorMessage(result.error || result.message || 'Failed to mark attendance')
         setTimeout(() => setErrorMessage(''), 5000)
       }
     } catch (error) {

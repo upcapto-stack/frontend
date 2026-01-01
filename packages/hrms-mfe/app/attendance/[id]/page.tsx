@@ -29,8 +29,8 @@ export default function AttendanceDetailPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [notification, setNotification] = useState({ type: '', message: '' })
   
-  // API Base URL
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
+  // NO HARDCODED URL - Use safeFetch which automatically uses env variables
+  // All API calls should use safeFetch from @/lib/api-utils
   
   const [attendance, setAttendance] = useState({
     id: 1,

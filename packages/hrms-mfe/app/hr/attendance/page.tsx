@@ -41,19 +41,11 @@ export default function AttendanceManagementPage() {
     const fetchAttendance = async () => {
       setLoading(true)
       try {
-        const response = await fetch('/api/attendance', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-        })
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch('/api/attendance')
 
-        if (response.ok) {
-          const result = await response.json()
-          if (result.success && result.data) {
-            setAttendance(result.data)
-          }
+        if (result.success && result.data) {
+          setAttendance(Array.isArray(result.data) ? result.data : [])
         } else {
           setAttendance([])
         }

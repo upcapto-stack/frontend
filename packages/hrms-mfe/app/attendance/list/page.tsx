@@ -164,7 +164,11 @@ export default function AttendanceListPage() {
 
   const handleBulkExport = async () => {
     try {
-      const response = await fetch('/api/attendance/reports?format=csv')
+      const { getBackendUrl } = await import('@/lib/api-utils')
+      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null
+      const response = await fetch(getBackendUrl('/api/attendance/reports?format=csv'), {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      })
       if (response.ok) {
         const blob = await response.blob()
         const url = window.URL.createObjectURL(blob)

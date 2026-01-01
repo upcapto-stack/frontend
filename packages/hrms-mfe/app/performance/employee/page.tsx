@@ -154,7 +154,7 @@ export default function EmployeePerformanceDashboard() {
         setLoading(true)
         
         // Fetch performance data from API
-        const response = await fetch(`/api/performance/performance-data?employeeId=${employeeId}&type=all`)
+        const response = await fetch(`/api/hr/performance/data?employeeId=${employeeId}&type=all`)
         const result = await response.json()
 
         if (result.success && result.data) {

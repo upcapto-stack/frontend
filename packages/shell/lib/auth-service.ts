@@ -22,7 +22,7 @@ export interface AuthResponse {
 }
 
 export interface LoginCredentials {
-  email: string
+  emailOrEmployeeId: string  // Changed from 'email' to support both email and employee ID
   password: string
   rememberMe?: boolean
 }
@@ -36,18 +36,16 @@ class AuthService {
   constructor() {
     // Get base URL from environment variable
     // Support both with and without /api suffix
-    this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || 
-                   process.env.API_BASE_URL || 
-                   'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+    this.baseURL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
     
     // Normalize baseURL - remove trailing slashes
     if (this.baseURL) {
       this.baseURL = this.baseURL.replace(/\/+$/, '')
     }
     
-    // Log warning if baseURL is not set (only in development)
-    if (process.env.NODE_ENV === 'development' && !this.baseURL) {
-      console.warn('⚠️ NEXT_PUBLIC_API_BASE_URL is not set. Using default backend URL.')
+    // Log warning if baseURL is not set
+    if (!this.baseURL) {
+      console.warn('⚠️ NEXT_PUBLIC_API_BASE_URL is not set. Please set it in your .env.local file.')
     }
   }
   
@@ -88,7 +86,92 @@ class AuthService {
   }
 
   /**
-   * Login with email and password
+   * Mock login with role (calls backend /api/auth/mock-login-fast endpoint)
+   * According to Frontend Developer Guide v1.0
+   * Endpoint: POST /api/auth/mock-login-fast
+   * Request Body: { role: 'admin' | 'hr' | 'manager' | 'employee' | 'superadmin' }
+   */
+  async mockLogin(role: string, email?: string, name?: string, employeeId?: string): Promise<AuthResponse> {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
+
+    try {
+      // Build full API URL for mock-login-fast endpoint (as per Frontend Developer Guide)
+      const mockLoginUrl = this.getFullApiUrl('/auth/mock-login-fast')
+      
+      // Guide shows only role is required for mock-login-fast
+      // Supported roles: 'admin', 'hr', 'manager', 'employee', 'superadmin'
+      const response = await fetch(mockLoginUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({
+          role // Only role is required as per guide
+        }),
+        signal: controller.signal,
+      })
+
+      clearTimeout(timeoutId)
+
+      if (!response.ok) {
+        let errorMessage = 'Mock login failed'
+        try {
+          const error = await response.json()
+          errorMessage = error.message || error.error || errorMessage
+        } catch {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`
+        }
+        throw new Error(errorMessage)
+      }
+
+      const data = await response.json()
+      
+      // Handle backend response format: { success: true, data: { user, accessToken, refreshToken } }
+      let authData: AuthResponse
+      if (data.success && data.data) {
+        authData = {
+          user: data.data.user,
+          accessToken: data.data.accessToken,
+          refreshToken: data.data.refreshToken,
+          expiresIn: data.data.expiresIn || 3600
+        }
+      } else {
+        // Fallback: assume direct AuthResponse format
+        authData = data as AuthResponse
+      }
+      
+      // Validate response structure
+      if (!authData.user || !authData.accessToken || !authData.refreshToken) {
+        throw new Error('Invalid response format from server')
+      }
+      
+      // Store tokens securely
+      this.setTokens(authData.accessToken, authData.refreshToken, false)
+      this.setUser(authData.user)
+      
+      return authData
+    } catch (error) {
+      // Always clear timeout on error
+      clearTimeout(timeoutId)
+      
+      console.error('Mock login error:', error)
+      if (error instanceof Error) {
+        // Handle AbortError specifically
+        if (error.name === 'AbortError') {
+          throw new Error('Request timeout. Please check your connection and try again.')
+        }
+        throw error
+      }
+      throw new Error('Network error occurred during mock login')
+    }
+  }
+
+  /**
+   * Login with email/employee ID and password
+   * Supports both email and employee ID as per backend documentation
    */
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     const controller = new AbortController()
@@ -101,6 +184,12 @@ class AuthService {
       // Don't log URLs to prevent exposing sensitive environment variables
       // URL logging removed for security
       
+      // Transform credentials to backend format: { emailOrEmployeeId, password }
+      const requestBody = {
+        emailOrEmployeeId: credentials.emailOrEmployeeId,
+        password: credentials.password
+      }
+      
       const response = await fetch(loginUrl, {
         method: 'POST',
         headers: {
@@ -108,7 +197,7 @@ class AuthService {
           'Accept': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
         },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify(requestBody),
         signal: controller.signal,
       })
 
@@ -125,7 +214,21 @@ class AuthService {
         throw new Error(errorMessage)
       }
 
-      const data: AuthResponse = await response.json()
+      const responseData = await response.json()
+      
+      // Handle backend response format: { success: true, data: { user, accessToken, refreshToken } }
+      let data: AuthResponse
+      if (responseData.success && responseData.data) {
+        data = {
+          user: responseData.data.user,
+          accessToken: responseData.data.accessToken,
+          refreshToken: responseData.data.refreshToken,
+          expiresIn: responseData.data.expiresIn || 3600
+        }
+      } else {
+        // Fallback: assume direct AuthResponse format
+        data = responseData as AuthResponse
+      }
       
       // Validate response structure
       if (!data.user || !data.accessToken || !data.refreshToken) {
@@ -167,11 +270,12 @@ class AuthService {
         const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout for logout
 
         const logoutUrl = this.getFullApiUrl('/auth/logout')
+        const accessToken = this.getAccessToken()
         await fetch(logoutUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${refreshToken}`,
+            'Authorization': `Bearer ${accessToken}`, // Use accessToken as per guide
             'Accept': 'application/json',
           },
           body: JSON.stringify({ refreshToken }),
@@ -206,11 +310,13 @@ class AuthService {
         return null
       }
 
-      const refreshUrl = this.getFullApiUrl('/auth/refresh')
+      // Use /api/auth/refresh-token as per Frontend Developer Guide v1.0
+      const refreshUrl = this.getFullApiUrl('/auth/refresh-token')
       const response = await fetch(refreshUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'application/json',
         },
         body: JSON.stringify({ refreshToken }),
       })
@@ -221,9 +327,20 @@ class AuthService {
       }
 
       const data = await response.json()
-      this.setAccessToken(data.accessToken)
       
-      return data.accessToken
+      // Handle response format: { success: true, data: { accessToken } }
+      const accessToken = data.success && data.data 
+        ? data.data.accessToken 
+        : data.accessToken
+      
+      if (!accessToken) {
+        this.clearAuth()
+        return null
+      }
+      
+      this.setAccessToken(accessToken)
+      
+      return accessToken
     } catch (error) {
       console.error('Token refresh error:', error)
       this.clearAuth()
@@ -251,10 +368,13 @@ class AuthService {
         return null
       }
 
-      const meUrl = this.getFullApiUrl('/auth/me')
-      const response = await fetch(meUrl, {
+      // Use /api/auth/profile as per Frontend Developer Guide v1.0
+      const profileUrl = this.getFullApiUrl('/auth/profile')
+      const response = await fetch(profileUrl, {
         headers: {
           'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
         },
       })
 
@@ -266,9 +386,11 @@ class AuthService {
         }
 
         // Retry with new token
-        const retryResponse = await fetch(meUrl, {
+        const retryResponse = await fetch(profileUrl, {
           headers: {
             'Authorization': `Bearer ${newToken}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
           },
         })
 
@@ -276,12 +398,24 @@ class AuthService {
           return null
         }
 
-        const user = await retryResponse.json()
+        const userData = await retryResponse.json()
+        
+        // Handle response format: { success: true, data: { ... } }
+        const user = userData.success && userData.data 
+          ? userData.data 
+          : userData
+        
         this.setUser(user)
         return user
       }
 
-      const user = await response.json()
+      const userData = await response.json()
+      
+      // Handle response format: { success: true, data: { ... } }
+      const user = userData.success && userData.data 
+        ? userData.data 
+        : userData
+      
       this.setUser(user)
       return user
     } catch (error) {

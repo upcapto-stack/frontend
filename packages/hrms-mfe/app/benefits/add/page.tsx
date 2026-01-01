@@ -55,20 +55,16 @@ export default function AddBenefitPage() {
       setErrorMessage('')
       setSuccessMessage('')
 
-      const response = await fetch('/api/benefits', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/benefits', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({
           ...formData,
           cost: parseFloat(formData.cost)
         })
       })
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setSuccessMessage('Benefit created successfully!')
         setTimeout(() => {
           router.push('/benefits/list')

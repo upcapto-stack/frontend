@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || `${API_BASE_URL}/api/payroll`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/payroll/salary/preview - Get salary preview data
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const { searchParams } = new URL(request.url)
     const employeeId = searchParams.get('employeeId')
     const employeeCode = searchParams.get('employeeCode')
@@ -17,8 +16,7 @@ export async function GET(request: NextRequest) {
     const year = searchParams.get('year')
 
     // Try to fetch from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const params = new URLSearchParams()
         if (employeeId) params.append('employeeId', employeeId)
         if (employeeCode) params.append('employeeCode', employeeCode)
@@ -46,92 +44,18 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        // Fall through to mock data
+        console.error('Backend API error:', backendError)
       }
-    }
 
-    // Fallback to mock salary preview data
-    const mockSalaryPreview = {
-      employeeId: employeeId || 'EMP001',
-      employeeCode: employeeCode || 'SALES-001',
-      employeeName: 'Rajesh Kumar',
-      department: 'Sales',
-      store: 'Mumbai Central',
-      month: month ? parseInt(month) : 12,
-      year: year ? parseInt(year) : 2023,
-      period: 'December 2023',
-      baseSalary: 42000,
-      adjustedGross: 42097,
-      earnings: {
-        basicSalary: 21000,
-        hra: 10500,
-        specialAllowance: 10597,
-        overtime: 0,
-        bonus: 0,
-        incentives: 0,
-        totalEarnings: 42097
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to fetch salary preview',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      deductions: [
-        {
-          id: '1',
-          type: 'EPF',
-          amount: 2520,
-          description: 'Employee Provident Fund (12%)',
-          category: 'statutory'
-        },
-        {
-          id: '2',
-          type: 'ESIC',
-          amount: 210,
-          description: 'Employee State Insurance (0.5%)',
-          category: 'statutory'
-        },
-        {
-          id: '3',
-          type: 'Professional Tax',
-          amount: 200,
-          description: 'Professional Tax',
-          category: 'statutory'
-        },
-        {
-          id: '4',
-          type: 'TDS',
-          amount: 2116,
-          description: 'Tax Deducted at Source',
-          category: 'statutory'
-        }
-      ],
-      adjustments: [
-        {
-          id: '1',
-          type: 'Sales Performance',
-          amount: 97,
-          description: 'Adjusted gross based on sales performance',
-          category: 'performance'
-        }
-      ],
-      totals: {
-        totalEarnings: 42097,
-        totalDeductions: 5046,
-        netSalary: 37051
-      },
-      employerContributions: {
-        epf: 2520,
-        esic: 630,
-        gratuity: 350,
-        total: 3500
-      },
-      ctc: {
-        monthly: 45597,
-        annual: 547164
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockSalaryPreview,
-      message: 'Salary preview retrieved successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching salary preview:', error)
     return NextResponse.json(
@@ -148,8 +72,7 @@ export async function PUT(request: NextRequest) {
     const { employeeCode, month, year, ...updateData } = body
 
     // Try to update via backend API
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${PAYROLL_API_URL}/salary/preview`
         const response = await fetch(backendUrl, {
           method: 'PUT',
@@ -172,21 +95,18 @@ export async function PUT(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        }
-    }
+        console.error('Backend API error:', backendError)
+      }
 
-    // Mock update response
-    return NextResponse.json({
-      success: true,
-      data: {
-        ...updateData,
-        employeeCode,
-        month,
-        year,
-        updatedAt: new Date().toISOString()
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to update salary preview',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: 'Salary preview updated successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error updating salary preview:', error)
     return NextResponse.json(

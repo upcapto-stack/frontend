@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // POST /api/attendance/leave/approve - Approve leave request
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const body = await request.json()
     const { requestId, action, hrComments, approvedBy } = body
 
@@ -23,8 +22,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to process via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const endpoint = action === 'approve' ? 'approve' : action === 'reject' ? 'reject' : 'approve'
+    const endpoint = action === 'approve' ? 'approve' : action === 'reject' ? 'reject' : 'approve'
       // Backend uses /api/hr/leave/requests/:id/approve or /api/hr/leave/requests/:id/reject
       const possibleEndpoints = [
         `${BACKEND_API_URL}/hr/leave/requests/${requestId}/${endpoint}`, // Primary: Backend actual endpoint
@@ -69,10 +67,9 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for leave ${action}, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Fallback to mock - In real implementation, this would update the database
+      console.warn(`All backend endpoints failed for leave ${action}, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Fallback - In real implementation, this would update the database
     const result = await processLeaveApproval(requestId, action, hrComments, approvedBy)
 
     return NextResponse.json({

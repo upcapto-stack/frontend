@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // GET /api/transfers - Get transfers list
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')
@@ -18,8 +19,7 @@ export async function GET(request: NextRequest) {
     const employeeId = searchParams.get('employeeId')
 
     // Try to fetch from real backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const params = new URLSearchParams()
+    const params = new URLSearchParams()
       if (page) params.append('page', page.toString())
       if (limit) params.append('limit', limit.toString())
       if (status) params.append('status', status)
@@ -79,17 +79,6 @@ export async function GET(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true (shouldn't happen), return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Mock data mode disabled', 
-        message: 'Backend API is required. Please configure API_BASE_URL.' 
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error fetching transfers:', error)
     return NextResponse.json(
@@ -102,6 +91,10 @@ export async function GET(request: NextRequest) {
 // POST /api/transfers - Create transfer request
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     const { employeeId, requestedStoreId, effectiveDate, reason } = body
 
@@ -114,8 +107,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to create via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/transfers`,
         `${BACKEND_API_URL}/transfers`, // Primary: Backend actual endpoint
         `${BACKEND_API_URL}/hr/transfers` // Fallback
@@ -168,17 +160,6 @@ export async function POST(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true (shouldn't happen), return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Mock data mode disabled', 
-        message: 'Backend API is required. Please configure API_BASE_URL.' 
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error creating transfer:', error)
     return NextResponse.json(

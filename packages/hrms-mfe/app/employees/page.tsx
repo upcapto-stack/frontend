@@ -57,11 +57,52 @@ export default function EmployeeManagementPage() {
     hasPrev: false
   })
 
-  const departments = ['All Departments', 'Sales', 'Medical', 'Technical', 'Human Resources', 'Information Technology']
-  const stores = ['All Stores', 'Mumbai Central', 'Delhi NCR', 'Bangalore Central', 'Pune Office']
-  const statuses = ['All', 'ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED']
-  const roles = ['All Roles', 'Sales', 'Optometry', 'Lab', 'HR', 'IT', 'Management']
-  const managers = ['All Managers', 'Rajesh Kumar', 'Dr. Priya Sharma', 'Amit Patel', 'Director', 'CTO']
+  // NO MOCK DATA - Fetch from APIs
+  const [departments, setDepartments] = useState<string[]>(['All Departments'])
+  const [stores, setStores] = useState<string[]>(['All Stores'])
+  const [statuses] = useState<string[]>(['All', 'ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED']) // Status enum - fixed
+  const [roles, setRoles] = useState<string[]>(['All Roles'])
+  const [managers, setManagers] = useState<string[]>(['All Managers'])
+
+  // Fetch filter options from APIs (NO MOCK DATA)
+  useEffect(() => {
+    const fetchFilterOptions = async () => {
+      try {
+        // Fetch departments
+        const deptResult = await safeFetch('/api/hr/departments?limit=200&page=1')
+        if (deptResult.success && Array.isArray(deptResult.data)) {
+          setDepartments(['All Departments', ...deptResult.data.map((d: any) => d.name || d.code || '').filter(Boolean)])
+        }
+        
+        // Fetch stores
+        const storesResult = await safeFetch('/api/hr/stores?limit=200&page=1')
+        if (storesResult.success && Array.isArray(storesResult.data)) {
+          setStores(['All Stores', ...storesResult.data.map((s: any) => s.name || s.storeName || '').filter(Boolean)])
+        }
+        
+        // Fetch managers (from employees - extract unique reporting managers)
+        const managersResult = await safeFetch('/api/hr/employees?limit=200&page=1')
+        if (managersResult.success && Array.isArray(managersResult.data)) {
+          const uniqueManagers = new Set<string>()
+          managersResult.data.forEach((emp: any) => {
+            if (emp.reportingManager) {
+              uniqueManagers.add(emp.reportingManager)
+            }
+            // Also add employees who are managers
+            if (emp.roleFamily?.toLowerCase().includes('manager') || emp.designation?.toLowerCase().includes('manager')) {
+              const name = emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.name || ''
+              if (name) uniqueManagers.add(name)
+            }
+          })
+          setManagers(['All Managers', ...Array.from(uniqueManagers)])
+        }
+      } catch (error) {
+        console.error('Error fetching filter options:', error)
+      }
+    }
+    
+    fetchFilterOptions()
+  }, [])
 
   // Fetch employees from API
   useEffect(() => {
@@ -79,7 +120,7 @@ export default function EmployeeManagementPage() {
         if (selectedRole && selectedRole !== 'All Roles') queryParams.set('role', selectedRole)
         if (selectedManager && selectedManager !== 'All Managers') queryParams.set('manager', selectedManager)
 
-        const result = await safeFetch(`/api/employees?${queryParams.toString()}`)
+        const result = await safeFetch(`/api/hr/employees?${queryParams.toString()}`)
         
         if (result.success && result.data) {
           setEmployees(Array.isArray(result.data) ? result.data : [])

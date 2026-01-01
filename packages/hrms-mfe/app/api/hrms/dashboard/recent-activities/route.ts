@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 // GET /api/hr/dashboard/recent-activities
 // Note: All requests go to backend API - no mock data
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
+    
+    console.log('🔍 [Recent Activities API] Environment variables:')
+    console.log('  - NEXT_PUBLIC_API_BASE_URL:', process.env.NEXT_PUBLIC_API_BASE_URL)
+    console.log('  - API_BASE_URL:', API_BASE_URL)
+    console.log('  - BACKEND_API_URL:', BACKEND_API_URL)
+    
     // Try to fetch from real backend API - try multiple endpoint patterns
     try {
       // Check if base URL already includes /api, adjust endpoints accordingly
@@ -20,53 +29,79 @@ export async function GET(request: NextRequest) {
         `${API_BASE_URL}/api/dashboard/recent-activities`
       ]
 
+      console.log('🔍 [Recent Activities API] Trying endpoints:')
+      possibleEndpoints.forEach((url, index) => {
+        console.log(`  ${index + 1}. ${url}`)
+      })
+
       let response: Response | null = null
       let lastError: Error | null = null
+      let successfulBackendUrl: string | null = null
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch recent activities from backend endpoint')
+          console.log(`🔄 [Recent Activities API] Trying: ${backendUrl}`)
+          
+          const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+          console.log(`  - Auth header: ${authHeader ? 'Present' : 'Missing'}`)
           
           response = await fetch(backendUrl, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
               // Add any authentication headers if needed
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization')!
-              })
+              ...(authHeader ? { 'Authorization': authHeader } : {}),
             },
             // Add timeout
             signal: AbortSignal.timeout(10000)
           })
 
+          console.log(`  - Response status: ${response.status}`)
+          console.log(`  - Response headers:`, Object.fromEntries(response.headers.entries()))
+
           if (response.ok) {
-            console.log('✅ Successfully fetched recent activities from backend endpoint')
+            successfulBackendUrl = backendUrl
+            console.log(`✅ [Recent Activities API] Successfully fetched from: ${backendUrl}`)
             break
           } else {
-            console.warn(`Backend API returned ${response.status} for backend endpoint`)
+            const text = await response.text().catch(() => 'Unable to read response')
+            console.warn(`❌ [Recent Activities API] Backend returned ${response.status} from ${backendUrl}`)
+            console.warn(`  - Response preview:`, text.substring(0, 200))
           }
         } catch (error) {
           lastError = error as Error
-          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
+          console.warn(`❌ [Recent Activities API] Failed to fetch from ${backendUrl}:`, error instanceof Error ? error.message : 'Unknown error')
           continue
         }
       }
 
       if (!response || !response.ok) {
-        console.error(`All backend endpoints failed for recent activities. Last error:`, (lastError as Error)?.message)
+        console.error(`❌ [Recent Activities API] All backend endpoints failed. Last error:`, (lastError as Error)?.message)
+        console.error(`  - Tried ${possibleEndpoints.length} endpoints`)
         return NextResponse.json({
           success: false,
           error: 'Failed to fetch recent activities from backend',
-          message: 'Backend API is unavailable. Please try again later.'
+          message: 'Backend API is unavailable. Please try again later.',
+          debug: {
+            triedEndpoints: possibleEndpoints,
+            lastError: lastError?.message,
+            backendBaseUrl: BACKEND_API_URL,
+            apiBaseUrl: API_BASE_URL
+          }
         }, { status: 503 })
       }
 
       const data = await response.json()
+      console.log(`✅ [Recent Activities API] Successfully fetched from backend`)
       return NextResponse.json({
         success: true,
         data: data.data || data,
-        message: 'Recent activities retrieved successfully'
+        message: 'Recent activities retrieved successfully',
+        _debug: {
+          backendUrl: successfulBackendUrl,
+          source: 'backend',
+          backendBaseUrl: BACKEND_API_URL
+        }
       })
 
     } catch (backendError) {

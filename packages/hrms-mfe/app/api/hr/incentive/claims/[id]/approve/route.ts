@@ -1,20 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const { id } = await params
     const body = await request.json().catch(() => ({})) // Optional body for rejection reason
 
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HR_API_URL}/incentive/claims/${id}/approve`,
         `${BACKEND_API_URL}/hr/incentive/claims/${id}/approve`
       ]
@@ -47,18 +45,16 @@ export async function POST(
           continue
         }
       }
-    }
 
-    // Mock data fallback
-    return NextResponse.json({
-      success: true,
-      data: {
-        id,
-        status: 'approved',
-        approvedAt: new Date().toISOString()
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to approve claim',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: 'Claim approved successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error approving claim:', error)
     return NextResponse.json(

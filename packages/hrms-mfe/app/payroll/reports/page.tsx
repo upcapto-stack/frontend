@@ -85,11 +85,12 @@ function PayrollReportsContent() {
           year: year.toString()
         })
         
-        const response = await fetch(`/api/payroll/reports?${params}`)
-        const data = await response.json()
+        const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/reports?${params}`)
+      const data = result
         
-        if (data.success && data.data) {
-          setReportData(data.data)
+        if (result.success && result.data) {
+          setReportData(result.data)
         }
       } catch (error) {
         console.error('Error fetching payroll summary:', error)
@@ -131,15 +132,16 @@ function PayrollReportsContent() {
         dateTo: period.to
       })
       
-      const response = await fetch(`/api/payroll/reports?${params}`)
-      const data = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/reports?${params}`)
+      const data = result
       
-      if (data.success) {
-        setReportData(data.data)
+      if (result.success) {
+        setReportData(result.data)
         setMessage({ type: 'success', text: 'Report generated successfully!' })
         setTimeout(() => setMessage(null), 3000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to generate report' })
+        setMessage({ type: 'error', text: result.error || 'Failed to generate report' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -273,26 +275,19 @@ function PayrollReportsContent() {
 
     try {
       setLoading(true)
-      const response = await fetch('/api/payroll/reports', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/reports', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
-          reportType: 'payroll-summary',
-          month,
-          year,
-          email,
-          format: 'pdf'
+          reportType: 'payroll-summary'
         })
       })
-
-      const data = await response.json()
-      if (data.success) {
-        setMessage({ type: 'success', text: data.message || 'Report sent successfully!' })
+      const data = result
+      if (result.success) {
+        setMessage({ type: 'success', text: result.message || 'Report sent successfully!' })
         setTimeout(() => setMessage(null), 5000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to send report' })
+        setMessage({ type: 'error', text: result.error || 'Failed to send report' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -319,15 +314,16 @@ function PayrollReportsContent() {
         status: status !== 'all' ? status : ''
       })
       
-      const response = await fetch(`/api/payroll/reports?${params}`)
-      const data = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/reports?${params}`)
+      const data = result
       
-      if (data.success) {
-        setReportData(data.data)
+      if (result.success) {
+        setReportData(result.data)
         setMessage({ type: 'success', text: `${reportTypeId} report generated successfully!` })
         setTimeout(() => setMessage(null), 3000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to generate report' })
+        setMessage({ type: 'error', text: result.error || 'Failed to generate report' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

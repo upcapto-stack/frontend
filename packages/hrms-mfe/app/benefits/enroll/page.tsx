@@ -56,11 +56,12 @@ export default function EmployeeBenefitsEnrollmentPage() {
       try {
         setLoading(true)
         
-        // Fetch enrollment stats and benefits
-        const enrollmentResponse = await fetch('/api/benefits/enrollment')
-        const enrollmentResult = await enrollmentResponse.json()
+        const { safeFetch } = await import('@/lib/api-utils')
         
-        if (enrollmentResult.success) {
+        // Fetch enrollment stats and benefits
+        const enrollmentResult = await safeFetch('/api/benefits/enrollment')
+        
+        if (enrollmentResult.success && enrollmentResult.data) {
           setEnrollmentData(enrollmentResult.data || {
             totalEmployees: 0,
             enrolled: 0,
@@ -71,11 +72,10 @@ export default function EmployeeBenefitsEnrollmentPage() {
         }
 
         // Fetch available benefits list
-        const benefitsResponse = await fetch('/api/benefits?status=Active&limit=100')
-        const benefitsResult = await benefitsResponse.json()
+        const benefitsResult = await safeFetch('/api/benefits?status=Active&limit=100')
         
         if (benefitsResult.success && benefitsResult.data) {
-          setAvailableBenefits(benefitsResult.data)
+          setAvailableBenefits(Array.isArray(benefitsResult.data) ? benefitsResult.data : [])
         }
       } catch (error) {
         console.error('Error fetching enrollment data:', error)
@@ -102,11 +102,11 @@ export default function EmployeeBenefitsEnrollmentPage() {
           status: 'ACTIVE'
         })
         
-        const response = await fetch(`/api/employees?${params}`)
-        const data = await response.json()
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch(`/api/hr/employees?${params}`)
         
-        if (data.success && data.data) {
-          setEmployees(data.data)
+        if (result.success && result.data) {
+          setEmployees(Array.isArray(result.data) ? result.data : [])
         }
       } catch (error) {
         console.error('Error fetching employees:', error)
@@ -156,29 +156,24 @@ export default function EmployeeBenefitsEnrollmentPage() {
       setErrorMessage('')
       setSuccessMessage('')
 
-      const response = await fetch('/api/benefits/enrollment', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/benefits/enrollment', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({
           employeeId: getEmployeeId(),
           benefits: selectedBenefits
         })
       })
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setSuccessMessage(`Employee successfully enrolled in ${selectedBenefits.length} benefit(s)`)
         setSelectedEmployee('')
         setSelectedBenefits([])
         setSearchEmployee('')
         
         // Refresh enrollment data
-        const enrollmentResponse = await fetch('/api/benefits/enrollment')
-        const enrollmentResult = await enrollmentResponse.json()
-        if (enrollmentResult.success) {
+        const enrollmentResult = await safeFetch('/api/benefits/enrollment')
+        if (enrollmentResult.success && enrollmentResult.data) {
           setEnrollmentData(enrollmentResult.data || enrollmentData)
         }
 

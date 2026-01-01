@@ -1,22 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 import { mockPolicies } from '@/lib/mock-compliance-policies'
 
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // GET /api/compliance/policies - Get all policies
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const searchParams = request.nextUrl.searchParams
     const status = searchParams.get('status')
     const type = searchParams.get('type')
     const department = searchParams.get('department')
 
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HR_API_URL}/compliance/policies`,
         `${BACKEND_API_URL}/hr/compliance/policies`
       ]
@@ -55,25 +53,16 @@ export async function GET(request: NextRequest) {
           continue
         }
       }
-    }
 
-    // Fallback to mock data
-    let filteredPolicies = [...(mockPolicies as any[])]
-    if (status) {
-      filteredPolicies = filteredPolicies.filter(p => p.status === status.toUpperCase())
-    }
-    if (type) {
-      filteredPolicies = filteredPolicies.filter(p => p.type === type.toUpperCase())
-    }
-    if (department && department !== 'all') {
-      filteredPolicies = filteredPolicies.filter(p => p.department === department || p.department === 'All')
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: filteredPolicies,
-      message: 'Policies fetched successfully (mock)'
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to fetch policies',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching policies:', error)
     return NextResponse.json(
@@ -86,10 +75,11 @@ export async function GET(request: NextRequest) {
 // POST /api/compliance/policies - Create new policy
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const body = await request.json()
 
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HR_API_URL}/compliance/policies`,
         `${BACKEND_API_URL}/hr/compliance/policies`
       ]
@@ -124,32 +114,16 @@ export async function POST(request: NextRequest) {
           continue
         }
       }
-    }
 
-    // Fallback to mock data
-    const newPolicy = {
-      id: `CP-${String((mockPolicies as any[]).length + 1).padStart(3, '0')}`,
-      name: body.name || '',
-      type: body.type || '',
-      department: body.department || 'All',
-      status: body.status || 'ACTIVE',
-      effectiveDate: body.effectiveDate || new Date().toISOString().split('T')[0],
-      complianceLevel: body.complianceLevel || 'MEDIUM',
-      priority: body.priority || 'MEDIUM',
-      description: body.description || '',
-      lastUpdated: new Date().toISOString().split('T')[0],
-      assignedEmployees: 0,
-      compliantEmployees: 0,
-      complianceRate: 0,
-      ...body
-    }
-    ;(mockPolicies as any[]).push(newPolicy)
-
-    return NextResponse.json({
-      success: true,
-      data: newPolicy,
-      message: 'Policy created successfully (mock)'
-    }, { status: 201 })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to create policy',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error creating policy:', error)
     return NextResponse.json(

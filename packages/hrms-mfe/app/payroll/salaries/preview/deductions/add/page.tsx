@@ -61,32 +61,26 @@ function AddDeductionContent() {
       setSaving(true)
       setMessage(null)
 
-      const response = await fetch('/api/payroll/salary/deductions', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/salary/deductions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
           employeeCode,
           month: parseInt(month.toString()),
           year: parseInt(year.toString()),
           type: formData.type,
-          amount: parseFloat(formData.amount),
-          description: formData.description,
-          category: formData.category,
-          effectiveDate: formData.effectiveDate
+          amount: parseFloat(formData.amount)
         })
       })
+      const data = result
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: 'Deduction added successfully!' })
         setTimeout(() => {
           router.push(`/payroll/salaries/preview/deductions?employeeCode=${employeeCode}&month=${month}&year=${year}`)
         }, 2000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to add deduction' })
+        setMessage({ type: 'error', text: result.error || 'Failed to add deduction' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

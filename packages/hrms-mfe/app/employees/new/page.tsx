@@ -26,8 +26,8 @@ export default function NewEmployeePage() {
   const [isLoading, setIsLoading] = useState(false)
   const [notification, setNotification] = useState({ type: '', message: '' })
   
-  // API Base URL
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
+  // NO HARDCODED URL - Use safeFetch which automatically uses env variables
+  // All API calls should use safeFetch from @/lib/api-utils
   
   const [formData, setFormData] = useState({
     name: '',
@@ -159,7 +159,7 @@ export default function NewEmployeePage() {
     
     try {
       try {
-        const result = await safeFetch(`${API_BASE_URL}/api/employees`, {
+        const result = await safeFetch('/api/hr/employees', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`,

@@ -49,18 +49,46 @@ export default function DepartmentsPage() {
   const fetchDepartments = async () => {
     try {
       setLoading(true)
+      console.log('🔄 [Departments Page] Fetching departments from API...')
+      
       const result = await safeFetch('/api/hr/departments')
+      
+      console.log('📥 [Departments Page] API Response:', {
+        success: result.success,
+        hasData: !!result.data,
+        dataType: Array.isArray(result.data) ? 'array' : typeof result.data,
+        dataLength: Array.isArray(result.data) ? result.data.length : 'N/A',
+        error: result.error,
+        message: result.message
+      })
       
       if (result.success && result.data) {
         const deptData = Array.isArray(result.data) ? result.data : []
+        console.log('✅ [Departments Page] Successfully fetched departments:', deptData.length, 'departments')
+        console.log('📊 [Departments Page] Department details:', deptData.map((d: any) => ({
+          id: d.id || d._id || 'No ID',
+          name: d.name || 'No name',
+          code: d.code || 'No code',
+          manager: d.manager || d.managerName || 'No manager',
+          employees: d.employees || d.employeeCount || 0,
+          status: d.status || 'Unknown'
+        })))
+        
+        // Verify no hardcoded data
+        if (deptData.length > 0) {
+          console.log('🔍 [Departments Page] First department sample:', JSON.stringify(deptData[0], null, 2))
+          console.log('⚠️ [Departments Page] If you see departments you didn\'t create, they are coming from BACKEND API, not frontend mock data.')
+        }
+        
         setDepartments(deptData)
       } else {
         // No mock data - show empty state
+        console.warn('⚠️ [Departments Page] API call failed or returned no data. Showing empty state.')
+        console.error('❌ [Departments Page] Error details:', result.error, result.message)
         setDepartments([])
-        console.error('Failed to fetch departments:', result.error)
       }
     } catch (error) {
-      console.error('Error fetching departments:', error)
+      console.error('❌ [Departments Page] Exception fetching departments:', error)
       // No mock data - show empty state
       setDepartments([])
     } finally {
@@ -68,39 +96,42 @@ export default function DepartmentsPage() {
     }
   }
 
+  // NO MOCK DATA - Calculate stats from real data
   const departmentStats = [
     {
       title: 'Total Departments',
-      value: '5',
-      change: '+1',
-      changeType: 'positive',
+      value: departments.length.toString(),
+      change: '', // Can be calculated from previous period if needed
+      changeType: 'positive' as const,
       icon: Building2,
       color: 'text-blue-600',
       bgColor: 'bg-blue-50 dark:bg-blue-900/20'
     },
     {
       title: 'Total Employees',
-      value: departments.reduce((sum, dept) => sum + (dept.employees || 0), 0).toString(),
-      change: '+8',
-      changeType: 'positive',
+      value: departments.reduce((sum, dept) => sum + (dept.employees || dept.employeeCount || 0), 0).toString(),
+      change: '', // Can be calculated from previous period if needed
+      changeType: 'positive' as const,
       icon: Users,
       color: 'text-green-600',
       bgColor: 'bg-green-50 dark:bg-green-900/20'
     },
     {
       title: 'Total Budget',
-      value: '₹90L',
-      change: '+12%',
-      changeType: 'positive',
+      value: departments.reduce((sum, dept) => sum + (parseFloat(dept.budget) || 0), 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }),
+      change: '', // Can be calculated from previous period if needed
+      changeType: 'positive' as const,
       icon: BarChart3,
       color: 'text-purple-600',
       bgColor: 'bg-purple-50 dark:bg-purple-900/20'
     },
     {
       title: 'Avg. Dept Size',
-      value: '18.4',
-      change: '+2.1',
-      changeType: 'positive',
+      value: departments.length > 0 
+        ? (departments.reduce((sum, dept) => sum + (dept.employees || dept.employeeCount || 0), 0) / departments.length).toFixed(1)
+        : '0',
+      change: '', // Can be calculated from previous period if needed
+      changeType: 'positive' as const,
       icon: TrendingUp,
       color: 'text-orange-600',
       bgColor: 'bg-orange-50 dark:bg-orange-900/20'
@@ -121,9 +152,9 @@ export default function DepartmentsPage() {
   }
 
   const filteredDepartments = departments.filter((dept) => {
-    const matchesSearch = dept.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         dept.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         dept.manager.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesSearch = (dept.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (dept.code || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (dept.manager || dept.managerName || '').toLowerCase().includes(searchTerm.toLowerCase())
     const matchesStatus = selectedStatus === 'All Status' || dept.status === selectedStatus
     return matchesSearch && matchesStatus
   })
@@ -295,8 +326,8 @@ export default function DepartmentsPage() {
                       <Building2 className="h-6 w-6 text-blue-600" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white">{dept.name}</h3>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{dept.code}</p>
+                      <h3 className="font-semibold text-gray-900 dark:text-white">{dept.name || 'Unnamed Department'}</h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">{dept.code || 'N/A'}</p>
                     </div>
                   </div>
                   <Button 
@@ -312,33 +343,33 @@ export default function DepartmentsPage() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600 dark:text-gray-400">Manager</span>
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.manager}</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.manager || dept.managerName || 'Not assigned'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600 dark:text-gray-400">Employees</span>
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.employees}</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.employees || 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600 dark:text-gray-400">Budget</span>
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.budget}</span>
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.budget || 'N/A'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-600 dark:text-gray-400">Status</span>
-                    {getStatusBadge(dept.status)}
+                    {getStatusBadge(dept.status || 'Active')}
                   </div>
                   <div className="flex items-center space-x-1 text-sm text-gray-600 dark:text-gray-400">
                     <MapPin className="h-4 w-4" />
-                    <span>{dept.location}</span>
+                    <span>{dept.location || 'N/A'}</span>
                   </div>
                   <div className="flex items-center space-x-1 text-sm text-gray-600 dark:text-gray-400">
                     <Phone className="h-4 w-4" />
-                    <span>{dept.phone}</span>
+                    <span>{dept.phone || 'N/A'}</span>
                   </div>
                   <div className="flex items-center space-x-1 text-sm text-gray-600 dark:text-gray-400">
                     <Mail className="h-4 w-4" />
-                    <span>{dept.email}</span>
+                    <span>{dept.email || 'N/A'}</span>
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{dept.description}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{dept.description || 'No description'}</p>
                   <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
                     <div className="flex items-center space-x-2">
                       <Button 
@@ -365,7 +396,7 @@ export default function DepartmentsPage() {
                       </Button>
                     </div>
                     <div className="text-xs text-gray-500 dark:text-gray-400">
-                      Est. {dept.established}
+                      {dept.established ? `Est. ${dept.established}` : ''}
                     </div>
                   </div>
                 </div>
@@ -414,16 +445,16 @@ export default function DepartmentsPage() {
                           <td className="p-4">
                             <div className="flex items-center space-x-2">
                               <User className="h-4 w-4 text-gray-500" />
-                              <span className="text-gray-900 dark:text-white">{dept.manager}</span>
+                              <span className="text-gray-900 dark:text-white">{dept.manager || dept.managerName || 'Not assigned'}</span>
                             </div>
                           </td>
-                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.employees}</td>
-                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.budget}</td>
-                          <td className="p-4">{getStatusBadge(dept.status)}</td>
+                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.employees || 0}</td>
+                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.budget || 'N/A'}</td>
+                          <td className="p-4">{getStatusBadge(dept.status || 'Active')}</td>
                           <td className="p-4">
                             <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
                               <MapPin className="h-4 w-4" />
-                              <span className="text-sm">{dept.location}</span>
+                              <span className="text-sm">{dept.location || 'N/A'}</span>
                             </div>
                           </td>
                           <td className="p-4">

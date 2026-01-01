@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // GET /api/settings - Get all settings
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const category = searchParams.get('category') // general, employee, organization, notifications, security, payroll, attendance
 
     // Try to fetch from backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/settings${category ? `?category=${category}` : ''}`,
         `${BACKEND_API_URL}/hr/settings${category ? `?category=${category}` : ''}`,
         `${API_BASE_URL}/api/hr/settings${category ? `?category=${category}` : ''}`
@@ -52,13 +52,16 @@ export async function GET(request: NextRequest) {
           continue
         }
       }
-    }
 
-    // Fallback: Return empty settings structure
-    return NextResponse.json({
-      success: true,
-      data: {}
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to fetch settings',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching settings:', error)
     return NextResponse.json(
@@ -71,6 +74,10 @@ export async function GET(request: NextRequest) {
 // POST /api/settings - Save settings
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     const { category, settings } = body
 
@@ -82,8 +89,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to save to backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/settings/${category}`,
         `${BACKEND_API_URL}/hr/settings/${category}`,
         `${API_BASE_URL}/api/hr/settings/${category}`
@@ -123,14 +129,16 @@ export async function POST(request: NextRequest) {
           continue
         }
       }
-    }
 
-    // Fallback: Return success (settings would be saved in real implementation)
-    return NextResponse.json({
-      success: true,
-      data: settings,
-      message: 'Settings saved successfully'
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to save settings',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error saving settings:', error)
     return NextResponse.json(
@@ -143,6 +151,10 @@ export async function POST(request: NextRequest) {
 // PUT /api/settings - Update settings
 export async function PUT(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     const { category, settings } = body
 
@@ -154,8 +166,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Try to update via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/settings/${category}`,
         `${BACKEND_API_URL}/hr/settings/${category}`,
         `${API_BASE_URL}/api/hr/settings/${category}`
@@ -195,14 +206,16 @@ export async function PUT(request: NextRequest) {
           continue
         }
       }
-    }
 
-    // Fallback: Return success
-    return NextResponse.json({
-      success: true,
-      data: settings,
-      message: 'Settings updated successfully'
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to update settings',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error updating settings:', error)
     return NextResponse.json(

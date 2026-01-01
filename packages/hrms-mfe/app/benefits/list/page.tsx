@@ -51,13 +51,13 @@ export default function BenefitsManagementPage() {
         if (selectedCost && selectedCost !== 'All') params.append('cost', selectedCost)
         if (selectedType && selectedType !== 'All') params.append('type', selectedType)
 
-        const response = await fetch(`/api/benefits?${params}`)
-        const data = await response.json()
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch(`/api/benefits?${params}`)
         
-        if (data.success) {
-          setBenefits(data.data || [])
-          if (data.pagination) {
-            setPagination(data.pagination)
+        if (result.success && result.data) {
+          setBenefits(Array.isArray(result.data) ? result.data : [])
+          if (result.pagination) {
+            setPagination(result.pagination)
           }
         }
       } catch (error) {
@@ -71,10 +71,11 @@ export default function BenefitsManagementPage() {
     fetchBenefits()
   }, [pagination.page, pagination.limit, searchTerm, selectedCategory, selectedStatus, selectedCost, selectedType])
 
-  const categories = ['All', 'Medical', 'Insurance', 'Retirement', 'Wellness', 'Food', 'Transport', 'Telecom']
-  const statuses = ['All', 'Active', 'Inactive', 'Pending', 'Expired']
-  const costs = ['All', 'Under ₹500', '₹500-₹1000', '₹1000-₹2000', 'Above ₹2000']
-  const types = ['All', 'Mandatory', 'Optional']
+  // NO MOCK DATA - Fetch from APIs or use fixed enums
+  const [categories, setCategories] = useState<string[]>(['All']) // Will be populated from benefits data
+  const [statuses] = useState<string[]>(['All', 'Active', 'Inactive', 'Pending', 'Expired']) // Status enum - fixed
+  const [costs] = useState<string[]>(['All', 'Under ₹500', '₹500-₹1000', '₹1000-₹2000', 'Above ₹2000']) // Cost ranges - fixed
+  const [types] = useState<string[]>(['All', 'Mandatory', 'Optional']) // Type enum - fixed
 
   const handleSelectRecord = (recordId: string) => {
     if (selectedRecords.includes(recordId)) {

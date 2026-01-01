@@ -161,22 +161,16 @@ export default function ComplianceSettingsPage() {
     
     try {
       // Save settings to backend API
-      const response = await fetch('/api/compliance/settings', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/compliance/settings', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(typeof window !== 'undefined' && {
-            'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
-          })
-        },
-        credentials: 'include',
         body: JSON.stringify(settings)
       })
 
-      if (response.ok) {
+      if (result.success) {
         alert('Settings saved successfully!')
       } else {
-        throw new Error('Failed to save settings')
+        throw new Error(result.error || 'Failed to save settings')
       }
     } catch (error) {
       console.error('Error saving settings:', error)

@@ -99,7 +99,7 @@ export default function HRLettersPage() {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const result = await safeFetch<Employee[]>('/api/employees?limit=100')
+        const result = await safeFetch<Employee[]>('/api/hr/employees?limit=100')
         if (result.success && result.data) {
           const empData = Array.isArray(result.data) ? result.data : (result.data as any)?.data || []
           setEmployees(empData)

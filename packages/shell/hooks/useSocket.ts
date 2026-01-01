@@ -52,9 +52,24 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
   // Get WebSocket URL from environment or default
   const getSocketUrl = useCallback(() => {
-    return process.env.NEXT_PUBLIC_WS_URL || 
-           process.env.NEXT_PUBLIC_WS_SERVER_URL || 
-           'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net' // Default backend URL
+    // First, try explicit WebSocket URL
+    if (process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL) {
+      return process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || ''
+    }
+    
+    // Otherwise, construct from API base URL
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || ''
+    if (apiBaseUrl) {
+      // Convert http:// to ws:// and https:// to wss://
+      const wsUrl = apiBaseUrl
+        .replace(/^https:\/\//, 'wss://')
+        .replace(/^http:\/\//, 'ws://')
+        .replace(/\/api\/?$/, '') // Remove /api suffix if present
+      return wsUrl
+    }
+    
+    // Fallback: return empty string (connection will fail gracefully)
+    return ''
   }, [])
 
   // Connect to WebSocket server

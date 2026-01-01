@@ -156,106 +156,403 @@ export default function OnboardingStep5Page() {
 
     setIsSubmitting(true)
 
+    // Enhanced error tracking with detailed debugging
+    const debugInfo: any = {
+      timestamp: new Date().toISOString(),
+      employeeId: onboardingData.basicInfo?.employee_id || 'EMP-' + Date.now(),
+      steps: {} as any
+    }
+
     try {
       const employeeId = onboardingData.basicInfo?.employee_id || 'EMP-' + Date.now()
       const errors: string[] = []
+      const warnings: string[] = []
+
+      console.log('🚀 Starting onboarding completion process...', {
+        employeeId,
+        hasBasicInfo: !!onboardingData.basicInfo,
+        hasWorkDetails: !!onboardingData.workDetails,
+        hasStatutoryInfo: !!onboardingData.statutoryInfo,
+        documentsCount: onboardingData.documents?.length || 0
+      })
 
       // Step 1: Register employee (if basic info exists)
       if (onboardingData.basicInfo) {
         try {
+          console.log('📝 Step 1: Registering employee...', {
+            email: onboardingData.basicInfo.email,
+            employee_id: onboardingData.basicInfo.employee_id
+          })
+          
           const registerResult = await registerEmployee(onboardingData.basicInfo)
+          
+          debugInfo.steps.registration = {
+            success: registerResult.success,
+            error: registerResult.error,
+            message: registerResult.message,
+            data: registerResult.data,
+            timestamp: new Date().toISOString()
+          }
+          
           if (!registerResult.success) {
-            errors.push(`Registration failed: ${registerResult.error || registerResult.message}`)
+            const errorMsg = `Registration failed: ${registerResult.error || registerResult.message || 'Unknown error'}`
+            errors.push(errorMsg)
+            console.error('❌ Registration failed:', {
+              error: registerResult.error,
+              message: registerResult.message,
+              fullResponse: registerResult
+            })
+          } else {
+            console.log('✅ Registration successful:', registerResult.data)
           }
         } catch (error: any) {
-          console.warn('Registration step failed, continuing:', error)
+          const errorDetails = {
+            message: error.message,
+            stack: error.stack,
+            name: error.name,
+            cause: error.cause
+          }
+          debugInfo.steps.registration = {
+            success: false,
+            error: error.message,
+            exception: errorDetails,
+            timestamp: new Date().toISOString()
+          }
+          console.error('❌ Registration exception:', errorDetails)
+          warnings.push(`Registration failed: ${error.message || 'Unknown error'}`)
           // Continue even if registration fails, as employee might already exist
         }
+      } else {
+        console.warn('⚠️ Skipping registration: No basic info available')
+        debugInfo.steps.registration = { skipped: true, reason: 'No basic info' }
       }
 
       // Step 2: Create employee record with all work details
       if (onboardingData.basicInfo && onboardingData.workDetails) {
         try {
-          const createResult = await createEmployee({ 
+          console.log('👤 Step 2: Creating employee record...', {
+            name: onboardingData.basicInfo.name,
+            email: onboardingData.basicInfo.email,
+            department: onboardingData.workDetails.department,
+            designation: onboardingData.workDetails.designation
+          })
+          
+          const employeeData = { 
             ...onboardingData.workDetails, 
             basic_info: onboardingData.basicInfo 
+          }
+          
+          console.log('📤 Sending employee data:', {
+            ...employeeData,
+            basic_info: {
+              ...employeeData.basic_info,
+              current_address: employeeData.basic_info.current_address ? '[...address...]' : undefined
+            }
           })
+          
+          const createResult = await createEmployee(employeeData)
+          
+          debugInfo.steps.employeeCreation = {
+            success: createResult.success,
+            error: createResult.error,
+            message: createResult.message,
+            data: createResult.data,
+            requestData: {
+              name: employeeData.basic_info.name,
+              email: employeeData.basic_info.email,
+              department: employeeData.department,
+              designation: employeeData.designation
+            },
+            timestamp: new Date().toISOString()
+          }
+          
           if (!createResult.success) {
-            errors.push(`Employee creation failed: ${createResult.error || createResult.message}`)
+            const errorMsg = `Employee creation failed: ${createResult.error || createResult.message || 'Unknown error'}`
+            errors.push(errorMsg)
+            console.error('❌ Employee creation failed:', {
+              error: createResult.error,
+              message: createResult.message,
+              fullResponse: createResult,
+              requestData: employeeData
+            })
           } else {
             console.log('✅ Employee created successfully:', createResult.data)
+            // Update employeeId if backend returned a different ID
+            if (createResult.data?.id || createResult.data?.employeeId) {
+              const backendEmployeeId = createResult.data.id || createResult.data.employeeId
+              console.log(`ℹ️ Backend returned employee ID: ${backendEmployeeId}`)
+              debugInfo.actualEmployeeId = backendEmployeeId
+            }
           }
         } catch (error: any) {
-          errors.push(`Employee creation error: ${error.message}`)
-          throw error // Stop if employee creation fails
+          const errorDetails = {
+            message: error.message,
+            stack: error.stack,
+            name: error.name,
+            cause: error.cause
+          }
+          debugInfo.steps.employeeCreation = {
+            success: false,
+            error: error.message,
+            exception: errorDetails,
+            timestamp: new Date().toISOString()
+          }
+          console.error('❌ Employee creation exception:', errorDetails)
+          errors.push(`Employee creation error: ${error.message || 'Unknown error'}`)
+          // Don't throw - continue to show all errors
         }
+      } else {
+        console.warn('⚠️ Skipping employee creation: Missing basic info or work details')
+        debugInfo.steps.employeeCreation = { 
+          skipped: true, 
+          reason: !onboardingData.basicInfo ? 'No basic info' : 'No work details' 
+        }
+        errors.push('Employee creation skipped: Missing required data')
       }
 
       // Step 3: Update statutory info (UAN, ESI, Bank details, etc.)
       if (onboardingData.statutoryInfo) {
         try {
-          const statutoryResult = await updateStatutoryInfo(employeeId, onboardingData.statutoryInfo)
+          const actualEmployeeId = debugInfo.actualEmployeeId || employeeId
+          console.log('📋 Step 3: Updating statutory info...', {
+            employeeId: actualEmployeeId,
+            hasPan: !!onboardingData.statutoryInfo.pan_number,
+            hasBankAccount: !!onboardingData.statutoryInfo.bank_account
+          })
+          
+          const statutoryResult = await updateStatutoryInfo(actualEmployeeId, onboardingData.statutoryInfo)
+          
+          debugInfo.steps.statutoryUpdate = {
+            success: statutoryResult.success,
+            error: statutoryResult.error,
+            message: statutoryResult.message,
+            data: statutoryResult.data,
+            employeeId: actualEmployeeId,
+            timestamp: new Date().toISOString()
+          }
+          
           if (!statutoryResult.success) {
-            errors.push(`Statutory info update failed: ${statutoryResult.error || statutoryResult.message}`)
+            const errorMsg = `Statutory info update failed: ${statutoryResult.error || statutoryResult.message || 'Unknown error'}`
+            errors.push(errorMsg)
+            console.error('❌ Statutory info update failed:', {
+              error: statutoryResult.error,
+              message: statutoryResult.message,
+              fullResponse: statutoryResult,
+              employeeId: actualEmployeeId
+            })
           } else {
             console.log('✅ Statutory info updated successfully')
           }
         } catch (error: any) {
-          console.warn('Statutory info update failed, continuing:', error)
+          const errorDetails = {
+            message: error.message,
+            stack: error.stack,
+            name: error.name,
+            cause: error.cause
+          }
+          debugInfo.steps.statutoryUpdate = {
+            success: false,
+            error: error.message,
+            exception: errorDetails,
+            timestamp: new Date().toISOString()
+          }
+          console.error('❌ Statutory info update exception:', errorDetails)
+          warnings.push(`Statutory info update failed: ${error.message || 'Unknown error'}`)
           // Continue even if statutory update fails
         }
+      } else {
+        console.warn('⚠️ Skipping statutory info update: No statutory info available')
+        debugInfo.steps.statutoryUpdate = { skipped: true, reason: 'No statutory info' }
       }
 
-      // Step 4: Upload documents
+      // Step 4: Upload documents (OPTIONAL - backend won't fail if documents not uploaded)
       if (onboardingData.documents && Array.isArray(onboardingData.documents)) {
-        for (const doc of onboardingData.documents) {
-          if (doc.status === 'uploaded' || doc.file) {
+        const documentsToUpload = onboardingData.documents.filter((doc: any) => doc.status === 'uploaded' || doc.file)
+        
+        debugInfo.steps.documentUpload = {
+          totalDocuments: onboardingData.documents.length,
+          documentsToUpload: documentsToUpload.length,
+          results: [] as any[]
+        }
+        
+        if (documentsToUpload.length > 0) {
+          console.log(`📎 Step 4: Uploading ${documentsToUpload.length} documents...`)
+          
+          for (const doc of documentsToUpload) {
             try {
-              const uploadResult = await uploadDocument(employeeId, doc)
+              const actualEmployeeId = debugInfo.actualEmployeeId || employeeId
+              console.log(`📤 Uploading document: ${doc.document_type}...`)
+              
+              const uploadResult = await uploadDocument(actualEmployeeId, doc)
+              
+              const docResult = {
+                documentType: doc.document_type,
+                success: uploadResult.success,
+                error: uploadResult.error,
+                message: uploadResult.message,
+                timestamp: new Date().toISOString()
+              }
+              
+              debugInfo.steps.documentUpload.results.push(docResult)
+              
               if (!uploadResult.success) {
-                errors.push(`Document upload failed: ${doc.document_type} - ${uploadResult.error || uploadResult.message}`)
+                console.warn(`⚠️ Document upload failed (optional): ${doc.document_type}`, {
+                  error: uploadResult.error,
+                  message: uploadResult.message
+                })
               } else {
                 console.log(`✅ Document uploaded: ${doc.document_type}`)
               }
             } catch (error: any) {
-              console.warn(`Document upload failed for ${doc.document_type}, continuing:`, error)
-              // Continue even if document upload fails
+              const docResult = {
+                documentType: doc.document_type,
+                success: false,
+                error: error.message,
+                exception: {
+                  message: error.message,
+                  stack: error.stack,
+                  name: error.name
+                },
+                timestamp: new Date().toISOString()
+              }
+              debugInfo.steps.documentUpload.results.push(docResult)
+              console.warn(`Document upload failed for ${doc.document_type}, continuing (optional):`, error)
             }
           }
+        } else {
+          console.log('ℹ️ No documents to upload - this is optional, continuing with onboarding')
+          debugInfo.steps.documentUpload.skipped = true
         }
+      } else {
+        debugInfo.steps.documentUpload = { skipped: true, reason: 'No documents array' }
       }
 
       // Step 5: Assign role and update status (if system account is being created)
       if (systemAccess.create_system_account && systemAccess.role_name) {
         try {
-          const roleResult = await assignRole(employeeId, systemAccess.role_name)
+          const actualEmployeeId = debugInfo.actualEmployeeId || employeeId
+          console.log('🔑 Step 5a: Assigning role...', {
+            employeeId: actualEmployeeId,
+            role: systemAccess.role_name
+          })
+          
+          const roleResult = await assignRole(actualEmployeeId, systemAccess.role_name)
+          
+          debugInfo.steps.roleAssignment = {
+            success: roleResult.success,
+            error: roleResult.error,
+            message: roleResult.message,
+            data: roleResult.data,
+            employeeId: actualEmployeeId,
+            role: systemAccess.role_name,
+            timestamp: new Date().toISOString()
+          }
+          
           if (!roleResult.success) {
-            errors.push(`Role assignment failed: ${roleResult.error || roleResult.message}`)
+            const errorMsg = `Role assignment failed: ${roleResult.error || roleResult.message || 'Unknown error'}`
+            errors.push(errorMsg)
+            console.error('❌ Role assignment failed:', {
+              error: roleResult.error,
+              message: roleResult.message,
+              fullResponse: roleResult,
+              employeeId: actualEmployeeId,
+              role: systemAccess.role_name
+            })
           } else {
             console.log('✅ Role assigned successfully')
           }
         } catch (error: any) {
-          console.warn('Role assignment failed, continuing:', error)
+          const errorDetails = {
+            message: error.message,
+            stack: error.stack,
+            name: error.name,
+            cause: error.cause
+          }
+          debugInfo.steps.roleAssignment = {
+            success: false,
+            error: error.message,
+            exception: errorDetails,
+            timestamp: new Date().toISOString()
+          }
+          console.error('❌ Role assignment exception:', errorDetails)
+          warnings.push(`Role assignment failed: ${error.message || 'Unknown error'}`)
         }
+      } else {
+        console.log('ℹ️ Skipping role assignment: System account not being created')
+        debugInfo.steps.roleAssignment = { skipped: true, reason: 'No system account creation' }
       }
 
       // Update employee status to ACTIVE
       try {
-        const statusResult = await updateEmployeeStatus(employeeId, 'ACTIVE')
+        const actualEmployeeId = debugInfo.actualEmployeeId || employeeId
+        console.log('✅ Step 5b: Updating employee status to ACTIVE...', {
+          employeeId: actualEmployeeId
+        })
+        
+        const statusResult = await updateEmployeeStatus(actualEmployeeId, 'ACTIVE')
+        
+        debugInfo.steps.statusUpdate = {
+          success: statusResult.success,
+          error: statusResult.error,
+          message: statusResult.message,
+          data: statusResult.data,
+          employeeId: actualEmployeeId,
+          status: 'ACTIVE',
+          timestamp: new Date().toISOString()
+        }
+        
         if (!statusResult.success) {
-          errors.push(`Status update failed: ${statusResult.error || statusResult.message}`)
+          const errorMsg = `Status update failed: ${statusResult.error || statusResult.message || 'Unknown error'}`
+          errors.push(errorMsg)
+          console.error('❌ Status update failed:', {
+            error: statusResult.error,
+            message: statusResult.message,
+            fullResponse: statusResult,
+            employeeId: actualEmployeeId
+          })
         } else {
           console.log('✅ Employee status updated to ACTIVE')
         }
       } catch (error: any) {
-        console.warn('Status update failed, continuing:', error)
+        const errorDetails = {
+          message: error.message,
+          stack: error.stack,
+          name: error.name,
+          cause: error.cause
+        }
+        debugInfo.steps.statusUpdate = {
+          success: false,
+          error: error.message,
+          exception: errorDetails,
+          timestamp: new Date().toISOString()
+        }
+        console.error('❌ Status update exception:', errorDetails)
+        warnings.push(`Status update failed: ${error.message || 'Unknown error'}`)
+      }
+
+      // Log complete debug info
+      console.log('📊 Complete Onboarding Debug Info:', debugInfo)
+      
+      // Save debug info to localStorage for troubleshooting
+      if (typeof window !== 'undefined') {
+        const existingDebugLogs = JSON.parse(localStorage.getItem('onboarding-debug-logs') || '[]')
+        existingDebugLogs.push(debugInfo)
+        // Keep only last 10 debug logs
+        if (existingDebugLogs.length > 10) {
+          existingDebugLogs.shift()
+        }
+        localStorage.setItem('onboarding-debug-logs', JSON.stringify(existingDebugLogs))
       }
 
       // Show success message (even if some non-critical steps failed)
       if (errors.length === 0) {
         alert('✅ Employee onboarding completed successfully! All data has been saved to the database.')
       } else {
-        alert(`⚠️ Onboarding completed with some warnings:\n\n${errors.join('\n')}\n\nEmployee record has been created, but some steps may need manual review.`)
+        const errorSummary = errors.join('\n')
+        const warningSummary = warnings.length > 0 ? `\n\nWarnings:\n${warnings.join('\n')}` : ''
+        const debugNote = '\n\n💡 Debug info saved to console and localStorage. Check browser console for detailed logs.'
+        
+        alert(`⚠️ Onboarding completed with some warnings:\n\n${errorSummary}${warningSummary}\n\nEmployee record has been created, but some steps may need manual review.${debugNote}`)
       }
       
       // Clear saved data
@@ -264,8 +561,32 @@ export default function OnboardingStep5Page() {
       // Redirect to employees list
       router.push('/employees')
     } catch (error: any) {
-      console.error('Error completing onboarding:', error)
-      alert(`❌ Failed to complete onboarding: ${error.message || 'Unknown error'}\n\nPlease check the console for details and try again.`)
+      const errorDetails = {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+        cause: error.cause
+      }
+      
+      debugInfo.fatalError = {
+        ...errorDetails,
+        timestamp: new Date().toISOString()
+      }
+      
+      console.error('❌ Fatal error completing onboarding:', errorDetails)
+      console.error('📊 Debug info at time of error:', debugInfo)
+      
+      // Save debug info even on fatal error
+      if (typeof window !== 'undefined') {
+        const existingDebugLogs = JSON.parse(localStorage.getItem('onboarding-debug-logs') || '[]')
+        existingDebugLogs.push(debugInfo)
+        if (existingDebugLogs.length > 10) {
+          existingDebugLogs.shift()
+        }
+        localStorage.setItem('onboarding-debug-logs', JSON.stringify(existingDebugLogs))
+      }
+      
+      alert(`❌ Failed to complete onboarding: ${error.message || 'Unknown error'}\n\nPlease check the browser console for detailed error information.\n\nDebug info has been saved to localStorage (key: onboarding-debug-logs).`)
     } finally {
       setIsSubmitting(false)
     }

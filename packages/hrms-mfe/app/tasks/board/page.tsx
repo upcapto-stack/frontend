@@ -114,7 +114,8 @@ function TaskBoardContent() {
     const fetchEmployees = async () => {
       setLoadingEmployees(true)
       try {
-        const result = await safeFetch<Employee[]>('/api/employees?limit=500')
+        // OPTIMIZED: Use pagination for employees list
+        const result = await safeFetch<Employee[]>('/api/hr/employees?limit=200&page=1')
         if (result.success && result.data) {
           const empList = Array.isArray(result.data) 
             ? result.data 

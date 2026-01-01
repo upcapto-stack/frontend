@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // GET /api/reports - Generate HR reports
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
     const { searchParams } = new URL(request.url)
     const reportType = searchParams.get('reportType') || ''
     const dateRange = searchParams.get('dateRange') || ''
@@ -23,8 +22,7 @@ export async function GET(request: NextRequest) {
     if (format) queryParams.set('format', format)
 
     // Try to fetch from real backend API
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${HRMS_API_URL}/reports?${queryParams.toString()}`
         const response = await fetch(backendUrl, {
           method: 'GET',
@@ -58,47 +56,18 @@ export async function GET(request: NextRequest) {
           }
         }
       } catch (backendError) {
-        // Fall through to mock data
+        console.error('Backend API error:', backendError)
       }
-    }
 
-    // Fallback to mock data - Generate report based on parameters
-    const reportData = await generateHRReport({
-      reportType,
-      dateRange,
-      department
-    })
-
-    // Return different formats based on request
-    if (format === 'csv') {
-      const csvData = convertToCSV(reportData)
-      return new NextResponse(csvData, {
-        headers: {
-          'Content-Type': 'text/csv',
-          'Content-Disposition': `attachment; filename="${reportType || 'hr-report'}-${new Date().toISOString().split('T')[0]}.csv"`
-        }
-      })
-    } else if (format === 'pdf') {
-      // In real implementation, generate PDF file
-      return NextResponse.json({
-        success: true,
-        data: reportData,
-        message: 'PDF report generated successfully',
-        downloadUrl: `/api/reports/download?reportId=${Date.now()}&format=pdf`
-      })
-    } else {
-      return NextResponse.json({
-        success: true,
-        data: reportData,
-        metadata: {
-          reportType,
-          dateRange,
-          department,
-          generatedAt: new Date().toISOString(),
-          totalRecords: reportData.data?.length || 0
-        }
-      })
-    }
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to generate report',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error generating report:', error)
     return NextResponse.json(

@@ -74,13 +74,14 @@ export default function PayrollApprovalsPage() {
       if (selectedYear) params.append('year', selectedYear)
       if (searchTerm) params.append('search', searchTerm)
 
-      const response = await fetch(`/api/payroll/approvals?${params}`)
-      const data = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/approvals?${params}`)
+      const data = result
 
-      if (data.success) {
-        setApprovals(data.data || [])
+      if (result.success) {
+        setApprovals(result.data || [])
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to fetch approvals' })
+        setMessage({ type: 'error', text: result.error || 'Failed to fetch approvals' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -116,24 +117,16 @@ export default function PayrollApprovalsPage() {
       setProcessing(true)
       setMessage(null)
 
-      const response = await fetch('/api/payroll/approvals', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/approvals', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
-          employeeCode: approval.employeeCode,
-          month: approval.month,
-          year: approval.year,
-          action: 'approve',
-          remarks: remarks || approval.remarks || '',
-          approvedBy: 'Admin User'
+          employeeCode: approval.employeeCode
         })
       })
+      const data = result
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: `Payroll approved successfully for ${approval.employeeName}` })
         setSelectedApproval(null)
         setRemarks('')
@@ -142,7 +135,7 @@ export default function PayrollApprovalsPage() {
           fetchApprovals()
         }, 2000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to approve payroll' })
+        setMessage({ type: 'error', text: result.error || 'Failed to approve payroll' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -165,24 +158,16 @@ export default function PayrollApprovalsPage() {
       setProcessing(true)
       setMessage(null)
 
-      const response = await fetch('/api/payroll/approvals', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/approvals', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
-          employeeCode: approval.employeeCode,
-          month: approval.month,
-          year: approval.year,
-          action: 'reject',
-          remarks: remarks,
-          approvedBy: 'Admin User'
+          employeeCode: approval.employeeCode
         })
       })
+      const data = result
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: `Payroll rejected for ${approval.employeeName}` })
         setSelectedApproval(null)
         setRemarks('')
@@ -191,7 +176,7 @@ export default function PayrollApprovalsPage() {
           fetchApprovals()
         }, 2000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to reject payroll' })
+        setMessage({ type: 'error', text: result.error || 'Failed to reject payroll' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -288,7 +273,8 @@ export default function PayrollApprovalsPage() {
     }
   }
 
-  const departments = ['All', 'Sales', 'Optometry', 'Lab', 'HR', 'Backend']
+  // NO MOCK DATA - departments will be fetched from API
+  const [departments, setDepartments] = useState<string[]>(['All'])
   const statuses = ['all', 'pending', 'approved', 'rejected']
   const currentYear = new Date().getFullYear()
   const years = Array.from({ length: 3 }, (_, i) => currentYear - i)

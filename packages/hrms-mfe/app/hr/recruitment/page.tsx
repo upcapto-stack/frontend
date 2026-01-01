@@ -47,35 +47,27 @@ export default function RecruitmentManagementPage() {
       try {
         // Try to fetch jobs, candidates, and interviews from API
         // If APIs don't exist yet, show empty state
-        const [jobsRes, candidatesRes, interviewsRes] = await Promise.all([
-          fetch('/api/hr/recruitment/jobs', { credentials: 'include' }).catch(() => null),
-          fetch('/api/hr/recruitment/candidates', { credentials: 'include' }).catch(() => null),
-          fetch('/api/hr/recruitment/interviews', { credentials: 'include' }).catch(() => null)
+        const { safeFetch } = await import('@/lib/api-utils')
+        const [jobsResult, candidatesResult, interviewsResult] = await Promise.all([
+          safeFetch('/api/hr/recruitment/jobs').catch(() => ({ success: false })),
+          safeFetch('/api/hr/recruitment/candidates').catch(() => ({ success: false })),
+          safeFetch('/api/hr/recruitment/interviews').catch(() => ({ success: false }))
         ])
-
-        if (jobsRes?.ok) {
-          const jobsData = await jobsRes.json()
-          if (jobsData.success && jobsData.data) {
-            setJobs(jobsData.data)
-          }
+        
+        if (jobsResult.success && jobsResult.data) {
+          setJobs(Array.isArray(jobsResult.data) ? jobsResult.data : [])
         } else {
           setJobs([])
         }
 
-        if (candidatesRes?.ok) {
-          const candidatesData = await candidatesRes.json()
-          if (candidatesData.success && candidatesData.data) {
-            setCandidates(candidatesData.data)
-          }
+        if (candidatesResult.success && candidatesResult.data) {
+          setCandidates(Array.isArray(candidatesResult.data) ? candidatesResult.data : [])
         } else {
           setCandidates([])
         }
 
-        if (interviewsRes?.ok) {
-          const interviewsData = await interviewsRes.json()
-          if (interviewsData.success && interviewsData.data) {
-            setInterviews(interviewsData.data)
-          }
+        if (interviewsResult.success && interviewsResult.data) {
+          setInterviews(Array.isArray(interviewsResult.data) ? interviewsResult.data : [])
         } else {
           setInterviews([])
         }

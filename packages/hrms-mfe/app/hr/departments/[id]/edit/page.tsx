@@ -89,7 +89,8 @@ export default function EditDepartmentPage() {
   const fetchEligibleManagers = async () => {
     try {
       setLoadingEmployees(true)
-      const result = await safeFetch('/api/employees?status=ACTIVE&limit=1000')
+      // Optimized: Reduced limit for dropdown (200 is sufficient for selection)
+      const result = await safeFetch('/api/hr/employees?status=ACTIVE&limit=200&page=1')
       
       if (result.success && result.data) {
         const employees: Employee[] = Array.isArray(result.data) ? result.data : result.data.employees || []

@@ -139,8 +139,8 @@ function LeavesPageContent() {
       params.append('page', currentPage.toString())
       params.append('limit', pageSize.toString())
 
-      const response = await fetch(`/api/attendance/leave?${params.toString()}`)
-      const result = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/attendance/leave?${params.toString()}`)
       
       if (result.success) {
         setLeaves(result.data || [])
@@ -221,15 +221,13 @@ function LeavesPageContent() {
   const handleApprove = async (leaveId: string) => {
     setActionLoading(leaveId)
     try {
-      const response = await fetch(`/api/attendance/leave/approve`, {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/attendance/leave/approve`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({ requestId: leaveId, action: 'approve' }),
       })
       
-      if (response.ok) {
+      if (result.success) {
         await fetchLeaves()
       }
     } catch (error) {
@@ -242,15 +240,13 @@ function LeavesPageContent() {
   const handleReject = async (leaveId: string) => {
     setActionLoading(leaveId)
     try {
-      const response = await fetch(`/api/attendance/leave/approve`, {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/attendance/leave/approve`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
         body: JSON.stringify({ requestId: leaveId, action: 'reject' }),
       })
       
-      if (response.ok) {
+      if (result.success) {
         await fetchLeaves()
       }
     } catch (error) {

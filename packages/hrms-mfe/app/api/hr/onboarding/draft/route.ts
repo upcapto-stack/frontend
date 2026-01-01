@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Backend API URL - should point to the actual backend API, not the frontend
-// Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
+import { getHrApiUrl } from '@/lib/api-config-helper'
+// API Configuration - Helper function called at runtime (not module level)
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
@@ -21,8 +16,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to save to real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
+        // Get HR API URL at runtime (environment variables available at runtime)
+        const HR_API_URL = getHrApiUrl()
         const backendUrl = `${HR_API_URL}/onboarding/draft`
         const response = await fetch(backendUrl, {
           method: 'POST',
@@ -45,21 +41,17 @@ export async function POST(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        console.warn('Backend API call failed, using mock response:', backendError)
-        // Fall through to mock response
+        console.error('Backend API call failed:', backendError)
+        // Backend API unavailable, return error
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Failed to save draft',
+            message: 'Backend API is unavailable. Please try again later.'
+          },
+          { status: 503 }
+        )
       }
-    }
-
-    // Fallback to mock response
-    return NextResponse.json({
-      success: true,
-      data: {
-        step,
-        saved: true,
-        timestamp: new Date().toISOString()
-      },
-      message: 'Draft saved successfully (mock)'
-    })
   } catch (error) {
     console.error('Error saving draft:', error)
     return NextResponse.json(
@@ -75,8 +67,9 @@ export async function GET(request: NextRequest) {
     const step = searchParams.get('step')
 
     // Try to fetch from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
+        // Get HR API URL at runtime (environment variables available at runtime)
+        const HR_API_URL = getHrApiUrl()
         const backendUrl = step 
           ? `${HR_API_URL}/onboarding/draft?step=${step}`
           : `${HR_API_URL}/onboarding/draft`
@@ -100,20 +93,17 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        console.warn('Backend API call failed, using mock response:', backendError)
-        // Fall through to mock response
+        console.error('Backend API call failed:', backendError)
+        // Backend API unavailable, return error
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Failed to retrieve draft',
+            message: 'Backend API is unavailable. Please try again later.'
+          },
+          { status: 503 }
+        )
       }
-    }
-
-    // Fallback to mock response
-    return NextResponse.json({
-      success: true,
-      data: {
-        step: step ? parseInt(step) : null,
-        data: {}
-      },
-      message: 'Draft retrieved successfully (mock)'
-    })
   } catch (error) {
     console.error('Error fetching draft:', error)
     return NextResponse.json(

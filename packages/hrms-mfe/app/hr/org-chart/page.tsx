@@ -66,11 +66,13 @@ export default function OrganizationChartPage() {
       setError(null)
       
       // Try org chart endpoint first, fallback to employees endpoint
-      let response = await safeFetch<Employee[]>(HRMS_ENDPOINTS.orgChart || '/api/employees?limit=1000')
+      // Optimized: Use pagination - fetch first 200 employees for org chart
+      // For org chart, we can implement lazy loading or search if more needed
+      let response = await safeFetch<Employee[]>(HRMS_ENDPOINTS.orgChart || '/api/hr/employees?limit=200&page=1')
       
       if (!response.success) {
-        // Fallback to employees API
-        response = await safeFetch<Employee[]>(HRMS_ENDPOINTS.employees + '?limit=1000')
+        // Fallback to employees API with pagination
+        response = await safeFetch<Employee[]>(HRMS_ENDPOINTS.employees + '?limit=200&page=1')
       }
 
       if (response.success && response.data) {

@@ -38,20 +38,12 @@ export default function AssetManagementPage() {
       setLoading(true)
       try {
         // Try to fetch from API - if no API exists, show empty state
-        const response = await fetch('/api/hr/assets', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          credentials: 'include',
-        })
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch('/api/hr/assets')
 
-        if (response.ok) {
-          const result = await response.json()
-          if (result.success && result.data) {
-            setAssets(result.data)
-          }
-        } else if (response.status === 404) {
+        if (result.success && result.data) {
+          setAssets(Array.isArray(result.data) ? result.data : [])
+        } else if (!result.success) {
           // API doesn't exist yet - show empty state
           setAssets([])
         }

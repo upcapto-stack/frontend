@@ -116,7 +116,7 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
-        setTimeEntries(data.data || data || [])
+        setTimeEntries(result.data || data || [])
       } else {
         // No mock data - show empty state with error
         setTimeEntries([])
@@ -144,7 +144,7 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
-        const statsData = data.data || data || {}
+        const statsData = result.data || data || {}
         setStats({
           totalHours: statsData.totalHours ?? 0,
           todayHours: statsData.todayHours ?? 0,
@@ -258,8 +258,8 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
-        setTimeEntries(prev => [...prev, data.data || data])
-        setActiveTimer(data.data?.id || data.id)
+        setTimeEntries(prev => [...prev, result.data || data])
+        setActiveTimer(result.data?.id || data.id)
         setIsAddingEntry(false)
         setNewEntry({ projectName: '', task: '', description: '', billable: false, hourlyRate: 0 })
         fetchStats()
@@ -304,7 +304,7 @@ export default function TimeTrackingPage() {
       if (response.ok) {
         const data = await response.json()
         setTimeEntries(prev => prev.map(entry => 
-          entry.id === entryId ? { ...entry, ...data.data || data, status: 'completed' } : entry
+          entry.id === entryId ? { ...entry, ...result.data || data, status: 'completed' } : entry
         ))
         setActiveTimer(null)
         fetchStats()

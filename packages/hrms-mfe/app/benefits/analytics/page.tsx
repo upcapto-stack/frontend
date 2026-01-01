@@ -68,25 +68,11 @@ export default function BenefitsAnalyticsPage() {
       try {
         setLoading(true)
         
-        const response = await fetch('/api/benefits/analytics')
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch('/api/benefits/analytics')
         
-        // Check if response is ok
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`)
-        }
-        
-        // Check if response is JSON
-        const contentType = response.headers.get('content-type')
-        if (!contentType || !contentType.includes('application/json')) {
-          const text = await response.text()
-          console.error('Expected JSON but got:', text.substring(0, 100))
-          throw new Error('Response is not JSON')
-        }
-        
-        const data = await response.json()
-        
-        if (data.success) {
-          setAnalyticsData(data.data)
+        if (result.success && result.data) {
+          setAnalyticsData(result.data)
         } else {
           console.error('API returned unsuccessful response:', data)
         }

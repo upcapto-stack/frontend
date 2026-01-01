@@ -18,37 +18,79 @@ import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 
-// Mock API functions - Replace with actual API calls
-const fetchPerformanceMetrics = async (period: string) => ({
-  overallScore: 78,
-  breakdown: {
-    completion: 85,
-    sla: 72,
-    quality: 80,
-    efficiency: 75,
-    reliability: 78,
-  },
-  period,
-})
-
-const fetchTrends = async (period: string) => {
-  // Mock trend data
-  const weeks = ['Week 1', 'Week 2', 'Week 3', 'Week 4']
-  return weeks.map((week, i) => ({
-    week,
-    score: 70 + i * 2.5,
-    completion: 75 + i * 2,
-    sla: 70 + i * 1.5,
-    quality: 78 + i * 0.5,
-  }))
+// NO MOCK DATA - Real API functions
+const fetchPerformanceMetrics = async (period: string) => {
+  try {
+    const { safeFetch } = await import('@/lib/api-utils')
+    const result = await safeFetch(`/api/hr/performance/me/metrics?period=${period}`)
+    if (result.success && result.data) {
+      return result.data
+    }
+    // Return empty/default structure if API fails
+    return {
+      overallScore: 0,
+      breakdown: {
+        completion: 0,
+        sla: 0,
+        quality: 0,
+        efficiency: 0,
+        reliability: 0,
+      },
+      period,
+    }
+  } catch (error) {
+    console.error('Error fetching performance metrics:', error)
+    return {
+      overallScore: 0,
+      breakdown: {
+        completion: 0,
+        sla: 0,
+        quality: 0,
+        efficiency: 0,
+        reliability: 0,
+      },
+      period,
+    }
+  }
 }
 
-const fetchPeerComparison = async (period: string) => ({
-  percentile: 75,
-  rank: 15,
-  totalPeers: 60,
-  averageScore: 72,
-})
+const fetchTrends = async (period: string) => {
+  try {
+    const { safeFetch } = await import('@/lib/api-utils')
+    const result = await safeFetch(`/api/hr/performance/me/trends?period=${period}`)
+    if (result.success && result.data && Array.isArray(result.data)) {
+      return result.data
+    }
+    return []
+  } catch (error) {
+    console.error('Error fetching trends:', error)
+    return []
+  }
+}
+
+const fetchPeerComparison = async (period: string) => {
+  try {
+    const { safeFetch } = await import('@/lib/api-utils')
+    const result = await safeFetch(`/api/hr/performance/me/peers?period=${period}`)
+    if (result.success && result.data) {
+      return result.data
+    }
+    return {
+      percentile: 0,
+      rank: 0,
+      totalPeers: 0,
+      averageScore: 0,
+    }
+  } catch (error) {
+    console.error('Error fetching peer comparison:', error)
+    return {
+      percentile: 0,
+      rank: 0,
+      totalPeers: 0,
+      averageScore: 0,
+    }
+  }
+}
 
 const COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#EF4444', '#8B5CF6']
 

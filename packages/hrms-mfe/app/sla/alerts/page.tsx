@@ -21,7 +21,8 @@ import {
   Bell,
   TrendingUp,
   MessageSquare,
-  ArrowLeft
+  ArrowLeft,
+  Settings
 } from 'lucide-react'
 
 // Helper function to get user role
@@ -516,16 +517,514 @@ function SLAAlertsContent() {
   }
 
   // Admin/Manager View - With AppLayout
+  const [filterSlaType, setFilterSlaType] = useState('all')
+  const [filterEmployee, setFilterEmployee] = useState('all')
+  const [filterStatus, setFilterStatus] = useState('all')
+  const [selectedAlerts, setSelectedAlerts] = useState<string[]>([])
+
+  // Filter alerts based on search and filters
+  const filteredAlerts = slaAlerts.filter(alert => {
+    const matchesSearch = searchTerm === '' || 
+      alert.taskTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      alert.employeeName.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesSeverity = filterSeverity === 'all' || alert.severity === filterSeverity
+    const matchesSlaType = filterSlaType === 'all' || alert.slaType === filterSlaType
+    const matchesStatus = filterStatus === 'all' || alert.status === filterStatus
+    
+    return matchesSearch && matchesSeverity && matchesSlaType && matchesStatus
+  })
+
+  const handleSelectAlert = (alertId: string) => {
+    setSelectedAlerts(prev => 
+      prev.includes(alertId) 
+        ? prev.filter(id => id !== alertId)
+        : [...prev, alertId]
+    )
+  }
+
+  const handleSelectAll = () => {
+    if (selectedAlerts.length === filteredAlerts.length) {
+      setSelectedAlerts([])
+    } else {
+      setSelectedAlerts(filteredAlerts.map(a => a.id))
+    }
+  }
+
+  const handleBulkAction = (action: string) => {
+    if (selectedAlerts.length === 0) {
+      alert('Please select at least one alert')
+      return
+    }
+    alert(`${action} action applied to ${selectedAlerts.length} alert(s)`)
+    setSelectedAlerts([])
+  }
+
   return (
     <AppLayout>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            SLA Alerts Management
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            Monitor and manage SLA alerts across the organization
-          </p>
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                  SLA Alerts Management
+                </h1>
+                <p className="text-gray-600 dark:text-gray-400">
+                  Monitor and manage SLA alerts across the organization
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={handleConfigureSLA}>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Configure SLA
+                </Button>
+                <Button variant="outline" onClick={handleFilter}>
+                  <Filter className="h-4 w-4 mr-2" />
+                  Filter
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Search and Quick Filters */}
+          <div className="mb-6 flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search alerts by task title or employee name..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <select
+              value={filterSeverity}
+              onChange={(e) => setFilterSeverity(e.target.value)}
+              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All Severities</option>
+              <option value="CRITICAL">Critical</option>
+              <option value="WARNING">Warning</option>
+              <option value="BREACHED">Breached</option>
+              <option value="INFO">Info</option>
+            </select>
+            <select
+              value={filterSlaType}
+              onChange={(e) => setFilterSlaType(e.target.value)}
+              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">All SLA Types</option>
+              <option value="Task Completion">Task Completion</option>
+              <option value="Response Time">Response Time</option>
+              <option value="Resolution Time">Resolution Time</option>
+            </select>
+          </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <Card className="border-red-200 dark:border-red-800">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Critical</p>
+                    <p className="text-2xl font-bold text-red-600 dark:text-red-400">
+                      {filteredAlerts.filter(a => a.severity === 'CRITICAL').length}
+                    </p>
+                  </div>
+                  <XCircle className="h-8 w-8 text-red-500" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-yellow-200 dark:border-yellow-800">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Warning</p>
+                    <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
+                      {filteredAlerts.filter(a => a.severity === 'WARNING').length}
+                    </p>
+                  </div>
+                  <AlertTriangle className="h-8 w-8 text-yellow-500" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-red-300 dark:border-red-900">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Breached</p>
+                    <p className="text-2xl font-bold text-red-700 dark:text-red-300">
+                      {filteredAlerts.filter(a => a.severity === 'BREACHED').length}
+                    </p>
+                  </div>
+                  <XCircle className="h-8 w-8 text-red-600" />
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Total Alerts</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                      {filteredAlerts.length}
+                    </p>
+                  </div>
+                  <Bell className="h-8 w-8 text-blue-500" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Bulk Actions */}
+          {selectedAlerts.length > 0 && (
+            <Card className="mb-6 border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20">
+              <CardContent className="p-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">
+                      {selectedAlerts.length} alert(s) selected
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => handleBulkAction('Escalate')}
+                    >
+                      Escalate Selected
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => handleBulkAction('Extend Deadline')}
+                    >
+                      Extend Deadline
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => handleBulkAction('Mark as Resolved')}
+                    >
+                      Mark Resolved
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => setSelectedAlerts([])}
+                    >
+                      Clear Selection
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Alerts List */}
+          <div className="space-y-4">
+            {filteredAlerts.map((alert) => (
+              <Card 
+                key={alert.id} 
+                className={`hover:shadow-md transition-shadow ${
+                  alert.severity === 'CRITICAL' || alert.severity === 'BREACHED' 
+                    ? 'border-red-200 dark:border-red-800' 
+                    : alert.severity === 'WARNING'
+                    ? 'border-yellow-200 dark:border-yellow-800'
+                    : ''
+                } ${selectedAlerts.includes(alert.id) ? 'ring-2 ring-blue-500' : ''}`}
+              >
+                <CardContent className="p-6">
+                  <div className="flex items-start gap-4">
+                    <input
+                      type="checkbox"
+                      checked={selectedAlerts.includes(alert.id)}
+                      onChange={() => handleSelectAlert(alert.id)}
+                      className="mt-1 h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    />
+                    <div className="flex items-start gap-4 flex-1">
+                      <div className="mt-1">
+                        {getSeverityIcon(alert.severity)}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2 flex-wrap">
+                          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                            {alert.taskTitle}
+                          </h3>
+                          <Badge className={getSeverityColor(alert.severity)}>
+                            {alert.severity}
+                          </Badge>
+                          <Badge variant="outline">
+                            {alert.slaType}
+                          </Badge>
+                          <Badge variant="outline" className="bg-orange-50 text-orange-700 dark:bg-orange-900/20 dark:text-orange-300">
+                            {alert.priority}
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm text-gray-600 dark:text-gray-400">
+                          <div>
+                            <span className="font-medium">Employee:</span> {alert.employeeName}
+                          </div>
+                          <div>
+                            <span className="font-medium">Time Remaining:</span>{' '}
+                            <span className={alert.severity === 'BREACHED' ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
+                              {alert.timeRemaining}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="font-medium">Assigned By:</span> {alert.assignedBy}
+                          </div>
+                          <div>
+                            <span className="font-medium">Status:</span>{' '}
+                            <Badge variant="outline" className={alert.status === 'BREACHED' ? 'border-red-300 text-red-600' : ''}>
+                              {alert.status}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <Button size="sm" variant="outline" onClick={() => handleViewDetails(alert.id)}>
+                        View Details
+                      </Button>
+                      {(alert.severity === 'CRITICAL' || alert.severity === 'BREACHED') && (
+                        <Button 
+                          size="sm" 
+                          className="bg-red-600 hover:bg-red-700 text-white" 
+                          onClick={() => handleTakeAction(alert.id)}
+                        >
+                          Take Action
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {filteredAlerts.length === 0 && (
+            <Card>
+              <CardContent className="p-12 text-center">
+                <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-4" />
+                <p className="text-gray-600 dark:text-gray-400">
+                  {searchTerm || filterSeverity !== 'all' || filterSlaType !== 'all' 
+                    ? 'No alerts found matching your filters' 
+                    : 'No active SLA alerts'}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Filter Modal */}
+          <Modal
+            isOpen={showFilter}
+            onClose={() => setShowFilter(false)}
+            title="Filter SLA Alerts"
+            size="md"
+          >
+            <div className="space-y-4">
+              <div>
+                <Label>Severity</Label>
+                <select
+                  value={filterSeverity}
+                  onChange={(e) => setFilterSeverity(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                >
+                  <option value="all">All Severities</option>
+                  <option value="CRITICAL">Critical</option>
+                  <option value="WARNING">Warning</option>
+                  <option value="BREACHED">Breached</option>
+                  <option value="INFO">Info</option>
+                </select>
+              </div>
+              <div>
+                <Label>SLA Type</Label>
+                <select
+                  value={filterSlaType}
+                  onChange={(e) => setFilterSlaType(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                >
+                  <option value="all">All Types</option>
+                  <option value="Task Completion">Task Completion</option>
+                  <option value="Response Time">Response Time</option>
+                  <option value="Resolution Time">Resolution Time</option>
+                </select>
+              </div>
+              <div>
+                <Label>Status</Label>
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="BREACHED">Breached</option>
+                  <option value="RESOLVED">Resolved</option>
+                </select>
+              </div>
+              <div>
+                <Label>Priority</Label>
+                <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+                  <option value="all">All Priorities</option>
+                  <option value="CRITICAL">Critical</option>
+                  <option value="HIGH">High</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="LOW">Low</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-4">
+                <Button variant="outline" onClick={() => {
+                  setFilterSeverity('all')
+                  setFilterSlaType('all')
+                  setFilterStatus('all')
+                  setSearchTerm('')
+                  setShowFilter(false)
+                }}>
+                  Reset
+                </Button>
+                <Button onClick={() => setShowFilter(false)}>
+                  Apply Filters
+                </Button>
+              </div>
+            </div>
+          </Modal>
+
+          {/* Details Modal */}
+          {selectedAlert && showDetailsModal && (
+            <Modal
+              isOpen={!!showDetailsModal}
+              onClose={() => setShowDetailsModal(null)}
+              title="SLA Alert Details"
+              size="lg"
+            >
+              <div className="space-y-4">
+                <div>
+                  <Label>Task Title</Label>
+                  <p className="text-lg font-semibold text-gray-900 dark:text-white">{selectedAlert.taskTitle}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Employee</Label>
+                    <p className="text-gray-900 dark:text-white">{selectedAlert.employeeName}</p>
+                  </div>
+                  <div>
+                    <Label>Severity</Label>
+                    <Badge className={getSeverityColor(selectedAlert.severity)}>
+                      {selectedAlert.severity}
+                    </Badge>
+                  </div>
+                  <div>
+                    <Label>SLA Type</Label>
+                    <p className="text-gray-900 dark:text-white">{selectedAlert.slaType}</p>
+                  </div>
+                  <div>
+                    <Label>Time Remaining</Label>
+                    <p className={`font-semibold ${selectedAlert.severity === 'BREACHED' ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white'}`}>
+                      {selectedAlert.timeRemaining}
+                    </p>
+                  </div>
+                  <div>
+                    <Label>Assigned By</Label>
+                    <p className="text-gray-900 dark:text-white">{selectedAlert.assignedBy}</p>
+                  </div>
+                  <div>
+                    <Label>Priority</Label>
+                    <p className="text-gray-900 dark:text-white">{selectedAlert.priority}</p>
+                  </div>
+                  <div>
+                    <Label>Status</Label>
+                    <Badge variant="outline" className={selectedAlert.status === 'BREACHED' ? 'border-red-300 text-red-600' : ''}>
+                      {selectedAlert.status}
+                    </Badge>
+                  </div>
+                  <div>
+                    <Label>Breach Time</Label>
+                    <p className="text-gray-900 dark:text-white">
+                      {new Date(selectedAlert.breachTime).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-4 border-t">
+                  <Button variant="outline" onClick={() => setShowDetailsModal(null)}>
+                    Close
+                  </Button>
+                  {(selectedAlert.severity === 'CRITICAL' || selectedAlert.severity === 'BREACHED') && (
+                    <Button
+                      onClick={() => {
+                        setShowDetailsModal(null)
+                        handleTakeAction(selectedAlert.id)
+                      }}
+                      className="bg-red-600 hover:bg-red-700 text-white"
+                    >
+                      Take Action
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Modal>
+          )}
+
+          {/* Take Action Modal */}
+          {selectedAlert && showActionModal && (
+            <Modal
+              isOpen={!!showActionModal}
+              onClose={() => {
+                setShowActionModal(null)
+                setActionNote('')
+              }}
+              title="Take Action on Alert"
+              size="lg"
+            >
+              <div className="space-y-4">
+                <div>
+                  <Label>Alert Information</Label>
+                  <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                    <p className="font-semibold text-gray-900 dark:text-white">{selectedAlert.taskTitle}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Employee: {selectedAlert.employeeName}</p>
+                    <p className="text-sm text-red-600 dark:text-red-400">Time Remaining: {selectedAlert.timeRemaining}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Severity: {selectedAlert.severity}</p>
+                  </div>
+                </div>
+                <div>
+                  <Label>Action Note *</Label>
+                  <textarea
+                    value={actionNote}
+                    onChange={(e) => setActionNote(e.target.value)}
+                    placeholder="Describe the action you're taking..."
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white min-h-[120px]"
+                  />
+                </div>
+                <div>
+                  <Label>Action Type</Label>
+                  <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+                    <option>Escalate to Manager</option>
+                    <option>Extend Deadline</option>
+                    <option>Reassign Task</option>
+                    <option>Mark as Resolved</option>
+                    <option>Add Resources</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div className="flex justify-end gap-2 pt-4 border-t">
+                  <Button variant="outline" onClick={() => {
+                    setShowActionModal(null)
+                    setActionNote('')
+                  }}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSubmitAction} className="bg-red-600 hover:bg-red-700 text-white">
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    Submit Action
+                  </Button>
+                </div>
+              </div>
+            </Modal>
+          )}
         </div>
       </div>
     </AppLayout>

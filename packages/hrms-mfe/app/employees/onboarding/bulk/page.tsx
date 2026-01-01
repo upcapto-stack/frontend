@@ -87,19 +87,19 @@ export default function BulkOnboardingPage() {
       const formData = new FormData()
       formData.append('file', uploadedFile)
 
-      const result = await fetch('/api/employees/bulk-import', {
+      const result = await fetch('/api/hr/employees/bulk-import', {
         method: 'POST',
         body: formData
       })
 
       const data = await result.json()
 
-      if (data.success) {
+      if (data.success && data.data) {
         setValidationResults(data.data.validation || {
           validRecords: data.data.validRecords || 0,
           invalidRecords: data.data.invalidRecords || 0,
           warnings: data.data.warnings || 0,
-          errors: data.data.errors || []
+          errors: data.data.validation?.errors || []
         })
         setPreviewData(data.data.preview || [])
         setShowPreview(true)
@@ -113,32 +113,11 @@ export default function BulkOnboardingPage() {
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
-      // Mock validation for demo
-      const mockValidation: ValidationResult = {
-        validRecords: 45,
-        invalidRecords: 5,
-        warnings: 3,
-        errors: [
-          'Row 3: Invalid email format',
-          'Row 7: Missing required field (Phone)',
-          'Row 12: Duplicate employee ID',
-          'Row 18: Invalid date format',
-          'Row 22: Invalid department'
-        ]
-      }
-
-      const mockPreview: PreviewRecord[] = [
-        { id: '1', employeeId: 'EMP001', name: 'John Doe', email: 'john@company.com', phone: '+91 98765 43210', department: 'Sales', store: 'ST001', status: 'Valid' },
-        { id: '2', employeeId: 'EMP002', name: 'Jane Smith', email: 'jane@company.com', phone: '+91 98765 43211', department: 'HR', store: 'ST002', status: 'Valid' },
-        { id: '3', employeeId: 'EMP003', name: 'Bob Wilson', email: 'bob@invalid', phone: '+91 98765 43212', department: 'Finance', store: 'ST003', status: 'Error', errors: ['Invalid email format'] },
-        { id: '4', employeeId: 'EMP004', name: 'Alice Martin', email: 'alice@company.com', phone: '', department: 'IT', store: 'ST004', status: 'Error', errors: ['Missing phone number'] },
-        { id: '5', employeeId: 'EMP005', name: 'Mike Johnson', email: 'mike@company.com', phone: '+91 98765 43214', department: 'Sales', store: 'ST005', status: 'Warning' }
-      ]
-
-      setValidationResults(mockValidation)
-      setPreviewData(mockPreview)
-      setShowPreview(true)
-      setMessage({ type: 'success', text: 'File uploaded successfully! 45 valid records found.' })
+      console.error('Error uploading file:', error)
+      setMessage({ 
+        type: 'error', 
+        text: getErrorMessage(error) || 'Failed to upload file. Please try again.' 
+      })
       setTimeout(() => setMessage(null), 5000)
     } finally {
       setUploading(false)
@@ -175,7 +154,7 @@ export default function BulkOnboardingPage() {
     try {
       const selectedData = previewData.filter(r => selectedRecords.includes(r.id))
       
-      const result = await safeFetch('/api/employees/bulk-import/process', {
+      const result = await safeFetch('/api/hr/employees/bulk-import/process', {
         method: 'POST',
         body: JSON.stringify({ records: selectedData })
       })
@@ -195,15 +174,12 @@ export default function BulkOnboardingPage() {
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
-      // Mock processing
+      console.error('Error processing employees:', error)
       setMessage({ 
-        type: 'success', 
-        text: `Successfully processed ${selectedRecords.length} employees!` 
+        type: 'error', 
+        text: getErrorMessage(error) || 'Failed to process employees. Please try again.' 
       })
-      setTimeout(() => {
-        setMessage(null)
-        window.location.href = '/employees'
-      }, 3000)
+      setTimeout(() => setMessage(null), 5000)
     } finally {
       setProcessing(false)
     }

@@ -52,13 +52,14 @@ function SalaryAdjustmentsContent() {
       if (month) params.append('month', month.toString())
       if (year) params.append('year', year.toString())
 
-      const response = await fetch(`/api/payroll/salary/adjustments?${params}`)
-      const data = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/salary/adjustments?${params}`)
+      const data = result
 
-      if (data.success) {
-        setAdjustments(data.data || [])
+      if (result.success) {
+        setAdjustments(result.data || [])
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to fetch adjustments' })
+        setMessage({ type: 'error', text: result.error || 'Failed to fetch adjustments' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -76,20 +77,20 @@ function SalaryAdjustmentsContent() {
     }
 
     try {
-      const response = await fetch(`/api/payroll/salary/deductions?id=${id}`, {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/salary/deductions?id=${id}`, {
         method: 'DELETE'
       })
+      const data = result
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: 'Adjustment deleted successfully!' })
         setTimeout(() => {
           setMessage(null)
           fetchAdjustments()
         }, 2000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to delete adjustment' })
+        setMessage({ type: 'error', text: result.error || 'Failed to delete adjustment' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

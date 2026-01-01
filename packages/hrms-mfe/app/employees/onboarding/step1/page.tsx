@@ -144,13 +144,17 @@ export default function OnboardingStep1Page() {
       localStorage.setItem('onboarding-data', JSON.stringify(savedData))
       
       // Save to API
-      const response = await fetch('/api/hr/onboarding/draft', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/hr/onboarding/draft', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ step: 1, data: formData })
       })
       
-      alert('Draft saved successfully!')
+      if (result.success) {
+        alert('Draft saved successfully!')
+      } else {
+        throw new Error(result.error || 'Failed to save draft')
+      }
     } catch (error) {
       console.error('Error saving draft:', error)
       alert('Failed to save draft. Data saved locally.')

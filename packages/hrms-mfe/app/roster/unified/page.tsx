@@ -184,11 +184,12 @@ export default function UnifiedRosterPage() {
   const fetchStores = async () => {
     try {
       setLoading(true)
-      // Try /api/stores first (HRMS MFE endpoint)
-      let result = await safeFetch('/api/stores?limit=1000')
+      // OPTIMIZED: Use pagination for stores/branches list
+      // Try /api/hr/stores first (HRMS MFE endpoint)
+      let result = await safeFetch('/api/hr/stores?limit=200&page=1')
       if (!result.success || !result.data) {
         // Fallback to /api/branches if stores endpoint fails
-        result = await safeFetch('/api/branches?limit=1000')
+        result = await safeFetch('/api/branches?limit=200&page=1')
       }
       
       if (result.success && result.data) {
@@ -443,15 +444,15 @@ export default function UnifiedRosterPage() {
 
       const data = await result.json()
 
-      if (data.success) {
+      if (result.success) {
         setMessage({ 
           type: 'success', 
-          text: `Roster uploaded successfully! ${data.data.created} entries created.` 
+          text: `Roster uploaded successfully! ${result.data.created} entries created.` 
         })
         fetchRoster()
         setTimeout(() => setMessage(null), 5000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to upload roster' })
+        setMessage({ type: 'error', text: result.error || 'Failed to upload roster' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { id } = await params
     const body = await request.json().catch(() => ({}))
     const { notes } = body
@@ -25,8 +25,7 @@ export async function POST(
     }
 
     // Try to stop in real backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/api/time-tracking/${id}/stop`,
         `${HRMS_API_URL}/time-tracking/${id}/stop`,
         `${HRMS_API_URL}/api/hr/time-tracking/${id}/stop`,
@@ -73,23 +72,17 @@ export async function POST(
         }
       }
 
-      console.warn(`All backend endpoints failed for time tracking stop, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Fallback to mock response
-    const mockEntry = {
-      id,
-      end_time: new Date().toISOString(),
-      duration: 7200, // 2 hours in seconds
-      status: 'completed',
-      notes: notes || ''
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockEntry,
-      message: 'Time tracking stopped successfully (mock)'
-    })
+      console.warn(`All backend endpoints failed for time tracking stop, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to stop time tracking',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error stopping time tracking:', error)
     return NextResponse.json(

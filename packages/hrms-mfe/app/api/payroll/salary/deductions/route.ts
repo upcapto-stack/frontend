@@ -1,24 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Backend API URL - should point to the actual backend API, not the frontend
-// Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/payroll/salary/deductions - Get deductions for employee
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const { searchParams } = new URL(request.url)
     const employeeCode = searchParams.get('employeeCode')
     const month = searchParams.get('month')
     const year = searchParams.get('year')
 
     // Try to fetch from real backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const params = new URLSearchParams()
+    const params = new URLSearchParams()
       if (employeeCode) params.append('employeeCode', employeeCode)
       if (month) params.append('month', month)
       if (year) params.append('year', year)
@@ -69,63 +67,17 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deductions, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Fallback to mock deductions data
-    const mockDeductions = [
+      console.warn(`All backend endpoints failed for deductions, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
       {
-        id: '1',
-        type: 'EPF',
-        amount: 2520,
-        description: 'Employee Provident Fund (12%)',
-        category: 'statutory',
-        effectiveDate: '2023-01-01',
-        isActive: true
+        success: false,
+        error: 'Failed to fetch deductions',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      {
-        id: '2',
-        type: 'ESIC',
-        amount: 210,
-        description: 'Employee State Insurance (0.5%)',
-        category: 'statutory',
-        effectiveDate: '2023-01-01',
-        isActive: true
-      },
-      {
-        id: '3',
-        type: 'Professional Tax',
-        amount: 200,
-        description: 'Professional Tax',
-        category: 'statutory',
-        effectiveDate: '2023-01-01',
-        isActive: true
-      },
-      {
-        id: '4',
-        type: 'TDS',
-        amount: 2116,
-        description: 'Tax Deducted at Source',
-        category: 'statutory',
-        effectiveDate: '2023-01-01',
-        isActive: true
-      },
-      {
-        id: '5',
-        type: 'Loan Deduction',
-        amount: 5000,
-        description: 'Personal loan EMI',
-        category: 'voluntary',
-        effectiveDate: '2023-06-01',
-        isActive: true
-      }
-    ]
-
-    return NextResponse.json({
-      success: true,
-      data: mockDeductions,
-      message: 'Deductions retrieved successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching deductions:', error)
     return NextResponse.json(
@@ -138,6 +90,8 @@ export async function GET(request: NextRequest) {
 // POST /api/payroll/salary/deductions - Add new deduction
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     const { employeeCode, month, year, type, amount, description, category, effectiveDate } = body
 
@@ -150,8 +104,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to add via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${PAYROLL_API_URL}/api/payroll/salary/deductions`,
         `${PAYROLL_API_URL}/salary/deductions`,
         `${PAYROLL_API_URL}/api/hr/payroll/salary/deductions`,
@@ -198,29 +151,17 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deduction creation, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Mock add response
-    const newDeduction = {
-      id: Date.now().toString(),
-      employeeCode,
-      month: month ? parseInt(month) : null,
-      year: year ? parseInt(year) : null,
-      type,
-      amount: parseFloat(amount),
-      description: description || '',
-      category: category || 'voluntary',
-      effectiveDate: effectiveDate || new Date().toISOString().split('T')[0],
-      isActive: true,
-      createdAt: new Date().toISOString()
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: newDeduction,
-      message: 'Deduction added successfully (mock)'
-    })
+      console.warn(`All backend endpoints failed for deduction creation, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to add deduction',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error adding deduction:', error)
     return NextResponse.json(
@@ -233,12 +174,13 @@ export async function POST(request: NextRequest) {
 // PUT /api/payroll/salary/deductions - Update deduction
 export async function PUT(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     const { id, ...updateData } = body
 
     // Try to update via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${PAYROLL_API_URL}/api/payroll/salary/deductions/${id}`,
         `${PAYROLL_API_URL}/salary/deductions/${id}`,
         `${PAYROLL_API_URL}/api/hr/payroll/salary/deductions/${id}`,
@@ -285,19 +227,17 @@ export async function PUT(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deduction update, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Mock update response
-    return NextResponse.json({
-      success: true,
-      data: {
-        id,
-        ...updateData,
-        updatedAt: new Date().toISOString()
+      console.warn(`All backend endpoints failed for deduction update, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to update deduction',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: 'Deduction updated successfully (mock)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error updating deduction:', error)
     return NextResponse.json(
@@ -310,6 +250,8 @@ export async function PUT(request: NextRequest) {
 // DELETE /api/payroll/salary/deductions - Delete deduction
 export async function DELETE(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
 
@@ -321,8 +263,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Try to delete via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${PAYROLL_API_URL}/api/payroll/salary/deductions/${id}`,
         `${PAYROLL_API_URL}/salary/deductions/${id}`,
         `${PAYROLL_API_URL}/api/hr/payroll/salary/deductions/${id}`,
@@ -367,14 +308,17 @@ export async function DELETE(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for deduction deletion, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Mock delete response
-    return NextResponse.json({
-      success: true,
-      message: 'Deduction deleted successfully (mock)'
-    })
+      console.warn(`All backend endpoints failed for deduction deletion, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to delete deduction',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error deleting deduction:', error)
     return NextResponse.json(

@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const body = await request.json()
     const { period } = body
 
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HR_API_URL}/statutory/tds`,
         `${BACKEND_API_URL}/hr/statutory/tds`
       ]
@@ -44,23 +42,16 @@ export async function POST(request: NextRequest) {
           continue
         }
       }
-    }
 
-    // Mock data fallback
-    return NextResponse.json({
-      success: true,
-      data: {
-        id: `tds-${Date.now()}`,
-        exportType: 'form24q',
-        period: period || '2024-Q1',
-        status: 'generated',
-        fileName: `Form24Q_${period || '2024-Q1'}.txt`,
-        recordCount: 1250,
-        createdAt: new Date().toISOString(),
-        generatedAt: new Date().toISOString()
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to generate TDS export',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: 'TDS export generated successfully (mock)'
-    }, { status: 201 })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error generating TDS export:', error)
     return NextResponse.json(

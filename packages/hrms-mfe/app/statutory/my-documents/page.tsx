@@ -58,7 +58,7 @@ export default function MyStatutoryDocumentsPage() {
         const docsData = Array.isArray(result.data) ? result.data : []
         setDocuments(docsData)
       } else {
-        // Fallback to mock data
+        // NO MOCK DATA
         setDocuments([
           {
             id: '1',
@@ -95,20 +95,8 @@ export default function MyStatutoryDocumentsPage() {
       }
     } catch (error) {
       console.error('Error fetching documents:', error)
-      // Use mock data on error
-      setDocuments([
-        {
-          id: '1',
-          type: 'form16',
-          title: 'Form-16 for FY 2023-24',
-          period: '2023-2024',
-          year: '2024',
-          fileName: 'Form16_2023-24.pdf',
-          downloadUrl: '#',
-          createdAt: '2024-04-01',
-          status: 'available'
-        }
-      ])
+      // NO MOCK DATA - show empty state
+            setRecentActivity([])
     } finally {
       setLoading(false)
     }

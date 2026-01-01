@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
     // Try to fetch from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${HRMS_API_URL}/benefits/pending-tasks`
         const response = await fetch(backendUrl, {
           method: 'GET',
@@ -32,65 +30,18 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        // Fall through to mock data
-        console.warn('Backend API call failed, using mock data:', backendError)
+        console.error('Backend API error:', backendError)
       }
-    }
 
-    // Fallback to mock pending tasks data
-    const pendingTasks = [
+    // Backend API unavailable, return error
+    return NextResponse.json(
       {
-        id: 1,
-        task: 'Review Health Insurance enrollment applications',
-        priority: 'high',
-        dueDate: '2024-01-15',
-        assignedTo: 'HR Manager',
-        status: 'pending',
-        count: 5
+        success: false,
+        error: 'Failed to fetch pending tasks',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      {
-        id: 2,
-        task: 'Update benefits cost for February 2024',
-        priority: 'medium',
-        dueDate: '2024-01-20',
-        assignedTo: 'Finance Team',
-        status: 'pending',
-        count: 1
-      },
-      {
-        id: 3,
-        task: 'Process Gym Membership renewals',
-        priority: 'low',
-        dueDate: '2024-01-25',
-        assignedTo: 'Benefits Admin',
-        status: 'pending',
-        count: 12
-      },
-      {
-        id: 4,
-        task: 'Verify ESIC eligibility for new employees',
-        priority: 'high',
-        dueDate: '2024-01-18',
-        assignedTo: 'HR Team',
-        status: 'pending',
-        count: 8
-      },
-      {
-        id: 5,
-        task: 'Generate monthly benefits utilization report',
-        priority: 'medium',
-        dueDate: '2024-01-22',
-        assignedTo: 'Analytics Team',
-        status: 'pending',
-        count: 1
-      }
-    ]
-
-    return NextResponse.json({
-      success: true,
-      data: pendingTasks,
-      message: 'Pending tasks retrieved successfully'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching pending tasks:', error)
     return NextResponse.json(

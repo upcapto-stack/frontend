@@ -74,11 +74,11 @@ export default function MonthlyPayrollProcessingPage() {
     { id: '10', employeeId: 'EMP010', name: 'Neha Gupta', department: 'Technical' },
   ]
   const [employeeBreakdown, setEmployeeBreakdown] = useState({
-    total: 150,
-    sales: 45,
-    backend: 105,
-    newJoiners: 5,
-    salaryRevisions: 8
+    total: 0,
+    sales: 0,
+    backend: 0,
+    newJoiners: 0,
+    salaryRevisions: 0
   })
   const [steps, setSteps] = useState([
     {

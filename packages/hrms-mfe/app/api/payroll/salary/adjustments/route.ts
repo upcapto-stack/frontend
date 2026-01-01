@@ -1,21 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
-
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'http://localhost:8000'
-const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || `${API_BASE_URL}/api/payroll`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+// NO MOCK DATA - Real backend API only
+import { getBackendApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/payroll/salary/adjustments - Get adjustments for employee
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const { searchParams } = new URL(request.url)
     const employeeCode = searchParams.get('employeeCode')
     const month = searchParams.get('month')
     const year = searchParams.get('year')
 
     // Try to fetch from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const params = new URLSearchParams()
         if (employeeCode) params.append('employeeCode', employeeCode)
         if (month) params.append('month', month)
@@ -42,45 +41,18 @@ export async function GET(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        }
-    }
-
-    // Fallback to mock adjustments data
-    const mockAdjustments = [
-      {
-        id: '1',
-        type: 'Sales Performance',
-        amount: 97,
-        description: 'Adjusted gross based on sales performance',
-        category: 'performance',
-        effectiveDate: '2023-12-01',
-        isActive: true
-      },
-      {
-        id: '2',
-        type: 'Overtime',
-        amount: 500,
-        description: 'Overtime hours adjustment',
-        category: 'time',
-        effectiveDate: '2023-12-15',
-        isActive: true
-      },
-      {
-        id: '3',
-        type: 'Bonus',
-        amount: 2000,
-        description: 'Performance bonus',
-        category: 'bonus',
-        effectiveDate: '2023-12-01',
-        isActive: true
+        console.error('Backend API error:', backendError)
       }
-    ]
 
-    return NextResponse.json({
-      success: true,
-      data: mockAdjustments,
-      message: 'Adjustments retrieved successfully (mock)'
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to fetch adjustments',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching adjustments:', error)
     return NextResponse.json(
@@ -105,8 +77,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to add via backend API
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${PAYROLL_API_URL}/salary/adjustments`
         const response = await fetch(backendUrl, {
           method: 'POST',
@@ -129,29 +100,18 @@ export async function POST(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        }
-    }
+        console.error('Backend API error:', backendError)
+      }
 
-    // Mock add response
-    const newAdjustment = {
-      id: Date.now().toString(),
-      employeeCode,
-      month: month ? parseInt(month) : null,
-      year: year ? parseInt(year) : null,
-      type,
-      amount: parseFloat(amount),
-      description: description || '',
-      category: category || 'other',
-      effectiveDate: effectiveDate || new Date().toISOString().split('T')[0],
-      isActive: true,
-      createdAt: new Date().toISOString()
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: newAdjustment,
-      message: 'Adjustment added successfully (mock)'
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to add adjustment',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error adding adjustment:', error)
     return NextResponse.json(

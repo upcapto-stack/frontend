@@ -1,322 +1,231 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
+import { getHrApiUrl } from '@/lib/api-config-helper'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HR_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
-// Mock data fallback
-const mockDepartments = [
-  {
-    id: 'DEPT001',
-    name: 'Human Resources',
-    code: 'HR',
-    manager: 'Priya Sharma',
-    employees: 25,
-    budget: '₹15,00,000',
-    status: 'Active',
-    location: 'Floor 2, Building A',
-    phone: '+91 98765 43210',
-    email: 'hr@company.com',
-    established: '2020-01-15',
-    description: 'Manages all human resource functions including recruitment, training, and employee relations.'
-  },
-  {
-    id: 'DEPT002',
-    name: 'Information Technology',
-    code: 'IT',
-    manager: 'Amit Kumar',
-    employees: 18,
-    budget: '₹20,00,000',
-    status: 'Active',
-    location: 'Floor 3, Building A',
-    phone: '+91 98765 43211',
-    email: 'it@company.com',
-    established: '2020-02-01',
-    description: 'Handles all technology infrastructure, software development, and technical support.'
-  }
-]
-
+/**
+ * GET /api/hr/departments - Get departments list
+ * Proxies to backend API
+ */
 export async function GET(request: NextRequest) {
   try {
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${HR_API_URL}/departments`,
-        `${BACKEND_API_URL}/hr/departments`
-      ]
+    // Get HR API URL at runtime (environment variables available at runtime)
+    const HR_API_URL = getHrApiUrl()
+    const backendUrl = `${HR_API_URL}/departments`
+    
+    console.log('🔄 Fetching departments from backend:', backendUrl)
+    
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    
+    // Forward request to backend with better error handling
+    // Note: Native fetch in Next.js doesn't support agent option
+    // SSL certificate handling is done via NODE_TLS_REJECT_UNAUTHORIZED env var
+    const response = await fetch(backendUrl, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { 'Authorization': authHeader } : {}),
+      },
+      signal: AbortSignal.timeout(30000), // 30 second timeout (increased for slow connections)
+    })
 
-      let response: Response | null = null
-      let lastError: Error | null = null
-
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          response = await fetch(backendUrl, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            credentials: 'include',
-            signal: AbortSignal.timeout(8000)
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              message: 'Departments fetched successfully'
-            })
-          }
-
-          // Handle 404 - return empty array for list endpoints
-          if (response.status === 404) {
-            return NextResponse.json({
-              success: true,
-              data: [],
-              message: 'No departments found'
-            })
-          }
-
-          // Handle 429 - rate limit
-          if (response.status === 429) {
-            return NextResponse.json(
-              {
-                success: false,
-                error: 'Rate limit exceeded',
-                message: 'Too many requests. Please try again later.'
-              },
-              { status: 429 }
-            )
-          }
-
-          // Handle 500 - server error
-          if (response.status === 500) {
-            console.error('Backend returned 500 error')
-            continue // Try next endpoint
-          }
-
-          // Handle 502/503/504 - service unavailable
-          if ([502, 503, 504].includes(response.status)) {
-            console.warn(`Backend returned ${response.status}, trying next endpoint`)
-            continue // Try next endpoint
-          }
-
-          // Other errors - log and continue
-          console.warn(`Backend returned ${response.status}`)
-          continue
-        } catch (error) {
-          lastError = error as Error
-          console.warn('Failed to fetch departments from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-          continue
-        }
+    // Handle non-JSON responses
+    let data: any
+    const contentType = response.headers.get('content-type')
+    
+    if (contentType?.includes('application/json')) {
+      data = await response.json()
+    } else {
+      const text = await response.text()
+      console.error('❌ Backend returned non-JSON:', text.substring(0, 200))
+      return NextResponse.json({
+        success: false,
+        error: 'Backend returned invalid response',
+        message: `Backend returned ${response.status}: ${text.substring(0, 100)}`
+      }, { status: response.status || 500 })
+    }
+    
+    if (response.ok) {
+      const departmentsData = data.data || data
+      const departmentsArray = Array.isArray(departmentsData) ? departmentsData : []
+      
+      console.log('✅ [API /api/hr/departments] Successfully fetched departments from backend')
+      console.log('📊 [API] Backend URL:', backendUrl)
+      console.log('📊 [API] Response status:', response.status)
+      console.log('📊 [API] Departments count:', departmentsArray.length)
+      console.log('📊 [API] Department IDs:', departmentsArray.map((d: any) => d.id || d._id || 'No ID').slice(0, 10))
+      console.log('📊 [API] Department names:', departmentsArray.map((d: any) => d.name || d.code || 'Unknown').slice(0, 10))
+      
+      if (departmentsArray.length > 0) {
+        console.log('🔍 [API] First department sample from backend:', JSON.stringify(departmentsArray[0], null, 2))
+        console.log('⚠️ [API] NOTE: All departments shown are from BACKEND API response, not frontend mock data.')
+      } else {
+        console.log('ℹ️ [API] No departments returned from backend (empty array)')
       }
       
-      // All endpoints failed - determine error type
-      if (response?.status === 404) {
-        // 404 from backend - return empty array
-        return NextResponse.json({
-          success: true,
-          data: [],
-          message: 'No departments found'
-        })
-      }
-
-      if (response?.status === 429) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Rate limit exceeded',
-            message: 'Too many requests. Please try again later.'
-          },
-          { status: 429 }
-        )
-      }
-
-      if (response?.status === 500) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Internal server error',
-            message: 'Backend server error. Please try again later.'
-          },
-          { status: 500 }
-        )
-      }
-
-      // Network error or service unavailable
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Failed to fetch departments from backend', 
-          message: 'Backend API is unavailable. Please try again later.' 
-        },
-        { status: 503 }
-      )
+      return NextResponse.json({
+        success: true,
+        data: departmentsArray,
+        message: data.message || 'Departments retrieved successfully',
+        _debug: {
+          backendUrl,
+          count: departmentsArray.length,
+          source: 'backend-api'
+        }
+      })
     }
-
-    // USE_MOCK is true - return mock data (but this should never happen as USE_MOCK is forced to false)
+    
+    console.error(`❌ Backend returned ${response.status}:`, data)
     return NextResponse.json({
-      success: true,
-      data: mockDepartments,
-      message: 'Departments fetched successfully (mock)'
+      success: false,
+      data: data.data || data,
+      error: data.error || data.message,
+      message: data.message || `Backend returned ${response.status}`
+    }, { status: response.status })
+  } catch (error: any) {
+    console.error('❌ Error fetching departments:', error)
+    console.error('Error details:', {
+      message: error.message,
+      name: error.name,
+      stack: error.stack?.substring(0, 200)
     })
-  } catch (error) {
-    console.error('Error fetching departments:', error)
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch departments', message: 'Internal server error' },
-      { status: 500 }
-    )
+    
+    // Check if it's the helper function error
+    if (error.message?.includes('NEXT_PUBLIC_API_BASE_URL is not set')) {
+      return NextResponse.json({
+        success: false,
+        error: 'API configuration error',
+        message: 'NEXT_PUBLIC_API_BASE_URL is not set. Please set it in .env.local'
+      }, { status: 500 })
+    }
+    
+    // Check if it's a network/timeout error
+    if (error.name === 'AbortError' || error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
+      return NextResponse.json({
+        success: false,
+        error: 'Backend connection failed',
+        message: 'Unable to connect to backend. Please check if the backend server is running and accessible.'
+      }, { status: 503 })
+    }
+    
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to fetch departments',
+      message: error.message || 'Unknown error'
+    }, { status: 500 })
   }
 }
 
+/**
+ * POST /api/hr/departments - Create new department
+ * Proxies to backend API - REAL DATA ONLY
+ */
 export async function POST(request: NextRequest) {
   try {
+    // Get HR API URL at runtime (environment variables available at runtime)
+    const HR_API_URL = getHrApiUrl()
+    const backendUrl = `${HR_API_URL}/departments`
+    
     const body = await request.json()
-
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${HR_API_URL}/departments`,
-        `${BACKEND_API_URL}/hr/departments`
-      ]
-
-      let response: Response | null = null
-      let lastError: Error | null = null
-
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          response = await fetch(backendUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            body: JSON.stringify(body),
-            credentials: 'include',
-            signal: AbortSignal.timeout(15000)
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              message: data.message || 'Department created successfully'
-            }, { status: 201 })
-          }
-
-          // Handle 404 - resource not found
-          if (response.status === 404) {
-            return NextResponse.json(
-              {
-                success: false,
-                error: 'Resource not found',
-                message: 'The requested resource was not found'
-              },
-              { status: 404 }
-            )
-          }
-
-          // Handle 429 - rate limit
-          if (response.status === 429) {
-            return NextResponse.json(
-              {
-                success: false,
-                error: 'Rate limit exceeded',
-                message: 'Too many requests. Please try again later.'
-              },
-              { status: 429 }
-            )
-          }
-
-          // Handle 500 - server error
-          if (response.status === 500) {
-            console.error('Backend returned 500 error')
-            continue // Try next endpoint
-          }
-
-          // Handle 502/503/504 - service unavailable
-          if ([502, 503, 504].includes(response.status)) {
-            console.warn(`Backend returned ${response.status}, trying next endpoint`)
-            continue // Try next endpoint
-          }
-
-          // Other errors - log and continue
-          console.warn(`Backend returned ${response.status}`)
-          continue
-        } catch (error) {
-          lastError = error as Error
-          console.warn('Failed to create department at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-          continue
-        }
-      }
-      
-      // All endpoints failed - determine error type
-      if (response?.status === 404) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Resource not found',
-            message: 'The requested resource was not found'
-          },
-          { status: 404 }
-        )
-      }
-
-      if (response?.status === 429) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Rate limit exceeded',
-            message: 'Too many requests. Please try again later.'
-          },
-          { status: 429 }
-        )
-      }
-
-      if (response?.status === 500) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Internal server error',
-            message: 'Backend server error. Please try again later.'
-          },
-          { status: 500 }
-        )
-      }
-
-      // Network error or service unavailable
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Failed to create department in backend', 
-          message: 'Backend API is unavailable. Please try again later.' 
-        },
-        { status: 503 }
-      )
-    }
-
-    // USE_MOCK is true - return mock data (but this should never happen as USE_MOCK is forced to false)
-    return NextResponse.json({
-      success: true,
-      data: {
-        id: `DEPT${Date.now()}`,
-        ...body,
-        status: 'Active',
-        createdAt: new Date().toISOString()
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    
+    console.log('🔄 Creating department at backend:', backendUrl)
+    console.log('🔄 Request body:', JSON.stringify(body, null, 2))
+    console.log('🔄 Auth header:', authHeader ? 'Present' : 'Missing')
+    
+    // Forward request to backend
+    const response = await fetch(backendUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authHeader ? { 'Authorization': authHeader } : {}),
       },
-      message: 'Department created successfully (mock)'
-    }, { status: 201 })
-  } catch (error) {
-    console.error('Error creating department:', error)
-    return NextResponse.json(
-      { success: false, error: 'Failed to create department', message: 'Internal server error' },
-      { status: 500 }
-    )
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30000), // 30 second timeout
+    })
+    
+    console.log('🔄 Response status:', response.status)
+    console.log('🔄 Response headers:', Object.fromEntries(response.headers.entries()))
+    
+    // Handle non-JSON responses
+    let data: any
+    const contentType = response.headers.get('content-type')
+    
+    if (contentType?.includes('application/json')) {
+      data = await response.json()
+    } else {
+      const text = await response.text()
+      console.error('❌ Backend returned non-JSON:', text.substring(0, 200))
+      return NextResponse.json({
+        success: false,
+        error: 'Backend returned invalid response',
+        message: `Backend returned ${response.status}: ${text.substring(0, 100)}`
+      }, { status: response.status || 500 })
+    }
+    
+    // Log full backend response for debugging
+    if (!response.ok) {
+      console.error(`[API Proxy] Backend error response (POST):`, {
+        status: response.status,
+        data: JSON.stringify(data, null, 2)
+      })
+    }
+    
+    if (response.ok) {
+      console.log('✅ Successfully created department at backend')
+      return NextResponse.json({
+        success: true,
+        data: data.data || data,
+        message: data.message || 'Department created successfully',
+      })
+    }
+    
+    // Extract better error message
+    let errorMessage = data.error || data.message || data.errorMessage
+    if (response.status === 400) {
+      errorMessage = data.error || data.message || 'Invalid request data'
+    } else if (response.status === 409) {
+      errorMessage = data.error || data.message || 'Department already exists'
+    } else if (response.status >= 500) {
+      errorMessage = data.error || data.message || 'An internal server error occurred in backend'
+    }
+    
+    console.error(`❌ Backend returned ${response.status}:`, data)
+    return NextResponse.json({
+      success: false,
+      data: data.data || data,
+      error: errorMessage,
+      message: data.message || `Backend returned ${response.status}`
+    }, { status: response.status })
+  } catch (error: any) {
+    console.error('❌ Error creating department:', error)
+    console.error('Error details:', {
+      message: error.message,
+      name: error.name,
+      stack: error.stack?.substring(0, 200)
+    })
+    
+    // Check if it's the helper function error
+    if (error.message?.includes('NEXT_PUBLIC_API_BASE_URL is not set')) {
+      return NextResponse.json({
+        success: false,
+        error: 'API configuration error',
+        message: 'NEXT_PUBLIC_API_BASE_URL is not set. Please set it in .env.local'
+      }, { status: 500 })
+    }
+    
+    // Check if it's a network/timeout error
+    if (error.name === 'AbortError' || error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
+      return NextResponse.json({
+        success: false,
+        error: 'Backend connection failed',
+        message: 'Unable to connect to backend. Please check if the backend server is running and accessible.'
+      }, { status: 503 })
+    }
+    
+    return NextResponse.json({
+      success: false,
+      error: 'Failed to create department',
+      message: error.message || 'Unknown error'
+    }, { status: 500 })
   }
 }
-

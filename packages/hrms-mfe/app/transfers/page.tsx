@@ -98,7 +98,8 @@ export default function TransferManagementPage() {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const result = await safeFetch('/api/employees?limit=1000&status=ACTIVE')
+        // Optimized: Reduced limit for dropdown (200 is sufficient for selection)
+        const result = await safeFetch('/api/hr/employees?limit=200&page=1&status=ACTIVE')
         if (result.success && result.data) {
           const empList = Array.isArray(result.data) ? result.data : (result.data.employees || [])
           setEmployees(empList)
@@ -114,21 +115,16 @@ export default function TransferManagementPage() {
   useEffect(() => {
     const fetchStores = async () => {
       try {
-        const result = await safeFetch('/api/stores?limit=1000')
+        // OPTIMIZED: Use pagination for stores list
+        const result = await safeFetch('/api/hr/stores?limit=200&page=1')
         if (result.success && result.data) {
           const storeList = Array.isArray(result.data) ? result.data : []
           setStores(storeList)
         }
       } catch (error) {
         console.error('Error fetching stores:', error)
-        // Fallback stores
-        setStores([
-          { id: '1', name: 'Mumbai Central Store', storeName: 'Mumbai Central Store' },
-          { id: '2', name: 'Delhi NCR Store', storeName: 'Delhi NCR Store' },
-          { id: '3', name: 'Bangalore Central Store', storeName: 'Bangalore Central Store' },
-          { id: '4', name: 'Chennai Express Store', storeName: 'Chennai Express Store' },
-          { id: '5', name: 'Kolkata Store', storeName: 'Kolkata Store' }
-        ])
+        // NO MOCK DATA - Show empty state
+        setStores([])
       }
     }
     fetchStores()
@@ -158,32 +154,8 @@ export default function TransferManagementPage() {
           setPagination(result.data.pagination)
         }
       } else {
-        // Use mock data if API not available
-        setTransfers([
-          {
-            id: '1',
-            employeeName: 'Ramesh Gupta',
-            employeeId: 'EMP001',
-            fromStore: 'Mumbai Central Store',
-            toStore: 'Delhi NCR Store',
-            requestDate: '2024-01-10',
-            effectiveDate: '2024-02-01',
-            status: 'PENDING',
-            reason: 'Better career opportunities and family relocation'
-          },
-          {
-            id: '2',
-            employeeName: 'Kavita Singh',
-            employeeId: 'EMP002',
-            fromStore: 'Delhi NCR Store',
-            toStore: 'Bangalore Central Store',
-            requestDate: '2024-01-08',
-            effectiveDate: '2024-01-25',
-            status: 'APPROVED',
-            approvedBy: 'Rajesh Kumar',
-            reason: 'Personal reasons and better work environment'
-          }
-        ])
+        // NO MOCK DATA - show empty state
+            setRecentActivity([])
       }
     } catch (error) {
       console.error('Error fetching transfers:', error)

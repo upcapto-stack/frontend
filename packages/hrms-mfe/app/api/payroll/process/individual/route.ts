@@ -1,17 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Backend API URL - should point to the actual backend API, not the frontend
-// Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // POST /api/payroll/process/individual - Process individual employee payroll
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const body = await request.json()
     const { employee_code, month, year, attendance_days, overtime_hours, bonus, deductions, adjustments } = body
 
@@ -24,8 +21,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to process via backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${PAYROLL_API_URL}/employee/${employee_code}`
         const response = await fetch(backendUrl, {
           method: 'POST',
@@ -57,47 +53,18 @@ export async function POST(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        // Fall through to mock data
+        console.error('Backend API error:', backendError)
       }
-    }
 
-    // Fallback to mock individual payroll processing
-    const mockPayrollRecord = {
-      employee_code,
-      month: parseInt(month),
-      year: parseInt(year),
-      base_salary: 42000,
-      adjusted_gross: 42097,
-      basic_salary: 21049,
-      hra: 10524,
-      special_allowance: 10524,
-      sales_percentage: null,
-      performance_status: 'GOOD',
-      sales_deduction: 0,
-      sales_incentive: 0,
-      epf_employee: 2520,
-      esic_employee: 210,
-      professional_tax: 200,
-      tds: 2116,
-      total_employee_deductions: 5046,
-      net_take_home: 37051,
-      epf_employer: 2520,
-      esic_employer: 630,
-      gratuity: 350,
-      total_employer_contributions: 3500,
-      monthly_ctc: 45597,
-      annual_ctc: 547164,
-      status: 'DRAFT',
-      attendance_days: attendance_days || 28,
-      overtime_hours: overtime_hours || 0,
-      bonus: bonus || 0
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: mockPayrollRecord,
-      message: `Payroll processed successfully for employee ${employee_code} (mock)`
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to process individual payroll',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error processing individual payroll:', error)
     return NextResponse.json(

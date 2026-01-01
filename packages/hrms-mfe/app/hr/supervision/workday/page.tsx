@@ -71,7 +71,7 @@ export default function WorkdaySupervisionPage() {
 
   const fetchStores = async () => {
     try {
-      const result = await safeFetch('/api/stores')
+      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
       if (result.success && result.data) {
         setStores(Array.isArray(result.data) ? result.data : [])
       }

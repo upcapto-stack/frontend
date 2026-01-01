@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Poppins } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/contexts/ThemeContext'
@@ -20,12 +20,6 @@ export const metadata: Metadata = {
   title: 'Etelios - Your Business Buddy',
   description: 'An AI-powered co-founder that works while you sleep. Never miss a business opportunity again!',
   manifest: '/manifest.json',
-  themeColor: '#FF4F00',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 5,
-  },
   icons: {
     icon: '/favicon.ico',
     apple: '/logo-default.png',
@@ -41,6 +35,13 @@ export const metadata: Metadata = {
     title: 'Etelios - Your Business Buddy',
     description: 'An AI-powered co-founder that works while you sleep.',
   },
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: '#FF4F00',
 }
 
 export default function RootLayout({

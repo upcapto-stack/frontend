@@ -103,7 +103,7 @@ export default function ComplianceAssignmentPage() {
         }
 
         // Fetch employees
-        const employeesResult = await safeFetch('/api/employees?limit=100')
+        const employeesResult = await safeFetch('/api/hr/employees?limit=100')
         if (employeesResult.success && employeesResult.data) {
           const empData = Array.isArray(employeesResult.data) ? employeesResult.data : (employeesResult.data as any)?.data || []
           setEmployees(empData)

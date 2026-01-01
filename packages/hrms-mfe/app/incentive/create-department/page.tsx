@@ -49,7 +49,7 @@ export default function CreateDepartmentIncentivePage() {
     if (!formData.department) return
     
     try {
-      const result = await safeFetch(`/api/employees?department=${formData.department}`)
+      const result = await safeFetch(`/api/hr/employees?department=${formData.department}`)
       if (result.success && result.data) {
         const empData = Array.isArray(result.data) ? result.data : []
         setEmployees(empData)

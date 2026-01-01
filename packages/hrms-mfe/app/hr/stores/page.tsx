@@ -35,27 +35,13 @@ export default function StoreManagementPage() {
       setLoading(true)
       try {
         // Use the correct API endpoint
-        const response = await fetch('/api/hr/stores', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
-              'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-            })
-          },
-          credentials: 'include',
-        })
-
-        if (response.ok) {
-          const result = await response.json()
-          if (result.success && result.data) {
-            setStores(Array.isArray(result.data) ? result.data : [])
-          } else {
-            console.error('Failed to load stores:', result.error || result.message)
-          }
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch('/api/hr/stores')
+        
+        if (result.success && result.data) {
+          setStores(Array.isArray(result.data) ? result.data : [])
         } else {
-          const errorData = await response.json().catch(() => ({}))
-          console.error('Failed to load stores:', errorData.message || response.statusText)
+          console.error('Failed to load stores:', result.error || result.message)
         }
       } catch (error) {
         console.error('Error loading stores:', error)

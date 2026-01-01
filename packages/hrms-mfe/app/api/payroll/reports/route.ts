@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const PAYROLL_API_URL = process.env.NEXT_PUBLIC_PAYROLL_API_URL || `${API_BASE_URL}/api/payroll`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/payroll/reports - Generate payroll reports
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const { searchParams } = new URL(request.url)
     const reportType = searchParams.get('reportType') || 'payroll-summary'
     const month = parseInt(searchParams.get('month') || '0')
@@ -23,8 +22,7 @@ export async function GET(request: NextRequest) {
     const dateTo = searchParams.get('dateTo') || ''
 
     // Try to fetch from real backend API first
-    if (!USE_MOCK) {
-      try {
+    try {
         const params = new URLSearchParams()
         if (reportType) params.append('reportType', reportType)
         if (month) params.append('month', month.toString())
@@ -73,107 +71,18 @@ export async function GET(request: NextRequest) {
           }
         }
       } catch (backendError) {
-        // Fall through to mock data
+        console.error('Backend API error:', backendError)
       }
-    }
 
-    // Fallback to mock report data
-    const mockReportData = {
-      'payroll-summary': {
-        overview: {
-          totalEmployees: 150,
-          processed: 150,
-          approved: 135,
-          pending: 15
-        },
-        financial: {
-          totalGross: 4520000,
-          totalNetPay: 3850000,
-          totalDeductions: 670000,
-          totalEmployerCost: 875000,
-          totalCTC: 5445000
-        },
-        departmentBreakdown: [
-          { department: 'Sales', employees: 45, netPay: 1245000, employerCost: 285000 },
-          { department: 'Backend', employees: 105, netPay: 2605000, employerCost: 590000 }
-        ]
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to generate payroll report',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      'salary-register': {
-        employees: [
-          { employeeId: 'EMP001', name: 'Rajesh Kumar', department: 'Sales', gross: 42097, net: 39781 },
-          { employeeId: 'EMP002', name: 'Priya Sharma', department: 'HR', gross: 35000, net: 33250 }
-        ]
-      },
-      'performance-report': {
-        performance: [
-          { employeeId: 'EMP001', name: 'Rajesh Kumar', achievement: 120, incentive: 4500 },
-          { employeeId: 'EMP002', name: 'Priya Sharma', achievement: 95, incentive: 3000 }
-        ]
-      },
-      'deductions-register': {
-        deductions: [
-          { employeeId: 'EMP001', name: 'Rajesh Kumar', epf: 1500, esic: 500, pt: 200, tds: 2116 },
-          { employeeId: 'EMP002', name: 'Priya Sharma', epf: 1200, esic: 400, pt: 200, tds: 1750 }
-        ]
-      },
-      'employer-cost': {
-        employerCosts: [
-          { department: 'Sales', epf: 22500, esic: 7500, total: 285000 },
-          { department: 'Backend', epf: 52500, esic: 17500, total: 590000 }
-        ]
-      },
-      'compliance-report': {
-        compliance: {
-          pf: { compliant: true, total: 75000 },
-          esic: { compliant: true, total: 25000 },
-          tax: { compliant: true, total: 38650 }
-        }
-      }
-    }
-
-    const reportData = mockReportData[reportType as keyof typeof mockReportData] || mockReportData['payroll-summary']
-
-    // Return different formats based on request
-    if (format === 'csv') {
-      const csvData = convertToCSV(reportData)
-      return new NextResponse(csvData, {
-        headers: {
-          'Content-Type': 'text/csv',
-          'Content-Disposition': `attachment; filename="payroll-report-${reportType}-${month}-${year}.csv"`
-        }
-      })
-    } else if (format === 'excel') {
-      // In real implementation, generate Excel file
-      return NextResponse.json({
-        success: true,
-        data: reportData,
-        message: 'Excel report generated successfully',
-        downloadUrl: `/api/payroll/reports/download?reportType=${reportType}&month=${month}&year=${year}&format=excel`
-      })
-    } else if (format === 'pdf') {
-      // In real implementation, generate PDF file
-      return NextResponse.json({
-        success: true,
-        data: reportData,
-        message: 'PDF report generated successfully',
-        downloadUrl: `/api/payroll/reports/download?reportType=${reportType}&month=${month}&year=${year}&format=pdf`
-      })
-    } else {
-      return NextResponse.json({
-        success: true,
-        data: reportData,
-        metadata: {
-          reportType,
-          month,
-          year,
-          department,
-          category,
-          store,
-          status,
-          generatedAt: new Date().toISOString()
-        }
-      })
-    }
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error generating payroll report:', error)
     return NextResponse.json(
@@ -190,8 +99,7 @@ export async function POST(request: NextRequest) {
     const { reportType, month, year, email, format = 'pdf' } = body
 
     // Try to send via backend API
-    if (!USE_MOCK) {
-      try {
+    try {
         const backendUrl = `${PAYROLL_API_URL}/reports/email`
         const response = await fetch(backendUrl, {
           method: 'POST',
@@ -213,14 +121,18 @@ export async function POST(request: NextRequest) {
           })
         }
       } catch (backendError) {
-        }
-    }
+        console.error('Backend API error:', backendError)
+      }
 
-    // Mock email response
-    return NextResponse.json({
-      success: true,
-      message: `Payroll report (${reportType}) for ${month}/${year} has been sent to ${email}`
-    })
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to email payroll report',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error emailing payroll report:', error)
     return NextResponse.json(

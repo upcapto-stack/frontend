@@ -5,6 +5,7 @@
 
 import { safeFetch, ApiResponse } from '../api-utils'
 import { API_BASE_URL } from '../api-config'
+import { transformOnboardingData } from '@etelios/shared/utils'
 
 // API Base URL from environment - Use backend API URL, not frontend
 // Check if API_BASE_URL already includes /api, if not add it
@@ -32,7 +33,7 @@ export interface BasicInfo {
 }
 
 export interface WorkDetails {
-  designation: string
+  designation: string  // Frontend uses 'designation', will be transformed to 'jobTitle' for backend
   department: string
   role_family: string
   grade_band?: string
@@ -70,10 +71,10 @@ export interface WorkDetails {
 
 export interface StatutoryInfo {
   uan?: string
-  esi_number?: string
+  esi_number?: string  // Frontend uses 'esi_number', will be transformed to 'esiNo' for backend
   aadhar_masked?: string
-  pan_number?: string
-  bank_account: {
+  pan_number?: string  // Frontend uses 'pan_number', will be transformed to 'panNumber' for backend
+  bank_account: {  // Frontend uses 'bank_account', will be transformed to 'bankAccount' for backend
     account_number: string
     ifsc_code: string
     bank_name: string
@@ -138,84 +139,244 @@ export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
   // Use Next.js API route handler
   const url = '/api/auth/register'
   
-  return safeFetch(url, {
+  const requestBody = {
+    employee_id: data.employee_id,
+    name: data.name,
+    email: data.email,
+    phone: data.phone,
+    password: 'TempPassword123!', // Will be changed on first login
+    role: 'employee',
+    department: '', // Will be set in step 2
+    jobTitle: '', // Changed from 'designation' to 'jobTitle' for backend
+    joining_date: '', // Will be set in step 2
+    stores: [], // Will be set in step 2
+    reporting_manager: '', // Will be set in step 2
+    date_of_birth: data.date_of_birth,
+    address: data.current_address
+  }
+  
+  console.log('🔐 [registerEmployee] Request:', {
+    url,
     method: 'POST',
-    body: JSON.stringify({
-      employee_id: data.employee_id,
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      password: 'TempPassword123!', // Will be changed on first login
-      role: 'employee',
-      department: '', // Will be set in step 2
-      designation: '', // Will be set in step 2
-      joining_date: '', // Will be set in step 2
-      stores: [], // Will be set in step 2
-      reporting_manager: '', // Will be set in step 2
-      date_of_birth: data.date_of_birth,
-      address: data.current_address
-    })
+    body: {
+      ...requestBody,
+      password: '***HIDDEN***'
+    }
   })
+  
+  try {
+    const result = await safeFetch(url, {
+      method: 'POST',
+      body: JSON.stringify(requestBody)
+    })
+    
+    console.log('🔐 [registerEmployee] Response:', {
+      success: result.success,
+      error: result.error,
+      message: result.message,
+      hasData: !!result.data
+    })
+    
+    if (!result.success) {
+      console.error('❌ [registerEmployee] Failed:', {
+        error: result.error,
+        message: result.message,
+        fullResponse: result
+      })
+    }
+    
+    return result
+  } catch (error: any) {
+    console.error('❌ [registerEmployee] Exception:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name
+    })
+    return {
+      success: false,
+      error: error.message || 'Registration failed',
+      message: `Registration exception: ${error.message || 'Unknown error'}`
+    }
+  }
 }
 
 /**
  * Create employee record (Step 2)
+ * Uses field transformer to convert frontend field names to backend format
  */
 export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo }): Promise<ApiResponse> {
-  // Use Next.js API route handler
-  const url = '/api/employees'
+  // Use standardized HR API endpoint: /api/hr/employees
+  const url = '/api/hr/employees'
   
-  return safeFetch(url, {
-    method: 'POST',
-    body: JSON.stringify({
-      fullName: data.basic_info.name,
-      firstName: data.basic_info.name.split(' ')[0],
-      lastName: data.basic_info.name.split(' ').slice(1).join(' ') || '',
-      email: data.basic_info.email,
-      phone: data.basic_info.phone,
-      designation: data.designation,
-      department: data.department,
-      employeeId: data.basic_info.employee_id,
-      doj: data.joining_date,
-      reportingManager: data.reporting_manager_name || data.reporting_manager_id || '', // Use name if available, otherwise ID, or empty for top-level employees
-      workLocation: {
-        storeId: data.store_id,
-        storeName: data.work_location_city,
-        city: data.work_location_city,
-        state: data.work_location_state,
-        pincode: data.work_location_pincode
-      },
-      currentAddress: {
-        lines: data.basic_info.current_address.address_line_1,
-        city: data.basic_info.current_address.city,
-        state: data.basic_info.current_address.state,
-        pincode: data.basic_info.current_address.pincode,
-        country: data.basic_info.current_address.country || 'India'
-      },
-      status: data.employee_status || 'ACTIVE'
-    })
+  // Transform frontend data to backend format using field transformer
+  const transformedData = transformOnboardingData.workDetails({
+    ...data.basic_info,
+    ...data,
+    name: data.basic_info.name,
+    employee_id: data.basic_info.employee_id,
+    designation: data.designation,  // Will be transformed to jobTitle
+    joining_date: data.joining_date,
+    work_location_city: data.work_location_city,
+    work_location_state: data.work_location_state,
+    work_location_pincode: data.work_location_pincode,
+    reporting_manager_name: data.reporting_manager_name,
+    reporting_manager_id: data.reporting_manager_id,
+    employee_status: data.employee_status
   })
+  
+  const requestBody = {
+    fullName: transformedData.fullName || data.basic_info.name,
+    firstName: transformedData.firstName,
+    lastName: transformedData.lastName,
+    email: transformedData.email,
+    phone: transformedData.phone,
+    jobTitle: transformedData.jobTitle,  // CRITICAL: Use jobTitle, not designation
+    department: transformedData.department,
+    employeeId: transformedData.employeeId || data.basic_info.employee_id,
+    doj: transformedData.doj || data.joining_date,
+    reportingManager: transformedData.reportingManager || data.reporting_manager_name || data.reporting_manager_id || '',
+    workLocation: transformedData.workLocation || {
+      storeId: data.store_id,
+      storeName: data.work_location_city,
+      city: data.work_location_city,
+      state: data.work_location_state,
+      pincode: data.work_location_pincode
+    },
+    currentAddress: transformedData.currentAddress || {
+      lines: data.basic_info.current_address.address_line_1,
+      city: data.basic_info.current_address.city,
+      state: data.basic_info.current_address.state,
+      pincode: data.basic_info.current_address.pincode,
+      country: data.basic_info.current_address.country || 'India'
+    },
+    status: transformedData.status || data.employee_status || 'ACTIVE'
+  }
+  
+  console.log('👤 [createEmployee] Request:', {
+    url,
+    method: 'POST',
+    employeeId: requestBody.employeeId,
+    email: requestBody.email,
+    department: requestBody.department,
+    jobTitle: requestBody.jobTitle,
+    hasWorkLocation: !!requestBody.workLocation,
+    hasCurrentAddress: !!requestBody.currentAddress
+  })
+  
+  console.log('👤 [createEmployee] Full Request Body:', requestBody)
+  
+  try {
+    const result = await safeFetch(url, {
+      method: 'POST',
+      body: JSON.stringify(requestBody)
+    })
+    
+    console.log('👤 [createEmployee] Response:', {
+      success: result.success,
+      error: result.error,
+      message: result.message,
+      hasData: !!result.data,
+      dataKeys: result.data ? Object.keys(result.data) : []
+    })
+    
+    if (!result.success) {
+      console.error('❌ [createEmployee] Failed:', {
+        error: result.error,
+        message: result.message,
+        fullResponse: result,
+        requestBody: requestBody
+      })
+    } else {
+      console.log('✅ [createEmployee] Success:', result.data)
+    }
+    
+    return result
+  } catch (error: any) {
+    console.error('❌ [createEmployee] Exception:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      requestBody: requestBody
+    })
+    return {
+      success: false,
+      error: error.message || 'Employee creation failed',
+      message: `Employee creation exception: ${error.message || 'Unknown error'}`
+    }
+  }
 }
 
 /**
  * Update employee statutory info (Step 3)
+ * Uses field transformer to convert frontend field names to backend format
  */
 export async function updateStatutoryInfo(employeeId: string, data: StatutoryInfo): Promise<ApiResponse> {
-  // Use Next.js API route handler
-  const url = `/api/employees/${employeeId}`
+  // Use standardized HR API endpoint: /api/hr/employees/{id}
+  const url = `/api/hr/employees/${employeeId}`
   
-  return safeFetch(url, {
+  // Transform frontend data to backend format using field transformer
+  const transformedData = transformOnboardingData.statutoryInfo(data)
+  
+  const requestBody = {
+    uan: transformedData.uan,
+    esiNo: transformedData.esiNo,  // CRITICAL: Use esiNo, not esi_number or esiNumber
+    aadharMasked: transformedData.aadharMasked,
+    panNumber: transformedData.panNumber,  // CRITICAL: Use panNumber, not pan_number
+    bankAccount: transformedData.bankAccount,  // CRITICAL: Use bankAccount (camelCase), not bank_account
+    previousEmployment: transformedData.previousEmployment || data.previous_employment
+  }
+  
+  console.log('📋 [updateStatutoryInfo] Request:', {
+    url,
     method: 'PUT',
-    body: JSON.stringify({
-      uan: data.uan,
-      esiNo: data.esi_number,
-      esiNumber: data.esi_number,
-      aadharMasked: data.aadhar_masked,
-      panNumber: data.pan_number,
-      bankAccount: data.bank_account,
-      previousEmployment: data.previous_employment
-    })
+    employeeId,
+    hasPan: !!requestBody.panNumber,
+    hasBankAccount: !!requestBody.bankAccount,
+    hasUAN: !!requestBody.uan
   })
+  
+  console.log('📋 [updateStatutoryInfo] Full Request Body:', requestBody)
+  
+  try {
+    const result = await safeFetch(url, {
+      method: 'PUT',
+      body: JSON.stringify(requestBody)
+    })
+    
+    console.log('📋 [updateStatutoryInfo] Response:', {
+      success: result.success,
+      error: result.error,
+      message: result.message,
+      hasData: !!result.data
+    })
+    
+    if (!result.success) {
+      console.error('❌ [updateStatutoryInfo] Failed:', {
+        error: result.error,
+        message: result.message,
+        fullResponse: result,
+        employeeId,
+        requestBody: requestBody
+      })
+    } else {
+      console.log('✅ [updateStatutoryInfo] Success:', result.data)
+    }
+    
+    return result
+  } catch (error: any) {
+    console.error('❌ [updateStatutoryInfo] Exception:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      employeeId,
+      requestBody: requestBody
+    })
+    return {
+      success: false,
+      error: error.message || 'Statutory info update failed',
+      message: `Statutory info update exception: ${error.message || 'Unknown error'}`
+    }
+  }
 }
 
 /**
@@ -230,19 +391,40 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
   formData.append('document_type', document.document_type)
   formData.append('file', document.file)
   formData.append('category', document.category)
-  formData.append('compliance_required', document.compliance_required.toString())
+  // Fix: Check if compliance_required exists before calling toString()
+  formData.append('compliance_required', (document.compliance_required ?? false).toString())
   
   try {
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         // Don't set Content-Type, let browser set it with boundary for FormData
+        // Add auth token if available
+        ...(typeof window !== 'undefined' && localStorage.getItem('access_token') && {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        })
       },
       body: formData,
       credentials: 'include'
     })
 
-    const data = await response.json()
+    // Check if response is JSON before parsing
+    const contentType = response.headers.get('content-type')
+    let data: any
+    
+    if (contentType && contentType.includes('application/json')) {
+      data = await response.json()
+    } else {
+      // Response is not JSON (likely HTML error page)
+      const text = await response.text()
+      console.error('❌ Document upload returned non-JSON response:', text.substring(0, 200))
+      
+      return {
+        success: false,
+        error: `Server returned invalid response (${response.status}). Backend endpoint may not be available.`,
+        data: null
+      }
+    }
     
     if (response.ok && data.success) {
       return {
@@ -259,6 +441,16 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
     }
   } catch (error: any) {
     console.error('Error uploading document:', error)
+    
+    // Check if it's a JSON parse error
+    if (error.message && error.message.includes('JSON')) {
+      return {
+        success: false,
+        error: 'Server returned invalid response. Backend endpoint may not be available or returning HTML instead of JSON.',
+        data: null
+      }
+    }
+    
     return {
       success: false,
       error: error.message || 'Failed to upload document',
@@ -271,26 +463,116 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
  * Assign role (Step 5)
  */
 export async function assignRole(employeeId: string, roleName: string): Promise<ApiResponse> {
-  // Use Next.js API route handler
-  const url = `/api/employees/${employeeId}/assign-role`
+  // Use standardized HR API endpoint: /api/hr/employees/{id}/assign-role
+  const url = `/api/hr/employees/${employeeId}/assign-role`
   
-  return safeFetch(url, {
+  const requestBody = { roleName }
+  
+  console.log('🔑 [assignRole] Request:', {
+    url,
     method: 'POST',
-    body: JSON.stringify({ roleName })
+    employeeId,
+    roleName
   })
+  
+  try {
+    const result = await safeFetch(url, {
+      method: 'POST',
+      body: JSON.stringify(requestBody)
+    })
+    
+    console.log('🔑 [assignRole] Response:', {
+      success: result.success,
+      error: result.error,
+      message: result.message,
+      hasData: !!result.data
+    })
+    
+    if (!result.success) {
+      console.error('❌ [assignRole] Failed:', {
+        error: result.error,
+        message: result.message,
+        fullResponse: result,
+        employeeId,
+        roleName
+      })
+    } else {
+      console.log('✅ [assignRole] Success:', result.data)
+    }
+    
+    return result
+  } catch (error: any) {
+    console.error('❌ [assignRole] Exception:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      employeeId,
+      roleName
+    })
+    return {
+      success: false,
+      error: error.message || 'Role assignment failed',
+      message: `Role assignment exception: ${error.message || 'Unknown error'}`
+    }
+  }
 }
 
 /**
  * Update employee status (Step 5)
  */
 export async function updateEmployeeStatus(employeeId: string, status: string): Promise<ApiResponse> {
-  // Use Next.js API route handler
-  const url = `/api/employees/${employeeId}/status`
+  // Use standardized HR API endpoint: /api/hr/employees/{id}/status
+  const url = `/api/hr/employees/${employeeId}/status`
   
-  return safeFetch(url, {
+  const requestBody = { status }
+  
+  console.log('✅ [updateEmployeeStatus] Request:', {
+    url,
     method: 'PATCH',
-    body: JSON.stringify({ status })
+    employeeId,
+    status
   })
+  
+  try {
+    const result = await safeFetch(url, {
+      method: 'PATCH',
+      body: JSON.stringify(requestBody)
+    })
+    
+    console.log('✅ [updateEmployeeStatus] Response:', {
+      success: result.success,
+      error: result.error,
+      message: result.message,
+      hasData: !!result.data
+    })
+    
+    if (!result.success) {
+      console.error('❌ [updateEmployeeStatus] Failed:', {
+        error: result.error,
+        message: result.message,
+        fullResponse: result,
+        employeeId,
+        status
+      })
+    } else {
+      console.log('✅ [updateEmployeeStatus] Success:', result.data)
+    }
+    
+    return result
+  } catch (error: any) {
+    console.error('❌ [updateEmployeeStatus] Exception:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      employeeId,
+      status
+    })
+    return {
+      success: false,
+      error: error.message || 'Status update failed',
+      message: `Status update exception: ${error.message || 'Unknown error'}`
+    }
+  }
 }
 
 /**

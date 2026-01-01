@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // Helper function to safely parse JSON response, handling HTML error pages
 async function safeParseJsonResponse(response: Response): Promise<{ isHtml: boolean; data?: any; error?: string }> {
   try {
@@ -32,6 +29,10 @@ async function safeParseJsonResponse(response: Response): Promise<{ isHtml: bool
 // GET /api/roster - Get roster entries
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const startDate = searchParams.get('startDate')
     const endDate = searchParams.get('endDate')
@@ -50,8 +51,7 @@ export async function GET(request: NextRequest) {
     queryParams.set('limit', limit.toString())
 
     // Try to fetch from backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/roster?${queryParams.toString()}`,
         `${BACKEND_API_URL}/hr/roster?${queryParams.toString()}`,
         `${API_BASE_URL}/api/hr/roster?${queryParams.toString()}`
@@ -182,17 +182,6 @@ export async function GET(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true but we shouldn't reach here, return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Roster data not available',
-        message: 'Backend API is not configured'
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error fetching roster:', error)
     return NextResponse.json(
@@ -205,6 +194,10 @@ export async function GET(request: NextRequest) {
 // POST /api/roster - Create roster entry
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     
     // Validate required fields
@@ -216,8 +209,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to save to backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/roster`,
         `${BACKEND_API_URL}/hr/roster`,
         `${API_BASE_URL}/api/hr/roster`,
@@ -287,17 +279,6 @@ export async function POST(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true but we shouldn't reach here, return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Roster creation not available',
-        message: 'Backend API is not configured'
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error creating roster:', error)
     return NextResponse.json(
@@ -310,6 +291,10 @@ export async function POST(request: NextRequest) {
 // PUT /api/roster - Update roster entry
 export async function PUT(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     
     if (!body.id) {
@@ -320,8 +305,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Try to update via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/roster/${body.id}`,
         `${BACKEND_API_URL}/hr/roster/${body.id}`,
         `${API_BASE_URL}/api/hr/roster/${body.id}`,
@@ -393,17 +377,6 @@ export async function PUT(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true but we shouldn't reach here, return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Roster update not available',
-        message: 'Backend API is not configured'
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error updating roster:', error)
     return NextResponse.json(
@@ -416,6 +389,10 @@ export async function PUT(request: NextRequest) {
 // DELETE /api/roster/[id] - Delete roster entry
 export async function DELETE(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
 
@@ -427,8 +404,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Try to delete via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/roster/${id}`,
         `${BACKEND_API_URL}/hr/roster/${id}`,
         `${API_BASE_URL}/api/hr/roster/${id}`,
@@ -489,17 +465,6 @@ export async function DELETE(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true but we shouldn't reach here, return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Roster deletion not available',
-        message: 'Backend API is not configured'
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error deleting roster:', error)
     return NextResponse.json(

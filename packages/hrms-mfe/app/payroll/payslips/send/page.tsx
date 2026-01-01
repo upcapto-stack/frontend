@@ -102,8 +102,8 @@ export default function SendPayslipsPage() {
     }
   ]
 
-  const departments = ['All', 'Optometry', 'Sales', 'HR', 'Finance', 'IT', 'Marketing']
-
+  // NO MOCK DATA - departments will be fetched from API
+  const [departments, setDepartments] = useState<string[]>(['All'])
   const filteredEmployees = employees.filter(emp => {
     const matchesSearch = emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                         emp.email.toLowerCase().includes(searchTerm.toLowerCase())

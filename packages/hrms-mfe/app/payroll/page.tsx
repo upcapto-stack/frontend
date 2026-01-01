@@ -70,15 +70,16 @@ function PayrollDashboardContent() {
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
+  // NO MOCK DATA - Will be populated from API
   const [payrollStats, setPayrollStats] = useState({
-    totalEmployees: 150,
-    processedThisMonth: 120,
-    pendingApprovals: 15,
-    lockedPayrolls: 8,
-    totalGross: 4520000,
-    totalNetPay: 3850000,
-    employerCost: 875000,
-    totalCTC: 5445000
+    totalEmployees: 0,
+    processedThisMonth: 0,
+    pendingApprovals: 0,
+    lockedPayrolls: 0,
+    totalGross: 0,
+    totalNetPay: 0,
+    employerCost: 0,
+    totalCTC: 0
   })
   const [employeePayrollStats, setEmployeePayrollStats] = useState({
     currentMonthNetPay: 0,
@@ -99,78 +100,27 @@ function PayrollDashboardContent() {
     setUserRole(role)
     setEmployeeId(empId)
   }, [])
-  const [recentActivity, setRecentActivity] = useState([
-    {
-      id: 1,
-      type: 'process',
-      message: 'Payroll processed for January 2024 - 120 employees',
-      time: '10:30 AM',
-      date: 'Today'
-    },
-    {
-      id: 2,
-      type: 'send',
-      message: 'Payslips generated and sent to 115 employees',
-      time: '11:00 AM',
-      date: 'Today'
-    },
-    {
-      id: 3,
-      type: 'approval',
-      message: 'Salary revision approved for Rajesh Kumar',
-      time: '2:00 PM',
-      date: 'Today'
-    },
-    {
-      id: 4,
-      type: 'lock',
-      message: 'Payroll locked for December 2023',
-      time: '3:00 PM',
-      date: 'Yesterday'
-    },
-    {
-      id: 5,
-      type: 'error',
-      message: '5 payslips failed to send, retry scheduled',
-      time: '4:00 PM',
-      date: 'Yesterday'
-    }
-  ])
-  const [pendingTasks, setPendingTasks] = useState([
-    {
-      id: 1,
-      type: 'approval',
-      title: '15 employees pending salary approval',
-      action: 'Review Now',
-      actionLink: '/payroll/approvals'
-    },
-    {
-      id: 2,
-      type: 'error',
-      title: '8 payslips failed to send via email',
-      action: 'Retry Send',
-      actionLink: '/payroll/payslips/send'
-    },
-    {
-      id: 3,
-      type: 'approval',
-      title: '3 salary revisions pending HR approval',
-      action: 'Review',
-      actionLink: '/payroll/approvals'
-    },
-    {
-      id: 4,
-      type: 'reminder',
-      title: 'February payroll processing due in 5 days',
-      action: 'Schedule',
-      actionLink: '/payroll/process'
-    }
-  ])
+  // NO MOCK DATA - Will be populated from API
+  const [recentActivity, setRecentActivity] = useState<Array<{
+    id: number
+    type: string
+    message: string
+    time: string
+    date: string
+  }>>([])
+  const [pendingTasks, setPendingTasks] = useState<Array<{
+    id: number
+    type: string
+    title: string
+    action: string
+    actionLink: string
+  }>>([])
+  // NO MOCK DATA - Will be populated from API
   const [payrollStatus, setPayrollStatus] = useState({
-    processed: 120,
-    pending: 15,
-    failed: 5,
-    locked: 8
+    processed: 0,
+    pending: 0,
+    failed: 0,
+    locked: 0
   })
 
   useEffect(() => {
@@ -181,15 +131,16 @@ function PayrollDashboardContent() {
         // Fetch payroll stats
         const statsResult = await getPayrollStats()
         if (statsResult.success && statsResult.data) {
+          // NO MOCK DATA - Use actual API data or 0
           setPayrollStats({
-            totalEmployees: statsResult.data.total_employees || 150,
-            processedThisMonth: statsResult.data.processed_this_month || 120,
-            pendingApprovals: statsResult.data.pending_approvals || 15,
-            lockedPayrolls: statsResult.data.locked_payrolls || 8,
-            totalGross: statsResult.data.total_gross || 4520000,
-            totalNetPay: statsResult.data.total_net_pay || 3850000,
-            employerCost: statsResult.data.employer_cost || 875000,
-            totalCTC: statsResult.data.total_ctc || 5445000
+            totalEmployees: statsResult.data.total_employees || 0,
+            processedThisMonth: statsResult.data.processed_this_month || 0,
+            pendingApprovals: statsResult.data.pending_approvals || 0,
+            lockedPayrolls: statsResult.data.locked_payrolls || 0,
+            totalGross: statsResult.data.total_gross || 0,
+            totalNetPay: statsResult.data.total_net_pay || 0,
+            employerCost: statsResult.data.employer_cost || 0,
+            totalCTC: statsResult.data.total_ctc || 0
           })
         }
         

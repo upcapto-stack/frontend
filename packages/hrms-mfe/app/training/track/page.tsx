@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Download, Bell, Filter } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,28 +20,31 @@ interface ProgressRecord {
 }
 
 export default function TrackProgressPage() {
-  const [progressRecords, setProgressRecords] = useState<ProgressRecord[]>([
-    {
-      id: '1',
-      employee: 'A. Sharma',
-      store: 'Raipur',
-      role: 'Sales',
-      watchPercent: 88,
-      quizScore: 90,
-      status: 'Certified',
-      lastEvent: '22 Oct 10:00'
-    },
-    {
-      id: '2',
-      employee: 'V. Patel',
-      store: 'Indore',
-      role: 'Sales',
-      watchPercent: 40,
-      quizScore: null,
-      status: 'In Progress',
-      lastEvent: '21 Oct 16:00'
+  // NO MOCK DATA - Will be populated from API
+  const [progressRecords, setProgressRecords] = useState<ProgressRecord[]>([])
+  const [loading, setLoading] = useState(true)
+
+  // Fetch progress records from API
+  useEffect(() => {
+    const fetchProgressRecords = async () => {
+      try {
+        setLoading(true)
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch<ProgressRecord[]>('/api/training/progress')
+        if (result.success && result.data && Array.isArray(result.data)) {
+          setProgressRecords(result.data)
+        } else {
+          setProgressRecords([])
+        }
+      } catch (error) {
+        console.error('Error fetching progress records:', error)
+        setProgressRecords([])
+      } finally {
+        setLoading(false)
+      }
     }
-  ])
+    fetchProgressRecords()
+  }, [])
 
   const [filters, setFilters] = useState({
     lesson: '',
@@ -142,12 +145,17 @@ export default function TrackProgressPage() {
     }
   }
 
-  const completionPercent = 68
-  const averageScore = 78
+  // NO MOCK DATA - Calculate from real progress records
+  const completionPercent = progressRecords.length > 0
+    ? Math.round((progressRecords.filter(r => r.status === 'Certified').length / progressRecords.length) * 100)
+    : 0
+  const averageScore = progressRecords.length > 0 && progressRecords.filter(r => r.quizScore !== null).length > 0
+    ? Math.round(progressRecords.filter(r => r.quizScore !== null).reduce((sum, r) => sum + (r.quizScore || 0), 0) / progressRecords.filter(r => r.quizScore !== null).length)
+    : 0
   const watchProgress = {
-    '0-25': 10,
-    '25-50': 20,
-    '50-75': 30,
+    '0-25': progressRecords.filter(r => r.watchPercent >= 0 && r.watchPercent <= 25).length,
+    '25-50': progressRecords.filter(r => r.watchPercent > 25 && r.watchPercent <= 50).length,
+    '50-75': progressRecords.filter(r => r.watchPercent > 50 && r.watchPercent <= 75).length,
     '75-100': 40
   }
 

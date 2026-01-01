@@ -99,7 +99,10 @@ export default function OnboardingStep2Page() {
 
   const fetchEmployees = async () => {
     try {
-      const result = await safeFetch('/api/employees?status=ACTIVE&limit=1000')
+      // Optimized: Use pagination with reasonable limit for dropdown
+      // Fetch first page with 200 records (enough for dropdown selection)
+      // If more needed, can implement search/filter in dropdown
+      const result = await safeFetch('/api/hr/employees?status=ACTIVE&limit=200&page=1')
       if (result.success && result.data) {
         const emps: Employee[] = Array.isArray(result.data) ? result.data : result.data.employees || []
         setEmployees(emps)

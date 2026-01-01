@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // Default roster settings structure
 interface RosterSettings {
   storeId: string
@@ -37,12 +34,15 @@ interface RosterSettings {
 // GET /api/roster/settings - Get roster settings (all stores or specific store)
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const storeId = searchParams.get('storeId')
 
     // Try to fetch from backend API
-    if (!USE_MOCK) {
-      const queryParams = new URLSearchParams()
+    const queryParams = new URLSearchParams()
       if (storeId) queryParams.set('storeId', storeId)
 
       const possibleEndpoints = [
@@ -103,13 +103,16 @@ export async function GET(request: NextRequest) {
       }
 
       console.error(`All backend endpoints failed for roster settings. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Return empty/default settings if backend not available
-    return NextResponse.json({
-      success: true,
-      data: storeId ? null : []
-    })
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to fetch roster settings',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error fetching roster settings:', error)
     return NextResponse.json(
@@ -122,6 +125,10 @@ export async function GET(request: NextRequest) {
 // POST /api/roster/settings - Create or update roster settings for a store
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     
     if (!body.storeId) {
@@ -140,8 +147,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to save to backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/roster/settings`,
         `${BACKEND_API_URL}/hr/roster/settings`,
         `${API_BASE_URL}/api/hr/roster/settings`
@@ -209,17 +215,6 @@ export async function POST(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    // If USE_MOCK is true but we shouldn't reach here, return error
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Roster settings save not available',
-        message: 'Backend API is not configured'
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error saving roster settings:', error)
     return NextResponse.json(
@@ -232,6 +227,10 @@ export async function POST(request: NextRequest) {
 // PUT /api/roster/settings - Update roster settings
 export async function PUT(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const HRMS_API_URL = getHrApiUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     
     if (!body.storeId) {
@@ -242,8 +241,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Try to update via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${HRMS_API_URL}/roster/settings/${body.storeId}`,
         `${BACKEND_API_URL}/hr/roster/settings/${body.storeId}`,
         `${API_BASE_URL}/api/hr/roster/settings/${body.storeId}`
@@ -311,16 +309,6 @@ export async function PUT(request: NextRequest) {
         },
         { status: 503 }
       )
-    }
-
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Roster settings update not available',
-        message: 'Backend API is not configured'
-      },
-      { status: 503 }
-    )
   } catch (error) {
     console.error('Error updating roster settings:', error)
     return NextResponse.json(

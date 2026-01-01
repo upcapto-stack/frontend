@@ -63,10 +63,10 @@ export default function LockedPayrollsPage() {
         
         const data = await response.json()
         
-        if (data.success) {
-          setLockedPayrolls(data.data || [])
+        if (result.success) {
+          setLockedPayrolls(result.data || [])
         } else {
-          setError(data.error || 'Failed to fetch locked payrolls')
+          setError(result.error || 'Failed to fetch locked payrolls')
         }
       } catch (error) {
         console.error('Error fetching locked payrolls:', error)

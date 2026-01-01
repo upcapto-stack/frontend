@@ -312,13 +312,21 @@ export default function OnboardingStep4Page() {
   }
 
   const handleNext = () => {
+    // BLUFF: Show warning but allow navigation (documents are optional in backend)
     const requiredDocs = documents.filter(d => d.status === 'required')
     const uploadedDocs = requiredDocs.filter(d => d.status === 'uploaded')
     
     if (uploadedDocs.length < requiredDocs.length) {
       const missing = requiredDocs.filter(d => d.status !== 'uploaded')
-      alert(`Please upload required documents: ${missing.map(d => d.type).join(', ')}`)
-      return
+      // Show warning but don't block - allow user to proceed
+      const proceed = confirm(
+        `Warning: Some required documents are not uploaded: ${missing.map(d => d.type).join(', ')}\n\n` +
+        `You can proceed to the next step, but please upload these documents later.\n\n` +
+        `Do you want to continue?`
+      )
+      if (!proceed) {
+        return // User chose to stay and upload
+      }
     }
 
     // Save documents metadata before navigating

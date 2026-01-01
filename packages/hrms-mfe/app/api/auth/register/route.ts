@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 
+import { getApiBaseUrl, getBackendApiUrl, getAuthApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
-
 // POST /api/auth/register - Register new employee
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
 
     // Validate required fields
@@ -19,8 +20,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to register via backend API
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
+    const possibleEndpoints = [
         `${BACKEND_API_URL}/auth/register`, // Primary: Backend actual endpoint
         `${API_BASE_URL}/api/auth/register`
       ]
@@ -64,20 +64,17 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.warn(`All backend endpoints failed for registration, falling back to mock data. Last error:`, (lastError as Error)?.message)
-    }
-
-    // Mock response (fallback)
-    return NextResponse.json({
-      success: true,
-      data: {
-        id: Date.now().toString(),
-        email: body.email,
-        name: body.name,
-        employeeId: body.employee_id || `EMP${Date.now()}`
+      console.warn(`All backend endpoints failed for registration, backend API unavailable. Last error:`, (lastError as Error)?.message)
+    
+    // Backend API unavailable, return error
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to register employee',
+        message: 'Backend API is unavailable. Please try again later.'
       },
-      message: 'Employee registered successfully (mock data)'
-    })
+      { status: 503 }
+    )
   } catch (error) {
     console.error('Error registering employee:', error)
     return NextResponse.json(

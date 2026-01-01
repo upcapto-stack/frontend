@@ -331,7 +331,18 @@ export default function DeductionManagementPage() {
     if (typeof window !== 'undefined' && (window as any).io) {
       try {
         const io = (window as any).io
-        const socketUrl = process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+        // Get WebSocket URL from environment or construct from API base URL
+        let socketUrl = process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL
+        if (!socketUrl) {
+          const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || ''
+          if (apiBaseUrl) {
+            // Convert http:// to ws:// and https:// to wss://
+            socketUrl = apiBaseUrl
+              .replace(/^https:\/\//, 'wss://')
+              .replace(/^http:\/\//, 'ws://')
+              .replace(/\/api\/?$/, '') // Remove /api suffix if present
+          }
+        }
         
         const socket = io(socketUrl, {
           transports: ['websocket', 'polling'],
@@ -384,13 +395,13 @@ export default function DeductionManagementPage() {
   const fetchDeductions = async () => {
     try {
       setLoading(true)
-      const response = await fetch('/api/payroll/salary/deductions')
-      const data = await response.json()
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/salary/deductions')
 
-      if (data.success) {
-        setDeductions(data.data || [])
+      if (result.success && result.data) {
+        setDeductions(Array.isArray(result.data) ? result.data : [])
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to fetch deductions' })
+        setMessage({ type: 'error', text: result.error || 'Failed to fetch deductions' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -405,21 +416,12 @@ export default function DeductionManagementPage() {
   const fetchStores = async () => {
     try {
       // Fetch stores/locations from API
-      const response = await fetch('/api/stores?limit=100')
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/hr/stores?limit=100')
       
-      // Check if response is ok and JSON
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      
-      const contentType = response.headers.get('content-type')
-      if (!contentType || !contentType.includes('application/json')) {
-        throw new Error('Response is not JSON')
-      }
-      
-      const data = await response.json()
-      if (data.success && data.data) {
-        setStores(data.data.map((store: any) => ({
+      if (result.success && result.data) {
+        const storesData = Array.isArray(result.data) ? result.data : []
+        setStores(storesData.map((store: any) => ({
           id: store.id || store.storeId || store.name,
           name: store.name || store.storeName,
           location: store.location || store.city
@@ -449,21 +451,11 @@ export default function DeductionManagementPage() {
   const fetchEmployeesByStore = async (storeId: string) => {
     try {
       setLoadingEmployees(true)
-      const response = await fetch(`/api/employees?store=${storeId}&limit=100`)
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/hr/employees?store=${storeId}&limit=100`)
       
-      // Check if response is ok and JSON
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
-      }
-      
-      const contentType = response.headers.get('content-type')
-      if (!contentType || !contentType.includes('application/json')) {
-        throw new Error('Response is not JSON')
-      }
-      
-      const data = await response.json()
-      if (data.success && data.data) {
-        const employeesList = Array.isArray(data.data) ? data.data : []
+      if (result.success && result.data) {
+        const employeesList = Array.isArray(result.data) ? result.data : []
         setEmployees(employeesList.map((emp: any) => ({
           code: emp.code || emp.employeeCode || emp.employeeId,
           employeeId: emp.employeeId || emp.code || emp.employeeCode,
@@ -471,25 +463,10 @@ export default function DeductionManagementPage() {
           department: emp.department,
           store: emp.workLocation?.storeName || emp.location || storeId
         })))
-      } else {
-        // Fallback: Mock employees for the selected store
-        const mockEmployees: Employee[] = [
-          { code: 'EMP001', employeeId: 'LENSTRACK-OPT-001', name: 'Dr. Priya Sharma', department: 'Optometry', store: storeId },
-          { code: 'EMP002', employeeId: 'LENSTRACK-MGT-002', name: 'Rajesh Kumar', department: 'Management', store: storeId },
-          { code: 'EMP003', employeeId: 'LENSTRACK-LAB-003', name: 'Anjali Patel', department: 'Lab', store: storeId },
-          { code: 'EMP004', employeeId: 'LENSTRACK-SLS-004', name: 'Vikram Singh', department: 'Sales', store: storeId }
-        ]
-        setEmployees(mockEmployees)
       }
     } catch (error) {
-      // Fallback: Mock employees for the selected store
-      const mockEmployees: Employee[] = [
-        { code: 'EMP001', employeeId: 'LENSTRACK-OPT-001', name: 'Dr. Priya Sharma', department: 'Optometry', store: storeId },
-        { code: 'EMP002', employeeId: 'LENSTRACK-MGT-002', name: 'Rajesh Kumar', department: 'Management', store: storeId },
-        { code: 'EMP003', employeeId: 'LENSTRACK-LAB-003', name: 'Anjali Patel', department: 'Lab', store: storeId },
-        { code: 'EMP004', employeeId: 'LENSTRACK-SLS-004', name: 'Vikram Singh', department: 'Sales', store: storeId }
-      ]
-      setEmployees(mockEmployees)
+      console.error('Error fetching employees:', error)
+      setEmployees([])
     } finally {
       setLoadingEmployees(false)
     }
@@ -508,11 +485,9 @@ export default function DeductionManagementPage() {
       setSaving(true)
       setMessage(null)
 
-      const response = await fetch('/api/payroll/salary/deductions', {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/payroll/salary/deductions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
         body: JSON.stringify({
           employeeCode: formData.employeeCode,
           month: formData.month,
@@ -525,9 +500,7 @@ export default function DeductionManagementPage() {
         })
       })
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: 'Deduction added successfully!' })
         setFormData({
           store: '',
@@ -545,7 +518,7 @@ export default function DeductionManagementPage() {
         fetchDeductions()
         setTimeout(() => setMessage(null), 3000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to add deduction' })
+        setMessage({ type: 'error', text: result.error || 'Failed to add deduction' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -563,20 +536,19 @@ export default function DeductionManagementPage() {
     }
 
     try {
-      const response = await fetch(`/api/payroll/salary/deductions?id=${id}`, {
+      const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch(`/api/payroll/salary/deductions?id=${id}`, {
         method: 'DELETE'
       })
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (result.success) {
         setMessage({ type: 'success', text: 'Deduction deleted successfully!' })
         setTimeout(() => {
           setMessage(null)
           fetchDeductions()
         }, 2000)
       } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to delete deduction' })
+        setMessage({ type: 'error', text: result.error || 'Failed to delete deduction' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

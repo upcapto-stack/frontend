@@ -194,11 +194,12 @@ function PayrollProcessPreviewContent() {
       const employeePromises = ids.map(async (id) => {
         try {
           // Try fetching all employees first, then filter
-          const response = await fetch('/api/employees')
-          const data = await response.json()
+          const { safeFetch } = await import('@/lib/api-utils')
+      const result = await safeFetch('/api/hr/employees')
+      const data = result
           
-          if (data.success && Array.isArray(data.data)) {
-            const employee = data.data.find((emp: any) => emp.id === id || emp.employeeId === id)
+          if (data.success && Array.isArray(result.data)) {
+            const employee = result.data.find((emp: any) => emp.id === id || emp.employeeId === id)
             if (employee) {
               return {
                 id: employee.id,
@@ -341,11 +342,11 @@ function PayrollProcessPreviewContent() {
   }
 
   const [employeeBreakdown, setEmployeeBreakdown] = useState({
-    total: 150,
-    sales: 45,
-    backend: 105,
-    newJoiners: 5,
-    salaryRevisions: 8
+    total: 0,
+    sales: 0,
+    backend: 0,
+    newJoiners: 0,
+    salaryRevisions: 0
   })
 
   const getTotalEmployees = () => {
@@ -670,24 +671,18 @@ function PayrollProcessPreviewContent() {
         // Process each employee individually
         for (const employeeCode of employeeCodes) {
           try {
-            const response = await fetch('/api/payroll/process/individual', {
+            const { safeFetch } = await import('@/lib/api-utils')
+            const result = await safeFetch('/api/payroll/process/individual', {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
               body: JSON.stringify({
                 employee_code: employeeCode,
                 month: parseInt(month.toString()),
-                year: parseInt(year.toString()),
-                attendance_days: 28,
-                overtime_hours: 0,
-                bonus: 0
+                year: parseInt(year.toString())
               })
             })
-
-            const data = await response.json()
+            const data = result
             if (!data.success) {
-              throw new Error(data.error || `Failed to process ${employeeCode}`)
+              throw new Error(result.error || `Failed to process ${employeeCode}`)
             }
           } catch (error) {
             console.error(`Error processing employee ${employeeCode}:`, error)
@@ -697,23 +692,18 @@ function PayrollProcessPreviewContent() {
         setMessage({ type: 'success', text: `Payroll processing started for ${selectedEmployees.length} employee(s)!` })
       } else {
         // Process all employees
-        const response = await fetch('/api/payroll/process', {
+        const { safeFetch } = await import('@/lib/api-utils')
+        const result = await safeFetch('/api/payroll/process', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
           body: JSON.stringify({
             month: parseInt(month.toString()),
-            year: parseInt(year.toString()),
-            payrollDate,
-            employees: []
+            year: parseInt(year.toString())
           })
         })
-
-        const data = await response.json()
+        const data = result
 
         if (!data.success) {
-          throw new Error(data.error || 'Failed to start processing')
+          throw new Error(result.error || 'Failed to start processing')
         }
         
         setMessage({ type: 'success', text: 'Payroll processing started for all employees!' })

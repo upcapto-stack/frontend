@@ -1,20 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
+// NO MOCK DATA - Real backend API only
 import { USE_MOCK_API } from '@/lib/api-config'
+import { getHrApiUrl, getBackendApiUrl, getApiBaseUrl } from '@/lib/api-config-helper'
+
 // Note: mockEmployees import removed - no longer using in-memory storage
 
-// API Configuration - Uses environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
-// Backend API URL - should point to the actual backend API, not the frontend
-// Check if API_BASE_URL already includes /api, if not add it
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
-const HRMS_API_URL = `${BACKEND_API_URL}/hr`
+// API Configuration - Uses environment variables ONLY (no hardcoded URLs)
 const USE_MOCK = USE_MOCK_API // Use the global constant (forced to false)
 
 // mockEmployees is imported from @/lib/mock-employees and shared across all routes
 
-// GET /api/employees - Get employees list with filtering and pagination
+// GET /api/employees - Legacy endpoint (for backward compatibility)
+// Internally calls /api/hr/employees backend endpoint
 export async function GET(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const API_BASE_URL = getApiBaseUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const HRMS_API_URL = getHrApiUrl()
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')
@@ -36,157 +39,121 @@ export async function GET(request: NextRequest) {
     if (role) queryParams.set('role', role)
     if (manager) queryParams.set('manager', manager)
 
-    // Try to fetch from real backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      // Check if base URL already includes /api, adjust endpoints accordingly
-      const apiPrefix = API_BASE_URL.endsWith('/api') ? '' : '/api'
-      // Backend uses /api/hr/employees (not /api/hr/employees)
-      const possibleEndpoints = [
-        `${BACKEND_API_URL}/hr/employees?${queryParams.toString()}`, // Primary: Backend actual endpoint
-        `${HRMS_API_URL}/employees?${queryParams.toString()}`, // Fallback: HRMS_API_URL already includes /hr
-        `${API_BASE_URL}/api/hr/employees?${queryParams.toString()}`
-      ]
+    // Try to fetch from real backend API
+    // Use HR API URL (already includes /api/hr)
+      const backendUrl = `${HRMS_API_URL}/employees?${queryParams.toString()}`
+      
+      console.log('🔄 Fetching employees from backend:', backendUrl)
 
-      let response: Response | null = null
-      let lastError: Error | null = null
-
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          console.log('Trying to fetch employees from backend endpoint')
-          
-          response = await fetch(backendUrl, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              // Forward authorization header if present
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            // Forward cookies if needed
-            credentials: 'include',
-            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized for faster failure detection)
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            console.log('✅ Successfully fetched employees from backend endpoint')
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              pagination: data.pagination,
-              message: data.message || 'Employees retrieved successfully'
-            })
-          }
-
-          // Handle 404 - return empty array for list endpoints
-          if (response.status === 404) {
-            return NextResponse.json({
-              success: true,
-              data: [],
-              pagination: {
-                page: parseInt(searchParams.get('page') || '1'),
-                limit: parseInt(searchParams.get('limit') || '25'),
-                total: 0,
-                totalPages: 0
-              },
-              message: 'No employees found'
-            })
-          }
-
-          // Handle 429 - rate limit
-          if (response.status === 429) {
-            return NextResponse.json(
-              {
-                success: false,
-                error: 'Rate limit exceeded',
-                message: 'Too many requests. Please try again later.'
-              },
-              { status: 429 }
-            )
-          }
-
-          // Handle 500 - server error
-          if (response.status === 500) {
-            console.error('Backend returned 500 error')
-            continue // Try next endpoint
-          }
-
-          // Handle 502/503/504 - service unavailable
-          if ([502, 503, 504].includes(response.status)) {
-            console.warn(`Backend returned ${response.status}, trying next endpoint`)
-            continue // Try next endpoint
-          }
-
-          // Better error logging to distinguish between different error types
-          if (response.status === 401) {
-            console.warn(`🔒 Authentication required (401) for backend endpoint - Backend exists but needs auth token`)
-          } else if (response.status === 403) {
-            console.warn(`🚫 Forbidden (403) for backend endpoint - Token valid but insufficient permissions`)
-          } else {
-            console.warn(`⚠️  Backend API returned ${response.status} for backend endpoint`)
-          }
-          continue
-        } catch (error) {
-          lastError = error as Error
-          console.warn('Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-          continue
-        }
-      }
-
-      // All backend endpoints failed - determine error type
-      const { searchParams } = new URL(request.url)
-      if (response?.status === 404) {
-        return NextResponse.json({
-          success: true,
-          data: [],
-          pagination: {
-            page: parseInt(searchParams.get('page') || '1'),
-            limit: parseInt(searchParams.get('limit') || '25'),
-            total: 0,
-            totalPages: 0
+      try {
+        const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+        
+        // Note: Native fetch in Next.js doesn't support agent option
+        // SSL certificate handling is done via NODE_TLS_REJECT_UNAUTHORIZED env var
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authHeader ? { 'Authorization': authHeader } : {})
           },
-          message: 'No employees found'
+          credentials: 'include',
+          signal: AbortSignal.timeout(30000) // 30 second timeout (increased for slow connections)
         })
-      }
 
-      if (response?.status === 429) {
-        return NextResponse.json(
-          {
+        // Handle non-JSON responses
+        let data: any
+        const contentType = response.headers.get('content-type')
+        
+        if (contentType?.includes('application/json')) {
+          data = await response.json()
+        } else {
+          const text = await response.text()
+          console.error('❌ Backend returned non-JSON:', text.substring(0, 200))
+          return NextResponse.json({
+            success: false,
+            error: 'Backend returned invalid response',
+            message: `Backend returned ${response.status}: ${text.substring(0, 100)}`
+          }, { status: response.status || 500 })
+        }
+
+        if (response.ok) {
+          console.log('✅ Successfully fetched employees from backend')
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            pagination: data.pagination,
+            message: data.message || 'Employees retrieved successfully'
+          })
+        }
+
+        // Handle specific error statuses
+        if (response.status === 404) {
+          return NextResponse.json({
+            success: true,
+            data: [],
+            pagination: {
+              page: parseInt(searchParams.get('page') || '1'),
+              limit: parseInt(searchParams.get('limit') || '10'),
+              total: 0,
+              totalPages: 0
+            },
+            message: 'No employees found'
+          })
+        }
+
+        if (response.status === 401) {
+          console.warn('🔒 Authentication required (401)')
+          return NextResponse.json({
+            success: false,
+            error: 'Authentication required',
+            message: 'Please login to access this resource'
+          }, { status: 401 })
+        }
+
+        if (response.status === 403) {
+          console.warn('🚫 Forbidden (403)')
+          return NextResponse.json({
+            success: false,
+            error: 'Forbidden',
+            message: 'You do not have permission to access this resource'
+          }, { status: 403 })
+        }
+
+        if (response.status === 429) {
+          return NextResponse.json({
             success: false,
             error: 'Rate limit exceeded',
             message: 'Too many requests. Please try again later.'
-          },
-          { status: 429 }
-        )
-      }
+          }, { status: 429 })
+        }
 
-      if (response?.status === 500) {
-        return NextResponse.json(
-          {
+        // Other errors
+        console.error(`❌ Backend returned ${response.status}:`, data)
+        return NextResponse.json({
+          success: false,
+          error: data.error || 'Failed to fetch employees',
+          message: data.message || `Backend returned ${response.status}`
+        }, { status: response.status })
+      } catch (error: any) {
+        console.error('❌ Error fetching employees from backend:', error)
+        
+        // Check if it's the helper function error
+        if (error.message?.includes('NEXT_PUBLIC_API_BASE_URL is not set')) {
+          return NextResponse.json({
             success: false,
-            error: 'Internal server error',
-            message: 'Backend server error. Please try again later.'
-          },
-          { status: 500 }
-        )
+            error: 'API configuration error',
+            message: 'NEXT_PUBLIC_API_BASE_URL is not set. Please set it in .env.local'
+          }, { status: 500 })
+        }
+        
+        return NextResponse.json({
+          success: false,
+          error: 'Failed to fetch employees from backend',
+          message: error.message || 'Backend API is unavailable. Please try again later.'
+        }, { status: 503 })
       }
 
-      // Network error or service unavailable
-      console.error(`All backend endpoints failed for employees. Last error:`, (lastError as Error)?.message)
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Failed to fetch employees from backend', 
-          message: 'Backend API is unavailable. Please try again later.' 
-        },
-        { status: 503 }
-      )
-    }
-
-    // USE_MOCK is forced to false - this code should never execute
-    // If we reach here, backend failed and USE_MOCK is false, so return error
-    // (This fallback code is kept for safety but should never be reached)
+    // Backend API unavailable, return error
     return NextResponse.json(
       { 
         success: false, 
@@ -204,9 +171,14 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/employees - Create new employee
+// POST /api/employees - Legacy endpoint (for backward compatibility)
+// Internally calls /api/hr/employees backend endpoint
 export async function POST(request: NextRequest) {
   try {
+    // Get API URL at runtime (environment variables available at runtime)
+    const API_BASE_URL = getApiBaseUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const HRMS_API_URL = getHrApiUrl()
     const body = await request.json()
 
     // Validate required fields
@@ -217,65 +189,75 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Try to create via backend API - try multiple endpoint patterns
-    if (!USE_MOCK) {
-      const possibleEndpoints = [
-        `${BACKEND_API_URL}/hr/employees`, // Primary: Backend actual endpoint
-        `${HRMS_API_URL}/employees`, // Fallback
-        `${API_BASE_URL}/api/hr/employees`,
-        `${API_BASE_URL}/api/hr/employees`
-      ]
+    // Try to create via backend API
+    const backendUrl = `${HRMS_API_URL}/employees`
+      
+      console.log('🔄 Creating employee at backend:', backendUrl)
+      
+      try {
+        const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+        
+        const response = await fetch(backendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authHeader ? { 'Authorization': authHeader } : {})
+          },
+          body: JSON.stringify(body),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000)
+        })
 
-      let response: Response | null = null
-      let lastError: Error | null = null
-
-      for (const backendUrl of possibleEndpoints) {
-        try {
-          console.log('Trying to create employee at backend endpoint')
-          
-          response = await fetch(backendUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            body: JSON.stringify(body),
-            credentials: 'include',
-            signal: AbortSignal.timeout(15000) // 15 second timeout for POST (optimized)
-          })
-
-          if (response.ok) {
-            const data = await response.json()
-            console.log('✅ Successfully created employee at backend endpoint')
-            return NextResponse.json({
-              success: true,
-              data: data.data || data,
-              message: data.message || 'Employee created successfully'
-            })
-          } else {
-            const errorData = await response.json().catch(() => ({}))
-            console.warn(`Backend API returned ${response.status} for backend endpoint:`, errorData)
-          }
-        } catch (error) {
-          lastError = error as Error
-          console.warn('Failed to create employee at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
-          continue
+        // Handle non-JSON responses
+        let data: any
+        const contentType = response.headers.get('content-type')
+        
+        if (contentType?.includes('application/json')) {
+          data = await response.json()
+        } else {
+          const text = await response.text()
+          console.error('❌ Backend returned non-JSON:', text.substring(0, 200))
+          return NextResponse.json({
+            success: false,
+            error: 'Backend returned invalid response',
+            message: `Backend returned ${response.status}: ${text.substring(0, 100)}`
+          }, { status: response.status || 500 })
         }
-      }
 
-      // All backend endpoints failed - return error instead of mock data
-      console.error(`All backend endpoints failed for employee creation. Last error:`, (lastError as Error)?.message)
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Failed to create employee in backend', 
-          message: 'Backend API is unavailable. Employee was not saved. Please try again later.' 
-        },
-        { status: 503 }
-      )
-    }
+        if (response.ok) {
+          console.log('✅ Successfully created employee at backend')
+          return NextResponse.json({
+            success: true,
+            data: data.data || data,
+            message: data.message || 'Employee created successfully'
+          })
+        }
+
+        // Handle errors
+        console.error(`❌ Backend returned ${response.status}:`, data)
+        return NextResponse.json({
+          success: false,
+          error: data.error || 'Failed to create employee',
+          message: data.message || `Backend returned ${response.status}`
+        }, { status: response.status })
+      } catch (error: any) {
+        console.error('❌ Error creating employee at backend:', error)
+        
+        // Check if it's the helper function error
+        if (error.message?.includes('NEXT_PUBLIC_API_BASE_URL is not set')) {
+          return NextResponse.json({
+            success: false,
+            error: 'API configuration error',
+            message: 'NEXT_PUBLIC_API_BASE_URL is not set. Please set it in .env.local'
+          }, { status: 500 })
+        }
+        
+        return NextResponse.json({
+          success: false,
+          error: 'Failed to create employee in backend',
+          message: error.message || 'Backend API is unavailable. Please try again later.'
+        }, { status: 503 })
+      }
   } catch (error) {
     console.error('Error creating employee:', error)
     return NextResponse.json(
