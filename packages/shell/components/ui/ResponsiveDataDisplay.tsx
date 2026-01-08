@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode } from 'react'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 // Responsive Data List
 interface ResponsiveDataListProps {

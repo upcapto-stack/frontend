@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Save, X } from 'lucide-react'
-import { safeFetch } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 
 export default function EmployeeEditPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -46,11 +46,12 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         setLoading(true)
         setError(null)
         
-        const result = await safeFetch(`/api/employees/${resolvedParams.id}`)
+        const response = await apiUtils.get(`/api/hr/employees/${resolvedParams.id}`)
+        const result = response.data
         
-        if (result.success && result.data) {
+        if (result) {
           // Transform API data to match form expectations
-          const apiEmployee = result.data
+          const apiEmployee = result
           const transformedEmployee = {
             name: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || '',
             employeeId: apiEmployee.employeeId || '',
@@ -59,7 +60,12 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
             department: apiEmployee.department || '',
             position: apiEmployee.designation || apiEmployee.position || '',
             store: apiEmployee.workLocation?.storeName || apiEmployee.store || '',
-            status: apiEmployee.status === 'ACTIVE' ? 'Active' : 
+            status: apiEmployee.status === 'active' ? 'Active' : 
+                    apiEmployee.status === 'inactive' ? 'Inactive' :
+                    apiEmployee.status === 'on-leave' ? 'On Leave' :
+                    apiEmployee.status === 'terminated' ? 'Terminated' :
+                    // Fallback for old uppercase format
+                    apiEmployee.status === 'ACTIVE' ? 'Active' : 
                     apiEmployee.status === 'INACTIVE' ? 'Inactive' :
                     apiEmployee.status === 'ON_LEAVE' ? 'On Leave' :
                     apiEmployee.status === 'TERMINATED' ? 'Terminated' : apiEmployee.status || 'Active',
@@ -123,10 +129,12 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         phone: employee.phone,
         department: employee.department,
         designation: employee.position,
-        status: employee.status === 'Active' ? 'ACTIVE' :
-                employee.status === 'Inactive' ? 'INACTIVE' :
-                employee.status === 'On Leave' ? 'ON_LEAVE' :
-                employee.status === 'Terminated' ? 'TERMINATED' : employee.status,
+        status: employee.status === 'Active' ? 'active' :
+                employee.status === 'Inactive' ? 'inactive' :
+                employee.status === 'On Leave' ? 'on-leave' :
+                employee.status === 'Terminated' ? 'terminated' : 
+                // Normalize any status to lowercase
+                (typeof employee.status === 'string' ? employee.status.toLowerCase().replace(/_/g, '-') : 'active'),
         doj: employee.joinDate,
         reportingManager: employee.manager,
         salary: employee.salary,
@@ -139,23 +147,18 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         }
       }
       
-      const result = await safeFetch(`/api/employees/${resolvedParams.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(updateData)
-      })
+      const response = await apiUtils.put(`/api/hr/employees/${resolvedParams.id}`, updateData)
+      const result = response.data
       
-      if (result.success) {
+      if (result) {
         router.push(`/employees/${resolvedParams.id}`)
       } else {
-        setError(result.error || 'Failed to update employee')
+        setError('Failed to update employee')
         setSaving(false)
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error updating employee:', err)
-      setError('Failed to update employee')
+      setError(err.response?.data?.error || err.response?.data?.message || err.message || 'Failed to update employee')
       setSaving(false)
     }
   }

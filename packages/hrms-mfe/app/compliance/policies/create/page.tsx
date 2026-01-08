@@ -121,24 +121,22 @@ export default function CreateCompliancePolicyPage() {
     setIsSaving(true)
     
     try {
-      const result = await safeFetch('/api/compliance/policies', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: formData.policyName,
-          code: formData.policyCode,
-          type: formData.policyType,
-          description: formData.description,
-          department: formData.department || 'All',
-          effectiveDate: formData.effectiveDate,
-          expiryDate: formData.expiryDate || null,
+      const response = await apiClient.post('/api/compliance/policies', {
+        name: formData.policyName,
+        code: formData.policyCode,
+        type: formData.policyType,
+        description: formData.description,
+        department: formData.department || 'All',
+        effectiveDate: formData.effectiveDate,
+        expiryDate: formData.expiryDate || null,
           complianceLevel: formData.complianceLevel,
           priority: formData.complianceLevel === 'Critical' ? 'HIGH' : formData.complianceLevel === 'High' ? 'HIGH' : 'MEDIUM',
           status: 'ACTIVE',
           content: formData.policyContent,
           mandatory: formData.mandatory,
-          trainingRequired: formData.trainingRequired
-        })
+        trainingRequired: formData.trainingRequired
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Policy created successfully')
@@ -159,24 +157,22 @@ export default function CreateCompliancePolicyPage() {
     setIsSaving(true)
     
     try {
-      const result = await safeFetch('/api/compliance/policies', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: formData.policyName,
-          code: formData.policyCode,
-          type: formData.policyType,
-          description: formData.description,
-          department: formData.department || 'All',
-          effectiveDate: formData.effectiveDate,
-          expiryDate: formData.expiryDate || null,
+      const response = await apiClient.post('/api/compliance/policies', {
+        name: formData.policyName,
+        code: formData.policyCode,
+        type: formData.policyType,
+        description: formData.description,
+        department: formData.department || 'All',
+        effectiveDate: formData.effectiveDate,
+        expiryDate: formData.expiryDate || null,
           complianceLevel: formData.complianceLevel,
           priority: 'MEDIUM',
           status: 'DRAFT',
           content: formData.policyContent,
           mandatory: formData.mandatory,
-          trainingRequired: formData.trainingRequired
-        })
+        trainingRequired: formData.trainingRequired
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Policy saved as draft')

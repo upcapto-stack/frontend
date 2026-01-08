@@ -3,12 +3,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { USE_MOCK_API } from '@/lib/api-config'
 import { getHrApiUrl, getBackendApiUrl, getApiBaseUrl } from '@/lib/api-config-helper'
 
-// Note: mockEmployees import removed - no longer using in-memory storage
-
+// NO MOCK DATA - Real backend API only
 // API Configuration - Uses environment variables ONLY (no hardcoded URLs)
 const USE_MOCK = USE_MOCK_API // Use the global constant (forced to false)
-
-// mockEmployees is imported from @/lib/mock-employees and shared across all routes
 
 // GET /api/employees - Legacy endpoint (for backward compatibility)
 // Internally calls /api/hr/employees backend endpoint
@@ -195,7 +192,9 @@ export async function POST(request: NextRequest) {
       console.log('🔄 Creating employee at backend:', backendUrl)
       
       try {
-        const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+        // Use helper function to get auth header from headers or cookies
+        const { getAuthHeader } = await import('@/lib/api-route-helpers')
+        const authHeader = getAuthHeader(request)
         
         const response = await fetch(backendUrl, {
           method: 'POST',

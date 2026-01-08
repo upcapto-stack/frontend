@@ -11,7 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Building2, Plus, Users, Store, TrendingUp, MoreHorizontal, Edit, Trash2, Eye, AlertCircle, FileText } from 'lucide-react'
-import ProtectedComponent from '@/components/auth/ProtectedComponent'
+import { PermissionWrapper } from '@etelios/shared/components/auth/PermissionWrapper'
 
 interface Company {
   id: string
@@ -276,7 +276,7 @@ export default function CompanyManagement() {
   }
 
   return (
-    <ProtectedComponent allowedRoles={['super-admin', 'admin']}>
+    <PermissionWrapper resource="settings" action="admin" allowedRoles={['super-admin', 'admin']}>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}
@@ -624,6 +624,6 @@ export default function CompanyManagement() {
           </Dialog>
         </div>
       </div>
-    </ProtectedComponent>
+    </PermissionWrapper>
   )
 }

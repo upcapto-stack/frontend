@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Building2,
   Users,
@@ -51,20 +51,29 @@ export default function DepartmentsPage() {
       setLoading(true)
       console.log('🔄 [Departments Page] Fetching departments from API...')
       
-      const result = await safeFetch('/api/hr/departments')
+      // Request all departments with high limit
+      const response = await apiClient.get('/api/hr/departments', {
+        params: { limit: 200, page: 1 }
+      })
+      const result = response.data
       
       console.log('📥 [Departments Page] API Response:', {
-        success: result.success,
-        hasData: !!result.data,
-        dataType: Array.isArray(result.data) ? 'array' : typeof result.data,
-        dataLength: Array.isArray(result.data) ? result.data.length : 'N/A',
-        error: result.error,
-        message: result.message
+        hasData: !!result,
+        dataType: Array.isArray(result) ? 'array' : typeof result,
+        dataLength: Array.isArray(result) ? result.length : 'N/A',
+        pagination: (result as any)?.pagination || null
       })
       
-      if (result.success && result.data) {
-        const deptData = Array.isArray(result.data) ? result.data : []
+      if (result) {
+        const deptData = Array.isArray(result) ? result : (result.data || [])
+        const pagination = (result as any).pagination || null
+        
         console.log('✅ [Departments Page] Successfully fetched departments:', deptData.length, 'departments')
+        if (pagination) {
+          const totalRecords = pagination.totalRecords || pagination.total || deptData.length
+          console.log('📊 [Departments Page] Total departments (from pagination):', totalRecords)
+          console.log('📊 [Departments Page] Pagination info:', JSON.stringify(pagination, null, 2))
+        }
         console.log('📊 [Departments Page] Department details:', deptData.map((d: any) => ({
           id: d.id || d._id || 'No ID',
           name: d.name || 'No name',
@@ -171,15 +180,14 @@ export default function DepartmentsPage() {
   const handleDelete = async (deptId: string, deptName: string) => {
     if (confirm(`Are you sure you want to delete the department "${deptName}"?`)) {
       try {
-        const result = await safeFetch(`/api/hr/departments/${deptId}`, {
-          method: 'DELETE'
-        })
+        const response = await apiClient.delete(`/api/hr/departments/${deptId}`)
+        const result = response.data
         
-        if (result.success) {
+        if (result) {
           alert(`Department "${deptName}" deleted successfully!`)
           fetchDepartments() // Refresh the list
         } else {
-          alert(result.error || 'Failed to delete department')
+          alert('Failed to delete department')
         }
       } catch (error) {
         console.error('Error deleting department:', error)

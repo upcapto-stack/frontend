@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useAuth } from '../../hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import TimeIndicator from '@/components/ui/TimeIndicator'
@@ -34,6 +35,7 @@ interface User {
 
 export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
   const router = useRouter()
+  const { user: authUser } = useAuth()
   const [searchTerm, setSearchTerm] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showMessages, setShowMessages] = useState(false)
@@ -43,16 +45,14 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
   const [companies, setCompanies] = useState<Company[]>([])
   const [currentCompany, setCurrentCompany] = useState<Company | null>(null)
 
-  // Load user and company data
+  // Load user and company data (uses Zustand store)
   useEffect(() => {
-    // Load user from localStorage or API
-    const userData = localStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      setCurrentUser(user)
+    // Use Zustand store instead of localStorage
+    if (authUser) {
+      setCurrentUser(authUser as any)
       
       // Load companies based on user role
-      if (user.role === 'SuperAdmin') {
+      if (authUser.role === 'SuperAdmin' || authUser.role === 'superadmin') {
         // SuperAdmin can see all companies
         setCompanies([
           { id: '1', name: 'ABC Corp', code: 'ABC', admin: 'John Doe', role: 'Admin' },
@@ -63,13 +63,13 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
       } else {
         // Regular users see only their company
         setCompanies([
-          { id: user.companyId || '1', name: user.companyName || 'Current Company', code: 'CURR', admin: user.name, role: user.role as 'Admin' }
+          { id: authUser.companyId || '1', name: authUser.companyName || 'Current Company', code: 'CURR', admin: authUser.name, role: authUser.role as 'Admin' }
         ])
       }
       
       // Set current company
-      if (user.companyId) {
-        const company = companies.find(c => c.id === user.companyId)
+      if (authUser.companyId) {
+        const company = companies.find(c => c.id === authUser.companyId)
         setCurrentCompany(company || companies[0])
       } else {
         setCurrentCompany(companies[0])

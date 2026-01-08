@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 const SALES_API_URL = process.env.NEXT_PUBLIC_SALES_API_URL || `${API_BASE_URL}/api/sales`
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'
 

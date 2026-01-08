@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Download, 
   ArrowLeft,
@@ -44,10 +44,11 @@ export default function Form16Page() {
   const fetchForm16List = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/statutory/form-16')
+      const response = await apiClient.get('/api/hr/statutory/form-16')
+      const result = response.data
       
-      if (result.success && result.data) {
-        const data = Array.isArray(result.data) ? result.data : []
+      if (result) {
+        const data = Array.isArray(result) ? result : (result.data || [])
         setForm16List(data)
         if (data.length > 0 && !selectedYear) {
           setSelectedYear(data[0].financialYear)
@@ -116,11 +117,10 @@ export default function Form16Page() {
     } else {
       // Try to generate/download
       try {
-        const result = await safeFetch(`/api/hr/statutory/form-16/${form16.financialYear}`, {
-          method: 'GET'
-        })
-        if (result.success && result.data?.downloadUrl) {
-          window.open(result.data.downloadUrl, '_blank')
+        const response = await apiClient.get(`/api/hr/statutory/form-16/${form16.financialYear}`)
+        const result = response.data
+        if (result && result.downloadUrl) {
+          window.open(result.downloadUrl, '_blank')
         } else {
           alert('Form-16 is being generated. Please try again later.')
         }

@@ -3,7 +3,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -86,25 +87,24 @@ const SHIFTS = [
 ]
 
 // Helper function to get user role (client-side only)
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole as getRoleFromStore } from '@/lib/auth-helpers'
+
 function getUserRole(): Role {
   if (typeof window === 'undefined') return 'hr'
   
   try {
-    const userData = localStorage.getItem('user')
-    if (userData) {
-      try {
-        const user = JSON.parse(userData)
-        const role = (user.role || user.userRole || '').toLowerCase()
-        
-        if (role.includes('store') && role.includes('manager')) return 'storeManager'
-        if (role.includes('city') && role.includes('manager')) return 'cityManager'
-        if (role.includes('hr') || role.includes('admin')) return 'hr'
-      } catch (parseError) {
-        // If JSON parse fails, continue to next method
-      }
+    const role = getRoleFromStore()
+    if (role) {
+      const roleLower = role.toLowerCase()
+      
+      if (roleLower.includes('store') && roleLower.includes('manager')) return 'storeManager'
+      if (roleLower.includes('city') && roleLower.includes('manager')) return 'cityManager'
+      if (roleLower.includes('hr') || roleLower.includes('admin')) return 'hr'
     }
     
-    const roleKey = localStorage.getItem('userRole') || ''
+    // Fallback: check if role from store matches patterns
+    const roleKey = getRoleFromStore() || ''
     if (roleKey) {
       const roleLower = roleKey.toLowerCase()
       if (roleLower.includes('store') && roleLower.includes('manager')) return 'storeManager'
@@ -157,7 +157,8 @@ export default function UnifiedRosterPage() {
   // Fetch roster settings for all stores
   const fetchRosterSettings = async () => {
     try {
-      const result = await safeFetch('/api/roster/settings')
+      const response = await apiClient.get('/api/roster/settings')
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const settingsData = Array.isArray(result.data) ? result.data : []
         const settingsMap: Record<string, { minimumRequired: number; maximumAllowed: number }> = {}
@@ -186,10 +187,21 @@ export default function UnifiedRosterPage() {
       setLoading(true)
       // OPTIMIZED: Use pagination for stores/branches list
       // Try /api/hr/stores first (HRMS MFE endpoint)
-      let result = await safeFetch('/api/hr/stores?limit=200&page=1')
-      if (!result.success || !result.data) {
-        // Fallback to /api/branches if stores endpoint fails
-        result = await safeFetch('/api/branches?limit=200&page=1')
+      let result: any = { success: false, data: null }
+      try {
+        const response = await apiClient.get('/api/hr/stores', {
+          params: { limit: 200, page: 1 }
+        })
+        result = { success: true, data: response.data }
+      } catch (error) {
+        try {
+          const response = await apiClient.get('/api/branches', {
+            params: { limit: 200, page: 1 }
+          })
+          result = { success: true, data: response.data }
+        } catch (err) {
+          result = { success: false, data: null }
+        }
       }
       
       if (result.success && result.data) {
@@ -246,7 +258,10 @@ export default function UnifiedRosterPage() {
       queryParams.set('endDate', selectedDate)
       if (selectedStoreId !== 'all') queryParams.set('storeId', selectedStoreId)
 
-      const result = await safeFetch(`/api/roster?${queryParams.toString()}`)
+      const response = await apiClient.get('/api/roster', {
+        params: Object.fromEntries(queryParams)
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const roster = Array.isArray(result.data) ? result.data : (result.data.roster || [])
         setRosterEntries(roster)
@@ -303,7 +318,10 @@ export default function UnifiedRosterPage() {
       queryParams.set('endDate', endOfWeek.toISOString().split('T')[0])
       if (selectedStoreId !== 'all') queryParams.set('storeId', selectedStoreId)
 
-      const result = await safeFetch(`/api/roster?${queryParams.toString()}`)
+      const response = await apiClient.get('/api/roster', {
+        params: Object.fromEntries(queryParams)
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const roster = Array.isArray(result.data) ? result.data : (result.data.roster || [])
         // Group by date
@@ -324,11 +342,22 @@ export default function UnifiedRosterPage() {
     try {
       setLoading(true)
       // Fetch attendance stats
-      const attendanceResult = await safeFetch(`/api/attendance/stats?employeeId=${employeeId}&days=30`)
+      const attendanceResponse = await apiClient.get('/api/attendance/stats', {
+        params: { employeeId, days: 30 }
+      })
+      const attendanceResult = { success: true, data: attendanceResponse.data }
+      
       // Fetch performance data
-      const performanceResult = await safeFetch(`/api/performance?employeeId=${employeeId}`)
+      const performanceResponse = await apiClient.get('/api/performance', {
+        params: { employeeId }
+      })
+      const performanceResult = { success: true, data: performanceResponse.data }
+      
       // Fetch leave data
-      const leavesResult = await safeFetch(`/api/leaves?employeeId=${employeeId}&months=6`)
+      const leavesResponse = await apiClient.get('/api/leaves', {
+        params: { employeeId, months: 6 }
+      })
+      const leavesResult = { success: true, data: leavesResponse.data }
 
       const attendance = attendanceResult.success && attendanceResult.data 
         ? (attendanceResult.data.attendanceRate || attendanceResult.data.percentage || 0)

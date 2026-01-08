@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 import { getHrApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader, createFetchOptions, handleApiError } from '@/lib/api-route-helpers'
 
 // API Configuration - Helper function called at runtime (not module level)
 
@@ -15,18 +16,23 @@ export async function POST(request: NextRequest) {
     // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     
-    // Get auth token from request headers
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    // Get and normalize auth header
+    const authHeader = getAuthHeader(request)
     
-    console.log(`[API Proxy] POST ${HR_API_URL}/employees`)
+    if (!authHeader) {
+      console.warn('[API Proxy] No Authorization header found in request')
+      // Don't fail - let backend decide if auth is required
+    }
     
-    // Forward request to backend
+    console.log(`[API Proxy] POST ${HR_API_URL}/employees`, {
+      hasAuth: !!authHeader,
+      authPreview: authHeader ? `${authHeader.substring(0, 20)}...` : 'none'
+    })
+    
+    // Forward request to backend with standardized options (includes auth header and credentials)
     const response = await fetch(`${HR_API_URL}/employees`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authHeader ? { 'Authorization': authHeader } : {}),
-      },
+      ...createFetchOptions(request),
       body: JSON.stringify(body),
     })
 
@@ -51,11 +57,41 @@ export async function POST(request: NextRequest) {
 
     const data = await response.json()
     
+    // Log errors in detail for debugging (400, 500, etc.)
+    if (!response.ok) {
+      console.error(`[API Proxy] Backend error (${response.status}):`, {
+        status: response.status,
+        error: data.error || data.message,
+        message: data.message,
+        validationErrors: data.errors || data.validationErrors || data.details,
+        stack: data.stack, // Backend might send stack trace
+        requestBodyPreview: {
+          employeeId: body.employeeId,
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email,
+          department: body.department,
+          jobTitle: body.jobTitle,
+          doj: body.doj || body.joining_date,
+          hasPassword: !!body.password,
+          hasRoleName: !!body.roleName
+        },
+        fullBackendResponse: data, // Log full response for 500 errors
+        fullRequestBody: body // Log full request body for 500 errors to debug
+      })
+    }
+    
     return NextResponse.json({
       success: response.ok,
       data: data.data || data,
       message: data.message,
-      error: response.ok ? undefined : (data.error || data.message || 'An internal server error occurred')
+      error: response.ok ? undefined : (data.error || data.message || 'An internal server error occurred'),
+      // Include validation errors if available
+      ...(data.errors && { errors: data.errors }),
+      ...(data.validationErrors && { validationErrors: data.validationErrors }),
+      ...(data.details && { details: data.details }),
+      // Include stack trace for 500 errors if available
+      ...(response.status === 500 && data.stack && { stack: data.stack })
     }, { status: response.status })
   } catch (error: any) {
     console.error('[API Proxy] Detailed Error creating employee:', {
@@ -123,20 +159,16 @@ export async function GET(request: NextRequest) {
     // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     
-    // Get auth token from request headers
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    
-    // Forward request to backend
+    // Forward request to backend with standardized options
     const url = queryString ? `${HR_API_URL}/employees?${queryString}` : `${HR_API_URL}/employees`
     
-    console.log(`[API Proxy] GET ${url}`)
+    console.log(`[API Proxy] GET ${url}`, {
+      hasAuth: !!getAuthHeader(request)
+    })
     
     const response = await fetch(url, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authHeader ? { 'Authorization': authHeader } : {}),
-      },
+      ...createFetchOptions(request),
     })
 
     // Handle 401 Unauthorized before parsing (backend might return HTML)
@@ -182,9 +214,13 @@ export async function GET(request: NextRequest) {
 
     const data = await response.json()
     
+    // Extract pagination from backend response if available
+    const pagination = data.pagination || (data.data && data.data.pagination) || null
+    
     return NextResponse.json({
       success: response.ok,
       data: data.data || data,
+      pagination: pagination, // Include pagination in response
       message: data.message,
       error: response.ok ? undefined : (data.error || data.message || 'An internal server error occurred')
     }, { status: response.status })
@@ -204,41 +240,14 @@ export async function GET(request: NextRequest) {
       }
     })
     
-    // Check for SSL certificate errors
-    if (error.code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' || 
-        error.code === 'CERT_HAS_EXPIRED' ||
-        error.code === 'SELF_SIGNED_CERT_IN_CHAIN' ||
-        error.code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
-        error.message?.includes('certificate') ||
-        error.message?.includes('SSL') ||
-        error.message?.includes('TLS')) {
-      return NextResponse.json({
-        success: false,
-        error: 'SSL Certificate Error',
-        message: `Backend SSL certificate validation failed (${error.code || error.message}). Set NODE_TLS_REJECT_UNAUTHORIZED=0 in .env.local and restart server.`,
-        code: error.code,
-        hint: 'Add NODE_TLS_REJECT_UNAUTHORIZED=0 to packages/hrms-mfe/.env.local'
-      }, { status: 503 })
-    }
-    
-    // Check if it's a network error (backend unreachable)
-    if (error.name === 'TypeError' && error.message.includes('fetch')) {
-      return NextResponse.json({
-        success: false,
-        error: 'Backend API is unavailable',
-        message: 'Unable to connect to backend server. Please check if the backend is running.',
-        code: error.code,
-        hint: 'Check if https://98.70.245.87 is accessible'
-      }, { status: 503 })
-    }
+    // Use standardized error handling
+    const { status, response: errorResponse } = handleApiError(error)
     
     return NextResponse.json({
-      success: false,
-      error: 'Failed to fetch employees',
-      message: error.message || 'Unknown error',
-      code: error.code,
-      name: error.name
-    }, { status: 500 })
+      ...errorResponse,
+      error: errorResponse.error || 'Failed to fetch employees',
+      message: errorResponse.message || error.message || 'Unknown error',
+    }, { status })
   }
 }
 

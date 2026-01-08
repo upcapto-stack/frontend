@@ -21,10 +21,13 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 // NO MOCK DATA - Real API functions
 const fetchPerformanceMetrics = async (period: string) => {
   try {
-    const { safeFetch } = await import('@/lib/api-utils')
-    const result = await safeFetch(`/api/hr/performance/me/metrics?period=${period}`)
-    if (result.success && result.data) {
-      return result.data
+    const { apiClient } = await import('@etelios/shared/lib/api-client')
+    const response = await apiClient.get('/api/hr/performance/me/metrics', {
+      params: { period }
+    })
+    const result = response.data
+    if (result) {
+      return result
     }
     // Return empty/default structure if API fails
     return {
@@ -56,12 +59,15 @@ const fetchPerformanceMetrics = async (period: string) => {
 
 const fetchTrends = async (period: string) => {
   try {
-    const { safeFetch } = await import('@/lib/api-utils')
-    const result = await safeFetch(`/api/hr/performance/me/trends?period=${period}`)
-    if (result.success && result.data && Array.isArray(result.data)) {
-      return result.data
+    const { apiClient } = await import('@etelios/shared/lib/api-client')
+    const response = await apiClient.get('/api/hr/performance/me/trends', {
+      params: { period }
+    })
+    const result = response.data
+    if (Array.isArray(result)) {
+      return result
     }
-    return []
+    return Array.isArray(result?.data) ? result.data : []
   } catch (error) {
     console.error('Error fetching trends:', error)
     return []
@@ -70,10 +76,13 @@ const fetchTrends = async (period: string) => {
 
 const fetchPeerComparison = async (period: string) => {
   try {
-    const { safeFetch } = await import('@/lib/api-utils')
-    const result = await safeFetch(`/api/hr/performance/me/peers?period=${period}`)
-    if (result.success && result.data) {
-      return result.data
+    const { apiClient } = await import('@etelios/shared/lib/api-client')
+    const response = await apiClient.get('/api/hr/performance/me/peers', {
+      params: { period }
+    })
+    const result = response.data
+    if (result) {
+      return result
     }
     return {
       percentile: 0,

@@ -384,7 +384,7 @@ export default function FinancialForecasting() {
   const fetchForecasts = async () => {
     try {
       setIsRefreshing(true)
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_FINANCE_API_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_FINANCE_API_URL || ''
       const FINANCE_API_URL = process.env.NEXT_PUBLIC_FINANCE_API_URL || `${API_BASE_URL}/api/finance`
       
       const response = await fetch(`${FINANCE_API_URL}/forecasting`, {

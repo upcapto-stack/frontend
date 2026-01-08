@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 import { 
   Clock, 
   ChevronRight,
@@ -56,11 +57,8 @@ export default function AttendanceDetailPage() {
       setIsLoading(true)
       
       try {
-        const result = await safeFetch(`${API_BASE_URL}/api/attendance/${attendanceId}`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          }
-        })
+        const response = await apiUtils.get(`/api/attendance/${attendanceId}`)
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setAttendance(result.data || attendance)

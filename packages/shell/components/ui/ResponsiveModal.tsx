@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, useEffect, useRef } from 'react'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import { X } from 'lucide-react'
 
 // Responsive Modal Container

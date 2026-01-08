@@ -35,35 +35,8 @@ import {
 } from 'lucide-react'
 import { handleBackToShell } from '@/lib/back-navigation'
 
-// Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
-
-// Helper function to get current employee ID
-function getCurrentEmployeeId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.employeeId || user.id || user.userId || null
-    }
-  } catch (e) {
-    console.warn('Error getting employee ID:', e)
-  }
-  return null
-}
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 function PayrollDashboardContent() {
   const searchParams = useSearchParams()

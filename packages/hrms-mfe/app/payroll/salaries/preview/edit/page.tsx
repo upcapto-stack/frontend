@@ -77,8 +77,11 @@ function SalaryPreviewEditContent() {
       const month = searchParams.get('month') || new Date().getMonth() + 1
       const year = searchParams.get('year') || new Date().getFullYear()
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/salary/preview?employeeCode=${employeeCode}&month=${month}&year=${year}`)
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/payroll/salary/preview', {
+        params: { employeeCode, month, year }
+      })
+      const result = { success: true, data: response.data }
       const data = result
 
       if (result.success && result.data) {
@@ -128,16 +131,14 @@ function SalaryPreviewEditContent() {
       const month = searchParams.get('month') || new Date().getMonth() + 1
       const year = searchParams.get('year') || new Date().getFullYear()
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/salary/preview', {
-        method: 'PUT',
-        body: JSON.stringify({
-          employeeCode,
-          month: parseInt(month.toString()),
-          year: parseInt(year.toString())
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.put('/api/payroll/salary/preview', {
+        employeeCode,
+        month: parseInt(month.toString()),
+        year: parseInt(year.toString()),
+        ...formData
       })
-      const data = result
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Salary preview updated successfully!' })

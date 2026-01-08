@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 import { getHrApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader } from '@/lib/api-route-helpers'
 
 // API Configuration - Helper function called at runtime (not module level)
 
@@ -19,7 +20,8 @@ export async function GET(
     // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    // Use helper function to get auth header from headers or cookies
+    const authHeader = getAuthHeader(request)
     
     console.log(`[API Proxy] GET ${HR_API_URL}/employees/${id}`)
     
@@ -101,7 +103,8 @@ export async function PUT(
     // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    // Use helper function to get auth header from headers or cookies
+    const authHeader = getAuthHeader(request)
     
     console.log(`[API Proxy] PUT ${HR_API_URL}/employees/${id}`)
     console.log(`[API Proxy] Request body:`, JSON.stringify(body, null, 2))

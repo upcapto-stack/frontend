@@ -7,6 +7,7 @@ import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, 
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
+import { buildHRMSUrlWithToken } from '../../lib/microservice-urls-with-token'
 
 interface SidebarProps {
   isOpen: boolean
@@ -28,6 +29,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
   const { user } = useAuth()
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([])
 
   // Get microservice URLs using helper functions
   const HRMS_URL = getHRMSUrl()
@@ -36,6 +38,117 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const FINANCIAL_URL = getFinancialUrl()
   const SALES_URL = getSalesUrl()
   const ADMIN_URL = getAdminUrl()
+  
+  // Update menu items client-side to add tokens to HRMS URLs
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    const updateMenuItemsWithTokens = (items: MenuItem[]): MenuItem[] => {
+      return items.map(item => {
+        const updatedItem = { ...item }
+        
+        // Update href if it's an HRMS URL
+        if (item.href && (item.href.startsWith('http://') || item.href.startsWith('https://'))) {
+          try {
+            const urlObj = new URL(item.href)
+            const hrmsUrl = getHRMSUrl()
+            if (hrmsUrl) {
+              const hrmsUrlObj = new URL(hrmsUrl)
+              // If target is HRMS (different origin), add token
+              if (urlObj.origin === hrmsUrlObj.origin) {
+                // Get token from localStorage
+                const token = localStorage.getItem('access_token') || 
+                              localStorage.getItem('accessToken') ||
+                              localStorage.getItem('token')
+                
+                if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
+                  // Token exists - add to URL params if not already present
+                  if (!urlObj.searchParams.has('token')) {
+                    urlObj.searchParams.set('token', token)
+                    
+                    // Also add user data if available
+                    const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                    if (userData && !urlObj.searchParams.has('user')) {
+                      try {
+                        const user = JSON.parse(userData)
+                        const userDataEncoded = btoa(JSON.stringify(user))
+                        urlObj.searchParams.set('user', userDataEncoded)
+                      } catch (e) {
+                        console.warn('[Sidebar] Failed to encode user data:', e)
+                      }
+                    }
+                    
+                    // Also add refresh token if available
+                    const refreshToken = localStorage.getItem('refresh_token')
+                    if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') && !urlObj.searchParams.has('refreshToken')) {
+                      urlObj.searchParams.set('refreshToken', refreshToken)
+                    }
+                    
+                    updatedItem.href = urlObj.toString()
+                  }
+                }
+              }
+            }
+          } catch (e) {
+            // URL parsing failed - keep original href
+            console.warn('[Sidebar] Failed to parse URL:', e)
+          }
+        }
+        
+        // Recursively update children
+        if (item.children) {
+          updatedItem.children = updateMenuItemsWithTokens(item.children)
+        }
+        
+        return updatedItem
+      })
+    }
+    
+    const updateMenuItems = () => {
+      // Get base menu items
+      const baseMenuItems = user?.role === 'store-staff' || user?.role === 'store-manager'
+        ? getStoreMenuItems()
+        : user?.role === 'admin' || user?.role === 'tenant-admin' || user?.role === 'super-admin' || user?.role === 'superadmin'
+        ? getAdminMenuItems()
+        : getEmployeeMenuItems()
+      
+      // Update with tokens
+      const updatedMenuItems = updateMenuItemsWithTokens(baseMenuItems)
+      setMenuItems(updatedMenuItems)
+      console.log('✅ [Shell Sidebar] Menu items updated with tokens:', {
+        menuItemsCount: updatedMenuItems.length,
+        hasToken: !!localStorage.getItem('access_token'),
+        userRole: user?.role
+      })
+    }
+    
+    // Initial update
+    updateMenuItems()
+    
+    // Listen for storage changes (for cross-tab sync)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'access_token' || e.key === 'accessToken' || e.key === 'token' || 
+          e.key === 'user_data' || e.key === 'userData' || e.key === 'refresh_token') {
+        console.log('🔄 [Shell Sidebar] Token changed in localStorage, updating menu items')
+        updateMenuItems()
+      }
+    }
+    
+    window.addEventListener('storage', handleStorageChange)
+    
+    // Also listen for custom event for same-tab updates
+    const handleTokenUpdate = () => {
+      console.log('🔄 [Shell Sidebar] Token update event received, updating menu items')
+      updateMenuItems()
+    }
+    
+    window.addEventListener('tokenUpdated', handleTokenUpdate)
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange)
+      window.removeEventListener('tokenUpdated', handleTokenUpdate)
+    }
+  }, [user?.role])
 
   // Close sidebar when clicking outside
   useEffect(() => {
@@ -79,13 +192,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'attendance',
       label: 'Attendance',
       icon: Clock,
-      href: buildMicroserviceUrl(HRMS_URL, '/attendance')
+      href: buildHRMSUrlWithToken('/attendance')
     },
     {
       id: 'leaves',
       label: 'Leaves',
       icon: Calendar,
-      href: buildMicroserviceUrl(HRMS_URL, '/leaves')
+      href: buildHRMSUrlWithToken('/leaves')
     },
     {
       id: 'store',
@@ -96,7 +209,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
         { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
         { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
-        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/stores') }
+        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildHRMSUrlWithToken( '/stores') }
       ]
     }
   ]
@@ -113,25 +226,25 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'attendance',
       label: 'Attendance',
       icon: Clock,
-      href: buildMicroserviceUrl(HRMS_URL, '/attendance?view=employee')
+      href: buildHRMSUrlWithToken('/attendance?view=employee')
     },
     {
       id: 'leaves',
       label: 'Leaves',
       icon: Calendar,
-      href: buildMicroserviceUrl(HRMS_URL, '/leaves?view=employee')
+      href: buildHRMSUrlWithToken('/leaves?view=employee')
     },
     {
       id: 'jts',
       label: 'JTS - Jobs & Performance',
       icon: Target,
       children: [
-        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildMicroserviceUrl(HRMS_URL, '/tasks?view=employee') },
-        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildMicroserviceUrl(HRMS_URL, '/tasks/board?view=employee') },
-        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildMicroserviceUrl(HRMS_URL, '/performance/me') },
-        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/tasks/reviews?view=employee') },
-        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildMicroserviceUrl(HRMS_URL, '/sla/alerts?view=employee') },
-        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/tasks/analytics?view=employee') }
+        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildHRMSUrlWithToken('/tasks?view=employee') },
+        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildHRMSUrlWithToken('/tasks/board?view=employee') },
+        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildHRMSUrlWithToken('/performance/me') },
+        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildHRMSUrlWithToken('/tasks/reviews?view=employee') },
+        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildHRMSUrlWithToken('/sla/alerts?view=employee') },
+        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildHRMSUrlWithToken('/tasks/analytics?view=employee') }
       ]
     },
     {
@@ -139,8 +252,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Payroll',
       icon: DollarSign,
       children: [
-        { id: 'payroll-dashboard', label: 'Payroll Dashboard', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/payroll?view=employee') },
-        { id: 'payslips', label: 'My Payslips', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/payroll/payslips?view=employee') },
+        { id: 'payroll-dashboard', label: 'Payroll Dashboard', icon: BarChart3, href: buildHRMSUrlWithToken('/payroll?view=employee') },
+        { id: 'payslips', label: 'My Payslips', icon: FileText, href: buildHRMSUrlWithToken('/payroll/payslips?view=employee') },
         { id: 'expenses', label: 'Expenses', icon: Receipt, href: buildMicroserviceUrl(FINANCIAL_URL, '/expenses?view=employee') }
       ]
     },
@@ -148,7 +261,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'training',
       label: 'Training',
       icon: GraduationCap,
-      href: buildMicroserviceUrl(HRMS_URL, '/training?view=employee')
+      href: buildHRMSUrlWithToken('/training?view=employee')
     },
     {
       id: 'documents',
@@ -177,20 +290,20 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'HR Management',
       icon: Users,
       children: [
-        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/') },
-        { id: 'employees', label: 'Employees', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/employees') },
-        { id: 'stores', label: 'Stores', icon: Building2, href: buildMicroserviceUrl(HRMS_URL, '/stores') },
+        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: buildHRMSUrlWithToken( '/') },
+        { id: 'employees', label: 'Employees', icon: Users, href: buildHRMSUrlWithToken( '/employees') },
+        { id: 'stores', label: 'Stores', icon: Building2, href: buildHRMSUrlWithToken( '/stores') },
         { id: 'store-dashboard', label: 'Store Dashboard', icon: Store, href: '/store-dashboard' },
-        { id: 'attendance', label: 'Attendance', icon: Clock, href: buildMicroserviceUrl(HRMS_URL, '/attendance') },
-        { id: 'geofencing', label: 'Geofencing', icon: Target, href: buildMicroserviceUrl(HRMS_URL, '/geofencing') },
-        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: buildMicroserviceUrl(HRMS_URL, '/payroll') },
-        { id: 'deductions', label: 'Deductions', icon: MinusCircle, href: buildMicroserviceUrl(HRMS_URL, '/payroll/deductions/manage') },
-        { id: 'payslips', label: 'Payslips', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/payslips') },
-        { id: 'performance', label: 'Performance', icon: Target, href: buildMicroserviceUrl(HRMS_URL, '/performance') },
-        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: buildMicroserviceUrl(HRMS_URL, '/recruitment') },
-        { id: 'training', label: 'Training', icon: GraduationCap, href: buildMicroserviceUrl(HRMS_URL, '/training') },
-        { id: 'benefits', label: 'Benefits', icon: Heart, href: buildMicroserviceUrl(HRMS_URL, '/benefits') },
-        { id: 'compliance', label: 'Compliance', icon: Shield, href: buildMicroserviceUrl(HRMS_URL, '/compliance') }
+        { id: 'attendance', label: 'Attendance', icon: Clock, href: buildHRMSUrlWithToken( '/attendance') },
+        { id: 'geofencing', label: 'Geofencing', icon: Target, href: buildHRMSUrlWithToken( '/geofencing') },
+        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: buildHRMSUrlWithToken( '/payroll') },
+        { id: 'deductions', label: 'Deductions', icon: MinusCircle, href: buildHRMSUrlWithToken( '/payroll/deductions/manage') },
+        { id: 'payslips', label: 'Payslips', icon: FileText, href: buildHRMSUrlWithToken( '/payslips') },
+        { id: 'performance', label: 'Performance', icon: Target, href: buildHRMSUrlWithToken( '/performance') },
+        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: buildHRMSUrlWithToken( '/recruitment') },
+        { id: 'training', label: 'Training', icon: GraduationCap, href: buildHRMSUrlWithToken( '/training') },
+        { id: 'benefits', label: 'Benefits', icon: Heart, href: buildHRMSUrlWithToken( '/benefits') },
+        { id: 'compliance', label: 'Compliance', icon: Shield, href: buildHRMSUrlWithToken( '/compliance') }
       ]
     },
     {
@@ -198,16 +311,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'JTS - Jobs & Performance',
       icon: Target,
       children: [
-        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildMicroserviceUrl(HRMS_URL, '/tasks') },
-        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildMicroserviceUrl(HRMS_URL, '/tasks/board') },
-        { id: 'jts-approvals', label: 'Task Approvals', icon: CheckCircle, href: buildMicroserviceUrl(HRMS_URL, '/tasks/approvals') },
-        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildMicroserviceUrl(HRMS_URL, '/performance/employee') },
-        { id: 'jts-team-performance', label: 'Team Performance', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/performance/team') },
-        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildMicroserviceUrl(HRMS_URL, '/reviews') },
-        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildMicroserviceUrl(HRMS_URL, '/sla/alerts') },
-        { id: 'jts-sla-config', label: 'SLA Configuration', icon: Settings, href: buildMicroserviceUrl(HRMS_URL, '/sla/config') },
-        { id: 'jts-workforce', label: 'Unified Workforce', icon: Activity, href: buildMicroserviceUrl(HRMS_URL, '/workforce/workday') },
-        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildMicroserviceUrl(HRMS_URL, '/performance/analytics') }
+        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildHRMSUrlWithToken( '/tasks') },
+        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildHRMSUrlWithToken( '/tasks/board') },
+        { id: 'jts-approvals', label: 'Task Approvals', icon: CheckCircle, href: buildHRMSUrlWithToken( '/tasks/approvals') },
+        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildHRMSUrlWithToken( '/performance/employee') },
+        { id: 'jts-team-performance', label: 'Team Performance', icon: Users, href: buildHRMSUrlWithToken( '/performance/team') },
+        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildHRMSUrlWithToken( '/reviews') },
+        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildHRMSUrlWithToken( '/sla/alerts') },
+        { id: 'jts-sla-config', label: 'SLA Configuration', icon: Settings, href: buildHRMSUrlWithToken( '/sla/config') },
+        { id: 'jts-workforce', label: 'Unified Workforce', icon: Activity, href: buildHRMSUrlWithToken( '/workforce/workday') },
+        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildHRMSUrlWithToken( '/performance/analytics') }
       ]
     },
     {
@@ -284,7 +397,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
         { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
         { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
-        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/stores') }
+        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildHRMSUrlWithToken( '/stores') }
       ]
     },
     {
@@ -391,13 +504,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   ]
 
-  // Select menu items based on user role
-  const menuItems: MenuItem[] = 
+  // Menu items are now set via useEffect (with tokens added client-side)
+  // Fallback to base menu items if not yet updated
+  const displayMenuItems = menuItems.length > 0 ? menuItems : (
     user?.role === 'employee' 
       ? getEmployeeMenuItems() 
       : user?.role === 'store-manager' || user?.role === 'store-staff'
       ? getStoreMenuItems()
       : getAdminMenuItems()
+  )
 
   const toggleExpanded = (itemId: string) => {
     setExpandedItems(prev => 
@@ -475,10 +590,57 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   sessionStorage.setItem('hrms_referrer', dashboardUrl)
                   sessionStorage.setItem('financial_referrer', dashboardUrl)
                   // Don't log URLs to prevent exposing sensitive environment variables
+                  
+                  // CRITICAL: Add token to HRMS URLs dynamically
+                  let finalUrl = item.href
+                  try {
+                    const urlObj = new URL(item.href)
+                    const hrmsUrl = getHRMSUrl()
+                    if (hrmsUrl) {
+                      const hrmsUrlObj = new URL(hrmsUrl)
+                      // If target is HRMS (different origin), add token
+                      if (urlObj.origin === hrmsUrlObj.origin) {
+                        // Get token from localStorage
+                        const token = localStorage.getItem('access_token') || 
+                                      localStorage.getItem('accessToken') ||
+                                      localStorage.getItem('token')
+                        
+                        if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
+                          // Token exists - add to URL params
+                          const separator = urlObj.search ? '&' : '?'
+                          urlObj.search += `${separator}token=${encodeURIComponent(token)}`
+                          
+                          // Also add user data if available
+                          const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                          if (userData) {
+                            try {
+                              const user = JSON.parse(userData)
+                              const userDataEncoded = btoa(JSON.stringify(user))
+                              urlObj.search += `&user=${encodeURIComponent(userDataEncoded)}`
+                            } catch (e) {
+                              console.warn('[Sidebar] Failed to encode user data:', e)
+                            }
+                          }
+                          
+                          // Also add refresh token if available
+                          const refreshToken = localStorage.getItem('refresh_token')
+                          if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+                            urlObj.search += `&refreshToken=${encodeURIComponent(refreshToken)}`
+                          }
+                          
+                          finalUrl = urlObj.toString()
+                          console.log('✅ [Sidebar] Token added to HRMS URL dynamically')
+                        }
+                      }
+                    }
+                  } catch (e) {
+                    console.warn('[Sidebar] Failed to add token to URL:', e)
+                  }
+                  
+                  // Navigate in same window - window.location.href always navigates in same window
+                  // This will NOT open a new tab unless user is holding Ctrl/Cmd or middle-clicking
+                  window.location.href = finalUrl
                 }
-                // Navigate in same window - window.location.href always navigates in same window
-                // This will NOT open a new tab unless user is holding Ctrl/Cmd or middle-clicking
-                window.location.href = item.href
               } else {
                 // Navigate within shell
                 router.push(item.href)
@@ -569,7 +731,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 py-4 bg-gradient-to-b from-transparent to-blue-50/30 dark:to-blue-900/10">
           <nav className="space-y-1 px-2">
-            {menuItems.map(item => renderMenuItem(item))}
+            {displayMenuItems.map(item => renderMenuItem(item))}
           </nav>
         </div>
 

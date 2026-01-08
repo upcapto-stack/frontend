@@ -1,0 +1,147 @@
+/**
+ * Shared helpers for Next.js API routes
+ * Use these functions in all API route handlers
+ */
+
+import { NextRequest } from 'next/server'
+
+/**
+ * Extract and normalize Authorization header from request
+ * Handles case-insensitive header names and ensures Bearer prefix
+ * Also checks cookies for access_token (HttpOnly cookie from Shell service)
+ * 
+ * @param request - Next.js request object
+ * @returns Normalized Authorization header or null
+ */
+export function getAuthHeader(request: NextRequest): string | null {
+  // PRIORITY 1: Authorization header (from client-side apiClient)
+  // This is the primary method - client sends token in header
+  let authHeader = 
+    request.headers.get('authorization') ||
+    request.headers.get('Authorization') ||
+    request.headers.get('AUTHORIZATION')
+  
+  // PRIORITY 2: HttpOnly cookie (from login - server-side only)
+  // This is the fallback when client doesn't send header (e.g., different port)
+  if (!authHeader) {
+    const accessToken = request.cookies.get('access_token')?.value
+    if (accessToken && 
+        accessToken.length > 20 && 
+        !accessToken.includes('mock') && 
+        !accessToken.startsWith('mock-')) {
+      authHeader = `Bearer ${accessToken}`
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🔑 [getAuthHeader] Using access_token from HttpOnly cookie')
+      }
+    }
+  }
+  
+  // PRIORITY 3: Check refresh token (access token may have expired)
+  if (!authHeader) {
+    const refreshToken = request.cookies.get('refresh_token')?.value
+    if (refreshToken && 
+        refreshToken.length > 20 && 
+        !refreshToken.includes('mock') && 
+        !refreshToken.startsWith('mock-')) {
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('⚠️ [getAuthHeader] access_token missing but refresh_token present - token may have expired')
+        console.warn('⚠️ [getAuthHeader] Returning null to trigger 401 and client-side token refresh')
+      }
+      // Return null to trigger 401 - client-side will handle refresh
+      return null
+    }
+  }
+  
+  if (!authHeader) {
+    if (process.env.NODE_ENV === 'development') {
+      console.warn('⚠️ [getAuthHeader] No auth token found in headers or cookies')
+    }
+    return null
+  }
+  
+  // Ensure Bearer prefix is present
+  if (authHeader.startsWith('Bearer ')) {
+    return authHeader
+  } else if (authHeader.startsWith('bearer ')) {
+    return 'Bearer ' + authHeader.substring(7)
+  } else {
+    // Add Bearer prefix if missing
+    return `Bearer ${authHeader}`
+  }
+}
+
+/**
+ * Create fetch options with auth header and timeout
+ * 
+ * @param request - Next.js request object
+ * @param options - Additional fetch options
+ * @returns Fetch options with auth header and timeout
+ */
+export function createFetchOptions(
+  request: NextRequest,
+  options: RequestInit = {}
+): RequestInit {
+  const authHeader = getAuthHeader(request)
+  
+  if (!authHeader) {
+    console.warn('[API Route] No Authorization header found in request')
+  }
+  
+  return {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authHeader ? { 'Authorization': authHeader } : {}),
+      ...options.headers,
+    },
+    // CRITICAL: Include credentials when forwarding to backend
+    // This ensures cookies are sent with the request (required for CORS/auth)
+    credentials: 'include',
+    signal: AbortSignal.timeout(30000), // 30 second timeout
+  }
+}
+
+/**
+ * Handle API errors with proper status codes
+ * Uses error classifier to prevent false 503 errors
+ * 
+ * @param error - Error object
+ * @param response - Optional Response object if available
+ * @returns NextResponse with appropriate error status
+ */
+export function handleApiError(error: any, response?: Response): { status: number; response: any } {
+  // Try to import error classifier (may not be available in all contexts)
+  let classified: { type: string; status: number; message: string; retryable: boolean } | null = null
+  
+  try {
+    // Dynamic import to avoid circular dependencies
+    const { classifyError } = require('@etelios/shared')
+    classified = classifyError(error, response)
+  } catch {
+    // Fallback to manual classification if import fails
+    classified = {
+      type: 'unknown',
+      status: 500,
+      message: error.message || 'An unexpected error occurred',
+      retryable: false,
+    }
+  }
+  
+  // Use classified error
+  return {
+    status: classified.status,
+    response: {
+      success: false,
+      error: classified.type === 'network' ? 'Network Error' 
+           : classified.type === 'auth' ? 'Authentication Error'
+           : classified.type === 'backend' ? 'Backend Error'
+           : 'Error',
+      message: classified.message,
+      type: classified.type,
+      retryable: classified.retryable,
+      code: error.code,
+      name: error.name
+    }
+  }
+}
+

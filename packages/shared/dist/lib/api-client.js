@@ -4,34 +4,32 @@
  * Used across all micro-frontends
  */
 import axios from 'axios';
+import { useAuthStore } from '../stores/authStore';
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000'); // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3');
-// Helper function to get auth token from storage
+// Helper function to get auth token from Zustand store (not localStorage)
 function getAuthToken() {
     if (typeof window === 'undefined')
         return null;
-    return localStorage.getItem('access_token');
+    const store = useAuthStore.getState();
+    return store.token;
 }
-// Helper function to get user from storage
+// Helper function to get user from Zustand store (not localStorage)
 function getUser() {
     if (typeof window === 'undefined')
         return null;
-    try {
-        const userData = localStorage.getItem('user_data');
-        return userData ? JSON.parse(userData) : null;
-    }
-    catch {
-        return null;
-    }
+    const store = useAuthStore.getState();
+    return store.user;
 }
-// Helper function to refresh token
+// Helper function to refresh token (uses Zustand store)
 async function refreshToken() {
     if (typeof window === 'undefined')
         return null;
     try {
-        const refreshTokenValue = localStorage.getItem('refresh_token');
+        const store = useAuthStore.getState();
+        const refreshTokenValue = store.refreshToken;
         if (!refreshTokenValue)
             return null;
         const refreshEndpoint = API_BASE_URL.includes('/api')
@@ -43,20 +41,25 @@ async function refreshToken() {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({ refreshToken: refreshTokenValue }),
+            // CRITICAL: Include credentials to send cookies with refresh request
+            // This ensures HttpOnly cookies are sent if backend requires them
+            credentials: 'include',
         });
         if (!response.ok) {
-            // Clear auth on refresh failure
-            localStorage.removeItem('access_token');
-            localStorage.removeItem('refresh_token');
-            localStorage.removeItem('user_data');
-            if (typeof window !== 'undefined') {
-                window.location.href = '/auth/login';
+            // Clear auth on refresh failure (via store)
+            // CRITICAL: Only logout if auth is ready (prevents race condition)
+            if (store.isReady && store.isAuthenticated) {
+                store.logout();
+                if (typeof window !== 'undefined') {
+                    window.location.href = '/auth/login';
+                }
             }
             return null;
         }
         const data = await response.json();
         if (data.accessToken) {
-            localStorage.setItem('access_token', data.accessToken);
+            // Update store with new token
+            store.setToken(data.accessToken);
             return data.accessToken;
         }
         return null;
@@ -71,22 +74,192 @@ function generateIdempotencyKey() {
     return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 }
 // Create axios instance
+// CRITICAL: baseURL is set to empty string to allow relative paths for Next.js API routes
+// Next.js API routes will proxy to backend, so we use relative paths
+// For direct backend calls, use full URL or override baseURL in request config
+// NOTE: Even if NEXT_PUBLIC_API_BASE_URL is set, we use empty baseURL to go through Next.js API routes
 const apiClient = axios.create({
-    baseURL: API_BASE_URL,
+    baseURL: '', // ALWAYS empty - forces relative paths to go through Next.js API routes
     timeout: API_TIMEOUT,
     headers: {
         'Content-Type': 'application/json',
     },
+    // CRITICAL: Include cookies for cross-domain requests
+    // This allows HttpOnly cookies to be sent to backend
+    withCredentials: true, // Equivalent to fetch credentials: 'include'
 });
 // Request interceptor - Add auth token and tenant context
+// PERFORMANCE: Optimistic execution - proceed if token exists, retry on 401
 apiClient.interceptors.request.use(async (config) => {
-    // Get access token
-    const token = getAuthToken();
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+    // CRITICAL: Ensure we're using relative paths, not full URLs
+    // If config.url starts with http:// or https://, it means someone is passing a full URL
+    // We should only use relative paths like /api/hr/departments
+    if (config.url && (config.url.startsWith('http://') || config.url.startsWith('https://'))) {
+        console.error('❌ [api-client] CRITICAL: Full URL detected in request!', {
+            url: config.url,
+            baseURL: config.baseURL,
+            message: 'Requests should use relative paths (e.g., /api/hr/departments), not full URLs'
+        });
+        // Extract the path from the full URL
+        try {
+            const urlObj = new URL(config.url);
+            config.url = urlObj.pathname + urlObj.search;
+            console.warn('⚠️ [api-client] Converted full URL to relative path:', config.url);
+        }
+        catch (e) {
+            console.error('❌ [api-client] Failed to parse URL:', config.url);
+        }
     }
-    // Add tenant context
-    const user = getUser();
+    // CRITICAL: Ensure baseURL is always empty for relative paths
+    if (config.baseURL && config.baseURL !== '') {
+        console.warn('⚠️ [api-client] baseURL override detected:', config.baseURL, '- forcing to empty for relative paths');
+        config.baseURL = '';
+    }
+    const store = useAuthStore.getState();
+    // SIMPLIFIED TOKEN RETRIEVAL
+    // Priority 1: Zustand store (most reliable, already validated)
+    let token = store.token;
+    // Priority 2: localStorage (fallback if store not ready or empty)
+    if (!token && typeof window !== 'undefined') {
+        token = localStorage.getItem('access_token') ||
+            localStorage.getItem('accessToken');
+        // Validate token
+        if (token && (token.includes('mock') || token.startsWith('mock-') || token.length <= 20)) {
+            token = null; // Invalid token
+        }
+        // If valid token found, sync to store
+        if (token && store.setToken) {
+            store.setToken(token);
+            if (process.env.NODE_ENV === 'development') {
+                console.log(`✅ [api-client] Token from localStorage, synced to store (${token.substring(0, 20)}...)`);
+            }
+        }
+    }
+    // If still no token, proceed without header (API route will check HttpOnly cookie as fallback)
+    if (!token) {
+        if (process.env.NODE_ENV === 'development') {
+            console.warn('⚠️ [api-client] No token found - API route will check HttpOnly cookie');
+        }
+    }
+    // CRITICAL: For cross-domain requests, we need BOTH:
+    // 1. Authorization header (from localStorage/store) - for direct backend calls
+    // 2. Cookies (withCredentials: true) - for same-domain or CORS-enabled requests
+    // Add Authorization header if token exists
+    if (token) {
+        // CRITICAL: Ensure Authorization header is ALWAYS set
+        if (!config.headers) {
+            config.headers = {};
+        }
+        config.headers.Authorization = `Bearer ${token}`;
+        // Debug: Log token presence (first 20 chars only for security)
+        if (process.env.NODE_ENV === 'development') {
+            console.log(`✅ [api-client] Token found for ${config.url?.substring(0, 50)}... (${token.substring(0, 20)}...)`);
+            console.log(`🔑 [api-client] Authorization header set:`, {
+                hasHeader: !!config.headers.Authorization,
+                headerLength: config.headers.Authorization?.length || 0,
+                headerPreview: config.headers.Authorization?.substring(0, 30) || 'missing'
+            });
+        }
+    }
+    else {
+        // NOTE: If no token found, but cookies are enabled, API routes can still read from HttpOnly cookies
+        // This is not necessarily an error - it's a warning
+        // API routes use getAuthHeader() which reads from cookies if Authorization header is missing
+        if (process.env.NODE_ENV === 'development') {
+            console.warn('⚠️ [api-client] No auth token in localStorage for request:', config.url);
+            console.warn('⚠️ [api-client] Request will proceed with cookies only (withCredentials: true)');
+            console.warn('⚠️ [api-client] API routes can read HttpOnly cookies if Authorization header is missing');
+        }
+        if (typeof window !== 'undefined') {
+            // Check all possible token storage locations (including invalid ones for debugging)
+            const allKeys = ['access_token', 'accessToken', 'token', 'refresh_token', 'refreshToken'];
+            const foundKeys = allKeys.filter(key => {
+                const value = localStorage.getItem(key);
+                return value !== null; // Check all keys, even invalid ones
+            });
+            // Get actual values (first 30 chars only for security) - including invalid ones
+            const tokenValues = foundKeys.reduce((acc, key) => {
+                const value = localStorage.getItem(key);
+                if (value) {
+                    const isValid = value.length > 20 && !value.includes('mock') && !value.startsWith('mock-');
+                    acc[key] = {
+                        value: `${value.substring(0, 30)}...`,
+                        length: value.length,
+                        isValid,
+                        reason: !isValid ? (value.length <= 20 ? 'too short' : value.includes('mock') ? 'mock token' : 'unknown') : 'valid'
+                    };
+                }
+                return acc;
+            }, {});
+            // Check ALL localStorage keys for debugging
+            const allLocalStorageKeys = Object.keys(localStorage);
+            const authRelatedKeys = allLocalStorageKeys.filter(k => k.toLowerCase().includes('token') ||
+                k.toLowerCase().includes('auth') ||
+                k.toLowerCase().includes('user') ||
+                k.toLowerCase().includes('access') ||
+                k.toLowerCase().includes('refresh'));
+            console.error('❌ [api-client] Debugging info:', {
+                storeState: {
+                    hasToken: !!store.token,
+                    tokenPreview: store.token ? `${store.token.substring(0, 30)}...` : 'null',
+                    tokenLength: store.token?.length || 0,
+                    isReady: store.isReady,
+                    isAuthenticated: store.isAuthenticated,
+                    userEmail: store.user?.email || 'null',
+                    userId: store.user?.id || 'null'
+                },
+                localStorage: {
+                    foundKeys,
+                    tokenValues,
+                    allAuthKeys: authRelatedKeys,
+                    totalKeys: allLocalStorageKeys.length
+                },
+                cookies: {
+                    cookieString: document.cookie,
+                    cookieCount: document.cookie.split(';').filter(c => c.trim()).length,
+                    note: 'HttpOnly cookies (access_token) will NOT appear in document.cookie (this is expected and secure)'
+                },
+                recommendation: 'Please check if token was stored after login. Try logging in again. If token exists but is invalid, it will be shown above.'
+            });
+        }
+    }
+    // CRITICAL: Ensure withCredentials is ALWAYS true for cookie support
+    // This must be set even if it was set in axios.create, as some configs might override it
+    config.withCredentials = true;
+    // Debug: Log request config (first 50 chars of URL only)
+    if (process.env.NODE_ENV === 'development') {
+        // Calculate final URL that will be used by Axios
+        const finalUrl = config.baseURL
+            ? `${config.baseURL}${config.url?.startsWith('/') ? '' : '/'}${config.url || ''}`
+            : (typeof window !== 'undefined' ? window.location.origin : '') + (config.url || '');
+        // CRITICAL: Check if final URL is going to backend instead of Next.js API route
+        const isBackendUrl = finalUrl.includes('98.70.245.87') || finalUrl.startsWith('https://98.70.245.87');
+        const isLocalUrl = finalUrl.includes('localhost:3002') || finalUrl.startsWith('http://localhost:3002');
+        if (isBackendUrl && !isLocalUrl) {
+            console.error('❌ [api-client] CRITICAL: Request is going directly to backend!', {
+                originalUrl: config.url,
+                baseURL: config.baseURL || 'empty',
+                finalUrl: finalUrl,
+                currentOrigin: typeof window !== 'undefined' ? window.location.origin : 'N/A',
+                expectedUrl: typeof window !== 'undefined' ? `${window.location.origin}${config.url}` : 'N/A',
+                message: 'Request should go to Next.js API route (localhost:3002), not directly to backend!'
+            });
+        }
+        console.log(`🔍 [api-client] Request config:`, {
+            url: config.url?.substring(0, 50),
+            method: config.method,
+            hasToken: !!token,
+            withCredentials: config.withCredentials,
+            baseURL: config.baseURL || 'empty (relative)',
+            finalUrl: finalUrl.substring(0, 80),
+            isBackendUrl,
+            isLocalUrl,
+            hasAuthHeader: !!config.headers?.Authorization,
+            allHeaders: Object.keys(config.headers || {})
+        });
+    }
+    // Add tenant context from store
+    const user = store.user;
     if (user?.tenantId) {
         config.headers['X-Tenant-Id'] = user.tenantId;
     }
@@ -104,6 +277,12 @@ apiClient.interceptors.response.use((response) => {
     // Handle 401 Unauthorized - Try to refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {
         originalRequest._retry = true;
+        // CRITICAL FIX: Don't logout if auth store is not ready yet
+        const store = useAuthStore.getState();
+        if (!store.isReady) {
+            console.warn('⚠️ [api-client] 401 received but auth not ready, waiting...');
+            await store.waitForAuth();
+        }
         try {
             const newToken = await refreshToken();
             if (newToken) {
@@ -116,15 +295,25 @@ apiClient.interceptors.response.use((response) => {
             }
             else {
                 // Refresh failed, redirect to login
-                if (typeof window !== 'undefined') {
-                    window.location.href = '/auth/login';
+                // CRITICAL: Only logout if auth is ready (prevents race condition)
+                if (store.isReady && store.isAuthenticated) {
+                    store.logout();
+                    if (typeof window !== 'undefined') {
+                        window.location.href = '/auth/login';
+                    }
                 }
             }
         }
         catch (refreshError) {
             console.error('Token refresh failed:', refreshError);
-            if (typeof window !== 'undefined') {
-                window.location.href = '/auth/login';
+            // CRITICAL: Only logout if auth is ready AND explicitly authenticated
+            // Rule: Logout ONLY when auth state is explicitly unauthenticated
+            if (store.isReady && store.isAuthenticated) {
+                // Clear auth state first (logout) before redirecting
+                store.logout();
+                if (typeof window !== 'undefined') {
+                    window.location.href = '/auth/login';
+                }
             }
         }
     }

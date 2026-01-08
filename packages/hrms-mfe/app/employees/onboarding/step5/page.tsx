@@ -26,7 +26,7 @@ export default function OnboardingStep5Page() {
   const [onboardingData, setOnboardingData] = useState<any>({})
   const [systemAccess, setSystemAccess] = useState({
     create_system_account: true,
-    role_name: 'Employee',
+    role_name: 'employee',
     default_password: '',
     password_options: {
       force_change_on_first_login: true,
@@ -56,13 +56,32 @@ export default function OnboardingStep5Page() {
     if (savedData) {
       try {
         const data = JSON.parse(savedData)
+        console.log('📦 [Step5] Loaded onboarding data from localStorage:', {
+          hasBasicInfo: !!data.basicInfo,
+          hasWorkDetails: !!data.workDetails,
+          hasStatutoryInfo: !!data.statutoryInfo,
+          hasDocuments: !!data.documents,
+          basicInfoKeys: data.basicInfo ? Object.keys(data.basicInfo) : [],
+          workDetailsKeys: data.workDetails ? Object.keys(data.workDetails) : []
+        })
         setOnboardingData(data)
         if (data.systemAccess) {
-          setSystemAccess(prev => ({ ...prev, ...data.systemAccess }))
+          // Validate and fix role if it's not one of the 5 core roles
+          const validRoles = ['superadmin', 'admin', 'hr', 'manager', 'employee']
+          const savedRole = data.systemAccess.role_name?.toLowerCase().trim()
+          if (savedRole && !validRoles.includes(savedRole)) {
+            console.warn('⚠️ Invalid role in saved data, resetting to employee:', savedRole)
+            setSystemAccess(prev => ({ ...prev, ...data.systemAccess, role_name: 'employee' }))
+          } else {
+            setSystemAccess(prev => ({ ...prev, ...data.systemAccess }))
+          }
         }
       } catch (e) {
-        console.error('Error loading saved data:', e)
+        console.error('❌ Error loading saved data:', e)
       }
+    } else {
+      console.warn('⚠️ [Step5] No onboarding data found in localStorage!')
+      console.warn('⚠️ User needs to complete steps 1-4 first.')
     }
   }, [])
 
@@ -177,14 +196,108 @@ export default function OnboardingStep5Page() {
       })
 
       // Step 1: Register employee (if basic info exists)
+      // API spec requires: employee_id, name, email, phone, password, role, department, designation, joining_date
       if (onboardingData.basicInfo) {
-        try {
-          console.log('📝 Step 1: Registering employee...', {
-            email: onboardingData.basicInfo.email,
-            employee_id: onboardingData.basicInfo.employee_id
-          })
-          
-          const registerResult = await registerEmployee(onboardingData.basicInfo)
+        // Validate that all required fields are available and non-empty
+        // Note: systemAccess is a separate state variable, not part of onboardingData
+        const missingRequiredFields: string[] = []
+        
+        // Basic Info validation (check for existence and non-empty)
+        if (!onboardingData.basicInfo.employee_id || onboardingData.basicInfo.employee_id.trim() === '') {
+          missingRequiredFields.push('employee_id')
+        }
+        if (!onboardingData.basicInfo.name || onboardingData.basicInfo.name.trim() === '') {
+          missingRequiredFields.push('name')
+        }
+        if (!onboardingData.basicInfo.email || onboardingData.basicInfo.email.trim() === '') {
+          missingRequiredFields.push('email')
+        }
+        if (!onboardingData.basicInfo.phone || onboardingData.basicInfo.phone.trim() === '') {
+          missingRequiredFields.push('phone')
+        }
+        
+        // System Access validation
+        if (!systemAccess.default_password || systemAccess.default_password.trim() === '') {
+          missingRequiredFields.push('password')
+        }
+        if (!systemAccess.role_name || systemAccess.role_name.trim() === '') {
+          missingRequiredFields.push('role')
+        }
+        
+        // Work Details validation (check for existence and non-empty)
+        if (!onboardingData.workDetails?.department || onboardingData.workDetails.department.trim() === '') {
+          missingRequiredFields.push('department')
+        }
+        if (!onboardingData.workDetails?.designation || onboardingData.workDetails.designation.trim() === '') {
+          missingRequiredFields.push('designation')
+        }
+        if (!onboardingData.workDetails?.joining_date || onboardingData.workDetails.joining_date.trim() === '') {
+          missingRequiredFields.push('joining_date')
+        }
+        
+        // Additional validation: Password length (min 8 characters)
+        if (systemAccess.default_password && systemAccess.default_password.length < 8) {
+          errors.push('Password must be at least 8 characters long')
+        }
+        
+        if (missingRequiredFields.length > 0) {
+          const errorMsg = `Cannot register employee: Missing required fields: ${missingRequiredFields.join(', ')}`
+          errors.push(errorMsg)
+          console.error('❌ Registration validation failed:', { missingRequiredFields })
+          debugInfo.steps.registration = {
+            success: false,
+            error: 'Missing required fields',
+            message: errorMsg,
+            missingRequiredFields,
+            timestamp: new Date().toISOString()
+          }
+        } else {
+          try {
+            console.log('📝 Step 1: Registering employee...', {
+              email: onboardingData.basicInfo.email,
+              employee_id: onboardingData.basicInfo.employee_id,
+              department: onboardingData.workDetails.department,
+              designation: onboardingData.workDetails.designation,
+              joining_date: onboardingData.workDetails.joining_date,
+              role_original: systemAccess.role_name,
+              role_normalized: systemAccess.role_name?.toLowerCase().trim(),
+              role_final: (() => {
+                const validRoles = ['superadmin', 'admin', 'hr', 'manager', 'employee']
+                const selected = systemAccess.role_name?.toLowerCase().trim() || 'employee'
+                return validRoles.includes(selected) ? selected : 'employee'
+              })()
+            })
+            
+            // Validate role before sending - ensure it's one of 5 core roles
+            const validRoles = ['superadmin', 'admin', 'hr', 'manager', 'employee']
+            const selectedRole = systemAccess.role_name?.toLowerCase().trim() || 'employee'
+            const finalRole = validRoles.includes(selectedRole) ? selectedRole : 'employee'
+            
+            if (selectedRole !== finalRole) {
+              console.warn('⚠️ Invalid role selected, using default:', { selectedRole, finalRole })
+            }
+            
+            // Pass all required fields for registration according to API spec
+            // Note: systemAccess is a separate state variable, not part of onboardingData
+            const registerResult = await registerEmployee({
+              ...onboardingData.basicInfo,
+              password: systemAccess.default_password,
+              role: finalRole, // Use validated role
+              // Required fields from workDetails
+              department: onboardingData.workDetails.department,
+              designation: onboardingData.workDetails.designation,
+              joining_date: onboardingData.workDetails.joining_date,
+              // Optional fields from workDetails
+              stores: onboardingData.workDetails.store_id ? [onboardingData.workDetails.store_id] : undefined,
+              reporting_manager: onboardingData.workDetails.reporting_manager_id || undefined,
+              // Optional emergency contact if available
+              emergency_contact: onboardingData.basicInfo.emergency_contact ? {
+                name: onboardingData.basicInfo.emergency_contact.name,
+                relationship: onboardingData.basicInfo.emergency_contact.relationship,
+                phone: onboardingData.basicInfo.emergency_contact.phone
+              } : undefined
+            })
+            
           
           debugInfo.steps.registration = {
             success: registerResult.success,
@@ -195,13 +308,32 @@ export default function OnboardingStep5Page() {
           }
           
           if (!registerResult.success) {
-            const errorMsg = `Registration failed: ${registerResult.error || registerResult.message || 'Unknown error'}`
+            let errorMsg = `Registration failed: ${registerResult.error || registerResult.message || 'Unknown error'}`
+            
+            // Provide more specific error messages
+            if (registerResult.error === 'Backend service unavailable' || 
+                registerResult.message?.includes('500') || 
+                registerResult.message?.includes('Internal Server Error')) {
+              errorMsg = 'Registration service is temporarily unavailable. Please try again in a few moments or contact support if the issue persists.'
+            } else if (registerResult.message?.includes('Invalid role') || registerResult.error?.includes('role')) {
+              errorMsg = 'Invalid role specified. Please contact administrator to verify role configuration.'
+            } else if (registerResult.message?.includes('already exists') || 
+                       registerResult.message?.includes('duplicate') ||
+                       registerResult.error?.includes('Conflict')) {
+              errorMsg = 'An employee with this email or employee ID already exists. Please use a different email or employee ID.'
+            } else if (registerResult.message?.includes('validation') || registerResult.error?.includes('validation')) {
+              errorMsg = `Registration validation failed: ${registerResult.message || registerResult.error}. Please check all required fields.`
+            }
+            
             errors.push(errorMsg)
             console.error('❌ Registration failed:', {
               error: registerResult.error,
               message: registerResult.message,
               fullResponse: registerResult
             })
+            
+            // Show user-friendly alert
+            alert(`❌ Registration Failed\n\n${errorMsg}\n\nPlease check the information and try again, or contact support if the issue persists.`)
           } else {
             console.log('✅ Registration successful:', registerResult.data)
           }
@@ -221,10 +353,25 @@ export default function OnboardingStep5Page() {
           console.error('❌ Registration exception:', errorDetails)
           warnings.push(`Registration failed: ${error.message || 'Unknown error'}`)
           // Continue even if registration fails, as employee might already exist
+          }
         }
       } else {
-        console.warn('⚠️ Skipping registration: No basic info available')
-        debugInfo.steps.registration = { skipped: true, reason: 'No basic info' }
+        const errorMsg = 'Cannot register employee: No basic information available. Please complete Step 1 (Basic Information) first.'
+        console.error('❌ Skipping registration:', {
+          reason: 'No basic info',
+          onboardingDataKeys: Object.keys(onboardingData),
+          hasBasicInfo: !!onboardingData.basicInfo,
+          localStorageData: localStorage.getItem('onboarding-data') ? 'exists' : 'missing'
+        })
+        errors.push(errorMsg)
+        debugInfo.steps.registration = { 
+          skipped: true, 
+          reason: 'No basic info',
+          onboardingDataKeys: Object.keys(onboardingData),
+          localStorageCheck: localStorage.getItem('onboarding-data') ? 'exists' : 'missing'
+        }
+        // Show alert to user
+        alert(`❌ ${errorMsg}\n\nPlease go back to Step 1 and complete the Basic Information form.`)
       }
 
       // Step 2: Create employee record with all work details
@@ -239,7 +386,8 @@ export default function OnboardingStep5Page() {
           
           const employeeData = { 
             ...onboardingData.workDetails, 
-            basic_info: onboardingData.basicInfo 
+            basic_info: onboardingData.basicInfo,
+            systemAccess: systemAccess // FIXED: Pass systemAccess for password and role
           }
           
           console.log('📤 Sending employee data:', {
@@ -247,7 +395,8 @@ export default function OnboardingStep5Page() {
             basic_info: {
               ...employeeData.basic_info,
               current_address: employeeData.basic_info.current_address ? '[...address...]' : undefined
-            }
+            },
+            hasSystemAccess: !!employeeData.systemAccess
           })
           
           const createResult = await createEmployee(employeeData)
@@ -302,10 +451,20 @@ export default function OnboardingStep5Page() {
           // Don't throw - continue to show all errors
         }
       } else {
-        console.warn('⚠️ Skipping employee creation: Missing basic info or work details')
+        const errorMsg = !onboardingData.basicInfo 
+          ? 'Cannot create employee record: No basic information available. Please complete Step 1 first.'
+          : 'Cannot create employee record: No work details available. Please complete Step 2 first.'
+        console.error('❌ Skipping employee creation:', {
+          hasBasicInfo: !!onboardingData.basicInfo,
+          hasWorkDetails: !!onboardingData.workDetails,
+          onboardingDataKeys: Object.keys(onboardingData)
+        })
+        errors.push(errorMsg)
         debugInfo.steps.employeeCreation = { 
           skipped: true, 
-          reason: !onboardingData.basicInfo ? 'No basic info' : 'No work details' 
+          reason: !onboardingData.basicInfo ? 'No basic info' : 'No work details',
+          hasBasicInfo: !!onboardingData.basicInfo,
+          hasWorkDetails: !!onboardingData.workDetails
         }
         errors.push('Employee creation skipped: Missing required data')
       }
@@ -396,10 +555,16 @@ export default function OnboardingStep5Page() {
               debugInfo.steps.documentUpload.results.push(docResult)
               
               if (!uploadResult.success) {
-                console.warn(`⚠️ Document upload failed (optional): ${doc.document_type}`, {
-                  error: uploadResult.error,
-                  message: uploadResult.message
-                })
+                // Handle 404 - don't block onboarding
+                if (uploadResult.error === 'ENDPOINT_NOT_FOUND') {
+                  console.warn(`⚠️ Document upload service unavailable (optional): ${doc.document_type}`)
+                  // Continue with onboarding
+                } else {
+                  console.warn(`⚠️ Document upload failed (optional): ${doc.document_type}`, {
+                    error: uploadResult.error,
+                    message: uploadResult.message
+                  })
+                }
               } else {
                 console.log(`✅ Document uploaded: ${doc.document_type}`)
               }
@@ -751,46 +916,17 @@ export default function OnboardingStep5Page() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {/* Super Admin & Admin Roles */}
-                            <SelectItem value="super-admin">Super Admin</SelectItem>
-                            <SelectItem value="tenant-admin">Tenant Admin</SelectItem>
-                            <SelectItem value="sub-admin">Sub Admin</SelectItem>
-                            
-                            {/* Department Heads */}
-                            <SelectItem value="hr-head">HR Head</SelectItem>
-                            <SelectItem value="sales-head">Sales Head</SelectItem>
-                            <SelectItem value="finance-head">Finance Head</SelectItem>
-                            <SelectItem value="inventory-head">Inventory Head</SelectItem>
-                            
-                            {/* Manager Roles */}
-                            <SelectItem value="hr-manager">HR Manager</SelectItem>
-                            <SelectItem value="sales-manager">Sales Manager</SelectItem>
-                            <SelectItem value="store-manager">Store Manager</SelectItem>
-                            <SelectItem value="finance-manager">Finance Manager</SelectItem>
-                            <SelectItem value="manager">Manager (General)</SelectItem>
-                            
-                            {/* ASM Role */}
-                            <SelectItem value="asm">ASM (Area Sales Manager)</SelectItem>
-                            
-                            {/* Staff Roles */}
-                            <SelectItem value="hr-staff">HR Staff</SelectItem>
-                            <SelectItem value="sales-staff">Sales Staff</SelectItem>
-                            <SelectItem value="store-staff">Store Staff</SelectItem>
-                            <SelectItem value="finance-staff">Finance Staff</SelectItem>
-                            
-                            {/* Employee Role */}
+                            {/* Only 5 Core Roles - No Mapping Needed */}
+                            <SelectItem value="superadmin">Super Admin</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="hr">HR</SelectItem>
+                            <SelectItem value="manager">Manager</SelectItem>
                             <SelectItem value="employee">Employee</SelectItem>
-                            
-                            {/* Legacy/Alternative Role Names */}
-                            <SelectItem value="SuperAdmin">SuperAdmin (Legacy)</SelectItem>
-                            <SelectItem value="Admin">Admin (Legacy)</SelectItem>
-                            <SelectItem value="HR">HR (Legacy)</SelectItem>
-                            <SelectItem value="Manager">Manager (Legacy)</SelectItem>
                           </SelectContent>
                         </Select>
                         {errors.role_name && <p className="text-sm text-[#EF4444]">{errors.role_name}</p>}
                         <p className="text-xs text-[#6B7280] mt-1">
-                          Select appropriate role based on employee's position. Higher roles (Heads, Managers, ASM) have more permissions.
+                          Select one of the 5 core roles. No mapping needed - role is sent directly to backend.
                         </p>
                       </div>
 

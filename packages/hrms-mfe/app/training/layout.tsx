@@ -16,6 +16,9 @@ import {
   ChevronDown
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole } from '@/lib/auth-helpers'
+import { useAuth } from '@etelios/shared'
 
 function TrainerLayoutContent({
   children,
@@ -26,23 +29,13 @@ function TrainerLayoutContent({
   const [profileOpen, setProfileOpen] = useState(false)
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const { user } = useAuth()
 
-  // Check if employee view
+  // Check if employee view (uses Zustand store)
   const isEmployeeView = 
     pathname?.includes('/learner') || 
     searchParams?.get('view') === 'employee' ||
-    (typeof window !== 'undefined' && (() => {
-      try {
-        const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-        if (userData) {
-          const user = JSON.parse(userData)
-          return user.role?.toLowerCase() === 'employee'
-        }
-      } catch (e) {
-        // Ignore
-      }
-      return false
-    })())
+    (user?.role?.toLowerCase() === 'employee')
 
   // Close sidebar on route change (mobile)
   useEffect(() => {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useAuth } from '../../hooks/useAuth'
+import { useAuthClient as useAuth } from '@etelios/shared'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import Sidebar from './Sidebar'
@@ -14,32 +14,34 @@ interface LayoutProps {
 }
 
 function Layout({ children }: LayoutProps) {
-  const { isAuthenticated, loading } = useAuth()
+  const { isAuthenticated, loading, isReady } = useAuth()
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
+  // CRITICAL FIX: Only redirect if auth is ready AND not authenticated
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
+    if (isReady && !loading && !isAuthenticated) {
       router.push('/auth/login')
     }
-  }, [isAuthenticated, loading, router])
+  }, [isReady, isAuthenticated, loading, router])
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen)
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
-          <p className="text-gray-200">Loading...</p>
-        </div>
-      </div>
-    )
-  }
+  // PERFORMANCE OPTIMIZATION: Render shell immediately, show overlay during hydration
+  // This provides instant perceived load time while auth hydrates
+  const isHydrating = !isReady && loading
+  const [mounted, setMounted] = useState(false)
 
-  if (!isAuthenticated) {
+  // Mark mounted to avoid SSR/CSR markup mismatch for overlays/spinners
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // CRITICAL: Only redirect if auth is ready AND not authenticated
+  // Only show the redirecting UI after mount to keep SSR markup stable
+  if (mounted && isReady && !loading && !isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
@@ -51,7 +53,8 @@ function Layout({ children }: LayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex relative">
+      {/* PERFORMANCE: Render shell immediately for instant perceived load */}
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
@@ -65,6 +68,16 @@ function Layout({ children }: LayoutProps) {
           {children}
         </main>
       </div>
+
+      {/* PERFORMANCE: Non-blocking auth overlay during hydration */}
+      {mounted && isHydrating && (
+        <div className="absolute inset-0 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
+            <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

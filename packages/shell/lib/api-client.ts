@@ -53,13 +53,6 @@ function resolveEndpointUrl(endpoint: string): string {
   }
 }
 
-// SSL Certificate Handling
-// In development, allow self-signed certificates if NODE_TLS_REJECT_UNAUTHORIZED is set to 0
-// This should NEVER be used in production
-const httpsAgent = typeof window === 'undefined' && process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0'
-  ? new (require('https').Agent)({ rejectUnauthorized: false })
-  : undefined
-
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -67,8 +60,6 @@ const apiClient: AxiosInstance = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  // Add HTTPS agent for SSL certificate handling in development
-  ...(httpsAgent && { httpsAgent }),
 })
 
 // Request interceptor - Add auth token and handle token refresh
@@ -96,6 +87,19 @@ apiClient.interceptors.request.use(
     
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+      // Debug log in development
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🔑 Adding auth token to request:', {
+          endpoint: config.url,
+          tokenPrefix: token.substring(0, 20) + '...',
+          tokenLength: token.length
+        })
+      }
+    } else {
+      // Log warning if token is missing for protected endpoints
+      if (process.env.NODE_ENV === 'development' && config.url && !config.url.includes('/auth/')) {
+        console.warn('⚠️ No auth token found for request:', config.url)
+      }
     }
 
     // Add tenant context

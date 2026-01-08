@@ -1,8 +1,12 @@
 'use client'
 
+// Force dynamic rendering to avoid SSR issues with auth
+export const dynamic = 'force-dynamic'
+
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
+import { useAuthClient as useAuth } from '@etelios/shared'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { 
@@ -30,7 +34,6 @@ import {
   Award,
   Briefcase
 } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
 
 export default function CompanyOverviewPage() {
   const router = useRouter()

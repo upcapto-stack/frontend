@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Save, Loader2, FileText } from 'lucide-react'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 
 interface Letter {
   id: string
@@ -83,13 +83,11 @@ export default function LetterEditPage() {
 
     setSaving(true)
     try {
-      const result = await safeFetch(`/api/letters/${letterId}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          ...letter,
-          ...formData
-        })
+      const response = await apiClient.put(`/api/letters/${letterId}`, {
+        ...letter,
+        ...formData
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Letter updated successfully')

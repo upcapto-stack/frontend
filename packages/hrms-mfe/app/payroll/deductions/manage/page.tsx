@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { usePermissions } from '@/components/auth/ProtectedComponent'
+import { getUserRole } from '@/lib/auth-helpers'
+import { useAuth } from '@etelios/shared'
 import { 
   Plus, 
   Search, 
@@ -63,7 +64,7 @@ interface Store {
 
 export default function DeductionManagementPage() {
   const router = useRouter()
-  const { getUserRole } = usePermissions()
+  // getUserRole is now imported from auth-helpers (uses Zustand store)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deductions, setDeductions] = useState<Deduction[]>([])
@@ -74,154 +75,15 @@ export default function DeductionManagementPage() {
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   const [userRole, setUserRole] = useState<string | null>(null)
+  const { user, isReady } = useAuth()
   const [hasAccess, setHasAccess] = useState(false)
   
-  // Check role-based access
+  // Check role-based access (using Zustand store)
   useEffect(() => {
-    // Try multiple sources to get user role
-    let role: string | null = null
+    if (!isReady) return
     
-    if (typeof window === 'undefined') {
-      setUserRole(null)
-      setHasAccess(false)
-      return
-    }
-    
-    // Method 1: From getUserRole hook
-    try {
-      role = getUserRole()
-    } catch (e) {
-      console.warn('Error getting role from hook:', e)
-    }
-    
-    // Method 2: Direct from localStorage user object (check multiple keys)
-    if (!role) {
-      try {
-        const userKeys = ['user', 'userData', 'currentUser', 'authUser', 'loggedInUser']
-        for (const key of userKeys) {
-          const userData = localStorage.getItem(key)
-          if (userData) {
-            try {
-              const user = JSON.parse(userData)
-              role = user.role || user.userRole || user.roleName || user.roleType || user.role_type || null
-              if (role) break
-            } catch (e) {
-              // Try as string if not JSON
-              if (typeof userData === 'string' && userData.length < 50) {
-                role = userData
-                break
-              }
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('Error parsing user data from localStorage:', e)
-      }
-    }
-    
-    // Method 3: From localStorage role keys (check multiple variations)
-    if (!role) {
-      const roleKeys = [
-        'userRole', 'user_role', 'role', 'userRoleName', 'user_role_name',
-        'currentRole', 'current_role', 'authRole', 'auth_role'
-      ]
-      for (const key of roleKeys) {
-        role = localStorage.getItem(key)
-        if (role) break
-      }
-    }
-    
-    // Method 4: From sessionStorage (check multiple keys)
-    if (!role) {
-      try {
-        const userKeys = ['user', 'userData', 'currentUser', 'authUser']
-        for (const key of userKeys) {
-          const sessionUser = sessionStorage.getItem(key)
-          if (sessionUser) {
-            try {
-              const user = JSON.parse(sessionUser)
-              role = user.role || user.userRole || user.roleName || user.roleType || null
-              if (role) break
-            } catch (e) {
-              // Ignore parse errors
-            }
-          }
-        }
-        if (!role) {
-          const roleKeys = ['userRole', 'user_role', 'role', 'currentRole']
-          for (const key of roleKeys) {
-            role = sessionStorage.getItem(key)
-            if (role) break
-          }
-        }
-      } catch (e) {
-        console.warn('Error checking sessionStorage:', e)
-      }
-    }
-    
-    // Method 5: Try to decode JWT token if available
-    if (!role) {
-      try {
-        const tokenKeys = ['auth-token', 'access_token', 'token', 'auth_token', 'jwt_token', 'jwtToken']
-        for (const key of tokenKeys) {
-          const token = localStorage.getItem(key) || sessionStorage.getItem(key)
-          if (token) {
-            try {
-              // JWT tokens have 3 parts separated by dots
-              const parts = token.split('.')
-              if (parts.length === 3) {
-                // Decode the payload (second part)
-                const payload = JSON.parse(atob(parts[1]))
-                role = payload.role || payload.userRole || payload.roleName || payload.role_type || null
-                if (role) break
-              }
-            } catch (e) {
-              // Not a JWT token or decode failed
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('Error decoding token:', e)
-      }
-    }
-    
-    // Method 6: Check if user is logged in (if token exists, assume admin role as fallback)
-    if (!role) {
-      const authToken = localStorage.getItem('auth-token') || 
-                       localStorage.getItem('access_token') || 
-                       localStorage.getItem('token') ||
-                       sessionStorage.getItem('auth-token') ||
-                       sessionStorage.getItem('access_token') ||
-                       sessionStorage.getItem('token')
-      
-      // Check if there's any user indication in the page
-      const hasUserIndication = document.querySelector('[data-user-role]') || 
-                                document.querySelector('[data-role]') ||
-                                window.location.href.includes('admin') ||
-                                document.cookie.includes('user') ||
-                                document.cookie.includes('role')
-      
-      if (authToken || hasUserIndication) {
-        // If user appears to be logged in but role not found, default to admin
-        // This is a fallback for cases where role storage is not working
-        console.warn('[Deductions] User appears logged in but role not found, defaulting to admin')
-        role = 'admin'
-      }
-    }
-    
-    // Debug logging
-    if (!role) {
-      console.warn('[Deductions] Role detection failed. Checked:', {
-        getUserRole: getUserRole(),
-        localStorageUser: localStorage.getItem('user'),
-        localStorageRole: localStorage.getItem('userRole'),
-        sessionStorageUser: sessionStorage.getItem('user'),
-        sessionStorageRole: sessionStorage.getItem('userRole'),
-        hasToken: !!(localStorage.getItem('token') || sessionStorage.getItem('token'))
-      })
-    } else {
-      console.log('[Deductions] Role detected:', role)
-    }
+    // Get role from store (replaces all localStorage checks)
+    const role = user?.role || getUserRole()
     
     setUserRole(role)
     
@@ -254,7 +116,7 @@ export default function DeductionManagementPage() {
     
     const roleLower = role.toLowerCase().trim()
     
-    // Check if role matches any allowed role
+    // Check if role matches any allowed role (case-insensitive)
     const access = allowedRoles.some(allowedRole => {
       const allowedLower = allowedRole.toLowerCase().trim()
       // Exact match
@@ -275,7 +137,7 @@ export default function DeductionManagementPage() {
     if (process.env.NODE_ENV === 'development') {
       console.log('[Deductions] Role detection:', { role, hasAccess: access })
     }
-  }, [getUserRole])
+  }, [isReady, user?.role])
   
   // Filters
   const [searchTerm, setSearchTerm] = useState('')
@@ -395,8 +257,9 @@ export default function DeductionManagementPage() {
   const fetchDeductions = async () => {
     try {
       setLoading(true)
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/salary/deductions')
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/payroll/salary/deductions')
+      const result = { success: true, data: response.data }
 
       if (result.success && result.data) {
         setDeductions(Array.isArray(result.data) ? result.data : [])
@@ -416,8 +279,11 @@ export default function DeductionManagementPage() {
   const fetchStores = async () => {
     try {
       // Fetch stores/locations from API
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/hr/stores?limit=100')
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/hr/stores', {
+        params: { limit: 100 }
+      })
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         const storesData = Array.isArray(result.data) ? result.data : []
@@ -451,8 +317,11 @@ export default function DeductionManagementPage() {
   const fetchEmployeesByStore = async (storeId: string) => {
     try {
       setLoadingEmployees(true)
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/hr/employees?store=${storeId}&limit=100`)
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/hr/employees', {
+        params: { store: storeId, limit: 100 }
+      })
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         const employeesList = Array.isArray(result.data) ? result.data : []
@@ -485,20 +354,18 @@ export default function DeductionManagementPage() {
       setSaving(true)
       setMessage(null)
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/salary/deductions', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeCode: formData.employeeCode,
-          month: formData.month,
-          year: formData.year,
-          type: formData.type,
-          amount: parseFloat(formData.amount),
-          description: formData.description,
-          category: formData.category,
-          effectiveDate: formData.effectiveDate
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/payroll/salary/deductions', {
+        employeeCode: formData.employeeCode,
+        month: formData.month,
+        year: formData.year,
+        type: formData.type,
+        amount: parseFloat(formData.amount),
+        description: formData.description,
+        category: formData.category,
+        effectiveDate: formData.effectiveDate
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Deduction added successfully!' })
@@ -536,10 +403,11 @@ export default function DeductionManagementPage() {
     }
 
     try {
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/salary/deductions?id=${id}`, {
-        method: 'DELETE'
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.delete('/api/payroll/salary/deductions', {
+        params: { id }
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Deduction deleted successfully!' })
@@ -607,17 +475,11 @@ export default function DeductionManagementPage() {
   // Show unauthorized message if user doesn't have access
   // Allow access if user appears to be logged in (has token) even if role not detected
   const isDevelopment = process.env.NODE_ENV === 'development'
-  const hasAuthToken = typeof window !== 'undefined' && (
-    !!localStorage.getItem('auth-token') || 
-    !!localStorage.getItem('access_token') || 
-    !!localStorage.getItem('token') ||
-    !!sessionStorage.getItem('auth-token') ||
-    !!sessionStorage.getItem('access_token') ||
-    !!sessionStorage.getItem('token')
-  )
+  // Check if user is authenticated (from store)
+  const { isAuthenticated: userIsAuthenticated } = useAuth()
   
-  // If user has token but no role detected, allow access (they're logged in)
-  const effectiveHasAccess = hasAccess || (hasAuthToken && !userRole)
+  // If user is authenticated but no role detected, allow access (they're logged in)
+  const effectiveHasAccess = hasAccess || (userIsAuthenticated && !userRole)
   const shouldShowAccessDenied = !effectiveHasAccess && (!isDevelopment || userRole !== null)
   
   if (shouldShowAccessDenied) {

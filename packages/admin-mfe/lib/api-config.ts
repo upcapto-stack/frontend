@@ -4,7 +4,8 @@
  */
 
 // Get API base URL from environment variables
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'
+// Production fallback to Azure backend URL (same as used in API routes)
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
 export const ADMIN_API_URL = process.env.NEXT_PUBLIC_ADMIN_API_URL || `${API_BASE_URL}/api/admin`
 export const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000', 10)
 export const USE_MOCK_API = process.env.NEXT_PUBLIC_USE_MOCK_API === 'true'

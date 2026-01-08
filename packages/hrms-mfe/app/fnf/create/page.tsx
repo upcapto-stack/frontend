@@ -23,15 +23,13 @@ export default function CreateFnFPage() {
     try {
       setLoading(true)
       
-      const result = await safeFetch('/api/hr/fnf', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeId: formData.employeeId,
-          separationDate: formData.separationDate,
-          separationType: formData.separationType,
-          remarks: formData.remarks
-        })
+      const response = await apiClient.post('/api/hr/fnf', {
+        employeeId: formData.employeeId,
+        separationDate: formData.separationDate,
+        separationType: formData.separationType,
+        remarks: formData.remarks
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         router.push('/fnf')

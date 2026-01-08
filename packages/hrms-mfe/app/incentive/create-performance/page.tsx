@@ -126,7 +126,10 @@ export default function CreatePerformanceIncentivePage() {
 
   const fetchEmployees = async () => {
     try {
-      const result = await safeFetch(`/api/hr/employees?department=${formData.department}`)
+      const response = await apiClient.get('/api/hr/employees', {
+        params: { department: formData.department }
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const empData = Array.isArray(result.data) ? result.data : []
         setEmployees(empData)
@@ -283,30 +286,27 @@ export default function CreatePerformanceIncentivePage() {
       
       // Create incentives for each selected employee
       const promises = selectedEmployees.map(employeeId =>
-        safeFetch('/api/hr/incentive/claims', {
-          method: 'POST',
-          body: JSON.stringify({
-            type: 'performance',
-            employeeId: employeeId,
-            department: formData.department,
-            incentiveType: formData.incentiveType,
-            incentiveName: formData.incentiveName || incentiveTypes.find(t => t.value === formData.incentiveType)?.label,
-            description: formData.description,
-            date: formData.date,
-            calculationMethod: formData.calculationMethod,
-            baseAmount: parseFloat(formData.baseAmount) || 0,
-            incentiveRate: parseFloat(formData.incentiveRate) || 0,
-            targets: formData.targets.map(t => ({
-              label: t.label,
-              target: parseFloat(t.value) || 0,
-              achieved: parseFloat(t.achieved) || 0,
-              unit: t.unit
-            })),
-            incentiveAmount: incentiveAmount,
-            integratePayroll: formData.integratePayroll,
-            integratePerformance: formData.integratePerformance,
-            remarks: formData.remarks
-          })
+        apiClient.post('/api/hr/incentive/claims', {
+          type: 'performance',
+          employeeId: employeeId,
+          department: formData.department,
+          incentiveType: formData.incentiveType,
+          incentiveName: formData.incentiveName || incentiveTypes.find(t => t.value === formData.incentiveType)?.label,
+          description: formData.description,
+          date: formData.date,
+          calculationMethod: formData.calculationMethod,
+          baseAmount: parseFloat(formData.baseAmount) || 0,
+          incentiveRate: parseFloat(formData.incentiveRate) || 0,
+          targets: formData.targets.map(t => ({
+            label: t.label,
+            target: parseFloat(t.value) || 0,
+            achieved: parseFloat(t.achieved) || 0,
+            unit: t.unit
+          })),
+          incentiveAmount: incentiveAmount,
+          integratePayroll: formData.integratePayroll,
+          integratePerformance: formData.integratePerformance,
+          remarks: formData.remarks
         })
       )
 

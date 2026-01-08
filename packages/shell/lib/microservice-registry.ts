@@ -208,6 +208,19 @@ export class MicroserviceRegistry {
         return
       }
 
+      // In browser/client-side, skip registry fetch if SSL certificate issues are expected
+      // Browser blocks requests with invalid certificates before they reach JavaScript
+      if (typeof window !== 'undefined') {
+        // Client-side: Check if we're using HTTPS with potentially invalid certificate
+        const gatewayUrl = this.registry.gateway.replace(/\/+$/, '')
+        if (gatewayUrl.startsWith('https://') && process.env.NODE_ENV === 'development') {
+          // In development, skip registry fetch to avoid SSL certificate errors in browser
+          // Default registry will be used - this is fine for development
+          console.debug('ℹ️ [Registry] Skipping backend registry fetch in development (SSL certificate issues)')
+          return
+        }
+      }
+
       // Construct the registry endpoint URL
       // Try multiple possible endpoints
       const gatewayUrl = this.registry.gateway.replace(/\/+$/, '') // Remove trailing slashes
@@ -229,20 +242,49 @@ export class MicroserviceRegistry {
               'Content-Type': 'application/json'
             },
             cache: 'no-cache',
-            signal: AbortSignal.timeout(5000) // 5 second timeout
+            signal: AbortSignal.timeout(5000), // 5 second timeout
+            // Note: SSL certificate errors cannot be bypassed in browser
+            // For development with self-signed certificates, use HTTP or fix backend SSL
           })
           
           if (response.ok) {
             break // Success, use this response
           }
-        } catch (error) {
+        } catch (error: any) {
           lastError = error as Error
+          
+          // Check if it's an SSL certificate error
+          const isSSLError = error?.message?.includes('CERT_AUTHORITY_INVALID') ||
+                            error?.message?.includes('certificate') ||
+                            error?.message?.includes('SSL') ||
+                            error?.name === 'TypeError' && error?.message?.includes('Failed to fetch')
+          
+          if (isSSLError && process.env.NODE_ENV === 'development') {
+            // In development, SSL errors are expected with self-signed certificates
+            // Silently skip - default registry will be used
+            console.debug('⚠️ [Registry] SSL certificate error (expected in dev):', endpoint)
+          } else {
+            console.warn('⚠️ [Registry] Failed to fetch from:', endpoint, error?.message)
+          }
+          
           continue // Try next endpoint
         }
       }
       
       // If no endpoint worked, silently use default registry
       if (!response || !response.ok) {
+        // Check if it was an SSL error
+        if (lastError && (
+          lastError.message?.includes('CERT_AUTHORITY_INVALID') ||
+          lastError.message?.includes('certificate') ||
+          lastError.message?.includes('SSL')
+        )) {
+          // SSL errors are expected in development with self-signed certificates
+          // Default registry will be used - this is fine
+          if (process.env.NODE_ENV === 'development') {
+            console.debug('ℹ️ [Registry] Using default registry due to SSL certificate issues (expected in dev)')
+          }
+        }
         return
       }
 

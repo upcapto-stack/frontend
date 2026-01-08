@@ -22,34 +22,8 @@ import { useQuery } from '@tanstack/react-query'
 import { handleBackToShell } from '@/lib/back-navigation'
 
 // Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
-
-// Helper function to get user ID
-function getUserId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.id || user.employeeId || null
-    }
-  } catch (e) {
-    console.warn('Error getting user ID:', e)
-  }
-  return null
-}
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole, getUserId } from '@/lib/auth-helpers'
   
 // Fetch tasks from API
 const fetchTasks = async (filters: any) => {

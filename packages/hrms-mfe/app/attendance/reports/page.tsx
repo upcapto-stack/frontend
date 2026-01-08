@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -70,13 +71,16 @@ export default function AttendanceReportsPage() {
         employeeId: selectedEmployee
       })
 
-      const result = await safeFetch(`/api/attendance/reports?${params}`)
+      const response = await apiUtils.get('/api/attendance/reports', {
+        params: Object.fromEntries(new URLSearchParams(params))
+      })
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         setReportData(result.data)
         alert('Report generated successfully!')
       } else {
-        alert(result.message || result.error || 'Failed to generate report')
+        alert('Failed to generate report')
       }
     } catch (error) {
       console.error('Error generating report:', error)
@@ -121,19 +125,16 @@ export default function AttendanceReportsPage() {
     if (!email) return
 
     try {
-      const result = await safeFetch('/api/attendance/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email,
-          reportType,
-          dateFrom,
-          dateTo,
-          department: selectedDepartment,
-          store: selectedStore,
-          employeeId: selectedEmployee
-        })
+      const response = await apiUtils.post('/api/attendance/reports', {
+        email,
+        reportType,
+        dateFrom,
+        dateTo,
+        department: selectedDepartment,
+        store: selectedStore,
+        employeeId: selectedEmployee
       })
+      const result = { success: true, data: response.data }
       
       if (result.success) {
         alert('Report emailed successfully!')

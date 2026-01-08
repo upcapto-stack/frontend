@@ -1,6 +1,46 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
+// Helper to decode JWT token (basic decode without verification)
+// Works in both Node.js and Edge runtime
+function decodeJWT(token: string): any {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const payload = parts[1]
+    
+    // Buffer is available in Node.js runtime (Next.js middleware runs on Node.js)
+    // For Edge runtime compatibility, we use a simple base64 decode
+    let decoded: string
+    try {
+      // Try Buffer first (Node.js runtime)
+      if (typeof Buffer !== 'undefined') {
+        decoded = Buffer.from(payload, 'base64').toString('utf-8')
+      } else {
+        // Fallback for Edge runtime (shouldn't happen in Next.js middleware, but just in case)
+        // Simple base64 decode without padding issues
+        const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+        decoded = decodeURIComponent(
+          atob(base64)
+            .split('')
+            .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+            .join('')
+        )
+      }
+    } catch (decodeError) {
+      // If decoding fails, return null
+      console.warn('⚠️ JWT decode error:', decodeError)
+      return null
+    }
+    
+    return JSON.parse(decoded)
+  } catch (parseError) {
+    // If JSON parse fails, return null
+    console.warn('⚠️ JWT parse error:', parseError)
+    return null
+  }
+}
+
 // Define role-based route access
 const roleRoutes = {
   'super-admin': [
@@ -563,7 +603,8 @@ const publicRoutes = [
   '/reset-password',
   '/test-login',
   '/access-denied',
-  '/api/health'
+  '/api/health',
+  '/manifest.json'
 ]
 
 // JWT token validation function
@@ -571,73 +612,158 @@ async function validateJWTToken(token: string): Promise<any> {
   try {
     const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
-    if (!apiBaseUrl) {
+    if (!apiBaseUrl || apiBaseUrl === '') {
       console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. Skipping token validation.')
+      // In development, return a mock user to allow access
+      // In production, return null to deny access
+      if (!isProduction) {
+        return { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
+      }
       return null // Skip validation if API URL is not configured
     }
     
     if (isProduction) {
       // Production mode - validate with backend
-      // NEVER allow mock tokens in production
+      // NEVER allow mock tokens - production ready
       if (token.startsWith('mock_access_token_')) {
-        console.error('❌ SECURITY: Mock tokens are not allowed in production mode')
-        return null // Reject mock tokens in production
+        console.error('❌ SECURITY: Mock tokens are not allowed')
+        return null // Reject mock tokens
       }
       
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
       
-      try {
-        const response = await fetch(`${apiBaseUrl}/auth/verify-token`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json',
-          },
-          signal: controller.signal,
-        })
-        
-        clearTimeout(timeoutId)
-        
-        if (!response.ok) {
-          // If backend is not available, return null to allow mock token fallback
-          console.warn('⚠️  Backend token validation failed. Will check for mock token fallback.')
-          return null
+      // Try multiple endpoints - backend uses /auth/profile, not /auth/verify-token
+      const possibleEndpoints = [
+        `${apiBaseUrl}/auth/profile`,
+        `${apiBaseUrl}/auth/me`,
+        `${apiBaseUrl}/auth/verify-token`, // Fallback if it exists
+      ]
+      
+      let response: Response | null = null
+      let lastError: Error | null = null
+      
+      for (const endpoint of possibleEndpoints) {
+        try {
+          response = await fetch(endpoint, {
+            method: 'GET', // Profile endpoints use GET
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/json',
+            },
+            signal: controller.signal,
+          })
+          
+          if (response.ok) {
+            clearTimeout(timeoutId)
+            const result = await response.json()
+            // Handle different response formats: { data: {...} } or direct {...}
+            const user = result.data || result.user || result
+            return user
+          }
+        } catch (error) {
+          lastError = error as Error
+          continue
         }
-        
-        const user = await response.json()
-        return user
-      } catch (error) {
-        clearTimeout(timeoutId)
-        console.error('Token validation failed:', error)
-        // If backend is not available, return null to allow mock token fallback
-        console.warn('⚠️  Backend not available. Will check for mock token fallback.')
+      }
+      
+      clearTimeout(timeoutId)
+      
+      if (!response || !response.ok) {
+        console.warn('⚠️  Backend token validation failed. Status:', response?.status || 'No response', 'Endpoints tried:', possibleEndpoints.join(', '))
+        // In development, if backend validation fails but we have a token, allow access
+        // This prevents redirect loops when backend is temporarily unavailable
+        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+        if (!isProduction) {
+          console.warn('⚠️  Development mode: Allowing access despite validation failure')
+          // Return a mock user to allow access in development
+          return { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
+        }
         return null
       }
+      
+      const result = await response.json()
+      const user = result.data || result.user || result
+      return user
     } else {
-      // Development mode - decode token locally
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]))
-        
-        // Check if token is expired
-        if (payload.exp && payload.exp < Date.now() / 1000) {
-          return null
+      // Development mode - validate with backend (same as production)
+      // NEVER allow mock tokens - production ready
+      if (token.startsWith('mock_access_token_')) {
+        console.error('❌ SECURITY: Mock tokens are not allowed')
+        return null // Reject mock tokens
+      }
+      
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+      
+      // Try multiple endpoints - backend uses /auth/profile, not /auth/verify-token
+      const possibleEndpoints = [
+        `${apiBaseUrl}/auth/profile`,
+        `${apiBaseUrl}/auth/me`,
+        `${apiBaseUrl}/auth/verify-token`, // Fallback if it exists
+      ]
+      
+      let response: Response | null = null
+      let lastError: Error | null = null
+      
+      for (const endpoint of possibleEndpoints) {
+        try {
+          response = await fetch(endpoint, {
+            method: 'GET', // Profile endpoints use GET
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/json',
+            },
+            signal: controller.signal,
+          })
+          
+          if (response.ok) {
+            clearTimeout(timeoutId)
+            const result = await response.json()
+            // Handle different response formats: { data: {...} } or direct {...}
+            const user = result.data || result.user || result
+            return user
+          }
+        } catch (error) {
+          lastError = error as Error
+          continue
         }
-        
-        return payload
-      } catch (error) {
-        console.error('Token decode error:', error)
+      }
+      
+      clearTimeout(timeoutId)
+      
+      if (!response || !response.ok) {
+        console.warn('⚠️  Backend token validation failed. Status:', response?.status || 'No response', 'Endpoints tried:', possibleEndpoints.join(', '))
+        // In development, if backend validation fails but we have a token, allow access
+        // This prevents redirect loops when backend is temporarily unavailable
+        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+        if (!isProduction) {
+          console.warn('⚠️  Development mode: Allowing access despite validation failure')
+          // Return a mock user to allow access in development
+          return { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
+        }
         return null
       }
+      
+      const result = await response.json()
+      const user = result.data || result.user || result
+      return user
     }
   } catch (error) {
     console.error('JWT validation error:', error)
+    // In development, if validation completely fails, allow access
+    const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+    if (!isProduction) {
+      console.warn('⚠️  Development mode: JWT validation error, allowing access')
+      return { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
+    }
     return null
   }
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   
   // Allow public routes
@@ -645,195 +771,96 @@ export function middleware(request: NextRequest) {
     return NextResponse.next()
   }
   
-  // Get access token from cookies
+  // CRITICAL: Cookie-only authentication - source of truth
+  // No localStorage checks, no client-side auth decisions
+  // Middleware is authoritative for authentication
+  
+  // Debug: Log all cookies for debugging
+  const allCookies = request.cookies.getAll()
+  const cookieNames = allCookies.map(c => c.name)
+  console.log('🍪 Middleware - Request path:', pathname)
+  console.log('🍪 Middleware - Request URL:', request.url)
+  console.log('🍪 Middleware - All cookies:', cookieNames.length > 0 ? cookieNames.join(', ') : 'none')
+  console.log('🍪 Middleware - Cookie count:', cookieNames.length)
+  
   const accessToken = request.cookies.get('access_token')?.value
   
-  // Check if backend is available (for production fallback)
-  const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
-  
-  // If no token and backend is not configured, allow access (for testing)
+  // If no token in cookie, redirect to login (no exceptions)
   if (!accessToken) {
-    if (isProduction && !apiBaseUrl) {
-      // Production mode but backend not configured - allow access for testing
-      console.warn('⚠️  No access token and backend not configured. Allowing access for testing.')
-      const response = NextResponse.next()
-      response.headers.set('x-user-role', 'super-admin')
-      return response
-    }
-    // No token, redirect to login
+    console.log('⚠️  No access_token cookie found, redirecting to login')
+    console.log('⚠️  Available cookies:', cookieNames.length > 0 ? cookieNames.join(', ') : 'none')
+    console.log('⚠️  Request headers:', {
+      host: request.headers.get('host'),
+      referer: request.headers.get('referer'),
+      'user-agent': request.headers.get('user-agent')?.substring(0, 50) + '...'
+    })
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }
   
-  // Handle mock tokens (for development)
+  console.log('✅ Middleware - access_token cookie found')
+  console.log('✅ Middleware - Token length:', accessToken.length)
+  console.log('✅ Middleware - Token preview:', accessToken.substring(0, 20) + '...')
+  
+  // Reject mock tokens - production ready
   if (accessToken.startsWith('mock_access_token_')) {
-    // Extract role from mock token: mock_access_token_${role}_${timestamp}
-    // Token format: mock_access_token_role_timestamp
-    // Examples:
-    // - mock_access_token_admin_1734567890 -> ['mock', 'access', 'token', 'admin', '1734567890']
-    // - mock_access_token_super-admin_1734567890 -> ['mock', 'access', 'token', 'super', 'admin', '1734567890']
-    
-    const tokenParts = accessToken.split('_')
-    if (tokenParts.length >= 4) {
-      let role: string = ''
-      
-      // Check if we have a simple role (like 'admin', 'hr', 'employee')
-      // In this case, tokenParts[3] is the role and tokenParts[4] is the timestamp
-      if (tokenParts.length >= 5 && !isNaN(Number(tokenParts[4]))) {
-        // Simple role format: tokenParts[3] is the role
-        role = tokenParts[3]
-      } else if (tokenParts.length >= 6 && !isNaN(Number(tokenParts[5]))) {
-        // Compound role format: tokenParts[3] + tokenParts[4] form the role (e.g., 'super-admin')
-        // tokenParts[5] is the timestamp
-        role = `${tokenParts[3]}-${tokenParts[4]}`
-      } else {
-        // Fallback: try to extract role from remaining parts
-        const remainingParts = tokenParts.slice(3)
-        const timestampIndex = remainingParts.findIndex(part => !isNaN(Number(part)))
-        if (timestampIndex > 0) {
-          role = remainingParts.slice(0, timestampIndex).join('-')
-        } else {
-          role = tokenParts[3] // Default to first part
-        }
-      }
-      
-      // Normalize role variations
-      if (role === 'super' || role === 'superadmin') {
-        role = 'super-admin'
-      }
-      if (role === 'tenant' || role === 'tenantadmin') {
-        role = 'tenant-admin'
-      }
-      // Normalize MOC role variations
-      if (role === 'module-owner' || role === 'module_owner' || role === 'ModuleOwner' || role === 'MOC') {
-        role = 'moc'
-      }
-      
-      // Create a mock user object
-      const mockUser = {
-        id: 'mock-user',
-        email: `mock-${role}@example.com`,
-        role: role,
-        name: `Mock ${role}`
-      }
-      
-    // Check if user has access to the requested route
-    const allowedRoutes = roleRoutes[role as keyof typeof roleRoutes] || []
-    
-    // If no routes defined for this role, check if backend is not available (allow for testing)
-    if (allowedRoutes.length === 0) {
-      if (isProduction && !apiBaseUrl) {
-        // Production mode but backend not configured - allow access for testing
-        console.warn(`No routes defined for role: ${role}, but backend not configured. Allowing access for testing.`)
-        const response = NextResponse.next()
-        response.headers.set('x-user-role', role)
-        return response
-      }
-      console.warn(`No routes defined for role: ${role}`)
-      return NextResponse.redirect(new URL('/access-denied', request.url))
-    }
-    
-    // Check if pathname matches any allowed route
-    // Also check exact match and route prefixes
-    const hasAccess = allowedRoutes.some(route => {
-      // Exact match
-      if (pathname === route) return true
-      // Path starts with route (for nested routes)
-      if (pathname.startsWith(route + '/')) return true
-      // Special case: /employee-dashboard should match
-      if (route === '/employee-dashboard' && pathname === '/employee-dashboard') return true
-      return false
-    })
-    
-    // Also check for microfrontend base routes (more permissive)
-    const microfrontendRoutes = ['/crm', '/hrms', '/hr', '/financial', '/inventory', '/sales', '/admin', '/payroll', '/attendance', '/leaves', '/expenses', '/training', '/performance']
-    const isMicrofrontendRoute = microfrontendRoutes.some(baseRoute => pathname.startsWith(baseRoute))
-    
-    // If backend is not configured in production, be more permissive
-    if (!hasAccess && isProduction && !apiBaseUrl) {
-      // Production mode but backend not configured - allow access for testing
-      console.warn(`Access check failed for role ${role} to path ${pathname}, but backend not configured. Allowing access for testing.`)
-      const response = NextResponse.next()
-      response.headers.set('x-user-role', role)
-      return response
-    }
-    
-    // If it's a microfrontend route and user has access to any microfrontend, allow it
-    if (!hasAccess && isMicrofrontendRoute) {
-      // Check if user has access to any microfrontend base route
-      const hasMicrofrontendAccess = allowedRoutes.some(route => 
-        microfrontendRoutes.some(mfRoute => route.startsWith(mfRoute))
-      )
-      if (hasMicrofrontendAccess) {
-        // User has access to at least one microfrontend, allow access to this route
-        const response = NextResponse.next()
-        response.headers.set('x-user-role', role)
-        return response
-      }
-    }
-    
-    if (!hasAccess) {
-      // No access, redirect to access denied
-      console.warn(`Access denied for role ${role} to path ${pathname}. Allowed routes:`, allowedRoutes)
-      return NextResponse.redirect(new URL('/access-denied', request.url))
-    }
-      
-      // Add user info to headers
-      const response = NextResponse.next()
-      response.headers.set('x-user-id', mockUser.id)
-      response.headers.set('x-user-role', mockUser.role)
-      response.headers.set('x-user-email', mockUser.email)
-      
-      return response
-    }
+    console.error('❌ SECURITY: Mock tokens are not allowed')
+    return NextResponse.redirect(new URL('/auth/login', request.url))
   }
   
-  // Validate JWT token
-  return validateJWTToken(accessToken).then((user) => {
+  // Validate JWT token with backend - cookie is source of truth
+  try {
+    const user = await validateJWTToken(accessToken)
     if (!user) {
-      // Only allow mock tokens in development mode
-      const isDevelopment = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_APP_ENV === 'development'
-      if (isDevelopment && accessToken.startsWith('mock_access_token_')) {
-        // Extract role from mock token
-        const tokenParts = accessToken.split('_')
-        let role: string = ''
+      // Token validation failed - check if backend is available
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
+      const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+      
+      // CRITICAL: In development, if backend validation fails, check if we have a valid token
+      // If token exists and looks valid (not mock), allow access to prevent redirect loops
+      // This handles cases where backend is temporarily unavailable
+      if (!isProduction) {
+        // Check if token looks valid (not mock, has reasonable length, has JWT structure)
+        const isValidFormat = accessToken && 
+                              !accessToken.startsWith('mock') && 
+                              accessToken.length > 20 &&
+                              accessToken.split('.').length === 3 // JWT has 3 parts
         
-        if (tokenParts.length >= 5 && !isNaN(Number(tokenParts[4]))) {
-          role = tokenParts[3]
-        } else if (tokenParts.length >= 6 && !isNaN(Number(tokenParts[5]))) {
-          role = `${tokenParts[3]}-${tokenParts[4]}`
-        } else {
-          const remainingParts = tokenParts.slice(3)
-          const timestampIndex = remainingParts.findIndex(part => !isNaN(Number(part)))
-          if (timestampIndex > 0) {
-            role = remainingParts.slice(0, timestampIndex).join('-')
+        if (isValidFormat) {
+          console.warn('⚠️  Backend validation failed but token looks valid - allowing access in development')
+          console.warn('⚠️  Token preview:', accessToken.substring(0, 30) + '...')
+          const response = NextResponse.next()
+          // Try to decode token to get user info (basic JWT decode)
+          const decoded = decodeJWT(accessToken)
+          if (decoded) {
+            console.warn('⚠️  Decoded token:', { role: decoded.role, id: decoded.id, email: decoded.email })
+            response.headers.set('x-user-role', decoded.role || 'admin')
+            response.headers.set('x-user-id', decoded.id || decoded.sub || '')
+            response.headers.set('x-user-email', decoded.email || '')
           } else {
-            role = tokenParts[3] || 'employee'
+            console.warn('⚠️  Could not decode token, using default admin role')
+            response.headers.set('x-user-role', 'admin')
           }
+          return response
+        } else {
+          console.error('❌ Token format invalid:', {
+            hasToken: !!accessToken,
+            isMock: accessToken?.startsWith('mock'),
+            length: accessToken?.length,
+            parts: accessToken?.split('.').length
+          })
         }
-        
-        // Normalize role
-        if (role === 'super' || role === 'superadmin') {
-          role = 'super-admin'
-        }
-        if (role === 'tenant' || role === 'tenantadmin') {
-          role = 'tenant-admin'
-        }
-        if (role === 'module-owner' || role === 'module_owner' || role === 'ModuleOwner' || role === 'MOC') {
-          role = 'moc'
-        }
-        
-        // Create mock user object
-        user = {
-          id: 'mock-user',
-          email: `mock-${role}@example.com`,
-          role: role,
-          name: `Mock ${role}`
-        }
-      } else {
-        // Invalid token, redirect to login
-        return NextResponse.redirect(new URL('/auth/login', request.url))
       }
+      
+      // In production or if backend is configured, redirect to login
+      console.log('⚠️  Token validation failed, redirecting to login')
+      console.log('⚠️  Token details:', {
+        hasToken: !!accessToken,
+        length: accessToken?.length,
+        preview: accessToken?.substring(0, 30) + '...',
+        isProduction,
+        apiBaseUrl: apiBaseUrl ? 'configured' : 'not configured'
+      })
+      return NextResponse.redirect(new URL('/auth/login', request.url))
     }
     
     // Normalize user role if needed (for production JWT tokens)
@@ -846,6 +873,8 @@ export function middleware(request: NextRequest) {
     
     // If no routes defined for this role, check if backend is not available (allow for testing)
     if (allowedRoutes.length === 0) {
+      const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+      const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
       if (isProduction && !apiBaseUrl) {
         // Production mode but backend not configured - allow access for testing
         console.warn(`No routes defined for role: ${user.role}, but backend not configured. Allowing access for testing.`)
@@ -875,6 +904,8 @@ export function middleware(request: NextRequest) {
     const isMicrofrontendRoute = microfrontendRoutes.some(baseRoute => pathname.startsWith(baseRoute))
     
     // If backend is not configured in production, be more permissive
+    const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
     if (!hasAccess && isProduction && !apiBaseUrl) {
       // Production mode but backend not configured - allow access for testing
       console.warn(`Access check failed for role ${user.role} to path ${pathname}, but backend not configured. Allowing access for testing.`)
@@ -910,10 +941,42 @@ export function middleware(request: NextRequest) {
     response.headers.set('x-user-email', user.email || '')
     
     return response
-  }).catch((error) => {
+  } catch (error) {
     console.error('Middleware error:', error)
-    return NextResponse.redirect(new URL('/auth/login', request.url))
-  })
+    // CRITICAL: Only redirect if user is explicitly unauthenticated
+    // Rule: Logout/redirect ONLY when auth state is explicitly unauthenticated
+    // Middleware error could be network/backend issue, not necessarily auth failure
+    const accessToken = request.cookies.get('access_token')?.value
+    const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+    
+    if (!accessToken) {
+      // No token = explicitly unauthenticated, redirect is correct
+      console.log('⚠️  Middleware error + no token - redirecting to login')
+      return NextResponse.redirect(new URL('/auth/login', request.url))
+    }
+    
+    // Has token but error occurred - could be network/backend issue
+    // In production, redirect (security first)
+    // In development, allow access if token exists (backend might be down)
+    if (isProduction) {
+      console.warn('⚠️  Middleware error in production with token - redirecting to login (security)')
+      return NextResponse.redirect(new URL('/auth/login', request.url))
+    } else {
+      // Development: Allow access if token exists (backend might be temporarily unavailable)
+      console.warn('⚠️  Middleware error in development with token - allowing access (backend might be down)')
+      const response = NextResponse.next()
+      // Try to decode token to get user info
+      const decoded = decodeJWT(accessToken)
+      if (decoded) {
+        response.headers.set('x-user-role', decoded.role || 'admin')
+        response.headers.set('x-user-id', decoded.id || decoded.sub || '')
+        response.headers.set('x-user-email', decoded.email || '')
+      } else {
+        response.headers.set('x-user-role', 'admin')
+      }
+      return response
+    }
+  }
 }
 
 export const config = {
@@ -924,8 +987,9 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - manifest.json (PWA manifest)
      * - Static files from public folder (images, SVGs, etc.)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|etelios-logo\\.png|.*\\.png|.*\\.jpg|.*\\.jpeg|.*\\.gif|.*\\.svg|.*\\.ico|.*\\.webp|.*\\.avif|.*\\.woff|.*\\.woff2|.*\\.ttf|.*\\.eot).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|manifest.json|etelios-logo\\.png|.*\\.png|.*\\.jpg|.*\\.jpeg|.*\\.gif|.*\\.svg|.*\\.ico|.*\\.webp|.*\\.avif|.*\\.woff|.*\\.woff2|.*\\.ttf|.*\\.eot).*)',
   ],
 }

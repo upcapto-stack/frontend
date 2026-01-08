@@ -53,8 +53,11 @@ function SalaryDeductionsContent() {
       if (month) params.append('month', month.toString())
       if (year) params.append('year', year.toString())
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/salary/deductions?${params}`)
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/payroll/salary/deductions', {
+        params: Object.fromEntries(params)
+      })
+      const result = { success: true, data: response.data }
       const data = result
 
       if (result.success) {
@@ -78,10 +81,11 @@ function SalaryDeductionsContent() {
     }
 
     try {
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/salary/deductions?id=${id}`, {
-        method: 'DELETE'
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.delete('/api/payroll/salary/deductions', {
+        params: { id }
       })
+      const result = { success: true, data: response.data }
       const data = result
 
       if (result.success) {

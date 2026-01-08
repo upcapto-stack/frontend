@@ -30,6 +30,7 @@ export default function StoreManagementPage() {
       phone: '',
       email: ''
     },
+    googleMapsUrl: '',
     geofenceRadius: 100,
     coordinates: {
       latitude: 0,
@@ -38,19 +39,141 @@ export default function StoreManagementPage() {
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [coordinatesStatus, setCoordinatesStatus] = useState<'idle' | 'extracted' | 'error'>('idle')
 
   const states = [
-    'Maharashtra', 'Delhi', 'Karnataka', 'Tamil Nadu', 'West Bengal', 
-    'Gujarat', 'Rajasthan', 'Uttar Pradesh', 'Kerala', 'Punjab'
+    // States (A-Z)
+    'Andhra Pradesh',
+    'Arunachal Pradesh',
+    'Assam',
+    'Bihar',
+    'Chhattisgarh',
+    'Goa',
+    'Gujarat',
+    'Haryana',
+    'Himachal Pradesh',
+    'Jharkhand',
+    'Karnataka',
+    'Kerala',
+    'Madhya Pradesh',
+    'Maharashtra',
+    'Manipur',
+    'Meghalaya',
+    'Mizoram',
+    'Nagaland',
+    'Odisha',
+    'Punjab',
+    'Rajasthan',
+    'Sikkim',
+    'Tamil Nadu',
+    'Telangana',
+    'Tripura',
+    'Uttar Pradesh',
+    'Uttarakhand',
+    'West Bengal',
+    // Union Territories (A-Z)
+    'Andaman and Nicobar Islands',
+    'Chandigarh',
+    'Dadra and Nagar Haveli and Daman and Diu',
+    'Delhi',
+    'Jammu and Kashmir',
+    'Ladakh',
+    'Lakshadweep',
+    'Puducherry'
   ]
+
+  // Extract coordinates from Google Maps URL
+  const extractCoordinatesFromUrl = (url: string): { latitude: number; longitude: number } | null => {
+    if (!url) return null
+
+    try {
+      // Pattern 1: /@latitude,longitude format
+      // Example: https://www.google.com/maps/place/.../@28.6139,77.2090,17z/...
+      const pattern1 = /@(-?\d+\.?\d*),(-?\d+\.?\d*)/
+      const match1 = url.match(pattern1)
+      if (match1) {
+        return {
+          latitude: parseFloat(match1[1]),
+          longitude: parseFloat(match1[2])
+        }
+      }
+
+      // Pattern 2: ?q=latitude,longitude format
+      // Example: https://www.google.com/maps?q=28.6139,77.2090
+      const pattern2 = /[?&]q=(-?\d+\.?\d*),(-?\d+\.?\d*)/
+      const match2 = url.match(pattern2)
+      if (match2) {
+        return {
+          latitude: parseFloat(match2[1]),
+          longitude: parseFloat(match2[2])
+        }
+      }
+
+      // Pattern 3: /maps/@latitude,longitude format
+      // Example: https://www.google.com/maps/@28.6139,77.2090,15z
+      const pattern3 = /\/maps\/@(-?\d+\.?\d*),(-?\d+\.?\d*)/
+      const match3 = url.match(pattern3)
+      if (match3) {
+        return {
+          latitude: parseFloat(match3[1]),
+          longitude: parseFloat(match3[2])
+        }
+      }
+
+      // Pattern 4: /place/.../@latitude,longitude
+      const pattern4 = /\/place\/[^/]+\/@(-?\d+\.?\d*),(-?\d+\.?\d*)/
+      const match4 = url.match(pattern4)
+      if (match4) {
+        return {
+          latitude: parseFloat(match4[1]),
+          longitude: parseFloat(match4[2])
+        }
+      }
+
+      return null
+    } catch (error) {
+      console.error('Error extracting coordinates:', error)
+      return null
+    }
+  }
+
+  // Handle Google Maps URL change
+  const handleGoogleMapsUrlChange = (url: string) => {
+    setFormData(prev => ({ ...prev, googleMapsUrl: url }))
+    
+    if (url) {
+      const coordinates = extractCoordinatesFromUrl(url)
+      if (coordinates) {
+        setFormData(prev => ({
+          ...prev,
+          coordinates: coordinates
+        }))
+        setCoordinatesStatus('extracted')
+        // Clear any previous error for coordinates
+        if (errors.coordinates) {
+          setErrors(prev => ({ ...prev, coordinates: '' }))
+        }
+      } else {
+        setCoordinatesStatus('error')
+        setErrors(prev => ({ ...prev, googleMapsUrl: 'Invalid Google Maps URL. Please check the URL format.' }))
+      }
+    } else {
+      setCoordinatesStatus('idle')
+      setFormData(prev => ({
+        ...prev,
+        coordinates: { latitude: 0, longitude: 0 }
+      }))
+    }
+  }
 
   // Fetch stores on component mount
   useEffect(() => {
     const fetchStores = async () => {
       setLoading(true)
       try {
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch('/api/hr/stores')
+        const { apiUtils } = await import('@etelios/shared')
+        const response = await apiUtils.get('/api/hr/stores')
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setStores(Array.isArray(result.data) ? result.data : [])
@@ -137,28 +260,15 @@ export default function StoreManagementPage() {
 
     setIsLoading(true)
     try {
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/hr/stores', {
-        method: 'POST',
-        body: JSON.stringify(formData)
-      })
+      const { apiUtils } = await import('@etelios/shared')
+      const response = await apiUtils.post('/api/hr/stores', formData)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
           // Refresh stores list
-          const fetchResponse = await fetch('/api/hr/stores', {
-            headers: {
-              'Content-Type': 'application/json',
-              ...(typeof window !== 'undefined' && localStorage.getItem('accessToken') && {
-                'Authorization': `Bearer ${localStorage.getItem('accessToken')}`
-              })
-            },
-            credentials: 'include',
-          })
-          if (fetchResponse.ok) {
-            const fetchResult = await fetchResponse.json()
-            if (fetchResult.success && fetchResult.data) {
-              setStores(Array.isArray(fetchResult.data) ? fetchResult.data : [])
-            }
+          const refreshResponse = await apiUtils.get('/api/hr/stores')
+          if (refreshResponse.data) {
+            setStores(Array.isArray(refreshResponse.data) ? refreshResponse.data : [])
           }
           // Reset form
           setFormData({
@@ -175,12 +285,14 @@ export default function StoreManagementPage() {
               phone: '',
               email: ''
             },
+            googleMapsUrl: '',
             geofenceRadius: 100,
             coordinates: {
               latitude: 0,
               longitude: 0
             }
           })
+          setCoordinatesStatus('idle')
           setShowForm(false)
           alert('Store created successfully!')
         } else {
@@ -200,10 +312,9 @@ export default function StoreManagementPage() {
     }
 
     try {
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/hr/stores/${storeId}`, {
-        method: 'DELETE'
-      })
+      const { apiUtils } = await import('@etelios/shared')
+      const response = await apiUtils.delete(`/api/hr/stores/${storeId}`)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setStores(stores.filter(s => s.id !== storeId))
@@ -347,6 +458,79 @@ export default function StoreManagementPage() {
                         {errors.zipCode && <p className="text-red-500 text-sm mt-1">{errors.zipCode}</p>}
                       </div>
                     </div>
+
+                    {/* Google Maps URL Section */}
+                    <div className="border-t pt-4">
+                      <div className="mb-2">
+                        <Label className="text-lg font-semibold flex items-center gap-2">
+                          <MapPin className="h-5 w-5 text-blue-600" />
+                          Location Coordinates
+                        </Label>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                          Paste a Google Maps URL to automatically extract latitude and longitude
+                        </p>
+                      </div>
+                      
+                      <div>
+                        <Label>Google Maps URL</Label>
+                        <Input
+                          value={formData.googleMapsUrl}
+                          onChange={(e) => handleGoogleMapsUrlChange(e.target.value)}
+                          placeholder="https://www.google.com/maps/@28.6139,77.2090,17z/..."
+                          className={coordinatesStatus === 'error' ? 'border-red-500' : coordinatesStatus === 'extracted' ? 'border-green-500' : ''}
+                        />
+                        {errors.googleMapsUrl && (
+                          <p className="text-red-500 text-sm mt-1">{errors.googleMapsUrl}</p>
+                        )}
+                        {coordinatesStatus === 'extracted' && (
+                          <div className="mt-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md">
+                            <p className="text-sm text-green-800 dark:text-green-200 font-medium mb-1">
+                              ✓ Coordinates extracted successfully!
+                            </p>
+                            <div className="text-sm text-green-700 dark:text-green-300 space-y-1">
+                              <p>Latitude: <span className="font-mono font-semibold">{formData.coordinates.latitude}</span></p>
+                              <p>Longitude: <span className="font-mono font-semibold">{formData.coordinates.longitude}</span></p>
+                            </div>
+                          </div>
+                        )}
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Example formats: Share location from Google Maps and paste the URL here
+                        </p>
+                      </div>
+
+                      {/* Manual Coordinates Entry (Optional) */}
+                      <div className="grid grid-cols-2 gap-4 mt-4">
+                        <div>
+                          <Label>Latitude (Manual)</Label>
+                          <Input
+                            type="number"
+                            step="any"
+                            value={formData.coordinates.latitude || ''}
+                            onChange={(e) => setFormData({
+                              ...formData,
+                              coordinates: {...formData.coordinates, latitude: parseFloat(e.target.value) || 0}
+                            })}
+                            placeholder="28.6139"
+                            className="font-mono"
+                          />
+                        </div>
+                        <div>
+                          <Label>Longitude (Manual)</Label>
+                          <Input
+                            type="number"
+                            step="any"
+                            value={formData.coordinates.longitude || ''}
+                            onChange={(e) => setFormData({
+                              ...formData,
+                              coordinates: {...formData.coordinates, longitude: parseFloat(e.target.value) || 0}
+                            })}
+                            placeholder="77.2090"
+                            className="font-mono"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label>Phone *</Label>

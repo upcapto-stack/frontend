@@ -35,8 +35,9 @@ export default function StoreManagementPage() {
       setLoading(true)
       try {
         // Use the correct API endpoint
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch('/api/hr/stores')
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const response = await apiClient.get('/api/hr/stores')
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setStores(Array.isArray(result.data) ? result.data : [])

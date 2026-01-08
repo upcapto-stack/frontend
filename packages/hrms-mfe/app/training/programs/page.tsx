@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -53,10 +54,14 @@ export default function TrainingProgramsPage() {
         if (selectedInstructor && selectedInstructor !== 'All Instructors') params.append('instructor', selectedInstructor)
         if (selectedDate) params.append('date', selectedDate)
 
-        const result = await safeFetch(`/api/training/programs?${params}`)
+        const response = await apiClient.get('/api/training/programs', {
+          params: Object.fromEntries(params)
+        })
+        const result = response.data
         
-        if (result.success) {
-          setTrainingPrograms(result.data)
+        if (result) {
+          const programsData = Array.isArray(result) ? result : (result.data || [])
+          setTrainingPrograms(programsData)
           setPagination(result.pagination || pagination)
         } else {
           }

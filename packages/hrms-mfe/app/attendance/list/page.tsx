@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -55,11 +56,15 @@ export default function AttendanceListPage() {
           params.append('dateTo', today.toISOString().split('T')[0])
         }
 
-        const result = await safeFetch(`/api/attendance?${params}`)
+        const response = await apiUtils.get('/api/attendance', {
+          params: Object.fromEntries(params)
+        })
+        const result = response.data
         
-        if (result.success && result.data) {
-          setAttendanceRecords(result.data)
-          setPagination((result as any).pagination || pagination)
+        if (result) {
+          const recordsData = Array.isArray(result) ? result : (result.data || [])
+          setAttendanceRecords(recordsData)
+          setPagination(result.pagination || (result as any).pagination || pagination)
         }
       } catch (error) {
         console.error('Error fetching attendance records:', error)
@@ -118,11 +123,11 @@ export default function AttendanceListPage() {
       return
     }
     try {
-      const result = await safeFetch('/api/attendance/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'approve', employeeIds: selectedRecords })
+      const response = await apiUtils.post('/api/attendance/bulk', {
+        action: 'approve',
+        employeeIds: selectedRecords
       })
+      const result = response.data
       if (result.success) {
         alert(`Bulk approved ${result.data?.successful || selectedRecords.length} records`)
         setSelectedRecords([])
@@ -143,11 +148,11 @@ export default function AttendanceListPage() {
       return
     }
     try {
-      const result = await safeFetch('/api/attendance/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'reject', employeeIds: selectedRecords })
+      const response = await apiUtils.post('/api/attendance/bulk', {
+        action: 'reject',
+        employeeIds: selectedRecords
       })
+      const result = response.data
       if (result.success) {
         alert(`Bulk rejected ${result.data?.successful || selectedRecords.length} records`)
         setSelectedRecords([])

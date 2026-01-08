@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 // GET /api/dashboard/stats
 export async function GET(request: NextRequest) {
   try {
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 
     // Try to fetch from backend API
     // Check if base URL already includes /api, adjust endpoints accordingly

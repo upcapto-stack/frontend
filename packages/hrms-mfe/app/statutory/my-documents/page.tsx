@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   FileText, 
   Download, 
@@ -52,7 +52,8 @@ export default function MyStatutoryDocumentsPage() {
   const fetchDocuments = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/statutory/my-documents')
+      const response = await apiClient.get('/api/hr/statutory/my-documents')
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         const docsData = Array.isArray(result.data) ? result.data : []

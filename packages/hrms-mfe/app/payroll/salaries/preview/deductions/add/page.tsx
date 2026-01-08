@@ -61,17 +61,15 @@ function AddDeductionContent() {
       setSaving(true)
       setMessage(null)
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/salary/deductions', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeCode,
-          month: parseInt(month.toString()),
-          year: parseInt(year.toString()),
-          type: formData.type,
-          amount: parseFloat(formData.amount)
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/payroll/salary/deductions', {
+        employeeCode,
+        month: parseInt(month.toString()),
+        year: parseInt(year.toString()),
+        type: formData.type,
+        amount: parseFloat(formData.amount)
       })
+      const result = { success: true, data: response.data }
       const data = result
 
       if (result.success) {

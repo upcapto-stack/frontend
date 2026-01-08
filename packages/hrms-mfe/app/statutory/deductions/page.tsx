@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   ArrowLeft,
   Loader2,
@@ -68,7 +68,10 @@ export default function StatutoryDeductionsPage() {
       if (selectedYear) params.append('year', selectedYear)
       if (selectedPeriod !== 'all') params.append('period', selectedPeriod)
 
-      const result = await safeFetch(`/api/hr/statutory/deductions?${params.toString()}`)
+      const response = await apiClient.get('/api/hr/statutory/deductions', {
+        params: Object.fromEntries(params)
+      })
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         const data = result.data.deductions || []

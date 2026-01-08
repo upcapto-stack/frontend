@@ -68,8 +68,9 @@ export default function BenefitsAnalyticsPage() {
       try {
         setLoading(true)
         
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch('/api/benefits/analytics')
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const response = await apiClient.get('/api/benefits/analytics')
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setAnalyticsData(result.data)

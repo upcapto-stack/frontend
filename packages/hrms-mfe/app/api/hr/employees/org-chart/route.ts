@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader, createFetchOptions, handleApiError } from '@/lib/api-route-helpers'
 // API Configuration
 
 // GET /api/hr/employees/org-chart - Get organization chart
@@ -23,41 +24,84 @@ export async function GET(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch organization chart from backend endpoint')
+        console.log('🔍 Trying to fetch organization chart from backend endpoint:', backendUrl)
+        console.log('   Auth header:', getAuthHeader(request) ? 'Present' : 'Missing')
         
         response = await fetch(backendUrl, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
-          },
-          credentials: 'include',
+          ...createFetchOptions(request), // Uses getAuthHeader internally and includes credentials
           signal: AbortSignal.timeout(10000)
         })
 
-        if (response.ok) {
+        // Handle non-JSON responses
+        const contentType = response.headers.get('content-type') || ''
+        
+        if (contentType.includes('application/json')) {
           const result = await response.json()
-          console.log('✅ Successfully fetched organization chart from backend endpoint')
-          return NextResponse.json({
-            success: true,
-            data: result.data || result,
-            message: result.message || 'Organization chart retrieved successfully'
-          })
+          
+          if (response.ok) {
+            console.log('✅ Successfully fetched organization chart from backend endpoint')
+            return NextResponse.json({
+              success: true,
+              data: result.data || result,
+              message: result.message || 'Organization chart retrieved successfully'
+            })
+          } else {
+            console.error(`❌ Backend returned ${response.status}:`, JSON.stringify(result, null, 2))
+            // For client errors (400, 401, 403), don't try next endpoint
+            if (response.status === 400 || response.status === 401 || response.status === 403) {
+              return NextResponse.json({
+                success: false,
+                error: result.error || result.message || 'Request failed',
+                message: result.message || `Backend returned ${response.status}`
+              }, { status: response.status })
+            }
+            // For server errors (500, 503), try next endpoint
+            continue
+          }
+        } else {
+          const text = await response.text()
+          console.error(`❌ Backend returned non-JSON (${response.status}):`, text.substring(0, 200))
+          
+          if (response.status === 400 || response.status === 401 || response.status === 403) {
+            return NextResponse.json({
+              success: false,
+              error: 'Backend returned invalid response',
+              message: `Backend returned ${response.status}: ${text.substring(0, 100)}`
+            }, { status: response.status })
+          }
+          
+          continue
         }
       } catch (error) {
         lastError = error as Error
-        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
+        
+        // Check for SSL certificate errors
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+        if (errorMessage.includes('certificate') || errorMessage.includes('SSL') || errorMessage.includes('TLS') || errorMessage.includes('CERT')) {
+          console.warn('⚠️ SSL certificate error (development mode):', errorMessage)
+          // In development, continue to next endpoint
+          continue
+        }
+        
+        console.warn('❌ Failed to fetch from backend endpoint:', errorMessage)
         continue
       }
     }
 
     // All backend endpoints failed
     console.error(`All backend endpoints failed for organization chart. Last error:`, lastError?.message)
+    
+    // Use standardized error handling
+    if (lastError) {
+      const { status, response: errorResponse } = handleApiError(lastError)
+      return NextResponse.json({
+        ...errorResponse,
+        error: errorResponse.error || 'Failed to fetch organization chart from backend',
+        message: errorResponse.message || 'Backend API is unavailable. Please try again later.'
+      }, { status })
+    }
+    
     return NextResponse.json(
       { 
         success: false, 
@@ -69,14 +113,15 @@ export async function GET(request: NextRequest) {
 
   } catch (error) {
     console.error('Error fetching organization chart:', error)
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Failed to fetch organization chart',
-        message: 'Internal server error'
-      },
-      { status: 500 }
-    )
+    
+    // Use standardized error handling
+    const { status, response: errorResponse } = handleApiError(error as Error)
+    
+    return NextResponse.json({
+      ...errorResponse,
+      error: errorResponse.error || 'Failed to fetch organization chart',
+      message: errorResponse.message || 'Internal server error'
+    }, { status })
   }
 }
 

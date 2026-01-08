@@ -1,10 +1,13 @@
 'use client'
 
+// Force dynamic rendering to avoid SSR issues with auth
+export const dynamic = 'force-dynamic'
+
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuthClient as useAuth } from '@etelios/shared'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -91,7 +94,7 @@ interface StaffMember {
 }
 
 export default function StoreDashboardPage() {
-  const { user, isAuthenticated, loading } = useAuth()
+  const { user, isAuthenticated, loading, isReady } = useAuth()
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('overview')
   const [storeInfo, setStoreInfo] = useState<StoreInfo | null>(null)
@@ -102,12 +105,12 @@ export default function StoreDashboardPage() {
   const [loadingData, setLoadingData] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
-  // Redirect to login if not authenticated
+  // CRITICAL FIX: Only redirect if auth is ready AND not authenticated
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
+    if (isReady && !loading && !isAuthenticated) {
       router.push('/auth/login')
     }
-  }, [loading, isAuthenticated, router])
+  }, [isReady, loading, isAuthenticated, router])
 
   // Check if user has store permissions
   useEffect(() => {

@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, forwardRef } from 'react'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 
 // Responsive Form Container
 interface ResponsiveFormProps {

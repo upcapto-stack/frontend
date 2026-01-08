@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
-import { mockEmployees } from '@/lib/mock-employees'
 
 // API Configuration - Uses environment variables
 // POST /api/employees/bulk-import/process - Process selected records

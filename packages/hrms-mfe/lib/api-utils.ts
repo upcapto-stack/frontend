@@ -46,6 +46,116 @@ export async function safeJsonParse<T = any>(response: Response): Promise<ApiRes
 }
 
 /**
+ * Get auth token from Zustand store (replaces localStorage reads)
+ * Uses centralized auth store as single source of truth
+ * PERFORMANCE: Waits for store to be ready if needed
+ */
+function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null
+  
+  try {
+    // Import dynamically to avoid circular dependencies
+    const { useAuthStore } = require('@etelios/shared/stores')
+    const store = useAuthStore.getState()
+    
+    // PERFORMANCE: If store is ready and has token, return immediately
+    if (store.isReady && store.token) {
+      return store.token
+    }
+    
+    // If store not ready but token exists (from sync bootstrap), use it
+    if (store.token) {
+      return store.token
+    }
+    
+    // Fallback to localStorage for backward compatibility
+    // This handles cases where store hasn't hydrated yet
+    const token = localStorage.getItem('access_token')
+    if (token && token.trim() && !token.includes('mock') && !token.startsWith('mock-')) {
+      return token
+    }
+    
+    return null
+  } catch (error) {
+    // Fallback to localStorage for backward compatibility during migration
+    console.warn('[api-utils] Failed to get token from store, falling back to localStorage:', error)
+    const token = localStorage.getItem('access_token')
+    return token && token.trim() && !token.includes('mock') && !token.startsWith('mock-') ? token : null
+  }
+}
+
+/**
+ * Normalize API URL to prevent double prefixes
+ * Handles various URL formats and ensures correct /api/ prefix
+ * IMPORTANT: In browser, always route through Next.js API proxy to avoid SSL errors
+ */
+function normalizeApiUrl(url: string): string {
+  // In browser, never use direct backend URLs - always route through Next.js API proxy
+  if (typeof window !== 'undefined') {
+    // If it's an absolute URL pointing to backend, convert to relative API route
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      // Extract the path from the backend URL
+      const urlObj = new URL(url)
+      const path = urlObj.pathname
+      
+      // If path starts with /api/, use it directly
+      if (path.startsWith('/api/')) {
+        return path
+      }
+      
+      // If path starts with /hr/, /auth/, etc., prepend /api
+      if (path.match(/^\/(hr|auth|attendance|payroll|jts|benefits|training|documents|employees|stores|departments|leaves|roster|compliance|statutory|letters|transfers|incentive|dashboard|settings|recruitment|time-tracking)\//)) {
+        return `/api${path}`
+      }
+      
+      // Otherwise, try to construct API path
+      // Remove /api if already present in path
+      const cleanPath = path.replace(/^\/api/, '')
+      return `/api${cleanPath}`
+    }
+  }
+  
+  // Server-side: Allow absolute URLs (Next.js API routes can handle SSL)
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    // Only allow direct backend URLs on server-side
+    if (typeof window === 'undefined') {
+      return url
+    }
+    // Client-side: Should not reach here, but fallback to relative path
+    const urlObj = new URL(url)
+    const path = urlObj.pathname
+    return path.startsWith('/api/') ? path : `/api${path}`
+  }
+  
+  // Already starts with /api/ - use as-is (prevent double prefix)
+  if (url.startsWith('/api/')) {
+    return url
+  }
+  
+  // Starts with / but not /api/ - check if it's an API path
+  if (url.startsWith('/')) {
+    // If path looks like an API path (hr/, auth/, attendance/, etc.), prepend /api
+    if (url.match(/^\/(hr|auth|attendance|payroll|jts|benefits|training|documents|employees|stores|departments|leaves|roster|compliance|statutory|letters|transfers|incentive|dashboard|settings|recruitment|time-tracking)\//)) {
+      return `/api${url}`
+    }
+    // Otherwise, assume it's a frontend route
+    return url
+  }
+  
+  // Relative path - prepend /api/hr
+  return `/api/hr/${url}`
+}
+
+/**
+ * @deprecated
+ * safeFetch is legacy and should only be used in Next.js API routes (server-side).
+ * 
+ * For client-side requests, use apiClient from @etelios/shared/lib/api-client instead.
+ * 
+ * Migration example:
+ * ❌ BEFORE: const result = await safeFetch('/api/hr/employees')
+ * ✅ AFTER:  const response = await apiClient.get('/api/hr/employees')
+ * 
  * Safe fetch wrapper that handles JSON parsing errors and uses environment variables
  * Uses Next.js API routes as proxy to avoid CORS issues
  * 
@@ -59,31 +169,15 @@ export async function safeFetch<T = any>(
   const requestId = `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
   const startTime = Date.now()
   
+  // Initialize fullUrl outside try block to ensure it's always defined in catch
+  let fullUrl: string = url
+  
   try {
-    // Use relative URLs to go through Next.js API routes (avoids CORS)
-    // Next.js API routes run server-side and proxy to backend
-    let fullUrl = url
-    
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      // If starts with /api/, use as-is (Next.js API route will proxy to backend)
-      if (url.startsWith('/api/')) {
-        // Use relative URL - Next.js will handle proxying to backend
-        // Example: /api/hr/employees → Next.js route → https://98.70.245.87/api/hr/employees
-        fullUrl = url
-      } else if (url.startsWith('/')) {
-        // Absolute path starting with / but not /api/ - prepend /api
-        fullUrl = `/api${url}`
-      } else {
-        // Relative path - prepend /api/hr
-        fullUrl = `/api/hr/${url}`
-      }
-    }
+    // Normalize URL to prevent double prefixes
+    fullUrl = normalizeApiUrl(url)
 
-    // Get auth token from localStorage (client-side only)
-    let authToken: string | null = null
-    if (typeof window !== 'undefined') {
-      authToken = localStorage.getItem('access_token') || localStorage.getItem('accessToken')
-    }
+    // Get auth token using centralized function
+    const authToken = getAuthToken()
 
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT)
@@ -96,11 +190,14 @@ export async function safeFetch<T = any>(
     }
 
     // Enhanced logging
+    // Note: hasAuth: false is expected for HttpOnly cookies (can't be read by JavaScript)
+    // Server-side API routes will read from cookies automatically
     console.log(`🌐 [safeFetch:${requestId}] Request:`, {
       url: fullUrl,
       method: options?.method || 'GET',
       hasAuth: !!authToken,
       authTokenPreview: authToken ? `${authToken.substring(0, 20)}...` : 'none',
+      note: !authToken ? 'Token in HttpOnly cookie - server will read from cookies' : 'Token from localStorage',
       hasBody: !!options?.body,
       bodyPreview: options?.body ? (typeof options.body === 'string' ? options.body.substring(0, 200) : '[FormData/Blob]') : undefined
     })
@@ -108,7 +205,8 @@ export async function safeFetch<T = any>(
     const response = await fetch(fullUrl, {
       ...options,
       signal: controller.signal,
-      headers
+      headers,
+      credentials: 'include', // CRITICAL: Include cookies (access_token HttpOnly cookie)
     })
     
     clearTimeout(timeoutId)
@@ -146,11 +244,12 @@ export async function safeFetch<T = any>(
       }
     }
     
-    // Handle 503 Service Unavailable
+    // Handle 503 Service Unavailable - may be temporary, log for debugging
     if (response.status === 503) {
       console.error(`❌ [safeFetch:${requestId}] 503 Service Unavailable:`, {
         url: fullUrl,
-        backendUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'Not configured'
+        backendUrl: process.env.NEXT_PUBLIC_API_BASE_URL || 'Not configured',
+        hasAuth: !!authToken
       })
       
       return {
@@ -172,11 +271,19 @@ export async function safeFetch<T = any>(
     const parsedResult = await safeJsonParse<T>(response)
     
     if (!parsedResult.success) {
+      // Enhanced error logging for parse errors
       console.error(`❌ [safeFetch:${requestId}] Parse/Response Error:`, {
         url: fullUrl,
         status: response.status,
+        statusText: response.statusText,
         error: parsedResult.error,
-        message: parsedResult.message
+        message: parsedResult.message,
+        contentType: response.headers.get('content-type'),
+        note: parsedResult.error === 'Server returned HTML instead of JSON'
+          ? 'Backend returned HTML instead of JSON - endpoint may not exist or server error page'
+          : parsedResult.error === 'Failed to parse JSON response'
+          ? 'Response may not be valid JSON - check backend response format'
+          : 'Request failed - check error message above'
       })
     } else {
       console.log(`✅ [safeFetch:${requestId}] Success:`, {
@@ -209,6 +316,38 @@ export async function safeFetch<T = any>(
       name: error instanceof Error ? error.name : 'Unknown',
       stack: error instanceof Error ? error.stack : undefined,
       cause: error instanceof Error && 'cause' in error ? error.cause : undefined
+    }
+    
+    // Check for SSL certificate errors
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    const isSSLError = errorMessage.includes('certificate') || 
+                      errorMessage.includes('SSL') || 
+                      errorMessage.includes('TLS') || 
+                      errorMessage.includes('CERT') ||
+                      errorMessage.includes('ERR_CERT_AUTHORITY_INVALID') ||
+                      errorMessage.includes('ERR_CERT_COMMON_NAME_INVALID')
+    
+    if (isSSLError && typeof window !== 'undefined') {
+      console.error(`❌ [safeFetch:${requestId}] SSL Certificate Error (Browser):`, {
+        url: fullUrl,
+        error: errorDetails,
+        duration: `${duration}ms`,
+        note: 'Browser cannot bypass SSL validation. Use Next.js API proxy instead of direct backend URLs.',
+        suggestion: 'Use relative API paths like "/api/hr/employees" instead of absolute URLs like "https://98.70.245.87/api/hr/employees"'
+      })
+      
+      return {
+        success: false,
+        error: 'SSL certificate error',
+        message: 'Cannot connect to backend due to SSL certificate issue. Please use API proxy routes (e.g., /api/hr/...) instead of direct backend URLs.',
+        _debug: {
+          requestId,
+          url: fullUrl,
+          duration: `${duration}ms`,
+          errorDetails,
+          suggestion: 'Use relative API paths like "/api/hr/employees" instead of absolute URLs like "https://98.70.245.87/api/hr/employees"'
+        }
+      }
     }
     
     console.error(`❌ [safeFetch:${requestId}] Network Error:`, {

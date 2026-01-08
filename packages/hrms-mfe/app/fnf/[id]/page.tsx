@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2, DollarSign, Download } from 'lucide-react'
 
 export default function FnFDetailPage() {
@@ -25,7 +25,8 @@ export default function FnFDetailPage() {
   const fetchCase = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch(`/api/hr/fnf/${caseId}`)
+      const response = await apiClient.get(`/api/hr/fnf/${caseId}`)
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         setFnFCase(result.data)

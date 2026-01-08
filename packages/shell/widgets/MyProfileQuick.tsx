@@ -9,7 +9,7 @@
 
 import { Card, CardContent } from '@/components/ui/card'
 import { User, Mail, Building2 } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth } from '@etelios/shared'
 import type { User as UserType } from '@/lib/rbac'
 
 interface MyProfileQuickProps {

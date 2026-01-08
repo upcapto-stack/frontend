@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader, createFetchOptions } from '@/lib/api-route-helpers'
 // API Configuration
 
 // GET /api/hr/stores - Get all stores
@@ -34,22 +35,17 @@ export async function GET(request: NextRequest) {
     let response: Response | null = null
     let lastError: Error | null = null
 
+    // Get auth header from cookies or headers
+    const authHeader = getAuthHeader(request)
+    
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch stores from backend endpoint')
+        console.log('🔍 Trying to fetch stores from backend endpoint:', backendUrl)
+        console.log('   Auth header:', authHeader ? 'Present' : 'Missing')
         
         response = await fetch(backendUrl, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
-          },
-          credentials: 'include',
+          ...createFetchOptions(request), // Uses getAuthHeader internally and includes credentials
           signal: AbortSignal.timeout(10000)
         })
 
@@ -186,7 +182,7 @@ export async function POST(request: NextRequest) {
     console.log('📤 [POST /api/hr/stores] Received request body:', JSON.stringify(body, null, 2))
     
     // Transform frontend format to backend format
-    // Frontend sends: { name, code, address: { street, city, state, zipCode }, contact: { phone, email } }
+    // Frontend sends: { name, code, address: { street, city, state, zipCode }, contact: { phone, email }, googleMapsUrl }
     // Backend expects: { name, code, address (string or object), phone, email, ... }
     const backendPayload: any = {
       name: body.name,
@@ -209,6 +205,8 @@ export async function POST(request: NextRequest) {
       // Coordinates
       latitude: body.coordinates?.latitude || body.latitude,
       longitude: body.coordinates?.longitude || body.longitude,
+      // Google Maps URL
+      googleMapsUrl: body.googleMapsUrl || body.google_maps_url,
       // Status
       status: body.status || 'ACTIVE',
       // Geofence

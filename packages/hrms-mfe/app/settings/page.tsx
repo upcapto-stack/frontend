@@ -41,7 +41,7 @@ import {
   Zap
 } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { apiClient, getErrorMessage } from '@etelios/shared'
 
 export default function HRSettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
@@ -107,7 +107,10 @@ export default function HRSettingsPage() {
     try {
       setLoadingBranches(true)
       // OPTIMIZED: Use pagination for stores list
-      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
+      const response = await apiClient.get('/api/hr/stores', {
+        params: { limit: 200, page: 1 }
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const branchesData = Array.isArray(result.data) ? result.data : (result.data.stores || result.data.branches || [])
         setBranches(branchesData.map((b: any) => ({
@@ -125,7 +128,8 @@ export default function HRSettingsPage() {
 
   const fetchWorkforceSettings = async () => {
     try {
-      const result = await safeFetch('/api/roster/settings')
+      const response = await apiClient.get('/api/roster/settings')
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const settingsData = Array.isArray(result.data) ? result.data : []
         const settingsMap: Record<string, any> = {}
@@ -185,10 +189,8 @@ export default function HRSettingsPage() {
       setSavingWorkforce(true)
       const branchSettings = getBranchWorkforceSettings(branchId)
       
-      const result = await safeFetch('/api/roster/settings', {
-        method: 'POST',
-        body: JSON.stringify(branchSettings)
-      })
+      const response = await apiClient.post('/api/roster/settings', branchSettings)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setWorkforceSettings(prev => ({ ...prev, [branchId]: branchSettings }))
@@ -307,7 +309,10 @@ export default function HRSettingsPage() {
       const categories = ['general', 'employee', 'organization', 'notifications', 'security', 'payroll', 'attendance']
       
       for (const category of categories) {
-        const result = await safeFetch(`/api/settings?category=${category}`)
+        const response = await apiClient.get('/api/settings', {
+          params: { category }
+        })
+        const result = { success: true, data: response.data }
         if (result.success && result.data) {
           switch (category) {
             case 'general':
@@ -377,9 +382,7 @@ export default function HRSettingsPage() {
           settingsToSave = attendanceSettings
           category = 'attendance'
           // Use attendance-specific API endpoint
-          const attendanceResult = await safeFetch('/api/attendance/settings', {
-            method: 'POST',
-            body: JSON.stringify({
+          const attendanceResponse = await apiClient.post('/api/attendance/settings', {
               workingHours: {
                 defaultWorkHours: attendanceSettings.defaultWorkHours,
                 enableFlexibleTimings: attendanceSettings.enableFlexibleTimings,
@@ -397,7 +400,7 @@ export default function HRSettingsPage() {
                 enableCompOff: attendanceSettings.enableCompOff
               }
             })
-          })
+          const attendanceResult = { success: true, data: attendanceResponse.data }
           
           if (attendanceResult.success) {
             setSettingsMessage({ 
@@ -415,13 +418,11 @@ export default function HRSettingsPage() {
       }
 
       // Save to backend (for all other categories except attendance)
-      const result = await safeFetch('/api/settings', {
-        method: 'POST',
-        body: JSON.stringify({
-          category,
-          settings: settingsToSave
-        })
+      const response = await apiClient.post('/api/settings', {
+        category,
+        settings: settingsToSave
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setSettingsMessage({ 

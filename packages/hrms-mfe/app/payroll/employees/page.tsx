@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -49,14 +50,17 @@ export default function EmployeeSalaryManagementPage() {
         if (selectedStatus && selectedStatus !== 'All') params.append('status', selectedStatus)
         if (selectedLocation && selectedLocation !== 'All') params.append('location', selectedLocation)
 
-        const result = await safeFetch(`/api/payroll/employees?${params}`)
+        const response = await apiClient.get('/api/payroll/employees', {
+          params: Object.fromEntries(params)
+        })
+        const result = response.data
         
-        if (result.success) {
-          setEmployees(result.data)
+        if (result) {
+          const employeesData = Array.isArray(result) ? result : (result.employees || result.data || [])
+          setEmployees(employeesData)
           setPagination(result.pagination || pagination)
-        } else {
-          }
-      } catch (error) {
+        }
+      } catch (error: any) {
         console.error('Error fetching employee salaries:', error)
       } finally {
         setLoading(false)

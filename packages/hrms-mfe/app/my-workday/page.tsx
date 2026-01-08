@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -73,29 +73,8 @@ interface Task {
   dueDate?: string
 }
 
-// Helper to get current employee ID
-function getCurrentEmployeeId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.employeeId || user.id || user.userId || null
-    }
-    // Try from token
-    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token')
-    if (token) {
-      const parts = token.split('.')
-      if (parts.length === 3) {
-        const payload = JSON.parse(atob(parts[1]))
-        return payload.employeeId || payload.sub || payload.userId || null
-      }
-    }
-  } catch (e) {
-    console.warn('Error getting employee ID:', e)
-  }
-  return null
-}
+// Import auth helpers (replaces localStorage reads)
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 export default function MyWorkdayPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'roster' | 'attendance' | 'timing' | 'tasks'>('overview')
@@ -172,9 +151,12 @@ export default function MyWorkdayPage() {
 
   const fetchTodayRoster = async (empId: string, date: string) => {
     try {
-      const result = await safeFetch(`/api/roster?date=${date}&employeeId=${empId}`)
-      if (result.success && result.data?.roster?.length > 0) {
-        setTodayRoster(result.data.roster[0])
+      const response = await apiClient.get('/api/roster', {
+        params: { date, employeeId: empId }
+      })
+      const result = response.data
+      if (result?.roster?.length > 0) {
+        setTodayRoster(result.roster[0])
       }
     } catch (error) {
       console.error('Error fetching roster:', error)
@@ -183,9 +165,13 @@ export default function MyWorkdayPage() {
 
   const fetchTodayAttendance = async (empId: string, date: string) => {
     try {
-      const result = await safeFetch(`/api/attendance?date=${date}&employeeId=${empId}`)
-      if (result.success && result.data?.length > 0) {
-        setTodayAttendance(result.data[0])
+      const response = await apiClient.get('/api/attendance', {
+        params: { date, employeeId: empId }
+      })
+      const result = response.data
+      const data = Array.isArray(result) ? result : (result?.data || [])
+      if (data.length > 0) {
+        setTodayAttendance(data[0])
       }
     } catch (error) {
       console.error('Error fetching attendance:', error)
@@ -194,15 +180,16 @@ export default function MyWorkdayPage() {
 
   const fetchTodayTimeEntries = async (empId: string, date: string) => {
     try {
-      const result = await safeFetch(`/api/time-tracking?employeeId=${empId}&date=${date}`)
-      if (result.success && result.data) {
-        const entries = Array.isArray(result.data) ? result.data : result.data.data || []
-        setTodayTimeEntries(entries)
-        // Find active timer
-        const active = entries.find((e: TimeEntry) => e.status === 'running')
-        if (active) {
-          setActiveTimer(active)
-        }
+      const response = await apiClient.get('/api/time-tracking', {
+        params: { employeeId: empId, date }
+      })
+      const result = response.data
+      const entries = Array.isArray(result) ? result : (result?.data || [])
+      setTodayTimeEntries(entries)
+      // Find active timer
+      const active = entries.find((e: TimeEntry) => e.status === 'running')
+      if (active) {
+        setActiveTimer(active)
       }
     } catch (error) {
       console.error('Error fetching time entries:', error)
@@ -231,9 +218,12 @@ export default function MyWorkdayPage() {
       weekStart.setDate(weekStart.getDate() - weekStart.getDay())
       const weekStartStr = weekStart.toISOString().split('T')[0]
       
-      const timeResult = await safeFetch(`/api/time-tracking?employeeId=${empId}&startDate=${weekStartStr}`)
-      if (timeResult.success && timeResult.data) {
-        const entries = Array.isArray(timeResult.data) ? timeResult.data : timeResult.data.data || []
+      const timeResponse = await apiClient.get('/api/time-tracking', {
+        params: { employeeId: empId, startDate: weekStartStr }
+      })
+      const timeResult = timeResponse.data
+      if (timeResult) {
+        const entries = Array.isArray(timeResult) ? timeResult : (timeResult.data || [])
         const weeklyHours = entries
           .filter((e: TimeEntry) => e.status === 'completed')
           .reduce((sum: number, e: TimeEntry) => sum + (e.duration || 0), 0) / 60
@@ -245,9 +235,12 @@ export default function MyWorkdayPage() {
       monthStart.setDate(1)
       const monthStartStr = monthStart.toISOString().split('T')[0]
       
-      const attendanceResult = await safeFetch(`/api/attendance?employeeId=${empId}&startDate=${monthStartStr}`)
-      if (attendanceResult.success && attendanceResult.data) {
-        const records = Array.isArray(attendanceResult.data) ? attendanceResult.data : []
+      const attendanceResponse = await apiClient.get('/api/attendance', {
+        params: { employeeId: empId, startDate: monthStartStr }
+      })
+      const attendanceResult = attendanceResponse.data
+      if (attendanceResult) {
+        const records = Array.isArray(attendanceResult) ? attendanceResult : (attendanceResult.data || [])
         const presentDays = records.filter((r: AttendanceRecord) => r.status === 'Present').length
         setStats(prev => ({ ...prev, monthlyAttendance: presentDays }))
       }
@@ -280,26 +273,21 @@ export default function MyWorkdayPage() {
         ? `${currentLocation.lat}, ${currentLocation.lng}`
         : 'Location not available'
 
-      const result = await safeFetch('/api/attendance', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeId,
-          date: today,
-          checkIn: now,
-          status: 'Present',
-          location: locationStr,
-          source: 'self_service'
-        })
+      const response = await apiClient.post('/api/attendance', {
+        employeeId,
+        date: today,
+        checkIn: now,
+        status: 'Present',
+        location: locationStr,
+        source: 'self_service'
       })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         await fetchTodayAttendance(employeeId, today)
         // Auto-sync with roster if exists
         if (todayRoster) {
-          await safeFetch('/api/roster/sync-attendance', {
-            method: 'POST',
-            body: JSON.stringify({ date: today, employeeId })
-          })
+          await apiClient.post('/api/roster/sync-attendance', { date: today, employeeId })
         }
       }
     } catch (error) {
@@ -318,17 +306,15 @@ export default function MyWorkdayPage() {
       
       // Stop any active timers first
       if (activeTimer) {
-        await safeFetch(`/api/time-tracking/${activeTimer.id}/stop`, { method: 'POST' })
+        await apiClient.post(`/api/time-tracking/${activeTimer.id}/stop`, {})
       }
 
-      const result = await safeFetch(`/api/attendance/${todayAttendance.id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          checkOut: now
-        })
+      const response = await apiClient.put(`/api/attendance/${todayAttendance.id}`, {
+        checkOut: now
       })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         await fetchTodayAttendance(employeeId, new Date().toISOString().split('T')[0])
         await fetchTodayTimeEntries(employeeId, new Date().toISOString().split('T')[0])
       }
@@ -348,13 +334,10 @@ export default function MyWorkdayPage() {
         await jtsClient.startTimer(taskId)
       } else {
         // Start general time tracking
-        const result = await safeFetch('/api/time-tracking/start', {
-          method: 'POST',
-          body: JSON.stringify({
-            employeeId,
-            projectName: 'General Work',
-            task: 'Daily Tasks'
-          })
+        await apiClient.post('/api/time-tracking/start', {
+          employeeId,
+          projectName: 'General Work',
+          task: 'Daily Tasks'
         })
       }
       await fetchTodayTimeEntries(employeeId, new Date().toISOString().split('T')[0])
@@ -367,7 +350,7 @@ export default function MyWorkdayPage() {
     if (!activeTimer || !employeeId) return
 
     try {
-      await safeFetch(`/api/time-tracking/${activeTimer.id}/stop`, { method: 'POST' })
+      await apiClient.post(`/api/time-tracking/${activeTimer.id}/stop`, {})
       await fetchTodayTimeEntries(employeeId, new Date().toISOString().split('T')[0])
     } catch (error) {
       console.error('Error stopping timer:', error)

@@ -11,7 +11,7 @@ import {
   Check,
   Loader2
 } from 'lucide-react'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 
 export default function EditPolicyPage() {
@@ -52,7 +52,8 @@ export default function EditPolicyPage() {
     const fetchPolicy = async () => {
       try {
         setIsLoading(true)
-        const result = await safeFetch(`/api/compliance/policies/${policyId}`)
+        const response = await apiClient.get(`/api/compliance/policies/${policyId}`)
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           const policy = result.data
@@ -106,23 +107,21 @@ export default function EditPolicyPage() {
     setIsSaving(true)
     
     try {
-      const result = await safeFetch(`/api/compliance/policies/${policyId}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          name: formData.policyName,
-          code: formData.policyCode,
-          type: formData.policyType,
-          description: formData.description,
-          department: formData.department || 'All',
-          effectiveDate: formData.effectiveDate,
-          expiryDate: formData.expiryDate || null,
-          complianceLevel: formData.complianceLevel,
-          priority: formData.priority || (formData.complianceLevel === 'Critical' ? 'HIGH' : formData.complianceLevel === 'High' ? 'HIGH' : 'MEDIUM'),
-          content: formData.policyContent,
-          mandatory: formData.mandatory,
-          trainingRequired: formData.trainingRequired
-        })
+      const response = await apiClient.put(`/api/compliance/policies/${policyId}`, {
+        name: formData.policyName,
+        code: formData.policyCode,
+        type: formData.policyType,
+        description: formData.description,
+        department: formData.department || 'All',
+        effectiveDate: formData.effectiveDate,
+        expiryDate: formData.expiryDate || null,
+        complianceLevel: formData.complianceLevel,
+        priority: formData.priority || (formData.complianceLevel === 'Critical' ? 'HIGH' : formData.complianceLevel === 'High' ? 'HIGH' : 'MEDIUM'),
+        content: formData.policyContent,
+        mandatory: formData.mandatory,
+        trainingRequired: formData.trainingRequired
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Policy updated successfully')

@@ -56,13 +56,12 @@ export default function AddBenefitPage() {
       setSuccessMessage('')
 
       const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/benefits', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...formData,
-          cost: parseFloat(formData.cost)
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/benefits', {
+        ...formData,
+        cost: parseFloat(formData.cost)
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setSuccessMessage('Benefit created successfully!')

@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2 } from 'lucide-react'
-import { safeFetch } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 
 export default function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -25,11 +25,12 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         setLoading(true)
         setError(null)
         
-        const result = await safeFetch(`/api/employees/${resolvedParams.id}`)
+        const response = await apiUtils.get(`/api/hr/employees/${resolvedParams.id}`)
+        const result = response.data
         
-        if (result.success && result.data) {
+        if (result) {
           // Transform API data to match component expectations
-          const apiEmployee = result.data
+          const apiEmployee = result
           const transformedEmployee = {
             id: apiEmployee.id || resolvedParams.id,
             name: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || 'N/A',
@@ -39,7 +40,12 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
             department: apiEmployee.department || 'N/A',
             position: apiEmployee.designation || apiEmployee.position || 'N/A',
             store: apiEmployee.workLocation?.storeName || apiEmployee.store || 'N/A',
-            status: apiEmployee.status === 'ACTIVE' ? 'Active' : 
+            status: apiEmployee.status === 'active' ? 'Active' : 
+                    apiEmployee.status === 'inactive' ? 'Inactive' :
+                    apiEmployee.status === 'on-leave' ? 'On Leave' :
+                    apiEmployee.status === 'terminated' ? 'Terminated' :
+                    // Fallback for old uppercase format
+                    apiEmployee.status === 'ACTIVE' ? 'Active' : 
                     apiEmployee.status === 'INACTIVE' ? 'Inactive' :
                     apiEmployee.status === 'ON_LEAVE' ? 'On Leave' :
                     apiEmployee.status === 'TERMINATED' ? 'Terminated' : apiEmployee.status || 'Active',

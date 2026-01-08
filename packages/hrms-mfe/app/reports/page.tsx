@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, BarChart3, Download, Mail, Calendar, Users, TrendingUp, PieChart, FileText, Filter, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 
 interface Report {
   id: string
@@ -149,9 +149,12 @@ export default function HRReportsPage() {
         ...(filters.department && filters.department !== 'All Departments' && { department: filters.department })
       })
 
-      const result = await safeFetch(`/api/reports?${params.toString()}`)
+      const response = await apiClient.get('/api/reports', {
+        params: Object.fromEntries(params)
+      })
+      const result = response.data
 
-      if (result.success && result.data) {
+      if (result) {
         // Generate report ID and add to recent reports
         const newReportId = `RPT-${String(recentReports.length + 1).padStart(3, '0')}`
         const today = new Date().toISOString().split('T')[0]
@@ -171,12 +174,12 @@ export default function HRReportsPage() {
         setMessage({ type: 'success', text: 'Report generated successfully!' })
         setTimeout(() => setMessage(null), 3000)
       } else {
-        setMessage({ type: 'error', text: result.error || result.message || 'Failed to generate report' })
+        setMessage({ type: 'error', text: 'Failed to generate report' })
         setTimeout(() => setMessage(null), 3000)
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error generating report:', error)
-      setMessage({ type: 'error', text: 'Error generating report. Please try again.' })
+      setMessage({ type: 'error', text: error.response?.data?.error || error.response?.data?.message || error.message || 'Error generating report. Please try again.' })
       setTimeout(() => setMessage(null), 3000)
     } finally {
       setIsLoading(false)

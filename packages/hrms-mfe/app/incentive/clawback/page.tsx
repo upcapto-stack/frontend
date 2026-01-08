@@ -25,17 +25,15 @@ export default function ClawbackPage() {
     try {
       setLoading(true)
       
-      const result = await safeFetch('/api/hr/clawback/apply', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeId: formData.employeeId,
-          claimId: formData.claimId,
-          clawbackAmount: parseFloat(formData.clawbackAmount),
-          reason: formData.reason,
-          applicationType: formData.applicationType,
-          remarks: formData.remarks
-        })
+      const response = await apiClient.post('/api/hr/clawback/apply', {
+        employeeId: formData.employeeId,
+        claimId: formData.claimId,
+        clawbackAmount: parseFloat(formData.clawbackAmount),
+        reason: formData.reason,
+        applicationType: formData.applicationType,
+        remarks: formData.remarks
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Claw-back applied successfully')

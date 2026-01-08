@@ -12,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
 import { ArrowLeft, ArrowRight, Save, Briefcase, Building, DollarSign, Calendar, MapPin, Plus, X, User, Loader2 } from 'lucide-react'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { EmployeeService, DepartmentService } from '@etelios/shared/services/organization'
 import type { Department, Employee } from '@etelios/shared/services/organization'
 import { DatePicker } from '@etelios/shared/components/ui'
@@ -64,11 +64,13 @@ export default function OnboardingStep2Page() {
   const [eligibleManagers, setEligibleManagers] = useState<Employee[]>([])
   const [suggestedManager, setSuggestedManager] = useState<Employee | null>(null)
   const [loadingData, setLoadingData] = useState(false)
+  const [stores, setStores] = useState<Array<{ id: string; name: string; city?: string; state?: string; pincode?: string; address?: string }>>([])
 
-  // Fetch departments and employees on mount
+  // Fetch departments, employees, and stores on mount
   useEffect(() => {
     fetchDepartments()
     fetchEmployees()
+    fetchStores()
   }, [])
 
   // Update eligible managers when department changes
@@ -82,14 +84,43 @@ export default function OnboardingStep2Page() {
     }
   }, [formData.department, employees])
 
+  const fetchStores = async () => {
+    try {
+      const response = await apiClient.get('/api/hr/stores', {
+        params: { limit: 200, page: 1 }
+      })
+      const result = response.data
+      const storesData = Array.isArray(result) ? result : (result?.stores || result?.data || [])
+      
+      if (storesData && storesData.length > 0) {
+        const transformedStores = storesData.map((store: any) => ({
+          id: store.id || store.storeId || store.code || '',
+          name: store.name || store.storeName || '',
+          city: store.city || store.location?.city || '',
+          state: store.state || store.location?.state || '',
+          pincode: store.pincode || store.location?.pincode || '',
+          address: store.address || store.location?.address || ''
+        })).filter((s: any) => s.id && s.name)
+        
+        setStores(transformedStores)
+        console.log('✅ Fetched stores from API:', transformedStores.length)
+      } else {
+        console.warn('⚠️ No stores data in response, using empty list')
+        setStores([])
+      }
+    } catch (error) {
+      console.error('Error fetching stores:', error)
+      setStores([])
+    }
+  }
+
   const fetchDepartments = async () => {
     try {
       setLoadingData(true)
-      const result = await safeFetch('/api/hr/departments')
-      if (result.success && result.data) {
-        const depts: Department[] = Array.isArray(result.data) ? result.data : []
-        setDepartments(depts)
-      }
+      const response = await apiClient.get('/api/hr/departments')
+      const result = response.data
+      const depts: Department[] = Array.isArray(result) ? result : (Array.isArray(result?.data) ? result.data : [])
+      setDepartments(depts)
     } catch (err) {
       console.error('Error fetching departments:', err)
     } finally {
@@ -102,11 +133,12 @@ export default function OnboardingStep2Page() {
       // Optimized: Use pagination with reasonable limit for dropdown
       // Fetch first page with 200 records (enough for dropdown selection)
       // If more needed, can implement search/filter in dropdown
-      const result = await safeFetch('/api/hr/employees?status=ACTIVE&limit=200&page=1')
-      if (result.success && result.data) {
-        const emps: Employee[] = Array.isArray(result.data) ? result.data : result.data.employees || []
-        setEmployees(emps)
-      }
+      const response = await apiClient.get('/api/hr/employees', {
+        params: { status: 'ACTIVE', limit: 200, page: 1 }
+      })
+      const result = response.data
+      const emps: Employee[] = Array.isArray(result) ? result : (result?.employees || result?.data || [])
+      setEmployees(emps)
     } catch (err) {
       console.error('Error fetching employees:', err)
     }
@@ -124,18 +156,61 @@ export default function OnboardingStep2Page() {
     )
 
     if (department) {
+      // Try using EmployeeService first
       const managers = EmployeeService.getEligibleReportingManagers(
         department.id,
         null, // No employeeId yet (new employee)
         employees
       )
+      
+      // If no managers found, try fallback matching
+      if (managers.length === 0) {
+        console.warn('⚠️ No managers found using EmployeeService, trying fallback matching')
+        
+        // Fallback: Match by department name, code, or ID
+        const fallbackManagers = employees.filter(emp => {
+          const isActive = emp.status === 'ACTIVE' || emp.status === 'active' || !emp.status
+          const matchesDepartment = 
+            emp.departmentId === department.id ||
+            emp.departmentId === department.name ||
+            emp.departmentId === department.code ||
+            (emp.department && (
+              emp.department.id === department.id ||
+              emp.department.name === department.name ||
+              emp.department.code === department.code ||
+              emp.department.name === formData.department
+            )) ||
+            (typeof emp.department === 'string' && emp.department === formData.department)
+          
+          return isActive && matchesDepartment
+        })
+        
+        if (fallbackManagers.length > 0) {
+          console.log('✅ Found managers using fallback matching:', fallbackManagers.length)
+          setEligibleManagers(fallbackManagers)
+          return
+        }
+      }
+      
       setEligibleManagers(managers)
     } else {
-      // Fallback: filter by department name
-      const managers = employees.filter(emp => 
-        emp.departmentId === formData.department || 
-        (emp.department && emp.department.name === formData.department)
-      )
+      // Fallback: filter by department name (when department object not found)
+      console.warn('⚠️ Department object not found, using fallback matching by name')
+      const managers = employees.filter(emp => {
+        const isActive = emp.status === 'ACTIVE' || emp.status === 'active' || !emp.status
+        const matchesDepartment = 
+          emp.departmentId === formData.department || 
+          (emp.department && (
+            emp.department.name === formData.department ||
+            emp.department.id === formData.department ||
+            emp.department.code === formData.department
+          )) ||
+          (typeof emp.department === 'string' && emp.department === formData.department)
+        
+        return isActive && matchesDepartment
+      })
+      
+      console.log('✅ Found managers using fallback (no department object):', managers.length)
       setEligibleManagers(managers)
     }
   }
@@ -255,41 +330,50 @@ export default function OnboardingStep2Page() {
       return
     }
 
-    // Mock store data - in real app, fetch from API
-    const stores: { [key: string]: any } = {
-      'store1': {
-        id: 'store1',
-        name: 'Store #1 - Mumbai',
-        address: '123, Main Street, Mumbai, Maharashtra - 400001',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        pincode: '400001'
-      },
-      'store2': {
-        id: 'store2',
-        name: 'Store #2 - Delhi',
-        address: '456, Connaught Place, Delhi - 110001',
-        city: 'Delhi',
-        state: 'Delhi',
-        pincode: '110001'
-      }
+    // Handle "backoffice" and "office" options (not from API)
+    if (value === 'backoffice' || value === 'office') {
+      setFormData(prev => ({
+        ...prev,
+        store_id: value,
+        selected_store: {
+          id: value,
+          name: value === 'backoffice' ? 'Backoffice' : 'Office',
+          city: '',
+          state: '',
+          pincode: '',
+          address: ''
+        },
+        // Clear auto-filled work location so user can enter manually
+        work_location_city: prev.work_location_city || '',
+        work_location_state: prev.work_location_state || '',
+        work_location_pincode: prev.work_location_pincode || ''
+      }))
+      return
     }
 
-    const store = stores[value]
+    // Find store from fetched stores list
+    const store = stores.find(s => s.id === value)
     if (store) {
       setFormData(prev => ({
         ...prev,
         store_id: value,
-        selected_store: store,
-        work_location_city: store.city,
-        work_location_state: store.state,
-        work_location_pincode: store.pincode
+        selected_store: {
+          id: store.id,
+          name: store.name,
+          city: store.city || '',
+          state: store.state || '',
+          pincode: store.pincode || '',
+          address: store.address || ''
+        },
+        work_location_city: store.city || '',
+        work_location_state: store.state || '',
+        work_location_pincode: store.pincode || ''
       }))
     }
   }
 
   const handleManagerSelect = (managerId: string) => {
-    if (!managerId || managerId === 'none') {
+    if (!managerId || managerId === 'none' || managerId === 'loading') {
       setFormData(prev => ({
         ...prev,
         reporting_manager_id: '',
@@ -299,14 +383,23 @@ export default function OnboardingStep2Page() {
       return
     }
 
-    const manager = employees.find(emp => emp.id === managerId || emp.employeeId === managerId)
+    // Try to find manager in eligibleManagers first, then in all employees
+    let manager = eligibleManagers.find(emp => emp.id === managerId || emp.employeeId === managerId)
+    if (!manager) {
+      manager = employees.find(emp => emp.id === managerId || emp.employeeId === managerId)
+    }
+    
     if (manager) {
+      const managerName = manager.name || manager.fullName || `${manager.firstName || ''} ${manager.lastName || ''}`.trim()
       setFormData(prev => ({
         ...prev,
         reporting_manager_id: managerId,
-        reporting_manager_name: manager.name,
+        reporting_manager_name: managerName,
         selected_manager: manager
       }))
+      console.log('✅ Selected reporting manager:', { id: managerId, name: managerName })
+    } else {
+      console.warn('⚠️ Manager not found:', managerId, { eligibleCount: eligibleManagers.length, totalCount: employees.length })
     }
   }
 
@@ -650,8 +743,15 @@ export default function OnboardingStep2Page() {
                         <SelectItem value="none">None (Manual Entry)</SelectItem>
                         <SelectItem value="backoffice">Backoffice</SelectItem>
                         <SelectItem value="office">Office</SelectItem>
-                        <SelectItem value="store1">Store #1 - Mumbai</SelectItem>
-                        <SelectItem value="store2">Store #2 - Delhi</SelectItem>
+                        {stores.length > 0 ? (
+                          stores.map((store) => (
+                            <SelectItem key={store.id} value={store.id}>
+                              {store.name} {store.city ? `- ${store.city}` : ''}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="loading" disabled>Loading stores...</SelectItem>
+                        )}
                       </SelectContent>
                     </Select>
                     {errors.store_id && <p className="text-sm text-[#EF4444]">{errors.store_id}</p>}
@@ -738,38 +838,78 @@ export default function OnboardingStep2Page() {
                     <Select
                       value={formData.reporting_manager_id || 'none'}
                       onValueChange={handleManagerSelect}
-                      disabled={!formData.department || eligibleManagers.length === 0}
+                      disabled={!formData.department}
                     >
-                      <SelectTrigger className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}>
+                      <SelectTrigger 
+                        className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}
+                        onClick={() => {
+                          console.log('🔍 Reporting Manager Select clicked:', {
+                            department: formData.department,
+                            disabled: !formData.department,
+                            eligibleManagersCount: eligibleManagers.length,
+                            employeesCount: employees.length,
+                            suggestedManager: suggestedManager ? 'present' : 'none'
+                          })
+                        }}
+                      >
                         <SelectValue placeholder={
                           !formData.department 
                             ? "Select department first" 
                             : eligibleManagers.length === 0
-                            ? "No managers available in this department"
+                            ? "No employees available in this department"
                             : "Select Reporting Manager"
                         } />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-50">
                         <SelectItem value="none">None (Top-level employee)</SelectItem>
-                        {suggestedManager && (
-                          <SelectItem value={suggestedManager.id} className="bg-blue-50 dark:bg-blue-900/20">
+                        {suggestedManager && (suggestedManager.id || suggestedManager.employeeId) && (
+                          <SelectItem 
+                            value={String(suggestedManager.id || suggestedManager.employeeId)} 
+                            className="bg-blue-50 dark:bg-blue-900/20"
+                          >
                             <div className="flex items-center space-x-2">
                               <User className="h-4 w-4" />
-                              <span className="font-semibold">{suggestedManager.name} - {suggestedManager.designation}</span>
+                              <span className="font-semibold">
+                                {suggestedManager.name || suggestedManager.fullName || `${suggestedManager.firstName || ''} ${suggestedManager.lastName || ''}`.trim() || 'Unknown'}
+                              </span>
+                              {suggestedManager.designation && <span> - {suggestedManager.designation}</span>}
                               <span className="text-xs text-blue-600 dark:text-blue-400">(Suggested)</span>
                             </div>
                           </SelectItem>
                         )}
-                        {eligibleManagers
-                          .filter(emp => !suggestedManager || emp.id !== suggestedManager.id)
-                          .map((manager) => (
-                            <SelectItem key={manager.id} value={manager.id}>
-                              <div className="flex items-center space-x-2">
-                                <User className="h-4 w-4" />
-                                <span>{manager.name} - {manager.designation}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
+                        {eligibleManagers.length > 0 ? (
+                          eligibleManagers
+                            .filter(emp => {
+                              const empId = emp.id || emp.employeeId
+                              const suggestedId = suggestedManager?.id || suggestedManager?.employeeId
+                              return !suggestedManager || (empId !== suggestedId)
+                            })
+                            .map((manager) => {
+                              const managerId = manager.id || manager.employeeId
+                              if (!managerId) {
+                                console.warn('⚠️ Manager without ID:', manager)
+                                return null
+                              }
+                              const managerName = manager.name || manager.fullName || `${manager.firstName || ''} ${manager.lastName || ''}`.trim() || 'Unknown'
+                              return (
+                                <SelectItem key={String(managerId)} value={String(managerId)}>
+                                  <div className="flex items-center space-x-2">
+                                    <User className="h-4 w-4" />
+                                    <span>{managerName}</span>
+                                    {manager.designation && <span> - {manager.designation}</span>}
+                                    {manager.role && (
+                                      <span className="text-xs text-gray-500">({manager.role})</span>
+                                    )}
+                                  </div>
+                                </SelectItem>
+                              )
+                            })
+                            .filter(Boolean)
+                        ) : formData.department ? (
+                          <SelectItem value="no-employees" disabled>
+                            No employees found in this department. Try selecting a different department.
+                          </SelectItem>
+                        ) : null}
                       </SelectContent>
                     </Select>
                     {errors.reporting_manager_id && <p className="text-sm text-[#EF4444]">{errors.reporting_manager_id}</p>}

@@ -1,14 +1,14 @@
 'use client'
+export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Building2, Users, Shield, BarChart3, FileText, Calendar, Brain, Zap, Target, Sun, Moon, Monitor, ArrowRight, DollarSign, ShoppingCart, Package, Cpu, TrendingUp, Activity, Clock, CheckCircle, AlertTriangle, ArrowUpRight, ArrowDownRight, Bell, Settings, Search, Bell as BellIcon, FileText as FileTextIcon, UserPlus, Store, Warehouse, Truck, CreditCard, Receipt, PieChart, LineChart } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuthClient as useAuth } from '@etelios/shared'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { MockLoginButton } from '@/components/MockLoginButton'
 import { getHRMSUrl, getFinancialUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function Home() {
@@ -17,6 +17,8 @@ export default function Home() {
   const router = useRouter()
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [showDashboard, setShowDashboard] = useState(false)
+  // Track whether we've mounted on the client to avoid SSR/CSR markup mismatch
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     // Set a maximum timeout to prevent infinite loading
@@ -43,6 +45,11 @@ export default function Home() {
     }
   }, [])
 
+  // Mark component as mounted to allow client-only UI like spinners
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   // Also stop showing loading once auth check is complete
   useEffect(() => {
     if (!loading) {
@@ -54,6 +61,7 @@ export default function Home() {
   // Only redirect if user explicitly navigates (not on initial landing page load)
   useEffect(() => {
     // Check if user wants to skip landing page (via query param or session flag)
+    if (typeof window === 'undefined') return
     const skipLanding = new URLSearchParams(window.location.search).get('skipLanding') === 'true'
     const hasSeenLanding = sessionStorage.getItem('hasSeenLanding') === 'true'
     
@@ -66,9 +74,9 @@ export default function Home() {
         router.push('/super-admin')
         return
       }
-      // Admin/Tenant-admin → Separate tenant-admin dashboard
+      // Admin/Tenant-admin → Unified dashboard (consistent with login redirect)
       else if (role === 'admin' || role === 'tenant-admin') {
-        router.push('/tenant-admin')
+        router.push('/dashboard')
         return
       }
       // All other employees → Unified /dashboard with dynamic widgets
@@ -553,7 +561,9 @@ export default function Home() {
   // If checking auth, show loading (but with timeout to prevent infinite loading)
   // Only show loading if we're actually checking AND auth is still loading
   // The timeout will ensure we don't show loading forever
-  if (isCheckingAuth && loading) {
+  // Only render the client loading spinner after we've mounted so server and
+  // client HTML remain consistent during hydration.
+  if (mounted && isCheckingAuth && loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
@@ -692,9 +702,9 @@ export default function Home() {
                           router.push('/dashboard')
                         }
                       }
-                      // Admin/Tenant-admin → Separate tenant-admin dashboard
+                      // Admin/Tenant-admin → Unified dashboard (consistent with login redirect)
                       else if (role === 'admin' || role === 'tenant-admin') {
-                        router.push('/tenant-admin')
+                        router.push('/dashboard')
                       }
                       // All other employees → Unified /dashboard
                       else {

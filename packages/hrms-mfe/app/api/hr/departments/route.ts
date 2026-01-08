@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
-import { getHrApiUrl } from '@/lib/api-config-helper'
+import { getHrApiUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader, createFetchOptions, handleApiError } from '@/lib/api-route-helpers'
 
 /**
  * GET /api/hr/departments - Get departments list
@@ -10,23 +11,99 @@ export async function GET(request: NextRequest) {
   try {
     // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
-    const backendUrl = `${HR_API_URL}/departments`
+    
+    // Extract query parameters for pagination
+    const { searchParams } = new URL(request.url)
+    const page = searchParams.get('page') || '1'
+    const limit = searchParams.get('limit') || '200' // Default to 200 to get all departments
+    const search = searchParams.get('search') || ''
+    const status = searchParams.get('status') || ''
+    
+    // Build query parameters for backend
+    const params = new URLSearchParams()
+    if (page) params.append('page', page)
+    if (limit) params.append('limit', limit)
+    if (search) params.append('search', search)
+    if (status) params.append('status', status)
+    
+    const queryString = params.toString()
+    const backendUrl = `${HR_API_URL}/departments${queryString ? `?${queryString}` : ''}`
     
     console.log('🔄 Fetching departments from backend:', backendUrl)
+    console.log('📊 Pagination params:', { page, limit, search, status })
+    console.log('🔑 Auth header present:', !!getAuthHeader(request))
+    console.log('🌐 HR_API_URL:', HR_API_URL)
+    console.log('🌐 NEXT_PUBLIC_API_BASE_URL:', process.env.NEXT_PUBLIC_API_BASE_URL)
     
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    
-    // Forward request to backend with better error handling
-    // Note: Native fetch in Next.js doesn't support agent option
-    // SSL certificate handling is done via NODE_TLS_REJECT_UNAUTHORIZED env var
-    const response = await fetch(backendUrl, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authHeader ? { 'Authorization': authHeader } : {}),
-      },
-      signal: AbortSignal.timeout(30000), // 30 second timeout (increased for slow connections)
-    })
+    // Forward request to backend with standardized options
+    let response: Response
+    try {
+      response = await fetch(backendUrl, {
+        method: 'GET',
+        ...createFetchOptions(request),
+      })
+    } catch (fetchError: any) {
+      // Network error (connection refused, DNS error, SSL error, etc.)
+      console.error('❌ Network error connecting to backend:', fetchError.message)
+      console.error('   Error name:', fetchError.name)
+      console.error('   Error code:', (fetchError as any).code)
+      console.error('   Backend URL:', backendUrl)
+      
+      // Check for specific error types
+      const errorMessage = fetchError.message || String(fetchError)
+      if (errorMessage.includes('certificate') || errorMessage.includes('SSL') || errorMessage.includes('TLS')) {
+        return NextResponse.json({
+          success: false,
+          error: 'SSL Certificate Error',
+          message: 'Backend SSL certificate is invalid or self-signed. Please check backend configuration.',
+          _debug: {
+            backendUrl,
+            error: fetchError.message,
+            suggestion: 'Backend may need a valid SSL certificate or the frontend needs to accept self-signed certificates'
+          }
+        }, { status: 502 })
+      }
+      
+      if (errorMessage.includes('ECONNREFUSED') || errorMessage.includes('connection refused')) {
+        return NextResponse.json({
+          success: false,
+          error: 'Connection Refused',
+          message: 'Backend server is not reachable. Please check if the backend is running.',
+          _debug: {
+            backendUrl,
+            error: fetchError.message,
+            suggestion: 'Verify backend is running and accessible at the configured URL'
+          }
+        }, { status: 502 })
+      }
+      
+      if (errorMessage.includes('getaddrinfo') || errorMessage.includes('ENOTFOUND') || errorMessage.includes('DNS')) {
+        return NextResponse.json({
+          success: false,
+          error: 'DNS Resolution Failed',
+          message: 'Could not resolve backend hostname. Please check NEXT_PUBLIC_API_BASE_URL configuration.',
+          _debug: {
+            backendUrl,
+            error: fetchError.message,
+            configuredUrl: process.env.NEXT_PUBLIC_API_BASE_URL,
+            suggestion: 'Verify NEXT_PUBLIC_API_BASE_URL is correct in .env.local'
+          }
+        }, { status: 502 })
+      }
+      
+      // Generic network error
+      return NextResponse.json({
+        success: false,
+        error: 'Network Error',
+        message: `Unable to connect to backend: ${fetchError.message}`,
+        _debug: {
+          backendUrl,
+          error: fetchError.message,
+          errorName: fetchError.name,
+          errorCode: (fetchError as any).code
+        }
+      }, { status: 502 })
+    }
 
     // Handle non-JSON responses
     let data: any
@@ -48,10 +125,17 @@ export async function GET(request: NextRequest) {
       const departmentsData = data.data || data
       const departmentsArray = Array.isArray(departmentsData) ? departmentsData : []
       
+      // Extract pagination from backend response if available
+      const pagination = data.pagination || null
+      
       console.log('✅ [API /api/hr/departments] Successfully fetched departments from backend')
       console.log('📊 [API] Backend URL:', backendUrl)
       console.log('📊 [API] Response status:', response.status)
       console.log('📊 [API] Departments count:', departmentsArray.length)
+      if (pagination) {
+        console.log('📊 [API] Pagination:', JSON.stringify(pagination, null, 2))
+        console.log('📊 [API] Total departments (from pagination):', pagination.totalRecords || pagination.total || departmentsArray.length)
+      }
       console.log('📊 [API] Department IDs:', departmentsArray.map((d: any) => d.id || d._id || 'No ID').slice(0, 10))
       console.log('📊 [API] Department names:', departmentsArray.map((d: any) => d.name || d.code || 'Unknown').slice(0, 10))
       
@@ -65,10 +149,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         success: true,
         data: departmentsArray,
+        pagination: pagination, // Include pagination in response
         message: data.message || 'Departments retrieved successfully',
         _debug: {
           backendUrl,
           count: departmentsArray.length,
+          totalRecords: pagination?.totalRecords || pagination?.total || departmentsArray.length,
           source: 'backend-api'
         }
       })
@@ -98,20 +184,14 @@ export async function GET(request: NextRequest) {
       }, { status: 500 })
     }
     
-    // Check if it's a network/timeout error
-    if (error.name === 'AbortError' || error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
-      return NextResponse.json({
-        success: false,
-        error: 'Backend connection failed',
-        message: 'Unable to connect to backend. Please check if the backend server is running and accessible.'
-      }, { status: 503 })
-    }
+    // Use standardized error handling
+    const { status, response: errorResponse } = handleApiError(error)
     
     return NextResponse.json({
-      success: false,
-      error: 'Failed to fetch departments',
-      message: error.message || 'Unknown error'
-    }, { status: 500 })
+      ...errorResponse,
+      error: errorResponse.error || 'Failed to fetch departments',
+      message: errorResponse.message || error.message || 'Unknown error'
+    }, { status })
   }
 }
 
@@ -123,79 +203,146 @@ export async function POST(request: NextRequest) {
   try {
     // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
-    const backendUrl = `${HR_API_URL}/departments`
+    const BACKEND_API_URL = getBackendApiUrl()
     
-    const body = await request.json()
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    // Try multiple possible endpoints
+    const possibleEndpoints = [
+      `${HR_API_URL}/departments`, // Primary: HR service
+      `${BACKEND_API_URL}/hr/departments`, // Alternative: Backend API
+    ]
     
-    console.log('🔄 Creating department at backend:', backendUrl)
-    console.log('🔄 Request body:', JSON.stringify(body, null, 2))
-    console.log('🔄 Auth header:', authHeader ? 'Present' : 'Missing')
-    
-    // Forward request to backend
-    const response = await fetch(backendUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authHeader ? { 'Authorization': authHeader } : {}),
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30000), // 30 second timeout
-    })
-    
-    console.log('🔄 Response status:', response.status)
-    console.log('🔄 Response headers:', Object.fromEntries(response.headers.entries()))
-    
-    // Handle non-JSON responses
-    let data: any
-    const contentType = response.headers.get('content-type')
-    
-    if (contentType?.includes('application/json')) {
-      data = await response.json()
-    } else {
-      const text = await response.text()
-      console.error('❌ Backend returned non-JSON:', text.substring(0, 200))
+    let body: any
+    try {
+      body = await request.json()
+    } catch (error) {
+      console.error('❌ Failed to parse request body:', error)
       return NextResponse.json({
         success: false,
-        error: 'Backend returned invalid response',
-        message: `Backend returned ${response.status}: ${text.substring(0, 100)}`
-      }, { status: response.status || 500 })
+        error: 'Invalid request body',
+        message: 'Request body must be valid JSON'
+      }, { status: 400 })
     }
     
-    // Log full backend response for debugging
-    if (!response.ok) {
-      console.error(`[API Proxy] Backend error response (POST):`, {
-        status: response.status,
-        data: JSON.stringify(data, null, 2)
-      })
+    console.log('🔄 Creating department at backend')
+    console.log('🔄 Request body:', JSON.stringify(body, null, 2))
+    console.log('🔄 Auth header:', getAuthHeader(request) ? 'Present' : 'Missing')
+    
+    let response: Response | null = null
+    let lastError: Error | null = null
+    let lastResponseStatus: number | null = null
+    let lastResponseData: any = null
+    
+    for (const backendUrl of possibleEndpoints) {
+      try {
+        console.log(`🔍 Trying backend endpoint: ${backendUrl}`)
+        console.log(`📦 Request body:`, JSON.stringify(body, null, 2))
+        console.log(`🔑 Auth header:`, getAuthHeader(request) ? 'Present' : 'Missing')
+        
+        // Create fetch options with proper error handling
+        const fetchOptions = createFetchOptions(request)
+        console.log(`📋 Fetch options headers:`, JSON.stringify(fetchOptions.headers, null, 2))
+        
+        response = await fetch(backendUrl, {
+          method: 'POST',
+          ...fetchOptions,
+          body: JSON.stringify(body),
+        }).catch((fetchError: any) => {
+          // Handle network errors
+          console.error(`❌ Network error calling ${backendUrl}:`, fetchError.message)
+          console.error(`   Error name:`, fetchError.name)
+          console.error(`   Error code:`, (fetchError as any).code)
+          throw fetchError
+        })
+        
+        lastResponseStatus = response.status
+        console.log(`   Response status: ${response.status} ${response.statusText}`)
+        console.log(`   Response headers:`, Object.fromEntries(response.headers.entries()))
+    
+        // Handle non-JSON responses
+        const contentType = response.headers.get('content-type') || ''
+        
+        if (contentType.includes('application/json')) {
+          const data = await response.json()
+          lastResponseData = data
+          
+          // Log full backend response for debugging
+          if (!response.ok) {
+            console.error(`❌ Backend returned ${response.status}:`, JSON.stringify(data, null, 2))
+          }
+          
+          if (response.ok) {
+            console.log('✅ Successfully created department at backend')
+            return NextResponse.json({
+              success: true,
+              data: data.data || data,
+              message: data.message || 'Department created successfully',
+            }, { status: 201 })
+          }
+          
+          // Handle specific error statuses
+          if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 409) {
+            // Don't try next endpoint for client errors
+            const errorMessage = data.error || data.message || data.errorMessage || 'Request failed'
+            return NextResponse.json({
+              success: false,
+              error: errorMessage,
+              message: data.message || errorMessage,
+              _debug: {
+                backendUrl,
+                status: response.status,
+                backendResponse: data
+              }
+            }, { status: response.status })
+          }
+          
+          // For 500/503, try next endpoint
+          continue
+        } else {
+          const text = await response.text()
+          lastResponseData = text.substring(0, 200)
+          console.error(`❌ Backend returned non-JSON (${response.status}):`, text.substring(0, 200))
+          
+          if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 409) {
+            return NextResponse.json({
+              success: false,
+              error: 'Backend returned invalid response',
+              message: `Backend returned ${response.status}: ${text.substring(0, 100)}`,
+              _debug: {
+                backendUrl,
+                status: response.status,
+                responsePreview: lastResponseData
+              }
+            }, { status: response.status })
+          }
+          
+          continue
+        }
+      } catch (error) {
+        lastError = error as Error
+        console.error(`❌ Error calling ${backendUrl}:`, error instanceof Error ? error.message : 'Unknown error')
+        if (error instanceof Error && error.stack) {
+          console.error('   Stack:', error.stack.substring(0, 200))
+        }
+        continue
+      }
     }
     
-    if (response.ok) {
-      console.log('✅ Successfully created department at backend')
-      return NextResponse.json({
-        success: true,
-        data: data.data || data,
-        message: data.message || 'Department created successfully',
-      })
-    }
+    // All endpoints failed
+    console.error(`❌ All backend endpoints failed. Last error:`, lastError?.message)
+    console.error(`   Last response status: ${lastResponseStatus}`)
+    console.error(`   Last response data:`, lastResponseData)
     
-    // Extract better error message
-    let errorMessage = data.error || data.message || data.errorMessage
-    if (response.status === 400) {
-      errorMessage = data.error || data.message || 'Invalid request data'
-    } else if (response.status === 409) {
-      errorMessage = data.error || data.message || 'Department already exists'
-    } else if (response.status >= 500) {
-      errorMessage = data.error || data.message || 'An internal server error occurred in backend'
-    }
-    
-    console.error(`❌ Backend returned ${response.status}:`, data)
     return NextResponse.json({
       success: false,
-      data: data.data || data,
-      error: errorMessage,
-      message: data.message || `Backend returned ${response.status}`
-    }, { status: response.status })
+      error: 'Failed to create department',
+      message: lastError?.message || `Backend returned ${lastResponseStatus || 'unknown error'}`,
+      _debug: {
+        triedEndpoints: possibleEndpoints,
+        lastError: lastError?.message,
+        lastResponseStatus,
+        lastResponseData
+      }
+    }, { status: lastResponseStatus || 500 })
   } catch (error: any) {
     console.error('❌ Error creating department:', error)
     console.error('Error details:', {
@@ -213,19 +360,13 @@ export async function POST(request: NextRequest) {
       }, { status: 500 })
     }
     
-    // Check if it's a network/timeout error
-    if (error.name === 'AbortError' || error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
-      return NextResponse.json({
-        success: false,
-        error: 'Backend connection failed',
-        message: 'Unable to connect to backend. Please check if the backend server is running and accessible.'
-      }, { status: 503 })
-    }
+    // Use standardized error handling
+    const { status, response: errorResponse } = handleApiError(error)
     
     return NextResponse.json({
-      success: false,
-      error: 'Failed to create department',
-      message: error.message || 'Unknown error'
-    }, { status: 500 })
+      ...errorResponse,
+      error: errorResponse.error || 'Failed to create department',
+      message: errorResponse.message || error.message || 'Unknown error'
+    }, { status })
   }
 }

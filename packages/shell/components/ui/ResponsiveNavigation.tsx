@@ -1,7 +1,7 @@
 'use client'
 
 import { ReactNode, useState, useEffect } from 'react'
-import { cn } from '@/utils/cn'
+import { cn } from '@/lib/utils'
 import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react'
 
 // Responsive Navigation Container

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   Search,
@@ -110,7 +110,10 @@ export default function CompliancePoliciesPage() {
         if (filters.policyType && filters.policyType !== 'all') queryParams.append('type', filters.policyType.toUpperCase())
         if (filters.department && filters.department !== 'all') queryParams.append('department', filters.department)
 
-        const result = await safeFetch(`/api/compliance/policies?${queryParams.toString()}`)
+        const response = await apiClient.get('/api/compliance/policies', {
+          params: Object.fromEntries(queryParams)
+        })
+        const result = { success: true, data: response.data }
         if (result.success && result.data) {
           const policiesData = Array.isArray(result.data) ? result.data : []
           setPolicies(policiesData)
@@ -142,13 +145,13 @@ export default function CompliancePoliciesPage() {
     if (!confirm('Are you sure you want to delete this policy?')) return
 
     try {
-      const result = await safeFetch(`/api/compliance/policies/${policyId}`, {
-        method: 'DELETE'
-      })
+      const response = await apiClient.delete(`/api/compliance/policies/${policyId}`)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         // Refresh policies list
-        const policiesResult = await safeFetch('/api/compliance/policies')
+        const policiesResponse = await apiClient.get('/api/compliance/policies')
+        const policiesResult = { success: true, data: policiesResponse.data }
         if (policiesResult.success && policiesResult.data) {
           setPolicies(Array.isArray(policiesResult.data) ? policiesResult.data : [])
         }
@@ -172,18 +175,12 @@ export default function CompliancePoliciesPage() {
       if (action === 'activate') {
         // Update all selected policies to ACTIVE
         for (const policyId of selectedPolicies) {
-          await safeFetch(`/api/compliance/policies/${policyId}`, {
-            method: 'PUT',
-            body: JSON.stringify({ status: 'ACTIVE' })
-          })
+          await apiClient.put(`/api/compliance/policies/${policyId}`, { status: 'ACTIVE' })
         }
       } else if (action === 'deactivate') {
         // Update all selected policies to INACTIVE
         for (const policyId of selectedPolicies) {
-          await safeFetch(`/api/compliance/policies/${policyId}`, {
-            method: 'PUT',
-            body: JSON.stringify({ status: 'INACTIVE' })
-          })
+          await apiClient.put(`/api/compliance/policies/${policyId}`, { status: 'INACTIVE' })
         }
       } else if (action === 'notify') {
         router.push(`/compliance/assign?policyIds=${selectedPolicies.join(',')}`)
@@ -191,7 +188,8 @@ export default function CompliancePoliciesPage() {
       }
 
       // Refresh policies list
-      const result = await safeFetch('/api/compliance/policies')
+      const response = await apiClient.get('/api/compliance/policies')
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         setPolicies(Array.isArray(result.data) ? result.data : [])
         setSelectedPolicies([])
@@ -418,7 +416,10 @@ export default function CompliancePoliciesPage() {
                       if (filters.policyType && filters.policyType !== 'all') queryParams.append('type', filters.policyType.toUpperCase())
                       if (filters.department && filters.department !== 'all') queryParams.append('department', filters.department)
 
-                      const result = await safeFetch(`/api/compliance/policies?${queryParams.toString()}`)
+                      const response = await apiClient.get('/api/compliance/policies', {
+                        params: Object.fromEntries(queryParams)
+                      })
+                      const result = { success: true, data: response.data }
                       if (result.success && result.data) {
                         setPolicies(Array.isArray(result.data) ? result.data : [])
                       }
@@ -440,7 +441,8 @@ export default function CompliancePoliciesPage() {
               <button 
                 onClick={async () => {
                   setIsLoading(true)
-                  const result = await safeFetch('/api/compliance/policies')
+                  const response = await apiClient.get('/api/compliance/policies')
+                  const result = { success: true, data: response.data }
                   if (result.success && result.data) {
                     setPolicies(Array.isArray(result.data) ? result.data : [])
                   }

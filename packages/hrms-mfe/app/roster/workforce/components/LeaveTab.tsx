@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Loader2 } from 'lucide-react'
 import type { Environment, LeaveData } from '../types'
 
@@ -39,9 +39,10 @@ export function LeaveTab({ environment }: LeaveTabProps) {
         .toISOString()
         .split('T')[0]
 
-      const result = await safeFetch(
-        `/api/attendance/leave?dateFrom=${dateFrom}&dateTo=${dateTo}&status=APPROVED`
-      )
+      const response = await apiClient.get('/api/attendance/leave', {
+        params: { dateFrom, dateTo, status: 'APPROVED' }
+      })
+      const result = { success: true, data: response.data }
 
       if (result.success && result.data) {
         const leaveData = Array.isArray(result.data) ? result.data : result.data.leaves || []

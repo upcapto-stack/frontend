@@ -118,6 +118,15 @@ export default function OnboardingStep3Page() {
     if (!formData.bank_account.bank_name) {
       newErrors['bank_account.bank_name'] = 'Bank Name is required'
     }
+    
+    // ESI validation (if provided)
+    if (formData.esi_number && formData.esi_number.trim() !== '') {
+      const esiError = validateESI(formData.esi_number)
+      if (esiError) {
+        newErrors.esi_number = esiError
+      }
+    }
+    
     if (!formData.declaration.information_true) {
       newErrors.declaration = 'Please accept the declaration'
     }
@@ -158,6 +167,24 @@ export default function OnboardingStep3Page() {
 
   const formatUAN = (value: string) => {
     return value.replace(/\D/g, '').slice(0, 12)
+  }
+
+  const formatESI = (value: string): string => {
+    // Remove all non-numeric characters
+    const numbers = value.replace(/\D/g, '')
+    // Limit to 15 digits
+    return numbers.slice(0, 15)
+  }
+
+  const validateESI = (value: string): string | null => {
+    if (!value || value.trim() === '') {
+      return null // ESI is optional
+    }
+    const numbers = value.replace(/\D/g, '')
+    if (numbers.length !== 15) {
+      return 'ESI number must be exactly 15 digits'
+    }
+    return null
   }
 
   const formatPAN = (value: string) => {
@@ -241,12 +268,17 @@ export default function OnboardingStep3Page() {
                     <Input
                       id="esi_number"
                       value={formData.esi_number}
-                      onChange={(e) => handleInputChange('esi_number', e.target.value)}
-                      placeholder="Enter ESI Number"
+                      onChange={(e) => handleInputChange('esi_number', formatESI(e.target.value))}
+                      placeholder="Enter 15-digit ESI Number"
+                      maxLength={15}
+                      className={errors.esi_number ? 'border-[#EF4444]' : ''}
                     />
+                    {errors.esi_number && (
+                      <p className="text-sm text-[#EF4444]">{errors.esi_number}</p>
+                    )}
                     <p className="text-xs text-[#6B7280] flex items-center gap-1">
                       <Info className="w-3 h-3" />
-                      ESI is required if salary is below ₹21,000
+                      ESI is required if salary is below ₹21,000. Must be exactly 15 digits.
                     </p>
                   </div>
 

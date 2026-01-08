@@ -5,26 +5,11 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
-import { useAuth } from '@/hooks/useAuth'
-
-// Add shimmer animation style
-if (typeof document !== 'undefined') {
-  const style = document.createElement('style')
-  style.textContent = `
-    @keyframes shimmer {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
-    }
-    .animate-shimmer {
-      animation: shimmer 2s infinite;
-    }
-  `
-  if (!document.head.querySelector('style[data-shimmer]')) {
-    style.setAttribute('data-shimmer', 'true')
-    document.head.appendChild(style)
-  }
-}
+import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady } from '@etelios/shared'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
+
+// Force dynamic rendering to avoid SSR issues with auth
+export const dynamic = 'force-dynamic'
 import { Button } from '@etelios/shared/components/ui'
 import { Badge } from '@etelios/shared/components/ui'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@etelios/shared/components/ui'
@@ -245,6 +230,7 @@ const ModuleCard = ({ title, children }: { title: string; children: React.ReactN
 
 export default function DashboardPage() {
   const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const isAuthReady = useAuthReady() // PERFORMANCE: Check auth readiness once
   const router = useRouter()
   const { activeTimer } = useTimerStore()
   const HRMS_URL = getHRMSUrl()
@@ -264,28 +250,33 @@ export default function DashboardPage() {
   const streamRef = useRef<MediaStream | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      router.push('/auth/login')
-    }
-  }, [authLoading, isAuthenticated, router])
+  // CRITICAL: No client-side redirect logic
+  // Middleware handles authentication and redirects
+  // Client components should never decide auth on first render
+  // If user reaches this page, middleware has already validated them
+  
+  // Removed: Client-side redirect logic
+  // Middleware is authoritative - if user is here, they're authenticated
 
-  // Handle super-admin and admin redirects
+  // Handle super-admin redirects only (admin can stay on dashboard)
+  // CRITICAL: Wait for auth store to be ready before checking auth state
   useEffect(() => {
-    if (!authLoading && isAuthenticated && user) {
+    // Don't check auth until store is hydrated
+    if (!isAuthReady || authLoading) {
+      return
+    }
+    
+    if (isAuthenticated && user) {
       // Redirect super-admin to dedicated super-admin route (which redirects to Admin MFE)
       if (user.role === 'super-admin' || user.role === 'super_admin') {
         router.push('/super-admin')
         return
       }
-      // Redirect tenant-admin and admin to tenant-admin dashboard
-      if (user.role === 'tenant-admin' || user.role === 'admin' || user.role === 'tenant_admin') {
-        router.push('/tenant-admin')
-        return
-      }
+      // NOTE: Admin and tenant-admin can stay on /dashboard
+      // Removed automatic redirect to /tenant-admin to allow admin to use dashboard
+      // If you want admin to go to /tenant-admin, change the login redirect logic instead
     }
-  }, [authLoading, isAuthenticated, user, router])
+  }, [isAuthReady, authLoading, isAuthenticated, user, router])
 
   // React Query hooks
   const employeeId = user?.id || ''
@@ -694,11 +685,14 @@ export default function DashboardPage() {
   const hasCriticalError = attendanceError || perfError || rosterError || payrollError || 
                            timeError || tasksError || goalsError || leavesError || notifError
 
-  // Show loading state
-  if (authLoading || isLoading) {
+  // PERFORMANCE: Render shell immediately, load data optimistically
+  // Don't block entire dashboard on isAuthReady
+
+  // Show loading skeleton only for data, not entire page
+  if (authLoading) {
     return (
       <Layout>
-        <div className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-slate-100">
+        <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
           <div className="max-w-[1300px] mx-auto p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
@@ -714,8 +708,30 @@ export default function DashboardPage() {
     )
   }
 
+  // Render dashboard shell immediately, data loads optimistically
   if (!isAuthenticated || !user) {
-    return null
+    // Only block if definitely not authenticated (after isReady)
+    if (isAuthReady) {
+      return null
+    }
+    // Otherwise show loading (auth still hydrating)
+    return (
+      <Layout>
+        <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
+          <div className="max-w-[1300px] mx-auto p-6">
+            <Skeleton className="h-8 w-1/3 mb-4" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-gray-200 dark:border-slate-700">
+                  <Skeleton className="h-4 w-1/2 mb-2 bg-gray-200 dark:bg-slate-700" />
+                  <Skeleton className="h-8 w-1/3 bg-gray-200 dark:bg-slate-700" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Layout>
+    )
   }
 
   // Show error banner if there are API errors (but still render dashboard with fallback data)

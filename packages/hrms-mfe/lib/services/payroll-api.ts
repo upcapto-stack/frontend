@@ -3,7 +3,7 @@
  * All payroll-related API calls with environment variable configuration
  */
 
-import { safeFetch, ApiResponse } from '../api-utils'
+import { apiClient } from '@etelios/shared'
 import { PAYROLL_API_URL, HR_SERVICE_URL, ATTENDANCE_SERVICE_URL, FINANCIAL_SERVICE_URL } from '../api-config'
 import { getAuthHeaders } from '../api-auth'
 
@@ -251,20 +251,25 @@ export async function getSalaryHistory(
   page: number = 1,
   limit: number = 10
 ): Promise<ApiResponse<{ records: EmployeeSalary[], pagination: { page: number, limit: number, total: number } }>> {
-  const params = new URLSearchParams({
-    page: page.toString(),
-    limit: limit.toString()
-  })
-  
-  return safeFetch(
-    `${PAYROLL_API_URL}/salary/employee/${employeeId}/history?${params}`,
-    {
-      method: 'GET',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.get(
+      `${PAYROLL_API_URL}/salary/employee/${employeeId}/history`,
+      {
+        params: { page, limit },
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to fetch salary history',
+      message: error.response?.data?.message || error.message || 'Failed to fetch salary history'
     }
-  )
+  }
 }
 
 // ============================================================================
@@ -330,15 +335,25 @@ export async function submitAttendanceRecord(
  * Approve attendance record
  */
 export async function approveAttendance(attendanceId: string): Promise<ApiResponse<any>> {
-  return safeFetch(
-    `${PAYROLL_API_URL}/attendance/${attendanceId}/approve`,
-    {
-      method: 'PUT',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.put(
+      `${PAYROLL_API_URL}/attendance/${attendanceId}/approve`,
+      {},
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to approve attendance',
+      message: error.response?.data?.message || error.message || 'Failed to approve attendance'
     }
-  )
+  }
 }
 
 /**
@@ -448,15 +463,25 @@ export async function lockMonthlyPayroll(
   month: number,
   year: number
 ): Promise<ApiResponse<{ month: number, year: number, locked_by: string, locked_at: string }>> {
-  return safeFetch(
-    `${PAYROLL_API_URL}/lock/${month}/${year}`,
-    {
-      method: 'POST',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.post(
+      `${PAYROLL_API_URL}/lock/${month}/${year}`,
+      {},
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to lock payroll',
+      message: error.response?.data?.message || error.message || 'Failed to lock payroll'
     }
-  )
+  }
 }
 
 /**
@@ -489,20 +514,29 @@ export async function approvePayroll(
   month: number,
   year: number
 ): Promise<ApiResponse<PayrollRecord>> {
-  return safeFetch<PayrollRecord>(
-    `${PAYROLL_API_URL}/approve`,
-    {
-      method: 'POST',
-      headers: {
-        ...getAuthHeaders()
-      },
-      body: JSON.stringify({
+  try {
+    const response = await apiClient.post<PayrollRecord>(
+      `${PAYROLL_API_URL}/approve`,
+      {
         employee_code: employeeCode,
         month,
         year
-      })
+      },
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
+      }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to approve payroll',
+      message: error.response?.data?.message || error.message || 'Failed to approve payroll'
     }
-  )
+  }
 }
 
 // ============================================================================
@@ -531,31 +565,49 @@ export async function generatePayslips(
     }
   }
 ): Promise<ApiResponse<{ generated: number, failed: number, payslip_ids: string[] }>> {
-  return safeFetch(
-    `${PAYROLL_API_URL}/generate-payslips`,
-    {
-      method: 'POST',
-      headers: {
-        ...getAuthHeaders()
-      },
-      body: JSON.stringify(request)
+  try {
+    const response = await apiClient.post(
+      `${PAYROLL_API_URL}/generate-payslips`,
+      request,
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
+      }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to generate payslips',
+      message: error.response?.data?.message || error.message || 'Failed to generate payslips'
     }
-  )
+  }
 }
 
 /**
  * Get payslip by ID
  */
 export async function getPayslip(payslipId: string): Promise<ApiResponse<any>> {
-  return safeFetch(
-    `${PAYROLL_API_URL}/payslip/${payslipId}`,
-    {
-      method: 'GET',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.get(
+      `${PAYROLL_API_URL}/payslip/${payslipId}`,
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to fetch payslip',
+      message: error.response?.data?.message || error.message || 'Failed to fetch payslip'
     }
-  )
+  }
 }
 
 /**
@@ -574,16 +626,25 @@ export async function sendPayslip(
     message?: string
   }
 ): Promise<ApiResponse<any>> {
-  return safeFetch(
-    `${PAYROLL_API_URL}/send-payslip/${payslipId}`,
-    {
-      method: 'POST',
-      headers: {
-        ...getAuthHeaders()
-      },
-      body: JSON.stringify(request)
+  try {
+    const response = await apiClient.post(
+      `${PAYROLL_API_URL}/send-payslip/${payslipId}`,
+      request,
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
+      }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to send payslip',
+      message: error.response?.data?.message || error.message || 'Failed to send payslip'
     }
-  )
+  }
 }
 
 /**
@@ -651,15 +712,25 @@ export async function getSalaryRegisterReport(
     )
   })
   
-  return safeFetch(
-    `${PAYROLL_API_URL}/reports/salary-register?${params}`,
-    {
-      method: 'GET',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.get(
+      `${PAYROLL_API_URL}/reports/salary-register`,
+      {
+        params: Object.fromEntries(params),
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to fetch salary register report',
+      message: error.response?.data?.message || error.message || 'Failed to fetch salary register report'
     }
-  )
+  }
 }
 
 /**
@@ -682,15 +753,25 @@ export async function getDeductionsRegisterReport(
     )
   })
   
-  return safeFetch(
-    `${PAYROLL_API_URL}/reports/deductions?${params}`,
-    {
-      method: 'GET',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.get(
+      `${PAYROLL_API_URL}/reports/deductions`,
+      {
+        params: Object.fromEntries(params),
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to fetch deductions report',
+      message: error.response?.data?.message || error.message || 'Failed to fetch deductions report'
     }
-  )
+  }
 }
 
 /**
@@ -700,15 +781,25 @@ export async function getComplianceReport(
   month: number,
   year: number
 ): Promise<ApiResponse<any>> {
-  return safeFetch(
-    `${PAYROLL_API_URL}/reports/compliance?month=${month}&year=${year}`,
-    {
-      method: 'GET',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.get(
+      `${PAYROLL_API_URL}/reports/compliance`,
+      {
+        params: { month, year },
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to fetch compliance report',
+      message: error.response?.data?.message || error.message || 'Failed to fetch compliance report'
     }
-  )
+  }
 }
 
 // ============================================================================
@@ -728,30 +819,48 @@ export async function getPayrollStats(): Promise<ApiResponse<{
   employer_cost: number
   total_ctc: number
 }>> {
-  return safeFetch(
-    `${PAYROLL_API_URL}/stats`,
-    {
-      method: 'GET',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.get(
+      `${PAYROLL_API_URL}/stats`,
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to fetch payroll stats',
+      message: error.response?.data?.message || error.message || 'Failed to fetch payroll stats'
     }
-  )
+  }
 }
 
 /**
  * Get recent payroll activity
  */
 export async function getRecentActivity(): Promise<ApiResponse<any[]>> {
-  return safeFetch<any[]>(
-    `${PAYROLL_API_URL}/activity`,
-    {
-      method: 'GET',
-      headers: {
-        ...getAuthHeaders()
+  try {
+    const response = await apiClient.get<any[]>(
+      `${PAYROLL_API_URL}/activity`,
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
       }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to fetch recent activity',
+      message: error.response?.data?.message || error.message || 'Failed to fetch recent activity'
     }
-  )
+  }
 }
 
 /**
@@ -779,23 +888,32 @@ export async function getPendingTasks(): Promise<ApiResponse<any[]>> {
 export async function createJournalEntry(
   payrollData: PayrollSummary
 ): Promise<ApiResponse<any>> {
-  return safeFetch(
-    `${FINANCIAL_SERVICE_URL}/journal-entry`,
-    {
-      method: 'POST',
-      headers: {
-        ...getAuthHeaders()
-      },
-      body: JSON.stringify({
+  try {
+    const response = await apiClient.post(
+      `${FINANCIAL_SERVICE_URL}/journal-entry`,
+      {
         type: 'payroll',
         month: payrollData.month,
         year: payrollData.year,
         total_net_pay: payrollData.total_net_pay,
         total_deductions: payrollData.total_employee_deductions,
         total_employer_contributions: payrollData.total_employer_contributions
-      })
+      },
+      {
+        headers: {
+          ...getAuthHeaders()
+        }
+      }
+    )
+    return { success: true, data: response.data, error: null, message: null }
+  } catch (error: any) {
+    return {
+      success: false,
+      data: null,
+      error: error.response?.data?.error || error.message || 'Failed to create journal entry',
+      message: error.response?.data?.message || error.message || 'Failed to create journal entry'
     }
-  )
+  }
 }
 
 

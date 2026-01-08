@@ -37,7 +37,8 @@ export default function PolicyDetailPage() {
     const fetchPolicy = async () => {
       try {
         setIsLoading(true)
-        const result = await safeFetch(`/api/compliance/policies/${policyId}`)
+        const response = await apiClient.get(`/api/compliance/policies/${policyId}`)
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setPolicy(result.data)
@@ -66,9 +67,8 @@ export default function PolicyDetailPage() {
 
     try {
       setIsDeleting(true)
-      const result = await safeFetch(`/api/compliance/policies/${policyId}`, {
-        method: 'DELETE'
-      })
+      const response = await apiClient.delete(`/api/compliance/policies/${policyId}`)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Policy deleted successfully')

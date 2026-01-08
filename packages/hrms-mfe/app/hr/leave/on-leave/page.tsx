@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Search, 
   Filter, 
@@ -55,7 +55,10 @@ export default function HROnLeavePage() {
         params.append('dateFrom', today.toISOString().split('T')[0])
         if (departmentFilter !== 'all') params.append('department', departmentFilter)
 
-        const result = await safeFetch(`/api/attendance/leave?${params.toString()}`)
+        const response = await apiClient.get('/api/attendance/leave', {
+          params: Object.fromEntries(params)
+        })
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           const todayDate = new Date()

@@ -3,7 +3,7 @@
  * Handles all procurement and purchase order related API calls
  */
 
-import apiClient, { apiUtils } from './api-client'
+import { apiClient, apiUtils } from '@etelios/shared'
 
 // Types
 export interface PurchaseOrder {

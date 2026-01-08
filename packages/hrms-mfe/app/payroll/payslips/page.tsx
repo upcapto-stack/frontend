@@ -33,37 +33,9 @@ import {
   Calendar
 } from 'lucide-react'
 import { handleBackToShell } from '@/lib/back-navigation'
-import { safeFetch } from '@/lib/api-utils'
-
-// Helper function to get current employee ID
-function getCurrentEmployeeId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.employeeId || user.id || user.userId || null
-    }
-  } catch (e) {
-    console.warn('Error getting employee ID:', e)
-  }
-  return null
-}
-
-// Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
+import { apiClient } from '@etelios/shared'
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 interface GeneratedPayslip {
   id: string
@@ -115,9 +87,13 @@ function PayslipGenerationContent() {
   const fetchEmployeePayslips = async (empId: string) => {
     setLoading(true)
     try {
-      const result = await safeFetch(`/api/payroll/payslips?employeeId=${empId}`)
-      if (result.success) {
-        setPayslips(result.data || [])
+      const response = await apiClient.get('/api/payroll/payslips', {
+        params: { employeeId: empId }
+      })
+      const result = response.data
+      if (result) {
+        const payslipsData = Array.isArray(result) ? result : (result.data || [])
+        setPayslips(payslipsData)
       }
     } catch (error) {
       console.error('Error fetching payslips:', error)

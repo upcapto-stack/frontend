@@ -6,7 +6,7 @@ import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Clock, 
   CheckCircle, 
@@ -85,27 +85,39 @@ export default function HRLeaveDashboard() {
       
       // OPTIMIZED: Use smaller limits and pagination metadata for counts
       // For pending leaves - only need count, limit to 100 (enough for urgent approvals)
-      const pendingResult = await safeFetch(`/api/hr/leaves?status=Pending&limit=100&page=1`)
+      const pendingResponse = await apiClient.get('/api/hr/leaves', {
+        params: { status: 'Pending', limit: 100, page: 1 }
+      })
+      const pendingResult = { success: true, data: pendingResponse.data }
       const pendingLeaves = pendingResult.success && Array.isArray(pendingResult.data) ? pendingResult.data : []
       const pendingCount = pendingResult.success && pendingResult.pagination?.total 
         ? pendingResult.pagination.total 
         : pendingLeaves.length
       
       // For today's approved/rejected - use date filters with smaller limit (today's data is small)
-      const approvedTodayResult = await safeFetch(`/api/hr/leaves?status=Approved&dateFrom=${todayStr}&dateTo=${todayStr}&limit=50&page=1`)
+      const approvedTodayResponse = await apiClient.get('/api/hr/leaves', {
+        params: { status: 'Approved', dateFrom: todayStr, dateTo: todayStr, limit: 50, page: 1 }
+      })
+      const approvedTodayResult = { success: true, data: approvedTodayResponse.data }
       const approvedTodayLeaves = approvedTodayResult.success && Array.isArray(approvedTodayResult.data) ? approvedTodayResult.data : []
       const approvedTodayCount = approvedTodayResult.success && approvedTodayResult.pagination?.total
         ? approvedTodayResult.pagination.total
         : approvedTodayLeaves.length
       
-      const rejectedTodayResult = await safeFetch(`/api/hr/leaves?status=Rejected&dateFrom=${todayStr}&dateTo=${todayStr}&limit=50&page=1`)
+      const rejectedTodayResponse = await apiClient.get('/api/hr/leaves', {
+        params: { status: 'Rejected', dateFrom: todayStr, dateTo: todayStr, limit: 50, page: 1 }
+      })
+      const rejectedTodayResult = { success: true, data: rejectedTodayResponse.data }
       const rejectedTodayLeaves = rejectedTodayResult.success && Array.isArray(rejectedTodayResult.data) ? rejectedTodayResult.data : []
       const rejectedTodayCount = rejectedTodayResult.success && rejectedTodayResult.pagination?.total
         ? rejectedTodayResult.pagination.total
         : rejectedTodayLeaves.length
       
       // For this month - use date filter with moderate limit (monthly data can be larger)
-      const thisMonthResult = await safeFetch(`/api/hr/leaves?dateFrom=${firstDayOfMonth}&dateTo=${todayStr}&limit=200&page=1`)
+      const thisMonthResponse = await apiClient.get('/api/hr/leaves', {
+        params: { dateFrom: firstDayOfMonth, dateTo: todayStr, limit: 200, page: 1 }
+      })
+      const thisMonthResult = { success: true, data: thisMonthResponse.data }
       const thisMonthLeaves = thisMonthResult.success && Array.isArray(thisMonthResult.data) ? thisMonthResult.data : []
       const thisMonthCount = thisMonthResult.success && thisMonthResult.pagination?.total
         ? thisMonthResult.pagination.total
@@ -113,7 +125,10 @@ export default function HRLeaveDashboard() {
       
       // OPTIMIZED: For total count, use pagination metadata instead of fetching all data
       // Only fetch first page to get total count from pagination
-      const allLeavesResult = await safeFetch(`/api/hr/leaves?limit=1&page=1`)
+      const allLeavesResponse = await apiClient.get('/api/hr/leaves', {
+        params: { limit: 1, page: 1 }
+      })
+      const allLeavesResult = { success: true, data: allLeavesResponse.data }
       const totalCount = allLeavesResult.success && allLeavesResult.pagination?.total
         ? allLeavesResult.pagination.total
         : 0
@@ -125,9 +140,16 @@ export default function HRLeaveDashboard() {
       const thirtyDaysAhead = new Date(today)
       thirtyDaysAhead.setDate(today.getDate() + 30)
       
-      const onLeaveResult = await safeFetch(
-        `/api/hr/leaves?status=Approved&dateFrom=${thirtyDaysAgo.toISOString().split('T')[0]}&dateTo=${thirtyDaysAhead.toISOString().split('T')[0]}&limit=200&page=1`
-      )
+      const onLeaveResponse = await apiClient.get('/api/hr/leaves', {
+        params: {
+          status: 'Approved',
+          dateFrom: thirtyDaysAgo.toISOString().split('T')[0],
+          dateTo: thirtyDaysAhead.toISOString().split('T')[0],
+          limit: 200,
+          page: 1
+        }
+      })
+      const onLeaveResult = { success: true, data: onLeaveResponse.data }
       const onLeaveData = onLeaveResult.success && Array.isArray(onLeaveResult.data) ? onLeaveResult.data : []
       const currentlyOnLeave = onLeaveData.filter((leave: any) => {
         if (!leave.startDate || !leave.endDate) return false

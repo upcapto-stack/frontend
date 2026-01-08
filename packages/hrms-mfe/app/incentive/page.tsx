@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   DollarSign, 
   TrendingUp, 
@@ -69,10 +69,11 @@ export default function IncentiveClaimsPage() {
   const fetchClaims = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/incentive/claims')
+      const response = await apiClient.get('/api/hr/incentive/claims')
+      const result = response.data
       
-      if (result.success && result.data) {
-        const claimsData = Array.isArray(result.data) ? result.data : []
+      if (result) {
+        const claimsData = Array.isArray(result) ? result : (result.data || [])
         setClaims(claimsData)
         
         // Calculate stats
@@ -134,11 +135,10 @@ export default function IncentiveClaimsPage() {
 
   const handleApprove = async (claimId: string) => {
     try {
-      const result = await safeFetch(`/api/hr/incentive/claims/${claimId}/approve`, {
-        method: 'POST'
-      })
+      const response = await apiClient.post(`/api/hr/incentive/claims/${claimId}/approve`, {})
+      const result = response.data
       
-      if (result.success) {
+      if (result) {
         fetchClaims()
       }
     } catch (error) {

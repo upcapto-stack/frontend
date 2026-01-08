@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -43,20 +44,17 @@ export default function AttendanceSettingsPage() {
     try {
       setLoading(true)
       
-      const result = await safeFetch('/api/attendance/settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workingHours,
-          locationSettings,
-          hrPermissions
-        })
+      const response = await apiUtils.post('/api/attendance/settings', {
+        workingHours,
+        locationSettings,
+        hrPermissions
       })
+      const result = { success: true, data: response.data }
       
       if (result.success) {
         alert('Settings saved successfully!')
       } else {
-        alert(result.error || result.message || 'Error saving settings')
+        alert('Error saving settings')
       }
     } catch (error) {
       console.error('Error saving settings:', error)
@@ -71,11 +69,8 @@ export default function AttendanceSettingsPage() {
       try {
         setLoading(true)
         
-        const result = await safeFetch('/api/attendance/settings', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ resetType: 'all' })
-        })
+        const response = await apiUtils.put('/api/attendance/settings', { resetType: 'all' })
+        const result = { success: true, data: response.data }
         
         if (result.success) {
           alert('Settings reset to defaults!')

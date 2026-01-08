@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   Search,
@@ -97,13 +97,17 @@ export default function ComplianceAssignmentPage() {
         setIsLoading(true)
         
         // Fetch policies
-        const policiesResult = await safeFetch('/api/compliance/policies')
+        const policiesResponse = await apiClient.get('/api/compliance/policies')
+        const policiesResult = { success: true, data: policiesResponse.data }
         if (policiesResult.success && policiesResult.data) {
           setPolicies(Array.isArray(policiesResult.data) ? policiesResult.data : [])
         }
 
         // Fetch employees
-        const employeesResult = await safeFetch('/api/hr/employees?limit=100')
+        const employeesResponse = await apiClient.get('/api/hr/employees', {
+          params: { limit: 100 }
+        })
+        const employeesResult = { success: true, data: employeesResponse.data }
         if (employeesResult.success && employeesResult.data) {
           const empData = Array.isArray(employeesResult.data) ? employeesResult.data : (employeesResult.data as any)?.data || []
           setEmployees(empData)
@@ -222,10 +226,7 @@ export default function ComplianceAssignmentPage() {
 
       // Create assignments via API
       for (const assignment of assignments) {
-        await safeFetch('/api/compliance/assignments', {
-          method: 'POST',
-          body: JSON.stringify(assignment)
-        })
+        await apiClient.post('/api/compliance/assignments', assignment)
       }
 
       alert(`Successfully assigned compliance to ${assignments.length} employee(s)`)

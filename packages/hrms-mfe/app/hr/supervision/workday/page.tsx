@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -71,7 +71,10 @@ export default function WorkdaySupervisionPage() {
 
   const fetchStores = async () => {
     try {
-      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
+      const response = await apiClient.get('/api/hr/stores', {
+        params: { limit: 200, page: 1 }
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         setStores(Array.isArray(result.data) ? result.data : [])
       }
@@ -85,7 +88,10 @@ export default function WorkdaySupervisionPage() {
     try {
       // Fetch all employees' workday data for the selected date
       // This is a supervision view - showing all employees
-      const result = await safeFetch(`/api/attendance?date=${selectedDate}`)
+      const response = await apiClient.get('/api/attendance', {
+        params: { date: selectedDate }
+      })
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         const attendanceRecords = Array.isArray(result.data) ? result.data : []
@@ -96,13 +102,19 @@ export default function WorkdaySupervisionPage() {
             const employeeId = attendance.employeeId
             
             // Fetch roster
-            const rosterResult = await safeFetch(`/api/roster?date=${selectedDate}&employeeId=${employeeId}`)
+            const rosterResponse = await apiClient.get('/api/roster', {
+              params: { date: selectedDate, employeeId }
+            })
+            const rosterResult = { success: true, data: rosterResponse.data }
             const roster = rosterResult.success && rosterResult.data?.roster?.length > 0
               ? rosterResult.data.roster[0]
               : null
 
             // Fetch time tracking
-            const timeResult = await safeFetch(`/api/time-tracking?employeeId=${employeeId}&date=${selectedDate}`)
+            const timeResponse = await apiClient.get('/api/time-tracking', {
+              params: { employeeId, date: selectedDate }
+            })
+            const timeResult = { success: true, data: timeResponse.data }
             const timeEntries = timeResult.success && timeResult.data
               ? (Array.isArray(timeResult.data) ? timeResult.data : timeResult.data.data || [])
               : []

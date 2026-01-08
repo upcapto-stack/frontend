@@ -38,8 +38,9 @@ export default function AssetManagementPage() {
       setLoading(true)
       try {
         // Try to fetch from API - if no API exists, show empty state
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch('/api/hr/assets')
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const response = await apiClient.get('/api/hr/assets')
+        const result = { success: true, data: response.data }
 
         if (result.success && result.data) {
           setAssets(Array.isArray(result.data) ? result.data : [])

@@ -3,7 +3,7 @@
  * Comprehensive testing of all backend APIs
  */
 
-import { checkAPIHealth } from '@/lib/api-client'
+import { checkAPIHealth } from '@etelios/shared'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, getShellUrl } from './microservice-urls'
 import { getAllMicroserviceConfigs, getMicroserviceDisplayName } from './microservice-config'
 
@@ -71,7 +71,7 @@ class APIHealthChecker {
     
     // Add Backend API
     // Check if base URL already includes /api, if so use /health, otherwise use /api/health
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || ''
     const healthEndpoint = apiBaseUrl.endsWith('/api') ? '/health' : '/api/health'
     
     return [
@@ -175,7 +175,7 @@ class APIHealthChecker {
 
   async checkBackendAPIs(): Promise<APIStatus[]> {
     // Get base URL and determine if it already includes /api
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net/api'
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || ''
     const apiPrefix = apiBaseUrl.endsWith('/api') ? '' : '/api'
     
     const backendAPIs = [

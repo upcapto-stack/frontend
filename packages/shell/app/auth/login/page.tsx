@@ -1,4 +1,5 @@
 'use client'
+export const dynamic = 'force-dynamic'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -16,11 +17,14 @@ import { Eye,
   Mail,
   Key,
   Check} from 'lucide-react'
-import { authService, LoginCredentials, AuthResponse, User } from '@/lib/auth-service'
+// Types moved to shared - using authStore directly
+import type { User } from '@etelios/shared/stores'
 import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
+import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
 
 export default function LoginPage() {
   const router = useRouter()
+  const { setAuth } = useAuthStore()
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -29,60 +33,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-
-  // Mock login function - works without backend
-  const mockLogin = async (email: string, password: string): Promise<AuthResponse> => {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    // Determine role based on email pattern
-    let role = 'employee'
-    if (email.includes('super') || email.includes('superadmin')) {
-      role = 'super-admin'
-    } else if (email.includes('admin')) {
-      role = 'admin'
-    } else if (email.includes('moc') || email.includes('module-owner') || email.includes('moduleowner')) {
-      role = 'moc'
-    } else if (email.includes('hr')) {
-      role = 'hr'
-    } else if (email.includes('manager')) {
-      role = 'manager'
-    }
-
-    // Create mock user
-    const mockUser: User = {
-      id: 'mock-user-123',
-      email: email,
-      name: email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-      role: role,
-      permissions: [],
-      lastLogin: new Date().toISOString()
-    }
-
-    // Create mock tokens with role embedded for middleware
-    const mockAccessToken = `mock_access_token_${role}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-    const mockRefreshToken = `mock_refresh_token_${role}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-
-    // Store tokens and user (using authService methods)
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('access_token', mockAccessToken)
-      localStorage.setItem('refresh_token', mockRefreshToken)
-      localStorage.setItem('user_data', JSON.stringify(mockUser))
-      
-      // Set cookies for middleware compatibility
-      const maxAge = 30 * 24 * 60 * 60 // 30 days
-      document.cookie = `access_token=${mockAccessToken}; path=/; max-age=${maxAge}; SameSite=lax`
-      document.cookie = `refresh_token=${mockRefreshToken}; path=/; max-age=${maxAge}; SameSite=lax`
-      
-      }
-
-    return {
-      user: mockUser,
-      accessToken: mockAccessToken,
-      refreshToken: mockRefreshToken,
-      expiresIn: 3600
-    }
-  }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target
@@ -118,6 +68,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    e.stopPropagation() // Prevent event bubbling
     
     if (!validateForm()) return
     
@@ -125,224 +76,393 @@ export default function LoginPage() {
     setErrors({})
     
     try {
-      // Try backend login first, fallback to mock if backend unavailable
-      let authResponse: AuthResponse
-      const credentials: LoginCredentials = {
-        emailOrEmployeeId: formData.email,  // Support both email and employee ID
-        password: formData.password,
-        rememberMe: formData.rememberMe
-      }
-
-      try {
-        // Try real backend API login
-        authResponse = await authService.login(credentials)
-      } catch (backendError: any) {
-        // Only allow mock fallback in development mode
-        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production' || process.env.NODE_ENV === 'production'
+      // CRITICAL: Server-driven authentication with server-side redirect
+      // Server sets HttpOnly cookie and returns HTTP redirect (307/308)
+      // We intercept the redirect and manually navigate to ensure cookie is sent
+      
+      console.log('🔐 Starting login process...')
+      
+      // Call login API - server sets cookie and returns JSON with redirect path
+      const loginResponse = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+          rememberMe: formData.rememberMe
+        }),
+        credentials: 'include', // Important: include cookies
+        // No redirect: 'manual' needed - server returns JSON response
+      })
+      
+      console.log('📡 Login response status:', loginResponse.status)
+      console.log('📡 Login response type:', loginResponse.type)
+      
+      // Check if response is successful (200 OK)
+      if (loginResponse.ok) {
+        // Server returned JSON response with redirect path
+        const data = await loginResponse.json()
+        console.log('📦 Login response data:', data)
         
-        // Check if it's an abort/timeout error
-        const isAbortError = backendError?.name === 'AbortError' || 
-                            backendError?.message?.includes('timeout') ||
-                            backendError?.message?.includes('aborted')
-        
-        // Check if it's a 404 or network error
-        const isNotFoundError = backendError?.message?.includes('404') || 
-                               backendError?.message?.includes('not found') ||
-                               backendError?.message?.includes('Failed to fetch')
-        
-        if (isProduction) {
-          // In production, provide helpful error message
-          let errorMessage = 'Login failed. Please check your credentials.'
+        // CRITICAL: Store access token in localStorage for client-side API calls
+        // Backend expects Authorization: Bearer <token> header
+        // HttpOnly cookie is for server-side API routes, localStorage is for client-side
+        const accessToken = data.accessToken || data.data?.accessToken
+        if (accessToken) {
+          localStorage.setItem('access_token', accessToken)
+          console.log('✅ Stored access token in localStorage for client-side API calls')
           
-          if (isNotFoundError) {
-            errorMessage = 'Backend service is currently unavailable. Please contact support or try again later.'
-          } else if (isAbortError) {
-            errorMessage = 'Request timed out. Please check your internet connection and try again.'
-          } else if (backendError?.message) {
-            errorMessage = backendError.message
+          // Dispatch event to notify Sidebar to update menu items with tokens
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('tokenUpdated'))
+            console.log('📢 [Shell Login] Dispatched tokenUpdated event for Sidebar')
           }
-          
-          throw new Error(errorMessage)
         } else {
-          // Development mode: fallback to mock login if backend unavailable
-          if (isAbortError) {
-            console.warn('Backend request timed out or was aborted, using mock login')
-          } else if (isNotFoundError) {
-            console.warn('Backend API endpoint not found (404), using mock login')
-          } else {
-            console.warn('Backend login failed, using mock login:', backendError.message)
-          }
-          authResponse = await mockLogin(formData.email, formData.password)
+          console.warn('⚠️ No accessToken in login response - client-side API calls may fail')
         }
-      }
-      
-      // Get Admin MFE URL for super-admin
-      const getAdminMfeUrl = () => {
-        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-        // If admin URL is not set, return null to use fallback
-        if (!adminUrl || adminUrl === 'undefined') {
-          return null
+        
+        // Store refresh token from backend response (if available)
+        const refreshToken = data.refreshToken || data.data?.refreshToken
+        if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+          localStorage.setItem('refresh_token', refreshToken)
+          localStorage.setItem('refreshToken', refreshToken) // Also store camelCase variant
+          console.log('✅ Stored refresh token in localStorage')
+        } else if (refreshToken) {
+          console.warn('⚠️ Mock refresh token detected, not storing:', refreshToken?.substring(0, 30))
+          // Remove any existing mock refresh token
+          localStorage.removeItem('refresh_token')
+          localStorage.removeItem('refreshToken')
         }
-        return adminUrl
-      }
-      
-      // Determine redirect path based on role
-      let redirectPath = '/dashboard'
-      switch (authResponse.user.role) {
-        case 'super-admin':
-        case 'super_admin':
-          const adminUrl = getAdminMfeUrl()
-          if (adminUrl) {
-            redirectPath = `${adminUrl}/super-admin`
-          } else {
-            // Fallback to shell dashboard if admin URL not configured
-            redirectPath = '/dashboard'
+        
+        // CRITICAL: Update Zustand store with user data and tokens
+        // This ensures the dashboard page sees authenticated state immediately
+        const user = data.user || data.data?.user
+        
+        if (user && accessToken) {
+          console.log('✅ Updating Zustand auth store with user data')
+          setAuth(user, accessToken, refreshToken || '')
+          console.log('✅ Zustand store updated - user authenticated:', user.email || user.name)
+          
+          // CRITICAL: Store user data in localStorage for cross-origin token transfer
+          // HRMS needs to read this when receiving token via URL params
+          // Store as both user_data (Zustand persist format) and userData (legacy)
+          try {
+            localStorage.setItem('user_data', JSON.stringify(user))
+            localStorage.setItem('userData', JSON.stringify(user)) // Legacy support
+            console.log('✅ User data stored in localStorage for cross-origin transfer')
+          } catch (e) {
+            console.error('❌ Failed to store user data in localStorage:', e)
           }
-          break
-        case 'admin':
-        case 'tenant-admin':
-          redirectPath = '/tenant-admin'
-          break
-        case 'hr':
-        case 'hr-head':
-        case 'hr-manager':
-        case 'hr-staff':
-          // Direct redirect to HRMS dashboard
-          const HRMS_URL = getHRMSUrl()
-          redirectPath = buildMicroserviceUrl(HRMS_URL, '/')
-          break
-        case 'employee':
-        case 'manager':
-        case 'moc':
-        case 'module-owner':
-        case 'finance-head':
-        case 'finance-manager':
-        case 'finance-staff':
-        case 'finance':
-        case 'sales-head':
-        case 'sales-manager':
-        case 'sales-staff':
-        case 'sales':
-        case 'store-manager':
-        case 'store-staff':
-        case 'store':
-        case 'inventory-head':
-        case 'hr-head':
-        case 'hr-manager':
-        case 'hr-staff':
-          // All employees go to unified /dashboard
-          redirectPath = '/dashboard'
-          break
-        default:
-          redirectPath = '/dashboard'
+          
+          // BROADCAST TOKEN TO ALL TABS/WINDOWS (for cross-tab/origin communication)
+          const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL
+          if (hrmsUrl) {
+            try {
+              transferTokenToMFE(accessToken, hrmsUrl, user, refreshToken || '')
+              console.log('✅ Token broadcasted via BroadcastChannel for cross-tab/origin transfer')
+            } catch (error) {
+              console.warn('⚠️ Failed to broadcast token (non-critical):', error)
+              // Non-critical - URL params will still work
+            }
+          }
+        } else {
+          console.warn('⚠️ Missing user or accessToken in response, cannot update Zustand store')
+        }
+        
+        // Get redirect path from JSON response
+        let redirectUrl = data.redirectPath || '/dashboard'
+        
+        console.log('🔍 [Shell Login] Starting token transfer logic:', {
+          redirectPath: data.redirectPath,
+          redirectUrl,
+          currentOrigin: window.location.origin,
+          hrmsUrl: process.env.NEXT_PUBLIC_HRMS_URL,
+          hasAccessToken: !!accessToken,
+          hasUser: !!user
+        })
+        
+        // CRITICAL: ALWAYS pass token if redirecting to HRMS or different origin
+        // This ensures HRMS can store the token in its own localStorage
+        // Uses environment variables instead of hardcoded ports
+        if (accessToken) {
+          const currentOrigin = window.location.origin // e.g., http://localhost:3000
+          const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL // e.g., http://localhost:3002
+          let shouldPassToken = false
+          
+          console.log('🔍 [Shell Login] Token transfer check:', {
+            currentOrigin,
+            hrmsUrl,
+            redirectUrl,
+            redirectUrlStartsWithHttp: redirectUrl.startsWith('http')
+          })
+          
+          // Strategy 1: Check if redirect is to different origin (most reliable)
+          try {
+            const redirectUrlObj = redirectUrl.startsWith('http') 
+              ? new URL(redirectUrl) 
+              : new URL(redirectUrl, currentOrigin)
+            
+            console.log('🔍 [Shell Login] Strategy 1 - URL parsing:', {
+              redirectUrl,
+              redirectUrlObjOrigin: redirectUrlObj.origin,
+              currentOrigin,
+              isDifferentOrigin: redirectUrlObj.origin !== currentOrigin
+            })
+            
+            if (redirectUrlObj.origin !== currentOrigin) {
+              shouldPassToken = true
+              console.log('✅ [Shell Login] Strategy 1 SUCCESS - Cross-origin redirect detected:', redirectUrlObj.origin, '≠', currentOrigin)
+            } else {
+              console.log('ℹ️ [Shell Login] Strategy 1 - Same origin, checking other strategies')
+            }
+          } catch (e) {
+            // URL parsing failed - continue to other checks
+            console.warn('⚠️ [Shell Login] Strategy 1 FAILED - Failed to parse redirect URL:', e)
+          }
+          
+          // Strategy 2: If HRMS URL is configured, check if redirect is to HRMS
+          if (hrmsUrl && !shouldPassToken) {
+            try {
+              const hrmsUrlObj = new URL(hrmsUrl)
+              const redirectUrlObj = redirectUrl.startsWith('http') 
+                ? new URL(redirectUrl) 
+                : new URL(redirectUrl, currentOrigin)
+              
+              console.log('🔍 [Shell Login] Strategy 2 - HRMS URL check:', {
+                hrmsUrlObjOrigin: hrmsUrlObj.origin,
+                redirectUrlObjOrigin: redirectUrlObj.origin,
+                originsMatch: redirectUrlObj.origin === hrmsUrlObj.origin,
+                redirectUrlIncludesHrmsUrl: redirectUrl.includes(hrmsUrl),
+                redirectUrlIncludesHrmsPathname: redirectUrl.includes(hrmsUrlObj.pathname)
+              })
+              
+              // Check if redirect is to HRMS origin
+              if (redirectUrlObj.origin === hrmsUrlObj.origin) {
+                shouldPassToken = true
+                console.log('✅ [Shell Login] Strategy 2 SUCCESS - Redirect to HRMS detected - passing token')
+              }
+              // Also check if redirect path suggests HRMS (e.g., contains HRMS pathname)
+              else if (redirectUrl.includes(hrmsUrlObj.pathname) || redirectUrl.includes(hrmsUrl)) {
+                shouldPassToken = true
+                console.log('✅ [Shell Login] Strategy 2 SUCCESS - HRMS URL pattern detected in redirect path')
+              } else {
+                console.log('ℹ️ [Shell Login] Strategy 2 - No HRMS match, checking Strategy 3')
+              }
+            } catch (e) {
+              // Invalid HRMS URL or redirect URL, skip
+              console.warn('⚠️ [Shell Login] Strategy 2 FAILED - Failed to parse HRMS URL or redirect URL:', e)
+            }
+          } else if (!hrmsUrl) {
+            console.warn('⚠️ [Shell Login] Strategy 2 SKIPPED - NEXT_PUBLIC_HRMS_URL not configured')
+          } else {
+            console.log('ℹ️ [Shell Login] Strategy 2 SKIPPED - shouldPassToken already true')
+          }
+          
+          // Strategy 3: If redirect path suggests HRMS (e.g., /hrms, /employees, etc.)
+          // This is a fallback for when redirect path is relative
+          if (!shouldPassToken && hrmsUrl) {
+            const hrmsPaths = ['/hrms', '/employees', '/dashboard', '/roster', '/payroll', '/attendance']
+            const isHrmsPath = hrmsPaths.some(path => redirectUrl.includes(path))
+            console.log('🔍 [Shell Login] Strategy 3 - HRMS path check:', {
+              hrmsPaths,
+              redirectUrl,
+              isHrmsPath,
+              matchingPaths: hrmsPaths.filter(path => redirectUrl.includes(path))
+            })
+            if (isHrmsPath) {
+              shouldPassToken = true
+              console.log('✅ [Shell Login] Strategy 3 SUCCESS - HRMS path detected in redirect - passing token')
+            } else {
+              console.log('ℹ️ [Shell Login] Strategy 3 - No HRMS path match')
+            }
+          } else if (!hrmsUrl) {
+            console.warn('⚠️ [Shell Login] Strategy 3 SKIPPED - NEXT_PUBLIC_HRMS_URL not configured')
+          } else {
+            console.log('ℹ️ [Shell Login] Strategy 3 SKIPPED - shouldPassToken already true')
+          }
+          
+          console.log('🔍 [Shell Login] Final decision:', {
+            shouldPassToken,
+            redirectUrl,
+            willAddToken: shouldPassToken
+          })
+          
+          if (shouldPassToken) {
+            const separator = redirectUrl.includes('?') ? '&' : '?'
+            redirectUrl = `${redirectUrl}${separator}token=${encodeURIComponent(accessToken)}`
+            
+            // CRITICAL: Also pass user data in URL params for cross-origin transfer
+            // HRMS needs this to populate its own localStorage and Zustand store
+            // Base64 encode to avoid URL encoding issues
+            if (user) {
+              try {
+                const userDataEncoded = btoa(JSON.stringify(user))
+                redirectUrl = `${redirectUrl}&user=${encodeURIComponent(userDataEncoded)}`
+                console.log('✅ User data added to redirect URL for cross-port transfer')
+              } catch (e) {
+                console.error('❌ Failed to encode user data for URL:', e)
+              }
+            }
+            
+            // Also pass refresh token if available
+            if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+              redirectUrl = `${redirectUrl}&refreshToken=${encodeURIComponent(refreshToken)}`
+              console.log('✅ Refresh token added to redirect URL')
+            }
+            
+            console.log('✅ Token and user data added to redirect URL for cross-port transfer:', redirectUrl.substring(0, 150) + '...')
+          } else {
+            console.log('ℹ️ Token not added to redirect URL (same origin or not HRMS)')
+          }
+        }
+        
+        console.log('✅ Login successful, server returned redirect path:', redirectUrl)
+        console.log('🍪 HttpOnly cookie set by server in response headers')
+        console.log('💾 Access token stored in localStorage for Authorization header')
+        console.log('🔄 Zustand store updated with auth state')
+        
+        // CRITICAL: The cookie is set in the API response headers
+        // But we need to ensure it's processed before navigation
+        // HttpOnly cookies are processed synchronously by the browser
+        // However, we add a delay to be safe
+        
+        console.log('⏳ Navigating immediately - HttpOnly cookies are synchronous')
+        
+        // PERFORMANCE OPTIMIZATION: HttpOnly cookies are set synchronously by browser
+        // No need to wait - navigation happens immediately
+        // Zustand store is already updated synchronously via setAuth()
+        // Cookie will be sent with next request automatically
+        
+        // Verify cookie is set before navigation
+        // NOTE: HttpOnly cookies won't appear in document.cookie
+        // But we can check the verification cookie if it exists
+        const cookies = document.cookie.split(';').map(c => c.trim())
+        const hasAccessTokenCheck = cookies.some(c => c.startsWith('access_token_check='))
+        console.log('🍪 Cookie check before navigation:', {
+          hasAccessTokenCheck, // This is the non-HttpOnly verification cookie
+          cookieCount: cookies.length,
+          cookies: cookies.filter(c => c.includes('token') || c.includes('auth') || c.includes('check')),
+          note: 'HttpOnly access_token cookie will not appear in document.cookie (this is expected)'
+        })
+        
+        // CRITICAL: Even if we can't see HttpOnly cookie, it should be set by server
+        // The verification cookie confirms the server is setting cookies
+        if (!hasAccessTokenCheck) {
+          console.warn('⚠️ Verification cookie not found - server might not be setting cookies properly')
+        }
+        
+        console.log('🚀 Navigating to:', redirectUrl)
+        console.log('📍 Current URL before navigation:', window.location.href)
+        
+        // CRITICAL: Use window.location.href (not replace) for this case
+        // href ensures the cookie is definitely sent with the request
+        // Full page navigation guarantees middleware sees the cookie
+        window.location.href = redirectUrl
+        
+        // IMPORTANT: Don't return immediately - let the navigation happen
+        // But also don't execute any more code
+        return
       }
       
-      // Use window.location for reliable redirect after localStorage update
-      await new Promise(resolve => setTimeout(resolve, 300))
-      window.location.href = redirectPath
+      // Fallback: Check for redirect status (307, 308) or opaque redirect (status 0)
+      // This is for backward compatibility if server still returns redirect
+      const isRedirect = loginResponse.status === 307 || 
+                        loginResponse.status === 308 || 
+                        (loginResponse.status === 0 && loginResponse.type === 'opaqueredirect')
+      
+      if (isRedirect) {
+        // Server returned redirect - cookie is already set in response headers
+        let redirectUrl = '/dashboard'
+        
+        // Try to get redirect URL from custom header first (most reliable)
+        try {
+          const customRedirectPath = loginResponse.headers.get('X-Redirect-Path')
+          if (customRedirectPath) {
+            redirectUrl = customRedirectPath.startsWith('/') ? customRedirectPath : `/${customRedirectPath}`
+            console.log('📍 Custom redirect path found:', redirectUrl)
+          } else {
+            // Fallback to Location header (might not be accessible for opaque redirects)
+            const location = loginResponse.headers.get('Location')
+            if (location) {
+              // Location header might be a full URL or relative path
+              // Extract pathname if it's a full URL
+              try {
+                const url = new URL(location, window.location.origin)
+                redirectUrl = url.pathname + url.search + url.hash
+              } catch {
+                // If URL parsing fails, assume it's already a relative path
+                redirectUrl = location.startsWith('/') ? location : `/${location}`
+              }
+              console.log('📍 Location header found:', location, '→ Using path:', redirectUrl)
+            } else {
+              console.warn('⚠️ Neither X-Redirect-Path nor Location header found, using default:', redirectUrl)
+            }
+          }
+        } catch (e) {
+          // Headers not accessible (opaque redirect)
+          console.warn('⚠️ Headers not accessible, using default:', redirectUrl)
+        }
+        
+        console.log('✅ Login successful, server redirected to:', redirectUrl)
+        console.log('🍪 HttpOnly cookie set by server in response headers')
+        
+        // PERFORMANCE: HttpOnly cookies are set synchronously by browser
+        // No wait needed - navigation happens immediately
+        console.log('🚀 Navigating immediately - cookies are synchronous')
+        window.location.href = redirectUrl
+        return
+      }
+      
+      // Check for error status (4xx, 5xx)
+      if (loginResponse.status >= 400) {
+        const errorData = await loginResponse.json().catch(() => ({}))
+        console.error('❌ Login failed:', loginResponse.status, errorData)
+        setErrors({ 
+          general: errorData.message || errorData.error || 'Login failed. Please check your credentials.' 
+        })
+        setIsLoading(false)
+        return
+      }
+      
+      // Status 0 might also indicate a network error, but if it's not a redirect, try default
+      if (loginResponse.status === 0 && loginResponse.type !== 'opaqueredirect') {
+        console.warn('⚠️ Network error or CORS issue - status 0, attempting default redirect')
+        await new Promise(resolve => setTimeout(resolve, 300))
+        window.location.href = '/dashboard'
+        return
+      }
+      
+      // If we get here, something unexpected happened
+      console.error('❌ Unexpected response:', {
+        status: loginResponse.status,
+        type: loginResponse.type
+      })
+      setErrors({ general: 'Unexpected response from server. Please try again.' })
+      setIsLoading(false)
     } catch (error: any) {
-      console.error('Login error:', error)
+      console.error('❌ Login error:', error)
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      })
       setErrors({ 
         general: error.message || 'Login failed. Please check your credentials and try again.' 
       })
       setIsLoading(false)
+    } finally {
+      // CRITICAL: Only reset loading state if still on login page
+      // If redirect happened, we're already on a different page
+      // Don't reset state if redirect is in progress (prevents blocking redirect)
+      // Check immediately (not in setTimeout) to avoid interfering with redirect
+      if (typeof window !== 'undefined' && window.location.pathname === '/auth/login') {
+        setIsLoading(false)
+      }
     }
   }
 
-  // Quick login buttons for testing
-  const quickLogin = async (email: string, role: string) => {
-    setIsLoading(true)
-    setErrors({})
-    
-    try {
-      setFormData(prev => ({ ...prev, email, password: 'password123' }))
-      
-      // Try backend login first, fallback to mock if backend unavailable
-      let authResponse: AuthResponse
-      const credentials: LoginCredentials = {
-        emailOrEmployeeId: email,  // Support both email and employee ID
-        password: 'password123',
-        rememberMe: false
-      }
-
-      try {
-        // Try real backend API login
-        authResponse = await authService.login(credentials)
-      } catch (backendError: any) {
-        // Only allow mock fallback in development mode
-        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production' || process.env.NODE_ENV === 'production'
-        
-        // Check if it's an abort/timeout error
-        const isAbortError = backendError?.name === 'AbortError' || 
-                            backendError?.message?.includes('timeout') ||
-                            backendError?.message?.includes('aborted')
-        
-        // Check if it's a 404 or network error
-        const isNotFoundError = backendError?.message?.includes('404') || 
-                               backendError?.message?.includes('not found') ||
-                               backendError?.message?.includes('Failed to fetch')
-        
-        if (isProduction) {
-          // In production, provide helpful error message
-          let errorMessage = 'Login failed. Please check your credentials.'
-          
-          if (isNotFoundError) {
-            errorMessage = 'Backend service is currently unavailable. Please contact support or try again later.'
-          } else if (isAbortError) {
-            errorMessage = 'Request timed out. Please check your internet connection and try again.'
-          } else if (backendError?.message) {
-            errorMessage = backendError.message
-          }
-          
-          throw new Error(errorMessage)
-        } else {
-          // Development mode: fallback to mock login if backend unavailable
-          if (isAbortError) {
-            console.warn('Backend request timed out or was aborted, using mock login')
-          } else if (isNotFoundError) {
-            console.warn('Backend API endpoint not found (404), using mock login')
-          } else {
-            console.warn('Backend login failed, using mock login:', backendError.message)
-          }
-          authResponse = await mockLogin(email, 'password123')
-        }
-      }
-      
-      // Get Admin MFE URL for super-admin
-      const getAdminMfeUrl = () => {
-        const adminUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-        // If admin URL is not set, return null to use fallback
-        if (!adminUrl || adminUrl === 'undefined') {
-          return null
-        }
-        return adminUrl
-      }
-      
-      // Determine redirect path based on role
-      let redirectPath = '/dashboard'
-      
-      // Super-admin → Dedicated super-admin route (which redirects to Admin MFE)
-      if (authResponse.user.role === 'super-admin' || authResponse.user.role === 'super_admin') {
-        redirectPath = '/super-admin'
-      }
-      // Admin/Tenant-admin → Separate tenant-admin dashboard
-      else if (authResponse.user.role === 'tenant-admin' || authResponse.user.role === 'admin') {
-        redirectPath = '/tenant-admin'
-      }
-      // All other employees → Unified /dashboard with dynamic widgets
-      // Widgets will be filtered based on permissions automatically
-      
-      // Use window.location for reliable redirect
-      await new Promise(resolve => setTimeout(resolve, 300))
-      window.location.href = redirectPath
-    } catch (error: any) {
-      console.error('Login error:', error)
-      setErrors({ 
-        general: error.message || 'Login failed. Please check your credentials and try again.' 
-      })
-      setIsLoading(false)
-    }
-  }
 
 
   return (
@@ -499,87 +619,6 @@ export default function LoginPage() {
                 </form>
               </div>
             </div>
-
-            {/* Quick Mock Login for Testing - Only in Development */}
-            {process.env.NEXT_PUBLIC_APP_ENV !== 'production' && process.env.NODE_ENV !== 'production' && (
-            <div className="mt-6">
-              <div className="bg-yellow-50 dark:bg-yellow-900/20 backdrop-blur-sm border-2 border-yellow-300 dark:border-yellow-700 rounded-xl p-4 shadow-lg">
-                <h3 className="text-sm font-bold text-center text-yellow-800 dark:text-yellow-300 mb-3">
-                  🧪 MOCK LOGIN (For Testing)
-                </h3>
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-xs bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900 dark:hover:bg-yellow-800 border-yellow-400 text-yellow-800 dark:text-yellow-200"
-                    onClick={() => quickLogin('superadmin@test.com', 'super-admin')}
-                    disabled={isLoading}
-                  >
-                    Super Admin
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-xs bg-blue-100 hover:bg-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800 border-blue-400 text-blue-800 dark:text-blue-200"
-                    onClick={() => quickLogin('admin@test.com', 'admin')}
-                    disabled={isLoading}
-                  >
-                    Admin
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-xs bg-green-100 hover:bg-green-200 dark:bg-green-900 dark:hover:bg-green-800 border-green-400 text-green-800 dark:text-green-200"
-                    onClick={() => quickLogin('hr@test.com', 'hr')}
-                    disabled={isLoading}
-                  >
-                    HR
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-xs bg-purple-100 hover:bg-purple-200 dark:bg-purple-900 dark:hover:bg-purple-800 border-purple-400 text-purple-800 dark:text-purple-200"
-                    onClick={() => quickLogin('manager@test.com', 'manager')}
-                    disabled={isLoading}
-                  >
-                    Manager
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-xs bg-gray-100 hover:bg-gray-200 dark:bg-gray-900 dark:hover:bg-gray-800 border-gray-400 text-gray-800 dark:text-gray-200"
-                    onClick={() => quickLogin('employee@test.com', 'employee')}
-                    disabled={isLoading}
-                  >
-                    Employee
-                  </Button>
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-xs bg-orange-100 hover:bg-orange-200 dark:bg-orange-900 dark:hover:bg-orange-800 border-orange-400 text-orange-800 dark:text-orange-200"
-                    onClick={() => quickLogin('moc@test.com', 'moc')}
-                    disabled={isLoading}
-                  >
-                    MOC
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-xs bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900 dark:hover:bg-indigo-800 border-indigo-400 text-indigo-800 dark:text-indigo-200"
-                    onClick={() => quickLogin('tenantadmin@test.com', 'tenant-admin')}
-                    disabled={isLoading}
-                  >
-                    Tenant Admin
-                  </Button>
-                </div>
-                <p className="text-xs text-center text-yellow-700 dark:text-yellow-400 mt-2">
-                  Or use any email/password - mock login will work automatically
-                </p>
-              </div>
-            </div>
-            )}
 
             {/* Alternative Login Methods */}
             <div className="mt-8">

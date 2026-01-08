@@ -28,10 +28,10 @@ export default function BenefitsDashboardPage() {
         
         // Fetch benefits statistics
         try {
-          const { safeFetch } = await import('@/lib/api-utils')
-          const statsResult = await safeFetch('/api/benefits/stats')
-          if (statsResult.success && statsResult.data) {
-            setBenefitsStats(statsResult.data)
+          const { apiClient } = await import('@etelios/shared/lib/api-client')
+          const statsResponse = await apiClient.get('/api/benefits/stats')
+          if (statsResponse.data) {
+            setBenefitsStats(statsResponse.data)
           }
         } catch (error) {
           console.error('Error fetching benefits stats:', error)
@@ -39,14 +39,15 @@ export default function BenefitsDashboardPage() {
 
         // Fetch recent activity - NO MOCK DATA
         try {
-          const { safeFetch } = await import('@/lib/api-utils')
-          const activityResult = await safeFetch('/api/benefits/activity')
-          if (activityResult.success && activityResult.data && Array.isArray(activityResult.data)) {
-            setRecentActivity(activityResult.data)
+          const { apiClient } = await import('@etelios/shared/lib/api-client')
+          const activityResponse = await apiClient.get('/api/benefits/activity')
+          const activityData = activityResponse.data
+          if (activityData && Array.isArray(activityData)) {
+            setRecentActivity(activityData)
           } else {
             // No mock data - show empty state
             setRecentActivity([])
-            console.warn('Failed to fetch recent activity:', activityResult.error)
+            console.warn('Failed to fetch recent activity')
           }
         } catch (error) {
           // No mock data - show empty state
@@ -56,14 +57,15 @@ export default function BenefitsDashboardPage() {
 
         // Fetch pending tasks - NO MOCK DATA
         try {
-          const { safeFetch } = await import('@/lib/api-utils')
-          const tasksResult = await safeFetch('/api/benefits/pending-tasks')
-          if (tasksResult.success && tasksResult.data && Array.isArray(tasksResult.data)) {
-            setPendingTasks(tasksResult.data)
+          const { apiClient } = await import('@etelios/shared/lib/api-client')
+          const tasksResponse = await apiClient.get('/api/benefits/pending-tasks')
+          const tasksData = tasksResponse.data
+          if (tasksData && Array.isArray(tasksData)) {
+            setPendingTasks(tasksData)
           } else {
             // No mock data - show empty state
             setPendingTasks([])
-            console.warn('Failed to fetch pending tasks:', tasksResult.error)
+            console.warn('Failed to fetch pending tasks')
           }
         } catch (error) {
           // No mock data - show empty state

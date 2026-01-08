@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   FileText, 
   DollarSign, 
@@ -65,10 +65,11 @@ export default function FnFPage() {
   const fetchCases = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/fnf')
+      const response = await apiClient.get('/api/hr/fnf')
+      const result = response.data
       
-      if (result.success && result.data) {
-        const casesData = Array.isArray(result.data) ? result.data : []
+      if (result) {
+        const casesData = Array.isArray(result) ? result : (result.data || [])
         setCases(casesData)
         
         // Calculate stats
@@ -131,11 +132,10 @@ export default function FnFPage() {
 
   const handleApprove = async (caseId: string) => {
     try {
-      const result = await safeFetch(`/api/hr/fnf/${caseId}/approve`, {
-        method: 'POST'
-      })
+      const response = await apiClient.post(`/api/hr/fnf/${caseId}/approve`, {})
+      const result = response.data
       
-      if (result.success) {
+      if (result) {
         fetchCases()
       }
     } catch (error) {
@@ -145,11 +145,10 @@ export default function FnFPage() {
 
   const handlePayout = async (caseId: string) => {
     try {
-      const result = await safeFetch(`/api/hr/fnf/${caseId}/payout`, {
-        method: 'POST'
-      })
+      const response = await apiClient.post(`/api/hr/fnf/${caseId}/payout`, {})
+      const result = response.data
       
-      if (result.success) {
+      if (result) {
         fetchCases()
       }
     } catch (error) {

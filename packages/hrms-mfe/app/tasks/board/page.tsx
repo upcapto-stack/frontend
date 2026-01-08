@@ -39,19 +39,8 @@ import {
 import Link from 'next/link'
 
 // Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole } from '@/lib/auth-helpers'
 
 interface Employee {
   id: string

@@ -51,8 +51,11 @@ export default function BenefitsManagementPage() {
         if (selectedCost && selectedCost !== 'All') params.append('cost', selectedCost)
         if (selectedType && selectedType !== 'All') params.append('type', selectedType)
 
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch(`/api/benefits?${params}`)
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const response = await apiClient.get('/api/benefits', {
+          params: Object.fromEntries(params)
+        })
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setBenefits(Array.isArray(result.data) ? result.data : [])

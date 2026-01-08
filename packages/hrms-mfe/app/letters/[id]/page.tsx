@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Download, Edit, CheckCircle, XCircle, Loader2, FileText } from 'lucide-react'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 
 interface Letter {
   id: string
@@ -61,7 +61,8 @@ export default function LetterViewPage() {
 
     try {
       setDownloading(true)
-      const result = await safeFetch(`/api/letters/${letterId}/preview`)
+      const response = await apiClient.get(`/api/letters/${letterId}/preview`)
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         // In a real app, this would trigger PDF download
         // For now, we'll just show a message

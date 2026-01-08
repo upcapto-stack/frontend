@@ -18,12 +18,15 @@ interface AuthState {
     refreshToken: string | null;
     isAuthenticated: boolean;
     loading: boolean;
+    isReady: boolean;
     setUser: (user: User) => void;
     setToken: (token: string) => void;
     setRefreshToken: (token: string) => void;
     setAuth: (user: User, token: string, refreshToken: string) => void;
     logout: () => void;
     setLoading: (loading: boolean) => void;
+    waitForAuth: () => Promise<void>;
+    normalizeRole: (role: string | undefined) => string | null;
 }
 export declare const useAuthStore: import("zustand").UseBoundStore<Omit<import("zustand").StoreApi<AuthState>, "setState" | "persist"> & {
     setState(partial: AuthState | Partial<AuthState> | ((state: AuthState) => AuthState | Partial<AuthState>), replace?: false | undefined): unknown;
@@ -50,7 +53,10 @@ export declare const useAuthStore: import("zustand").UseBoundStore<Omit<import("
 }>;
 export declare function useAuth(): {
     user: User | null;
+    token: string | null;
+    refreshToken: string | null;
     isAuthenticated: boolean;
+    isReady: boolean;
     loading: boolean;
     setUser: (user: User) => void;
     setAuth: (user: User, token: string, refreshToken: string) => void;

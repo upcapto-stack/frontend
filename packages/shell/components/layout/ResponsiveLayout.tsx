@@ -24,7 +24,7 @@ export default function ResponsiveLayout({
   showBreadcrumb = false,
   breadcrumbItems = []
 }: ResponsiveLayoutProps) {
-  const { isAuthenticated, loading } = useAuth()
+  const { isAuthenticated, loading, isReady } = useAuth()
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
@@ -48,28 +48,22 @@ export default function ResponsiveLayout({
     }
   }, [router, isMobile])
 
+  // CRITICAL FIX: Only redirect if auth is ready AND not authenticated
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
+    if (isReady && !loading && !isAuthenticated) {
       router.push('/auth/login')
     }
-  }, [isAuthenticated, loading, router])
+  }, [isReady, isAuthenticated, loading, router])
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen)
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading...</p>
-        </div>
-      </div>
-    )
-  }
+  // PERFORMANCE OPTIMIZATION: Render shell immediately, show overlay during hydration
+  const isHydrating = !isReady && loading
 
-  if (!isAuthenticated) {
+  // CRITICAL: Only redirect if auth is ready AND not authenticated
+  if (isReady && !loading && !isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center">
@@ -81,7 +75,7 @@ export default function ResponsiveLayout({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 relative">
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && isMobile && (
         <div
@@ -149,6 +143,16 @@ export default function ResponsiveLayout({
           </ResponsiveContainer>
         </main>
       </div>
+
+      {/* PERFORMANCE: Non-blocking auth overlay during hydration */}
+      {isHydrating && (
+        <div className="absolute inset-0 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto mb-4 border-blue-600"></div>
+            <p className="text-gray-600 dark:text-gray-400">Loading...</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

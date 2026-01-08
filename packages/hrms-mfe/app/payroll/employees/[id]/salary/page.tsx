@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -111,12 +111,14 @@ export default function EmployeeSalaryDetailPage() {
     const fetchEmployeeSalary = async () => {
       try {
         setLoading(true)
-        const result = await safeFetch(`/api/payroll/employees/${employeeId}/salary`)
-        if (result.success) {
-          setEmployee(result.data.employee)
-          setSalaryData(result.data.salary)
-          setSalaryHistory(result.data.history)
-          setPerformanceData(result.data.performance)
+        const response = await apiClient.get(`/api/payroll/employees/${employeeId}/salary`)
+        const result = response.data
+        
+        if (result) {
+          setEmployee(result.employee || result.data?.employee)
+          setSalaryData(result.salary || result.data?.salary)
+          setSalaryHistory(result.history || result.data?.history)
+          setPerformanceData(result.performance || result.data?.performance)
         }
       } catch (error) {
         console.error('Error fetching employee salary:', error)

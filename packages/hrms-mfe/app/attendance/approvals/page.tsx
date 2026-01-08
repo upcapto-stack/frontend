@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -37,10 +38,14 @@ export default function LeaveApprovalsPage() {
         if (selectedEmployee && selectedEmployee !== 'All Employees') params.append('employeeId', selectedEmployee)
         if (selectedDate) params.append('dateFrom', selectedDate)
 
-        const result = await safeFetch(`/api/attendance/leave?${params}`)
+        const response = await apiUtils.get('/api/attendance/leave', {
+          params: Object.fromEntries(params)
+        })
+        const result = response.data
         
-        if (result.success) {
-          setLeaveRequests(result.data || [])
+        if (result) {
+          const requestsData = Array.isArray(result) ? result : (result.data || [])
+          setLeaveRequests(requestsData)
         }
       } catch (error) {
         console.error('Error fetching leave requests:', error)
@@ -77,13 +82,14 @@ export default function LeaveApprovalsPage() {
 
   const handleApproveRequest = async (requestId: string) => {
     try {
-      const result = await safeFetch('/api/attendance/leave/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestId, action: 'approve', hrComments })
+      const response = await apiUtils.post('/api/attendance/leave/approve', {
+        requestId,
+        action: 'approve',
+        hrComments
       })
+      const result = response.data
       
-      if (result.success) {
+      if (result) {
         alert('Leave request approved successfully!')
         setHrComments('')
         setSelectedRequest(null)
@@ -99,11 +105,12 @@ export default function LeaveApprovalsPage() {
 
   const handleRejectRequest = async (requestId: string) => {
     try {
-      const result = await safeFetch('/api/attendance/leave/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestId, action: 'reject', hrComments })
+      const response = await apiUtils.post('/api/attendance/leave/approve', {
+        requestId,
+        action: 'reject',
+        hrComments
       })
+      const result = response.data
       
       if (result.success) {
         alert('Leave request rejected successfully!')

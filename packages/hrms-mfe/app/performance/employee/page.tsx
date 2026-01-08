@@ -33,43 +33,8 @@ import {
 import { handleBackToShell } from '@/lib/back-navigation'
 
 // Helper to get current employee ID
-function getCurrentEmployeeId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.employeeId || user.id || user.userId || 'mock-user-123'
-    }
-    // Try from token
-    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token')
-    if (token) {
-      const parts = token.split('.')
-      if (parts.length === 3) {
-        const payload = JSON.parse(atob(parts[1]))
-        return payload.employeeId || payload.sub || payload.userId || 'mock-user-123'
-      }
-    }
-  } catch (e) {
-    console.warn('Error getting employee ID:', e)
-  }
-  return 'mock-user-123' // Default for testing
-}
-
-// Helper to get current employee name
-function getCurrentEmployeeName(): string {
-  if (typeof window === 'undefined') return 'Employee'
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.name || user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Employee'
-    }
-  } catch (e) {
-    console.warn('Error getting employee name:', e)
-  }
-  return 'Employee'
-}
+// Import auth helpers (replaces localStorage reads)
+import { getCurrentEmployeeId, getCurrentEmployeeName } from '@/lib/auth-helpers'
 
 interface PerformanceData {
   rating: number

@@ -49,7 +49,10 @@ export default function CreateDepartmentIncentivePage() {
     if (!formData.department) return
     
     try {
-      const result = await safeFetch(`/api/hr/employees?department=${formData.department}`)
+      const response = await apiClient.get('/api/hr/employees', {
+        params: { department: formData.department }
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const empData = Array.isArray(result.data) ? result.data : []
         setEmployees(empData)
@@ -99,21 +102,19 @@ export default function CreateDepartmentIncentivePage() {
       
       const incentiveAmount = calculateIncentive()
       
-      const result = await safeFetch('/api/hr/incentive/claims', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: 'department',
-          department: formData.department,
-          incentiveType: formData.incentiveType,
-          period: formData.period,
-          targetValue: parseFloat(formData.targetValue) || 0,
-          achievedValue: parseFloat(formData.achievedValue) || 0,
-          incentiveRate: parseFloat(formData.incentiveRate) || 0,
-          incentiveAmount: incentiveAmount,
-          employeeIds: selectedEmployees,
-          remarks: formData.remarks
-        })
+      const response = await apiClient.post('/api/hr/incentive/claims', {
+        type: 'department',
+        department: formData.department,
+        incentiveType: formData.incentiveType,
+        period: formData.period,
+        targetValue: parseFloat(formData.targetValue) || 0,
+        achievedValue: parseFloat(formData.achievedValue) || 0,
+        incentiveRate: parseFloat(formData.incentiveRate) || 0,
+        incentiveAmount: incentiveAmount,
+        employeeIds: selectedEmployees,
+        remarks: formData.remarks
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Incentive created successfully!')

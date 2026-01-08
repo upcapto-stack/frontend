@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 
 export default function GenerateStatutoryExportPage() {
@@ -53,12 +53,10 @@ export default function GenerateStatutoryExportPage() {
           return
       }
 
-      const result = await safeFetch(endpoint, {
-        method: 'POST',
-        body: JSON.stringify({ period })
-      })
+      const response = await apiClient.post(endpoint, { period })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         alert('Export generated successfully!')
         router.push('/statutory')
       }

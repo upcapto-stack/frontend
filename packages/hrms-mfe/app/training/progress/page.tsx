@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -46,7 +47,8 @@ export default function TrainingProgressPage() {
         setLoading(true)
         
         // Fetch progress statistics
-        const statsResult = await safeFetch('/api/training/progress/stats')
+        const statsResponse = await apiClient.get('/api/training/progress/stats')
+        const statsResult = { success: true, data: statsResponse.data }
         
         if (statsResult.success && statsResult.data) {
           setProgressStats(statsResult.data)
@@ -62,7 +64,10 @@ export default function TrainingProgressPage() {
         if (filters.employee) params.append('employee', filters.employee)
         if (filters.status) params.append('status', filters.status)
 
-        const recordsResult = await safeFetch(`/api/training/progress?${params}`)
+        const recordsResponse = await apiClient.get('/api/training/progress', {
+          params: Object.fromEntries(params)
+        })
+        const recordsResult = { success: true, data: recordsResponse.data }
         
         if (recordsResult.success && recordsResult.data) {
           setProgressRecords(recordsResult.data)

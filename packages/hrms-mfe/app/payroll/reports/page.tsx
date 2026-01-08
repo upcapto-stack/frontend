@@ -86,7 +86,10 @@ function PayrollReportsContent() {
         })
         
         const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/reports?${params}`)
+      const response = await apiClient.get('/api/payroll/reports', {
+        params: Object.fromEntries(params)
+      })
+      const result = { success: true, data: response.data }
       const data = result
         
         if (result.success && result.data) {
@@ -133,7 +136,10 @@ function PayrollReportsContent() {
       })
       
       const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/reports?${params}`)
+      const response = await apiClient.get('/api/payroll/reports', {
+        params: Object.fromEntries(params)
+      })
+      const result = { success: true, data: response.data }
       const data = result
       
       if (result.success) {
@@ -275,13 +281,11 @@ function PayrollReportsContent() {
 
     try {
       setLoading(true)
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/reports', {
-        method: 'POST',
-        body: JSON.stringify({
-          reportType: 'payroll-summary'
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/payroll/reports', {
+        reportType: 'payroll-summary'
       })
+      const result = { success: true, data: response.data }
       const data = result
       if (result.success) {
         setMessage({ type: 'success', text: result.message || 'Report sent successfully!' })
@@ -315,7 +319,10 @@ function PayrollReportsContent() {
       })
       
       const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/reports?${params}`)
+      const response = await apiClient.get('/api/payroll/reports', {
+        params: Object.fromEntries(params)
+      })
+      const result = { success: true, data: response.data }
       const data = result
       
       if (result.success) {

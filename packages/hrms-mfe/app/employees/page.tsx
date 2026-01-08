@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { useAuthReady, apiClient, useAuthStore, getTokenBroadcastChannel, receiveTokenFromMFE } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -37,6 +38,230 @@ interface Employee {
 }
 
 export default function EmployeeManagementPage() {
+  const isAuthReady = useAuthReady() // Wait for auth store to be ready
+  const { setAuth } = useAuthStore()
+  
+  // State to track if token is available
+  const [tokenAvailable, setTokenAvailable] = useState(false)
+  
+  // CRITICAL: Comprehensive token detection and synchronization
+  // Priority: URL params > token transfer utilities > localStorage > BroadcastChannel > Redirect to login
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isAuthReady) return
+    
+    const urlParams = new URLSearchParams(window.location.search)
+    const tokenFromUrl = urlParams.get('token')
+    
+    // PRIORITY 1: Token from URL params (from Shell redirect)
+    if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock') && !tokenFromUrl.startsWith('mock-')) {
+      localStorage.setItem('access_token', tokenFromUrl)
+      console.log('✅ [employees] Token received from URL params, stored in localStorage')
+      
+      // Update Zustand store
+      const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+      const refreshToken = localStorage.getItem('refresh_token')
+      
+      if (userData) {
+        try {
+          const user = JSON.parse(userData)
+          if (user && user.email) {
+            setAuth(user, tokenFromUrl, refreshToken || '')
+            console.log('✅ [employees] Zustand store updated with token from URL')
+          }
+        } catch (e) {
+          // Invalid userData - create minimal user
+          if (refreshToken) {
+            const minimalUser = {
+              id: 'temp',
+              email: 'loading@example.com',
+              name: 'Loading...',
+              role: 'employee',
+              permissions: []
+            }
+            setAuth(minimalUser, tokenFromUrl, refreshToken)
+            console.log('✅ [employees] Zustand store updated with token (minimal user)')
+          }
+        }
+      } else if (refreshToken) {
+        const minimalUser = {
+          id: 'temp',
+          email: 'loading@example.com',
+          name: 'Loading...',
+          role: 'employee',
+          permissions: []
+        }
+        setAuth(minimalUser, tokenFromUrl, refreshToken)
+        console.log('✅ [employees] Zustand store updated with token (minimal user, no userData)')
+      }
+      
+      // Remove token from URL for security
+      urlParams.delete('token')
+      const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '')
+      window.history.replaceState({}, '', newUrl)
+      console.log('🔒 [employees] Token removed from URL for security')
+      setTokenAvailable(true)
+      return // Exit early - token found and stored
+    }
+    
+    // PRIORITY 2: Receive token from token transfer utilities (for direct navigation)
+    const received = receiveTokenFromMFE()
+    if (received.token) {
+      console.log('✅ [employees] Token received from token transfer utilities')
+      localStorage.setItem('access_token', received.token)
+      
+      if (received.user) {
+        setAuth(received.user, received.token, received.refreshToken || '')
+        console.log('✅ [employees] Zustand store updated with token from transfer utilities')
+      } else {
+        // Try to get user from localStorage
+        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        if (userData) {
+          try {
+            const user = JSON.parse(userData)
+            if (user && user.email) {
+              setAuth(user, received.token, received.refreshToken || '')
+              console.log('✅ [employees] Zustand store updated with token (user from localStorage)')
+            }
+          } catch (e) {
+            // Invalid userData
+          }
+        }
+      }
+      setTokenAvailable(true)
+      return // Exit early - token found and stored
+    }
+    
+    // PRIORITY 3: Check localStorage for existing token
+    const currentToken = localStorage.getItem('access_token') || 
+                        localStorage.getItem('accessToken') ||
+                        localStorage.getItem('token')
+    
+    if (currentToken && currentToken.length > 20 && !currentToken.includes('mock') && !currentToken.startsWith('mock-')) {
+      // Token exists - verify Zustand store is synced
+      const store = useAuthStore.getState()
+      if (!store.token || store.token !== currentToken) {
+        // Token in localStorage but not in store - sync it
+        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        const refreshToken = localStorage.getItem('refresh_token')
+        
+        // Try to get user from localStorage first
+        if (userData) {
+          try {
+            const user = JSON.parse(userData)
+            if (user && user.email) {
+              setAuth(user, currentToken, refreshToken || '')
+              console.log('✅ [employees] Zustand store synced with localStorage token')
+            }
+          } catch (e) {
+            // Invalid userData - try Zustand store
+            if (store.user && store.user.email) {
+              setAuth(store.user, currentToken, refreshToken || '')
+              console.log('✅ [employees] Zustand store synced with token (user from store)')
+            }
+          }
+        } else if (store.user && store.user.email) {
+          // No userData in localStorage, but user exists in store
+          setAuth(store.user, currentToken, refreshToken || '')
+          console.log('✅ [employees] Zustand store synced with token (user from store, no localStorage)')
+        }
+      } else if (store.user && store.user.email) {
+        // Token matches, but ensure user is set
+        if (!store.user || !store.user.email) {
+          const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+          if (userData) {
+            try {
+              const user = JSON.parse(userData)
+              if (user && user.email) {
+                setAuth(user, currentToken, store.refreshToken || '')
+                console.log('✅ [employees] Zustand store user synced from localStorage')
+              }
+            } catch (e) {
+              // Invalid userData
+            }
+          }
+        }
+      }
+      setTokenAvailable(true)
+      return // Token found, exit
+    }
+    
+    // PRIORITY 4: Check refresh token (access token may have expired)
+    const refreshToken = localStorage.getItem('refresh_token')
+    if (refreshToken && refreshToken.length > 20 && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+      console.warn('⚠️ [employees] Access token missing but refresh token exists - token may have expired')
+      console.warn('⚠️ [employees] API calls will attempt token refresh on 401')
+      // Don't set tokenAvailable - let apiClient handle token refresh
+      return
+    }
+    
+    // PRIORITY 5: Listen for BroadcastChannel token transfers (for cross-tab communication)
+    const channel = getTokenBroadcastChannel()
+    const unsubscribe = channel.onToken((token, user, refreshToken) => {
+      console.log('✅ [employees] Token received via BroadcastChannel')
+      localStorage.setItem('access_token', token)
+      
+      if (user) {
+        setAuth(user, token, refreshToken || '')
+        console.log('✅ [employees] Zustand store updated with token from BroadcastChannel')
+      } else {
+        // Try to get user from localStorage
+        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        if (userData) {
+          try {
+            const parsedUser = JSON.parse(userData)
+            if (parsedUser && parsedUser.email) {
+              setAuth(parsedUser, token, refreshToken || '')
+              console.log('✅ [employees] Zustand store updated with token (user from localStorage)')
+            }
+          } catch (e) {
+            // Invalid userData
+          }
+        }
+      }
+      setTokenAvailable(true)
+    })
+    
+    // PRIORITY 6: Re-check token availability after a short delay
+    // This handles cases where token detection is still in progress
+    const checkToken = () => {
+      const tokenFromStorage = localStorage.getItem('access_token') || 
+                              localStorage.getItem('accessToken') ||
+                              localStorage.getItem('token')
+      
+      const store = useAuthStore.getState()
+      const tokenFromStore = store.token
+      
+      const isValidToken = (token: string | null) => {
+        if (!token) return false
+        if (token.length <= 20) return false
+        if (token.includes('mock') || token.startsWith('mock-')) return false
+        return true
+      }
+      
+      const hasValidToken = isValidToken(tokenFromStorage) || isValidToken(tokenFromStore)
+      
+      if (hasValidToken) {
+        setTokenAvailable(true)
+        console.log('✅ [employees] Token available for API calls (re-checked)')
+      } else {
+        console.warn('⚠️ [employees] Token not available yet')
+      }
+    }
+    
+    // Check immediately and after delays
+    checkToken()
+    const timeout1 = setTimeout(checkToken, 100)
+    const timeout2 = setTimeout(checkToken, 500)
+    const timeout3 = setTimeout(checkToken, 1000)
+    
+    return () => {
+      unsubscribe()
+      clearTimeout(timeout1)
+      clearTimeout(timeout2)
+      clearTimeout(timeout3)
+    }
+  }, [isAuthReady, setAuth])
+  
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -48,6 +273,7 @@ export default function EmployeeManagementPage() {
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+  const [actualTotalRecords, setActualTotalRecords] = useState<number | null>(null) // Store actual total after first fetch
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,
@@ -64,37 +290,68 @@ export default function EmployeeManagementPage() {
   const [roles, setRoles] = useState<string[]>(['All Roles'])
   const [managers, setManagers] = useState<string[]>(['All Managers'])
 
+  // Reset actualTotalRecords when filters change
+  useEffect(() => {
+    setActualTotalRecords(null) // Reset on filter change to re-fetch total
+  }, [searchTerm, selectedDepartment, selectedStore, selectedStatus, selectedRole, selectedManager])
+
   // Fetch filter options from APIs (NO MOCK DATA)
   useEffect(() => {
+    // CRITICAL: Wait for BOTH auth ready AND token available
+    if (!isAuthReady || !tokenAvailable) {
+      console.log('⏳ [employees] Waiting for auth ready:', isAuthReady, 'token available:', tokenAvailable)
+      return
+    }
     const fetchFilterOptions = async () => {
       try {
         // Fetch departments
-        const deptResult = await safeFetch('/api/hr/departments?limit=200&page=1')
-        if (deptResult.success && Array.isArray(deptResult.data)) {
-          setDepartments(['All Departments', ...deptResult.data.map((d: any) => d.name || d.code || '').filter(Boolean)])
+        try {
+          const deptResponse = await apiClient.get('/api/hr/departments', {
+            params: { limit: 200, page: 1 }
+          })
+          const deptData = Array.isArray(deptResponse.data) ? deptResponse.data : (deptResponse.data?.data || [])
+          if (Array.isArray(deptData)) {
+            setDepartments(['All Departments', ...deptData.map((d: any) => d.name || d.code || '').filter(Boolean)])
+          }
+        } catch (error) {
+          console.error('Error fetching departments:', error)
         }
         
         // Fetch stores
-        const storesResult = await safeFetch('/api/hr/stores?limit=200&page=1')
-        if (storesResult.success && Array.isArray(storesResult.data)) {
-          setStores(['All Stores', ...storesResult.data.map((s: any) => s.name || s.storeName || '').filter(Boolean)])
+        try {
+          const storesResponse = await apiClient.get('/api/hr/stores', {
+            params: { limit: 200, page: 1 }
+          })
+          const storesData = Array.isArray(storesResponse.data) ? storesResponse.data : (storesResponse.data?.data || [])
+          if (Array.isArray(storesData)) {
+            setStores(['All Stores', ...storesData.map((s: any) => s.name || s.storeName || '').filter(Boolean)])
+          }
+        } catch (error) {
+          console.error('Error fetching stores:', error)
         }
         
         // Fetch managers (from employees - extract unique reporting managers)
-        const managersResult = await safeFetch('/api/hr/employees?limit=200&page=1')
-        if (managersResult.success && Array.isArray(managersResult.data)) {
-          const uniqueManagers = new Set<string>()
-          managersResult.data.forEach((emp: any) => {
-            if (emp.reportingManager) {
-              uniqueManagers.add(emp.reportingManager)
-            }
-            // Also add employees who are managers
-            if (emp.roleFamily?.toLowerCase().includes('manager') || emp.designation?.toLowerCase().includes('manager')) {
-              const name = emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.name || ''
-              if (name) uniqueManagers.add(name)
-            }
+        try {
+          const managersResponse = await apiClient.get('/api/hr/employees', {
+            params: { limit: 200, page: 1 }
           })
-          setManagers(['All Managers', ...Array.from(uniqueManagers)])
+          const managersData = Array.isArray(managersResponse.data) ? managersResponse.data : (managersResponse.data?.data || [])
+          if (Array.isArray(managersData)) {
+            const uniqueManagers = new Set<string>()
+            managersData.forEach((emp: any) => {
+              if (emp.reportingManager) {
+                uniqueManagers.add(emp.reportingManager)
+              }
+              // Also add employees who are managers
+              if (emp.roleFamily?.toLowerCase().includes('manager') || emp.designation?.toLowerCase().includes('manager')) {
+                const name = emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.name || ''
+                if (name) uniqueManagers.add(name)
+              }
+            })
+            setManagers(['All Managers', ...Array.from(uniqueManagers)])
+          }
+        } catch (error) {
+          console.error('Error fetching managers:', error)
         }
       } catch (error) {
         console.error('Error fetching filter options:', error)
@@ -102,10 +359,16 @@ export default function EmployeeManagementPage() {
     }
     
     fetchFilterOptions()
-  }, [])
+  }, [isAuthReady, tokenAvailable])
 
   // Fetch employees from API
   useEffect(() => {
+    // CRITICAL: Wait for BOTH auth ready AND token available
+    if (!isAuthReady || !tokenAvailable) {
+      console.log('⏳ [employees] Waiting for auth ready:', isAuthReady, 'token available:', tokenAvailable)
+      return
+    }
+    
     const fetchEmployees = async () => {
       try {
         setLoading(true)
@@ -119,34 +382,258 @@ export default function EmployeeManagementPage() {
         if (selectedStore && selectedStore !== 'All Stores') queryParams.set('store', selectedStore)
         if (selectedRole && selectedRole !== 'All Roles') queryParams.set('role', selectedRole)
         if (selectedManager && selectedManager !== 'All Managers') queryParams.set('manager', selectedManager)
-
-        const result = await safeFetch(`/api/hr/employees?${queryParams.toString()}`)
-        
-        if (result.success && result.data) {
-          setEmployees(Array.isArray(result.data) ? result.data : [])
-          if (result.data.pagination || result.data) {
-            setPagination(result.data.pagination || {
+          const response = await apiClient.get('/api/hr/employees', {
+            params: Object.fromEntries(queryParams)
+          })
+          const result = response.data
+          
+          // Backend might return: { data: [...], pagination: {...} } or just [...]
+          let employeesList: Employee[] = []
+          let paginationData: any = null
+          
+          if (Array.isArray(result)) {
+            // Direct array response
+            employeesList = result
+          } else if (result.data && Array.isArray(result.data)) {
+            // Nested data structure: { data: [...], pagination: {...} }
+            employeesList = result.data
+            paginationData = result.pagination
+          } else if (result.employees && Array.isArray(result.employees)) {
+            // Alternative structure: { employees: [...], pagination: {...} }
+            employeesList = result.employees
+            paginationData = result.pagination
+          } else {
+            employeesList = []
+          }
+          
+          setEmployees(employeesList)
+          
+          // Check if pagination is in result (not in result.data)
+          if (!paginationData && (result as any).pagination) {
+            paginationData = (result as any).pagination
+          }
+          
+          // Set pagination from backend response or calculate from data
+          if (paginationData) {
+            // Backend provided pagination metadata
+            // Try multiple field names for total count
+            const totalCount = paginationData.totalRecords || 
+                              paginationData.total || 
+                              paginationData.count ||
+                              paginationData.totalCount ||
+                              null
+            
+            const pageLimit = paginationData.limit || 10
+            
+            // CRITICAL BACKEND BUG WORKAROUND:
+            // Backend returns incorrect 'total' when limit < actual total
+            // e.g., limit=10 returns total=10 even if there are 21 employees
+            // Solution: Fetch actual total on page 1, then reuse it for all pages
+            
+            console.log('📊 [Pagination] Backend metadata analysis:', {
+              totalCount,
+              employeesListLength: employeesList.length,
+              currentPage,
+              pageLimit,
+              hasBackendTotal: !!totalCount,
+              actualTotalRecords,
+              rawPaginationData: paginationData
+            })
+            
+            let finalTotalRecords = actualTotalRecords || totalCount || employeesList.length
+            
+            // CRITICAL: Only fetch actual count on page 1 if not already fetched
+            if (!actualTotalRecords && currentPage === 1) {
+              // Detect suspicious pagination
+              const suspectIncorrectTotal = totalCount === pageLimit && 
+                                           employeesList.length === pageLimit && 
+                                           paginationData.pages === 1 && 
+                                           paginationData.hasNext === false
+              
+              if (suspectIncorrectTotal) {
+                console.warn('⚠️ Backend total looks incorrect, fetching actual count...')
+                try {
+                  const countResponse = await apiClient.get('/api/hr/employees', {
+                    params: { 
+                      page: 1, 
+                      limit: 1000,
+                      ...(searchTerm ? { search: searchTerm } : {}),
+                      ...(selectedDepartment && selectedDepartment !== 'All Departments' ? { department: selectedDepartment } : {}),
+                      ...(selectedStatus && selectedStatus !== 'All' ? { status: selectedStatus } : {}),
+                      ...(selectedStore && selectedStore !== 'All Stores' ? { store: selectedStore } : {}),
+                      ...(selectedRole && selectedRole !== 'All Roles' ? { role: selectedRole } : {}),
+                      ...(selectedManager && selectedManager !== 'All Managers' ? { manager: selectedManager } : {})
+                    }
+                  })
+                  
+                  const countResult = countResponse.data
+                  let actualTotal = totalCount
+                  
+                  if (countResult) {
+                    const countPagination = countResult.pagination
+                    if (countPagination) {
+                      actualTotal = countPagination.totalRecords || 
+                                   countPagination.total || 
+                                   countPagination.count || 
+                                   totalCount
+                    }
+                    
+                    // Also check actual data length
+                    const countData = Array.isArray(countResult) ? countResult : 
+                                     (countResult.data && Array.isArray(countResult.data) ? countResult.data : 
+                                     (countResult.employees && Array.isArray(countResult.employees) ? countResult.employees : []))
+                    
+                    if (countData.length > totalCount) {
+                      actualTotal = countData.length
+                    }
+                  }
+                  
+                  console.log('✅ Actual total fetched:', actualTotal)
+                  setActualTotalRecords(actualTotal) // Store for future pages
+                  finalTotalRecords = actualTotal
+                } catch (error) {
+                  console.error('❌ Error fetching actual count:', error)
+                  // Fall through to use backend values
+                }
+              }
+            }
+            
+            // Calculate pagination with final total (either from state or freshly fetched)
+            const totalPagesValue = Math.ceil(finalTotalRecords / pageLimit)
+            const calculatedHasNext = currentPage < totalPagesValue
+            
+            setPagination({
+              page: currentPage,
+              limit: pageLimit,
+              totalRecords: finalTotalRecords,
+              totalPages: totalPagesValue,
+              hasNext: calculatedHasNext,
+              hasPrev: currentPage > 1
+            })
+            
+            console.log('📊 [Pagination] Final values:', {
+              currentPage,
+              totalPagesValue,
+              totalRecordsValue: finalTotalRecords,
+              pageLimit,
+              calculatedHasNext,
+              usedStoredTotal: !!actualTotalRecords
+            })
+          } else {
+            // No pagination metadata - need to fetch total count
+            // Make a separate call to get total count without pagination
+            console.log('⚠️ No pagination metadata, fetching total count...')
+            
+            // Strategy: If we got exactly 10 items, fetch with a large limit to get total count
+            let totalCount = employeesList.length
+            const hasMore = employeesList.length === 10
+            
+            if (hasMore) {
+              // We have exactly 10 items, so there might be more - fetch with large limit to get total
+              try {
+                const countResponse = await apiClient.get('/api/hr/employees', {
+                  params: { 
+                    page: 1, 
+                    limit: 1000, // Request large limit to get all employees
+                    ...(searchTerm ? { search: searchTerm } : {}),
+                    ...(selectedDepartment && selectedDepartment !== 'All Departments' ? { department: selectedDepartment } : {}),
+                    ...(selectedStatus && selectedStatus !== 'All' ? { status: selectedStatus } : {}),
+                    ...(selectedStore && selectedStore !== 'All Stores' ? { store: selectedStore } : {}),
+                    ...(selectedRole && selectedRole !== 'All Roles' ? { role: selectedRole } : {}),
+                    ...(selectedManager && selectedManager !== 'All Managers' ? { manager: selectedManager } : {})
+                  }
+                })
+                
+                if (countResponse.data) {
+                  const countResult = countResponse.data
+                  let allEmployees: Employee[] = []
+                  
+                  // Extract employees list
+                  if (Array.isArray(countResult)) {
+                    allEmployees = countResult
+                  } else if (countResult.data && Array.isArray(countResult.data)) {
+                    allEmployees = countResult.data
+                  } else if (countResult.employees && Array.isArray(countResult.employees)) {
+                    allEmployees = countResult.employees
+                  }
+                  
+                  // Get total from pagination if available, otherwise use actual count
+                  const countPagination = countResult.pagination || (countResult as any).pagination
+                  if (countPagination) {
+                    totalCount = countPagination.totalRecords || 
+                                countPagination.total || 
+                                countPagination.count || 
+                                allEmployees.length
+                  } else {
+                    // Use actual count of employees returned
+                    totalCount = allEmployees.length
+                  }
+                  
+                  console.log('📊 [Pagination] Fetched total count:', {
+                    totalCount,
+                    allEmployeesLength: allEmployees.length,
+                    hasPagination: !!countPagination
+                  })
+                }
+              } catch (error) {
+                console.error('Error fetching count:', error)
+                // Fallback: estimate based on current page
+                totalCount = (currentPage * 10) + 1
+              }
+            }
+            
+            // Calculate estimated total
+            const estimatedTotal = hasMore && totalCount === employeesList.length 
+              ? (currentPage * 10) + 1 // If totalCount equals current page count and we have 10, estimate more
+              : Math.max(totalCount, employeesList.length)
+            
+            const totalPagesValue = Math.ceil(estimatedTotal / 10)
+            const calculatedHasNext = currentPage < totalPagesValue
+            
+            setPagination({
               page: currentPage,
               limit: 10,
-              totalRecords: Array.isArray(result.data) ? result.data.length : 0,
-              totalPages: 1,
-              hasNext: false,
-              hasPrev: false
+              totalRecords: estimatedTotal,
+              totalPages: totalPagesValue,
+              hasNext: hasMore || calculatedHasNext,
+              hasPrev: currentPage > 1
+            })
+            
+            console.log('📊 [Pagination] Calculated (no metadata):', {
+              currentPage,
+              totalPagesValue,
+              estimatedTotal,
+              hasMore,
+              calculatedHasNext,
+              employeesListLength: employeesList.length,
+              finalHasNext: hasMore || calculatedHasNext
+            })
+            
+            console.log('📊 Calculated pagination:', {
+              totalCount,
+              estimatedTotal,
+              hasMore,
+              employeesListLength: employeesList.length
             })
           }
-        } else {
-          setEmployees([])
-        }
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error fetching employees:', error)
         setEmployees([])
+        setPagination({
+          page: 1,
+          limit: 10,
+          totalRecords: 0,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false
+        })
       } finally {
         setLoading(false)
       }
     }
 
     fetchEmployees()
-  }, [currentPage, searchTerm, selectedDepartment, selectedStore, selectedStatus, selectedRole, selectedManager])
+  }, [isAuthReady, tokenAvailable, currentPage, searchTerm, selectedDepartment, selectedStore, selectedStatus, selectedRole, selectedManager])
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -655,9 +1142,21 @@ export default function EmployeeManagementPage() {
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => setCurrentPage(prev => Math.min(pagination.totalPages, prev + 1))}
-                disabled={!pagination.hasNext}
-                className="shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-1 sm:py-2"
+                onClick={() => {
+                  const nextPage = Math.min(pagination.totalPages, currentPage + 1)
+                  console.log('🔄 [Pagination] Next button clicked:', {
+                    currentPage,
+                    nextPage,
+                    totalPages: pagination.totalPages,
+                    hasNext: pagination.hasNext,
+                    totalRecords: pagination.totalRecords
+                  })
+                  if (nextPage !== currentPage) {
+                    setCurrentPage(nextPage)
+                  }
+                }}
+                disabled={currentPage >= pagination.totalPages || (!pagination.hasNext && currentPage >= pagination.totalPages)}
+                className="shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-1 sm:py-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="hidden sm:inline">Next</span>
                 <span className="sm:hidden">Next</span>

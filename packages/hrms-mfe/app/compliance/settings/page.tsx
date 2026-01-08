@@ -162,10 +162,8 @@ export default function ComplianceSettingsPage() {
     try {
       // Save settings to backend API
       const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/compliance/settings', {
-        method: 'POST',
-        body: JSON.stringify(settings)
-      })
+      const response = await apiClient.post('/api/compliance/settings', settings)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Settings saved successfully!')

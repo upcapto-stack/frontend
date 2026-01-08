@@ -31,6 +31,11 @@ export default function OnboardingStep1Page() {
       state: '',
       pincode: '',
       country: 'India'
+    },
+    emergency_contact: {
+      name: '',
+      relationship: '',
+      phone: ''
     }
   })
   const [employeeIdMode, setEmployeeIdMode] = useState<'auto' | 'manual'>('auto')
@@ -132,6 +137,25 @@ export default function OnboardingStep1Page() {
       newErrors['current_address.pincode'] = 'Pincode must be 6 digits'
     }
 
+    // Emergency contact validation
+    if (!formData.emergency_contact.name) {
+      newErrors['emergency_contact.name'] = 'Emergency contact name is required'
+    }
+    if (!formData.emergency_contact.relationship) {
+      newErrors['emergency_contact.relationship'] = 'Relationship is required'
+    }
+    if (!formData.emergency_contact.phone) {
+      newErrors['emergency_contact.phone'] = 'Emergency contact phone is required'
+    } else {
+      const phoneDigits = formData.emergency_contact.phone.replace(/\D/g, '')
+      const isValid10Digit = /^[6-9]\d{9}$/.test(phoneDigits)
+      const isValid12Digit = /^91[6-9]\d{9}$/.test(phoneDigits)
+      
+      if (!isValid10Digit && !isValid12Digit) {
+        newErrors['emergency_contact.phone'] = 'Please enter a valid Indian mobile number (10 digits starting with 6-9)'
+      }
+    }
+
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -144,16 +168,14 @@ export default function OnboardingStep1Page() {
       localStorage.setItem('onboarding-data', JSON.stringify(savedData))
       
       // Save to API
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/hr/onboarding/draft', {
-        method: 'POST',
-        body: JSON.stringify({ step: 1, data: formData })
-      })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/hr/onboarding/draft', { step: 1, data: formData })
+      const result = response.data
       
-      if (result.success) {
+      if (result) {
         alert('Draft saved successfully!')
       } else {
-        throw new Error(result.error || 'Failed to save draft')
+        throw new Error('Failed to save draft')
       }
     } catch (error) {
       console.error('Error saving draft:', error)
@@ -184,12 +206,24 @@ export default function OnboardingStep1Page() {
     return numbers.slice(0, 12).match(/.{1,4}/g)?.join(' ') || numbers.slice(0, 12)
   }
 
-  const formatPhone = (value: string) => {
+  const formatPhone = (value: string, previousValue?: string) => {
     // Remove all non-digit characters
     const numbers = value.replace(/\D/g, '')
+    const prevNumbers = previousValue ? previousValue.replace(/\D/g, '') : ''
+    
+    // If user is deleting (current length is less than previous), allow deletion
+    if (previousValue && numbers.length < prevNumbers.length) {
+      // Allow deletion - return the raw numbers without formatting
+      return numbers
+    }
     
     // Handle different input scenarios
     if (numbers.length === 0) return ''
+    
+    // For partial input (less than 10 digits), just return the numbers (for better UX while typing)
+    if (numbers.length < 10) {
+      return numbers
+    }
     
     // If starts with 91 and has 12 digits total (91 + 10 digit number)
     if (numbers.startsWith('91') && numbers.length === 12) {
@@ -210,13 +244,17 @@ export default function OnboardingStep1Page() {
       }
     }
     
-    // For partial input, just return the numbers (for better UX while typing)
-    if (numbers.length <= 10) {
-      return numbers
+    // If more than 10 digits but not 12, truncate to 10
+    if (numbers.length > 10 && numbers.length !== 12) {
+      const truncated = numbers.slice(0, 10)
+      if (/^[6-9]/.test(truncated)) {
+        return `+91 ${truncated.slice(0, 5)} ${truncated.slice(5)}`
+      }
+      return truncated
     }
     
-    // If none of the above, return original value
-    return value
+    // If none of the above, return just the numbers (allow user to continue typing)
+    return numbers
   }
 
   const progress = (() => {
@@ -420,7 +458,22 @@ export default function OnboardingStep1Page() {
                       id="phone"
                       type="tel"
                       value={formData.phone}
-                      onChange={(e) => handleInputChange('phone', formatPhone(e.target.value))}
+                      onChange={(e) => {
+                        const newValue = formatPhone(e.target.value, formData.phone)
+                        handleInputChange('phone', newValue)
+                      }}
+                      onKeyDown={(e) => {
+                        // Allow backspace, delete, arrow keys, and other navigation keys
+                        if (e.key === 'Backspace' || e.key === 'Delete' || 
+                            e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' ||
+                            (e.ctrlKey && (e.key === 'a' || e.key === 'c' || e.key === 'v' || e.key === 'x'))) {
+                          return // Allow these keys
+                        }
+                        // Prevent non-numeric input
+                        if (!/[0-9]/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+                          e.preventDefault()
+                        }
+                      }}
                       className={errors.phone ? 'border-[#EF4444]' : ''}
                       placeholder="Enter 10-digit mobile number"
                     />
@@ -529,6 +582,77 @@ export default function OnboardingStep1Page() {
                         )}
                       </div>
                     </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Emergency Contact */}
+              <Card className="bg-white/90 border-[#E5E7EB] shadow-sm">
+                <CardHeader className="pb-3 border-b border-[#E5E7EB]">
+                  <CardTitle className="flex items-center space-x-2 text-lg text-[#111827]">
+                    <Phone className="h-5 w-5 text-[#DC2626]" />
+                    <span>Emergency Contact</span>
+                  </CardTitle>
+                  <CardDescription className="text-[#6B7280]">Contact person in case of emergency</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4 pt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="emergency_contact.name" className="text-[#111827]">
+                      Contact Name <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Input
+                      id="emergency_contact.name"
+                      value={formData.emergency_contact.name}
+                      onChange={(e) => handleInputChange('emergency_contact.name', e.target.value)}
+                      placeholder="Enter emergency contact name"
+                      className={errors['emergency_contact.name'] ? 'border-[#EF4444]' : ''}
+                    />
+                    {errors['emergency_contact.name'] && (
+                      <p className="text-sm text-[#EF4444]">{errors['emergency_contact.name']}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="emergency_contact.relationship" className="text-[#111827]">
+                      Relationship <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Select
+                      value={formData.emergency_contact.relationship}
+                      onValueChange={(value) => handleInputChange('emergency_contact.relationship', value)}
+                    >
+                      <SelectTrigger className={errors['emergency_contact.relationship'] ? 'border-[#EF4444]' : ''}>
+                        <SelectValue placeholder="Select relationship" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Father">Father</SelectItem>
+                        <SelectItem value="Mother">Mother</SelectItem>
+                        <SelectItem value="Spouse">Spouse</SelectItem>
+                        <SelectItem value="Sibling">Sibling</SelectItem>
+                        <SelectItem value="Child">Child</SelectItem>
+                        <SelectItem value="Friend">Friend</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors['emergency_contact.relationship'] && (
+                      <p className="text-sm text-[#EF4444]">{errors['emergency_contact.relationship']}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="emergency_contact.phone" className="text-[#111827]">
+                      Contact Number <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Input
+                      id="emergency_contact.phone"
+                      value={formData.emergency_contact.phone}
+                      onChange={(e) => handleInputChange('emergency_contact.phone', e.target.value)}
+                      placeholder="Enter 10-digit mobile number"
+                      className={errors['emergency_contact.phone'] ? 'border-[#EF4444]' : ''}
+                    />
+                    {errors['emergency_contact.phone'] && (
+                      <p className="text-sm text-[#EF4444]">{errors['emergency_contact.phone']}</p>
+                    )}
+                    <p className="text-xs text-[#6B7280]">10-digit mobile number starting with 6-9</p>
                   </div>
                 </CardContent>
               </Card>

@@ -4,7 +4,7 @@ import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown, ChevronUp, ChevronDown as ChevronDownIcon, ChevronUp as ChevronUpIcon } from 'lucide-react'
 
-import { cn } from "@/utils/cn"
+import { cn } from "@/lib/utils"
 
 const Select = SelectPrimitive.Root
 

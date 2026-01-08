@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   FileText, 
   Download, 
@@ -65,10 +65,11 @@ export default function StatutoryExportsPage() {
   const fetchExports = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/statutory/exports')
+      const response = await apiClient.get('/api/hr/statutory/exports')
+      const result = response.data
       
-      if (result.success && result.data) {
-        const exportsData = Array.isArray(result.data) ? result.data : []
+      if (result) {
+        const exportsData = Array.isArray(result) ? result : (result.data || [])
         setExports(exportsData)
         
         // Calculate stats
@@ -159,12 +160,10 @@ export default function StatutoryExportsPage() {
           break
       }
 
-      const result = await safeFetch(endpoint, {
-        method: 'POST',
-        body: JSON.stringify({ period })
-      })
+      const response = await apiClient.post(endpoint, { period })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         fetchExports()
       }
     } catch (error) {
@@ -176,12 +175,10 @@ export default function StatutoryExportsPage() {
 
   const handleValidate = async (exportId: string) => {
     try {
-      const result = await safeFetch(`/api/hr/statutory/validate`, {
-        method: 'POST',
-        body: JSON.stringify({ exportId })
-      })
+      const response = await apiClient.post('/api/hr/statutory/validate', { exportId })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         fetchExports()
       }
     } catch (error) {

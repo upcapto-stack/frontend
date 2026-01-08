@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2, CheckCircle, XCircle } from 'lucide-react'
 
 export default function IncentiveClaimDetailPage() {
@@ -25,10 +25,11 @@ export default function IncentiveClaimDetailPage() {
   const fetchClaim = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch(`/api/hr/incentive/claims/${claimId}`)
+      const response = await apiClient.get(`/api/hr/incentive/claims/${claimId}`)
+      const result = response.data
       
-      if (result.success && result.data) {
-        setClaim(result.data)
+      if (result) {
+        setClaim(result)
       }
     } catch (error) {
       console.error('Error fetching claim:', error)

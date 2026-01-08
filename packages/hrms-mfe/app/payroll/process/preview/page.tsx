@@ -194,9 +194,10 @@ function PayrollProcessPreviewContent() {
       const employeePromises = ids.map(async (id) => {
         try {
           // Try fetching all employees first, then filter
-          const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/hr/employees')
-      const data = result
+          const { apiClient } = await import('@etelios/shared/lib/api-client')
+          const response = await apiClient.get('/api/hr/employees')
+          const result = { success: true, data: response.data }
+          const data = result
           
           if (data.success && Array.isArray(result.data)) {
             const employee = result.data.find((emp: any) => emp.id === id || emp.employeeId === id)
@@ -671,15 +672,13 @@ function PayrollProcessPreviewContent() {
         // Process each employee individually
         for (const employeeCode of employeeCodes) {
           try {
-            const { safeFetch } = await import('@/lib/api-utils')
-            const result = await safeFetch('/api/payroll/process/individual', {
-              method: 'POST',
-              body: JSON.stringify({
-                employee_code: employeeCode,
-                month: parseInt(month.toString()),
-                year: parseInt(year.toString())
-              })
+            const { apiClient } = await import('@etelios/shared/lib/api-client')
+            const response = await apiClient.post('/api/payroll/process/individual', {
+              employee_code: employeeCode,
+              month: parseInt(month.toString()),
+              year: parseInt(year.toString())
             })
+            const result = { success: true, data: response.data }
             const data = result
             if (!data.success) {
               throw new Error(result.error || `Failed to process ${employeeCode}`)
@@ -692,14 +691,12 @@ function PayrollProcessPreviewContent() {
         setMessage({ type: 'success', text: `Payroll processing started for ${selectedEmployees.length} employee(s)!` })
       } else {
         // Process all employees
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch('/api/payroll/process', {
-          method: 'POST',
-          body: JSON.stringify({
-            month: parseInt(month.toString()),
-            year: parseInt(year.toString())
-          })
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const response = await apiClient.post('/api/payroll/process', {
+          month: parseInt(month.toString()),
+          year: parseInt(year.toString())
         })
+        const result = { success: true, data: response.data }
         const data = result
 
         if (!data.success) {

@@ -31,34 +31,8 @@ import {
 import { handleBackToShell } from '@/lib/back-navigation'
 
 // Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
-
-// Helper function to get current employee ID
-function getCurrentEmployeeId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.employeeId || user.id || user.userId || null
-    }
-  } catch (e) {
-    console.warn('Error getting employee ID:', e)
-  }
-  return null
-}
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 interface LeaveRequest {
   id: string
@@ -139,8 +113,11 @@ function LeavesPageContent() {
       params.append('page', currentPage.toString())
       params.append('limit', pageSize.toString())
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/attendance/leave?${params.toString()}`)
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/attendance/leave', {
+        params: Object.fromEntries(params)
+      })
+      const result = { success: true, data: response.data }
       
       if (result.success) {
         setLeaves(result.data || [])
@@ -221,11 +198,12 @@ function LeavesPageContent() {
   const handleApprove = async (leaveId: string) => {
     setActionLoading(leaveId)
     try {
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/attendance/leave/approve`, {
-        method: 'POST',
-        body: JSON.stringify({ requestId: leaveId, action: 'approve' }),
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/attendance/leave/approve', {
+        requestId: leaveId,
+        action: 'approve'
       })
+      const result = { success: true, data: response.data }
       
       if (result.success) {
         await fetchLeaves()
@@ -240,11 +218,12 @@ function LeavesPageContent() {
   const handleReject = async (leaveId: string) => {
     setActionLoading(leaveId)
     try {
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/attendance/leave/approve`, {
-        method: 'POST',
-        body: JSON.stringify({ requestId: leaveId, action: 'reject' }),
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/attendance/leave/approve', {
+        requestId: leaveId,
+        action: 'reject'
       })
+      const result = { success: true, data: response.data }
       
       if (result.success) {
         await fetchLeaves()

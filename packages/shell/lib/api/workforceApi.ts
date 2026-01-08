@@ -8,7 +8,7 @@
 
 'use client'
 
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 
 // Enable mock by default for local development if API_BASE_URL is not set
 const USE_MOCK = process.env.NEXT_PUBLIC_WORKFORCE_MOCK === 'true' || 
@@ -19,6 +19,33 @@ interface ApiResponse<T = any> {
   data?: T
   error?: string
   message?: string
+}
+
+// Helper to convert apiClient response to ApiResponse format
+async function apiRequest<T>(method: 'GET' | 'POST' | 'PATCH', url: string, data?: any): Promise<ApiResponse<T>> {
+  try {
+    let response: any
+    if (method === 'GET') {
+      response = await apiClient.get(url)
+    } else if (method === 'POST') {
+      response = await apiClient.post(url, data)
+    } else if (method === 'PATCH') {
+      response = await apiClient.patch(url, data)
+    }
+    
+    // Convert Axios response to ApiResponse format
+    return {
+      success: true,
+      data: response.data || response,
+      message: response.data?.message
+    }
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.response?.data?.message || error.message || 'Request failed',
+      message: error.response?.data?.message || error.message
+    }
+  }
 }
 
 // Import mock provider if in mock mode
@@ -40,7 +67,7 @@ export const workforceApi = {
         return provider.getAttendance(employeeId, date)
       }
     }
-    return safeFetch(`/api/attendance?employeeId=${employeeId}&date=${date}`)
+    return apiRequest('GET', `/api/attendance?employeeId=${employeeId}&date=${date}`)
   },
 
   async checkIn(employeeId: string, location: { lat: number; lng: number }, photo?: string): Promise<ApiResponse<any>> {
@@ -48,10 +75,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.checkIn(employeeId, location, photo)
     }
-    return safeFetch('/api/attendance', {
-      method: 'POST',
-      body: JSON.stringify({ employeeId, location, photo })
-    })
+    return apiRequest('POST', '/api/attendance', { employeeId, location, photo })
   },
 
   async checkOut(attendanceId: string): Promise<ApiResponse<any>> {
@@ -59,10 +83,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.checkOut(attendanceId)
     }
-    return safeFetch(`/api/attendance/${attendanceId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ checkOut: new Date().toISOString() })
-    })
+    return apiRequest('PATCH', `/api/attendance/${attendanceId}`, { checkOut: new Date().toISOString() })
   },
 
   async getAttendanceStats(employeeId: string): Promise<ApiResponse<any>> {
@@ -70,7 +91,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getAttendanceStats(employeeId)
     }
-    return safeFetch(`/api/attendance/stats?employeeId=${employeeId}`)
+    return apiRequest('GET', `/api/attendance/stats?employeeId=${employeeId}`)
   },
 
   // Time Tracking
@@ -79,7 +100,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getTimeEntries(employeeId, date)
     }
-    return safeFetch(`/api/time-tracking?employeeId=${employeeId}&date=${date}`)
+    return apiRequest('GET', `/api/time-tracking?employeeId=${employeeId}&date=${date}`)
   },
 
   async startTimer(employeeId: string, taskId?: string, projectName?: string): Promise<ApiResponse<any>> {
@@ -87,10 +108,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.startTimer(employeeId, taskId, projectName)
     }
-    return safeFetch('/api/time-tracking/start', {
-      method: 'POST',
-      body: JSON.stringify({ employeeId, taskId, projectName })
-    })
+    return apiRequest('POST', '/api/time-tracking/start', { employeeId, taskId, projectName })
   },
 
   async stopTimer(timerId: string): Promise<ApiResponse<any>> {
@@ -98,9 +116,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.stopTimer(timerId)
     }
-    return safeFetch(`/api/time-tracking/${timerId}/stop`, {
-      method: 'POST'
-    })
+    return apiRequest('POST', `/api/time-tracking/${timerId}/stop`)
   },
 
   async pauseTimer(timerId: string): Promise<ApiResponse<any>> {
@@ -108,9 +124,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.pauseTimer(timerId)
     }
-    return safeFetch(`/api/time-tracking/${timerId}/pause`, {
-      method: 'POST'
-    })
+    return apiRequest('POST', `/api/time-tracking/${timerId}/pause`)
   },
 
   // Roster
@@ -119,7 +133,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getRoster(employeeId, date)
     }
-    return safeFetch(`/api/roster?employeeId=${employeeId}&date=${date}`)
+    return apiRequest('GET', `/api/roster?employeeId=${employeeId}&date=${date}`)
   },
 
   // Tasks (JTS)
@@ -131,7 +145,7 @@ export const workforceApi = {
     const url = status 
       ? `/api/tasks?employeeId=${employeeId}&status=${status}`
       : `/api/tasks?employeeId=${employeeId}`
-    return safeFetch(url)
+    return apiRequest('GET', url)
   },
 
   async acceptTask(taskId: string): Promise<ApiResponse<any>> {
@@ -139,9 +153,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.acceptTask(taskId)
     }
-    return safeFetch(`/api/tasks/${taskId}/accept`, {
-      method: 'POST'
-    })
+    return apiRequest('POST', `/api/tasks/${taskId}/accept`)
   },
 
   // Leaves
@@ -150,7 +162,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getLeaveBalance(employeeId)
     }
-    return safeFetch(`/api/leaves/balance?employeeId=${employeeId}`)
+    return apiRequest('GET', `/api/leaves/balance?employeeId=${employeeId}`)
   },
 
   async getLeaveApplications(employeeId: string): Promise<ApiResponse<any[]>> {
@@ -158,7 +170,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getLeaveApplications(employeeId)
     }
-    return safeFetch(`/api/leaves/applications?employeeId=${employeeId}`)
+    return apiRequest('GET', `/api/leaves/applications?employeeId=${employeeId}`)
   },
 
   // Performance
@@ -167,7 +179,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getPerformance(employeeId)
     }
-    return safeFetch(`/api/performance/employee/${employeeId}`)
+    return apiRequest('GET', `/api/performance/employee/${employeeId}`)
   },
 
   // Payroll
@@ -176,7 +188,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getPayrollPreview(employeeId)
     }
-    return safeFetch(`/api/payroll/preview?employeeId=${employeeId}`)
+    return apiRequest('GET', `/api/payroll/preview?employeeId=${employeeId}`)
   },
 
   async getDeductions(employeeId: string): Promise<ApiResponse<any[]>> {
@@ -184,7 +196,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.getDeductions(employeeId)
     }
-    return safeFetch(`/api/payroll/deductions?employeeId=${employeeId}`)
+    return apiRequest('GET', `/api/payroll/deductions?employeeId=${employeeId}`)
   }
 }
 

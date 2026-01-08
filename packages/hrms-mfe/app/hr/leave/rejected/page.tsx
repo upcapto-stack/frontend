@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Search, 
   Filter, 
@@ -53,7 +53,10 @@ export default function HRRejectedLeavesPage() {
         if (departmentFilter !== 'all') params.append('department', departmentFilter)
         if (typeFilter !== 'all') params.append('leaveType', typeFilter)
 
-        const result = await safeFetch(`/api/attendance/leave?${params.toString()}`)
+        const response = await apiClient.get('/api/attendance/leave', {
+          params: Object.fromEntries(params)
+        })
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           const transformed = Array.isArray(result.data) ? result.data.map((item: any) => ({

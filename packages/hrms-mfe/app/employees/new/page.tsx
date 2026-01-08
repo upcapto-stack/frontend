@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Users, 
   ChevronRight,
@@ -26,8 +27,8 @@ export default function NewEmployeePage() {
   const [isLoading, setIsLoading] = useState(false)
   const [notification, setNotification] = useState({ type: '', message: '' })
   
-  // NO HARDCODED URL - Use safeFetch which automatically uses env variables
-  // All API calls should use safeFetch from @/lib/api-utils
+  // NO HARDCODED URL - Use apiClient which automatically uses env variables
+  // All API calls should use apiClient from @etelios/shared/lib/api-client
   
   const [formData, setFormData] = useState({
     name: '',
@@ -158,38 +159,21 @@ export default function NewEmployeePage() {
     setIsLoading(true)
     
     try {
-      try {
-        const result = await safeFetch('/api/hr/employees', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(formData)
-        })
-        
-        if (result.success) {
-          setNotification({ type: 'success', message: 'Employee created successfully' })
-          setTimeout(() => {
-            router.push('/employees')
-          }, 1500)
-          return
-        } else {
-          setNotification({ type: 'error', message: result.message || result.error || 'Failed to create employee' })
-        }
-      } catch (apiError: unknown) {
-        // Error creating employee
+      const response = await apiClient.post('/api/hr/employees', formData)
+      const result = response.data
+      
+      if (result) {
+        setNotification({ type: 'success', message: 'Employee created successfully' })
+        setTimeout(() => {
+          router.push('/employees')
+        }, 1500)
+        return
+      } else {
+        setNotification({ type: 'error', message: 'Failed to create employee' })
       }
-      
-      // Simulate creation for demo
-      setNotification({ type: 'success', message: 'Employee created (Demo Mode)' })
-      setTimeout(() => {
-        router.push('/employees')
-      }, 1500)
-      
-    } catch (error) {
-      console.error('Error creating employee:', error)
-      setNotification({ type: 'error', message: 'Failed to create employee' })
+    } catch (apiError: any) {
+      console.error('Error creating employee:', apiError)
+      setNotification({ type: 'error', message: apiError.response?.data?.error || apiError.response?.data?.message || apiError.message || 'Failed to create employee' })
     } finally {
       setIsLoading(false)
     }

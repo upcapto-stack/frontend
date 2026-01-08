@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -49,7 +50,10 @@ export default function TrainingReportsPage() {
         employee
       })
 
-      const result = await safeFetch(`/api/training/reports?${params}`)
+      const response = await apiClient.get('/api/training/reports', {
+        params: Object.fromEntries(params)
+      })
+      const result = response.data
       
       if (result.success) {
         setReportData(result.data)

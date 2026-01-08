@@ -27,14 +27,30 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       loading,
       leftIcon,
       rightIcon,
-      children,
       disabled,
+      children,
       ...props
     },
     ref
   ) => {
     const Comp = asChild ? Slot : 'button'
     const isDisabled = disabled || loading
+    
+    // When asChild is true, we need to pass children directly to Slot
+    // Slot will clone the child and merge props
+    if (asChild) {
+      return (
+        <Comp
+          className={cn(buttonVariants({ variant, size, fullWidth }), className)}
+          ref={ref}
+          disabled={isDisabled}
+          aria-busy={loading}
+          {...props}
+        >
+          {children}
+        </Comp>
+      )
+    }
     
     return (
       <Comp

@@ -41,8 +41,9 @@ export default function AttendanceManagementPage() {
     const fetchAttendance = async () => {
       setLoading(true)
       try {
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch('/api/attendance')
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const response = await apiClient.get('/api/attendance')
+        const result = { success: true, data: response.data }
 
         if (result.success && result.data) {
           setAttendance(Array.isArray(result.data) ? result.data : [])

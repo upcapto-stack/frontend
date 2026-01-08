@@ -10,7 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   ArrowLeft,
   Save,
@@ -72,7 +73,10 @@ export default function RosterSettingsPage() {
     try {
       setLoading(true)
       // OPTIMIZED: Use pagination for stores list
-      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
+      const response = await apiClient.get('/api/hr/stores', {
+        params: { limit: 200, page: 1 }
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const storesData = Array.isArray(result.data) ? result.data : (result.data.stores || [])
         setStores(storesData.map((s: any) => ({
@@ -93,7 +97,8 @@ export default function RosterSettingsPage() {
 
   const fetchAllSettings = async () => {
     try {
-      const result = await safeFetch('/api/roster/settings')
+      const response = await apiClient.get('/api/roster/settings')
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const settingsData = Array.isArray(result.data) ? result.data : []
         const settingsMap: Record<string, RosterSettings> = {}
@@ -145,10 +150,8 @@ export default function RosterSettingsPage() {
       setSaving(true)
       const storeSettings = getStoreSettings(storeId)
       
-      const result = await safeFetch('/api/roster/settings', {
-        method: 'POST',
-        body: JSON.stringify(storeSettings)
-      })
+      const response = await apiClient.post('/api/roster/settings', storeSettings)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setSettings(prev => ({ ...prev, [storeId]: storeSettings }))

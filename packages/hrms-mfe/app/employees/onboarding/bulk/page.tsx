@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -154,15 +155,13 @@ export default function BulkOnboardingPage() {
     try {
       const selectedData = previewData.filter(r => selectedRecords.includes(r.id))
       
-      const result = await safeFetch('/api/hr/employees/bulk-import/process', {
-        method: 'POST',
-        body: JSON.stringify({ records: selectedData })
-      })
+      const response = await apiClient.post('/api/hr/employees/bulk-import/process', { records: selectedData })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         setMessage({ 
           type: 'success', 
-          text: `Successfully processed ${result.data.created || selectedRecords.length} employees!` 
+          text: `Successfully processed ${result.created || selectedRecords.length} employees!` 
         })
         setTimeout(() => {
           setMessage(null)
@@ -170,14 +169,14 @@ export default function BulkOnboardingPage() {
           window.location.href = '/employees'
         }, 3000)
       } else {
-        setMessage({ type: 'error', text: result.error || 'Failed to process employees' })
+        setMessage({ type: 'error', text: 'Failed to process employees' })
         setTimeout(() => setMessage(null), 5000)
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error processing employees:', error)
       setMessage({ 
         type: 'error', 
-        text: getErrorMessage(error) || 'Failed to process employees. Please try again.' 
+        text: error.response?.data?.error || error.response?.data?.message || error.message || 'Failed to process employees. Please try again.' 
       })
       setTimeout(() => setMessage(null), 5000)
     } finally {

@@ -1,8 +1,12 @@
 // Shared Library Exports
 // Export all components
 export * from './components';
-// Export all hooks (except useAuth which is exported from stores)
+// Export all hooks
 export { useGlobalTheme, useLazyLoad, useOptimizedFetch } from './hooks';
+export { useAuthReady } from './hooks/useAuthReady';
+export { useAuthReadyClient } from './hooks/useAuthReadyClient';
+export { useAuth } from './hooks/useAuth';
+export { useAuthClient } from './hooks/useAuthClient';
 // Export all services
 export * from './services';
 // Export all types
@@ -24,5 +28,12 @@ export * from './config/routes';
 // Export RBAC
 export * from './lib/rbac';
 export { PermissionWrapper } from './components/auth/PermissionWrapper';
+// Export API utilities
+export { default as apiClient, apiUtils, checkAPIHealth } from './lib/api-client';
+export { classifyError, isNetworkError, isRetryableError } from './lib/api-error-classifier';
+// Export token transfer utilities
+export { getTokenBroadcastChannel, receiveTokenFromMFE, transferTokenToMFE } from './lib/token-transfer';
+// Export migration helpers
+export { getAuthToken, getUser, getRefreshToken, isAuthenticated, waitForAuthReady } from './lib/migration-helpers';
 // Export layout
 export * from './components/layout';

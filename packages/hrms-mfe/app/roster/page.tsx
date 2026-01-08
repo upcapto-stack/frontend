@@ -6,7 +6,8 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -40,20 +41,8 @@ import {
 } from 'lucide-react'
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 
-// Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
+// Import auth helpers (replaces localStorage reads)
+import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 interface RosterEntry {
   id: string
@@ -184,9 +173,12 @@ function RosterManagementContent() {
     try {
       // Optimized: Use pagination - fetch first 200 active employees
       // For roster, we can implement lazy loading or search if more needed
-      const result = await safeFetch('/api/hr/employees?limit=200&page=1&status=ACTIVE')
-      if (result.success && result.data) {
-        const empList = Array.isArray(result.data) ? result.data : (result.data.employees || [])
+      const response = await apiClient.get('/api/hr/employees', {
+        params: { limit: 200, page: 1, status: 'ACTIVE' }
+      })
+      const result = response.data
+      if (result) {
+        const empList = Array.isArray(result) ? result : (result.employees || result.data || [])
         setEmployees(empList)
       }
     } catch (error) {
@@ -197,7 +189,10 @@ function RosterManagementContent() {
   const fetchStores = async () => {
     try {
       // OPTIMIZED: Use pagination for stores list
-      const result = await safeFetch('/api/hr/stores?limit=200&page=1')
+      const response = await apiClient.get('/api/hr/stores', {
+        params: { limit: 200, page: 1 }
+      })
+      const result = response.data
       if (result.success && result.data) {
         const storeList = Array.isArray(result.data) ? result.data : []
         setStores(storeList)
@@ -238,10 +233,13 @@ function RosterManagementContent() {
         }
       }
 
-      const result = await safeFetch(`/api/roster?${queryParams.toString()}`)
+      const response = await apiClient.get('/api/roster', {
+        params: Object.fromEntries(queryParams)
+      })
+      const result = response.data
       
-      if (result.success && result.data) {
-        const rosterList = Array.isArray(result.data) ? result.data : (result.data.roster || [])
+      if (result) {
+        const rosterList = Array.isArray(result) ? result : (result.roster || result.data || [])
         setRoster(rosterList)
       }
     } catch (error) {
@@ -251,20 +249,7 @@ function RosterManagementContent() {
     }
   }
   
-  // Helper function to get employee ID
-  function getCurrentEmployeeId(): string | null {
-    if (typeof window === 'undefined') return null
-    try {
-      const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-      if (userData) {
-        const user = JSON.parse(userData)
-        return user.id || user.employeeId || null
-      }
-    } catch (e) {
-      console.warn('Error getting employee ID:', e)
-    }
-    return null
-  }
+  // getCurrentEmployeeId is now imported from auth-helpers (uses Zustand store)
 
   const handleShiftChange = (shift: string) => {
     const shiftConfig = SHIFTS.find(s => s.value === shift)
@@ -288,12 +273,12 @@ function RosterManagementContent() {
       const method = editingRoster ? 'PUT' : 'POST'
       const body = editingRoster ? { id: editingRoster.id, ...formData } : formData
 
-      const result = await safeFetch(url, {
-        method,
-        body: JSON.stringify(body)
-      })
+      const response = editingRoster 
+        ? await apiClient.put(url, body)
+        : await apiClient.post(url, body)
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         setMessage({ type: 'success', text: editingRoster ? 'Roster updated successfully!' : 'Roster created successfully!' })
         setShowForm(false)
         setEditingRoster(null)
@@ -336,13 +321,14 @@ function RosterManagementContent() {
     if (!confirm('Are you sure you want to delete this roster entry?')) return
 
     try {
-      const result = await safeFetch(`/api/roster?id=${id}`, { method: 'DELETE' })
-      if (result.success) {
+      const response = await apiClient.delete(`/api/roster?id=${id}`)
+      const result = response.data
+      if (result) {
         setMessage({ type: 'success', text: 'Roster deleted successfully!' })
         fetchRoster()
         setTimeout(() => setMessage(null), 5000)
       } else {
-        setMessage({ type: 'error', text: result.error || 'Failed to delete roster' })
+        setMessage({ type: 'error', text: 'Failed to delete roster' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -394,12 +380,10 @@ function RosterManagementContent() {
     setMessage(null)
 
     try {
-      const result = await safeFetch('/api/roster/sync-attendance', {
-        method: 'POST',
-        body: JSON.stringify({ date: selectedDate })
-      })
+      const response = await apiClient.post('/api/roster/sync-attendance', { date: selectedDate })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         setMessage({ 
           type: 'success', 
           text: `Attendance synced successfully! ${result.data.successful} successful, ${result.data.failed} failed.` 

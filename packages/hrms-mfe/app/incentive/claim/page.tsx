@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2, Upload, FileText } from 'lucide-react'
 
 export default function SubmitIncentiveClaimPage() {
@@ -59,10 +59,10 @@ export default function SubmitIncentiveClaimPage() {
           const formDataUpload = new FormData()
           formDataUpload.append('file', file)
           
-          const uploadResult = await safeFetch('/api/documents/upload', {
-            method: 'POST',
-            body: formDataUpload
+          const uploadResponse = await apiClient.post('/api/documents/upload', formDataUpload, {
+            headers: { 'Content-Type': 'multipart/form-data' }
           })
+          const uploadResult = { success: true, data: uploadResponse.data }
           
           if (uploadResult.success && uploadResult.data?.url) {
             documentUrls.push(uploadResult.data.url)
@@ -70,20 +70,18 @@ export default function SubmitIncentiveClaimPage() {
         }
       }
       
-      const result = await safeFetch('/api/hr/incentive/claims', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: 'manual',
-          claimType: formData.type,
-          period: formData.period || formData.date,
-          date: formData.date,
-          amount: parseFloat(formData.amount),
-          description: formData.description,
-          supportingDocuments: documentUrls,
-          remarks: formData.remarks,
-          status: 'pending'
-        })
+      const response = await apiClient.post('/api/hr/incentive/claims', {
+        type: 'manual',
+        claimType: formData.type,
+        period: formData.period || formData.date,
+        date: formData.date,
+        amount: parseFloat(formData.amount),
+        description: formData.description,
+        supportingDocuments: documentUrls,
+        remarks: formData.remarks,
+        status: 'pending'
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert('Incentive claim submitted successfully! It will be reviewed by HR.')

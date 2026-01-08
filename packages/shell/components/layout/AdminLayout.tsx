@@ -13,30 +13,27 @@ interface AdminLayoutProps {
 }
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
-  const { user, isAuthenticated, loading } = useAuth()
+  const { user, isAuthenticated, loading, isReady } = useAuth()
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
+  // CRITICAL FIX: Only redirect if auth is ready AND not authenticated
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
+    if (isReady && !loading && !isAuthenticated) {
       router.push('/auth/login')
     }
-  }, [isAuthenticated, loading, router])
+  }, [isReady, isAuthenticated, loading, router])
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-      </div>
-    )
-  }
+  // PERFORMANCE OPTIMIZATION: Render shell immediately, show overlay during hydration
+  const isHydrating = !isReady && loading
 
-  if (!isAuthenticated || !user) {
+  // CRITICAL: Only check authentication after isReady
+  if (isReady && !loading && (!isAuthenticated || !user)) {
     return null
   }
 
   // Check if user has admin access (including moc role for tenant-admin access)
-  if (!['super-admin', 'admin', 'tenant-admin', 'moc'].includes(user.role)) {
+  if (isReady && user && !['super-admin', 'admin', 'tenant-admin', 'moc'].includes(user.role)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -86,6 +83,15 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         apiEndpoint="/api/chat"
         placeholder="Ask me anything about your dashboard..."
       />
+
+      {/* PERFORMANCE: Non-blocking auth overlay during hydration */}
+      {isHydrating && (
+        <div className="absolute inset-0 bg-gray-50/80 dark:bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

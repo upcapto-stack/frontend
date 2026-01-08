@@ -79,94 +79,20 @@ class AuthService {
   
   /**
    * Get full API URL for an endpoint
+   * In browser, use relative URLs to call frontend API routes (which proxy to backend)
+   * On server, use full backend URLs
    */
   private getFullApiUrl(endpoint: string): string {
     const apiEndpoint = this.ensureApiEndpoint(endpoint)
-    return `${this.baseURL}${apiEndpoint}`
-  }
-
-  /**
-   * Mock login with role (calls backend /api/auth/mock-login-fast endpoint)
-   * According to Frontend Developer Guide v1.0
-   * Endpoint: POST /api/auth/mock-login-fast
-   * Request Body: { role: 'admin' | 'hr' | 'manager' | 'employee' | 'superadmin' }
-   */
-  async mockLogin(role: string, email?: string, name?: string, employeeId?: string): Promise<AuthResponse> {
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
-
-    try {
-      // Build full API URL for mock-login-fast endpoint (as per Frontend Developer Guide)
-      const mockLoginUrl = this.getFullApiUrl('/auth/mock-login-fast')
-      
-      // Guide shows only role is required for mock-login-fast
-      // Supported roles: 'admin', 'hr', 'manager', 'employee', 'superadmin'
-      const response = await fetch(mockLoginUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
-        body: JSON.stringify({
-          role // Only role is required as per guide
-        }),
-        signal: controller.signal,
-      })
-
-      clearTimeout(timeoutId)
-
-      if (!response.ok) {
-        let errorMessage = 'Mock login failed'
-        try {
-          const error = await response.json()
-          errorMessage = error.message || error.error || errorMessage
-        } catch {
-          errorMessage = `HTTP ${response.status}: ${response.statusText}`
-        }
-        throw new Error(errorMessage)
-      }
-
-      const data = await response.json()
-      
-      // Handle backend response format: { success: true, data: { user, accessToken, refreshToken } }
-      let authData: AuthResponse
-      if (data.success && data.data) {
-        authData = {
-          user: data.data.user,
-          accessToken: data.data.accessToken,
-          refreshToken: data.data.refreshToken,
-          expiresIn: data.data.expiresIn || 3600
-        }
-      } else {
-        // Fallback: assume direct AuthResponse format
-        authData = data as AuthResponse
-      }
-      
-      // Validate response structure
-      if (!authData.user || !authData.accessToken || !authData.refreshToken) {
-        throw new Error('Invalid response format from server')
-      }
-      
-      // Store tokens securely
-      this.setTokens(authData.accessToken, authData.refreshToken, false)
-      this.setUser(authData.user)
-      
-      return authData
-    } catch (error) {
-      // Always clear timeout on error
-      clearTimeout(timeoutId)
-      
-      console.error('Mock login error:', error)
-      if (error instanceof Error) {
-        // Handle AbortError specifically
-        if (error.name === 'AbortError') {
-          throw new Error('Request timeout. Please check your connection and try again.')
-        }
-        throw error
-      }
-      throw new Error('Network error occurred during mock login')
+    
+    // In browser, always use relative URLs to call frontend API routes
+    // Frontend API routes handle proxying to backend
+    if (typeof window !== 'undefined') {
+      return apiEndpoint
     }
+    
+    // On server-side, use full backend URL
+    return `${this.baseURL}${apiEndpoint}`
   }
 
   /**
@@ -178,15 +104,16 @@ class AuthService {
     const timeoutId = setTimeout(() => controller.abort(), 30000) // 30 second timeout
 
     try {
-      // Build full API URL
+      // Build full API URL (relative URL in browser, full URL on server)
       const loginUrl = this.getFullApiUrl('/auth/login')
       
-      // Don't log URLs to prevent exposing sensitive environment variables
-      // URL logging removed for security
+      console.log('🔐 Attempting login via:', typeof window !== 'undefined' ? 'Frontend API route' : 'Backend API')
       
-      // Transform credentials to backend format: { emailOrEmployeeId, password }
+      // Frontend API route accepts both 'email' and 'emailOrEmployeeId'
+      // It will transform to backend format internally
       const requestBody = {
-        emailOrEmployeeId: credentials.emailOrEmployeeId,
+        email: credentials.emailOrEmployeeId, // Frontend API accepts 'email' field
+        emailOrEmployeeId: credentials.emailOrEmployeeId, // Also send emailOrEmployeeId for compatibility
         password: credentials.password
       }
       
@@ -215,29 +142,64 @@ class AuthService {
       }
 
       const responseData = await response.json()
+      console.log('🔐 Login response received:', {
+        hasSuccess: !!responseData.success,
+        hasData: !!responseData.data,
+        hasUser: !!responseData.user,
+        hasAccessToken: !!(responseData.accessToken || responseData.data?.accessToken),
+        hasRefreshToken: !!(responseData.refreshToken || responseData.data?.refreshToken)
+      })
       
       // Handle backend response format: { success: true, data: { user, accessToken, refreshToken } }
       let data: AuthResponse
       if (responseData.success && responseData.data) {
         data = {
           user: responseData.data.user,
-          accessToken: responseData.data.accessToken,
-          refreshToken: responseData.data.refreshToken,
-          expiresIn: responseData.data.expiresIn || 3600
+          accessToken: responseData.data.accessToken || responseData.data.token,
+          refreshToken: responseData.data.refreshToken || responseData.data.refresh_token,
+          expiresIn: responseData.data.expiresIn || responseData.data.expires_in || 3600
         }
       } else {
         // Fallback: assume direct AuthResponse format
-        data = responseData as AuthResponse
+        data = {
+          user: responseData.user,
+          accessToken: responseData.accessToken || responseData.token,
+          refreshToken: responseData.refreshToken || responseData.refresh_token,
+          expiresIn: responseData.expiresIn || responseData.expires_in || 3600
+        }
       }
       
       // Validate response structure
-      if (!data.user || !data.accessToken || !data.refreshToken) {
-        throw new Error('Invalid response format from server')
+      if (!data.user || !data.accessToken) {
+        console.error('❌ Invalid response format:', {
+          hasUser: !!data.user,
+          hasAccessToken: !!data.accessToken,
+          hasRefreshToken: !!data.refreshToken,
+          responseData
+        })
+        throw new Error('Invalid response format from server: missing user or accessToken')
       }
       
       // Store tokens securely
-      this.setTokens(data.accessToken, data.refreshToken, credentials.rememberMe)
+      console.log('💾 Storing tokens...', {
+        accessTokenLength: data.accessToken.length,
+        refreshTokenLength: data.refreshToken?.length || 0,
+        userId: data.user.id,
+        userEmail: data.user.email
+      })
+      this.setTokens(data.accessToken, data.refreshToken || '', credentials.rememberMe)
       this.setUser(data.user)
+      
+      // Verify token was stored
+      const storedToken = this.getAccessToken()
+      if (!storedToken || storedToken !== data.accessToken) {
+        console.error('❌ Token storage verification failed!', {
+          expected: data.accessToken.substring(0, 20) + '...',
+          stored: storedToken?.substring(0, 20) + '...' || 'null'
+        })
+      } else {
+        console.log('✅ Token stored successfully')
+      }
       
       return data
     } catch (error) {
@@ -359,12 +321,9 @@ class AuthService {
         return null
       }
 
-      // Check if this is a mock token (for development/demo)
+      // Production-ready: Reject mock tokens
       if (token.startsWith('mock_access_token_')) {
-        const user = this.getUser()
-        if (user) {
-          return user
-        }
+        console.error('❌ SECURITY: Mock tokens are not allowed')
         return null
       }
 
@@ -420,12 +379,6 @@ class AuthService {
       return user
     } catch (error) {
       console.error('Get current user error:', error)
-      // For mock auth, return user from storage
-      const user = this.getUser()
-      const token = this.getAccessToken()
-      if (user && token && token.startsWith('mock_access_token_')) {
-        return user
-      }
       return null
     }
   }
@@ -436,9 +389,11 @@ class AuthService {
   isAuthenticated(): boolean {
     const token = this.getAccessToken()
     const user = this.getUser()
-    // Support mock authentication tokens
-    const isMockAuth = token?.startsWith('mock_access_token_')
-    return !!(token && user) || isMockAuth
+    // Production-ready: Only real tokens allowed
+    if (token?.startsWith('mock_access_token_')) {
+      return false // Reject mock tokens
+    }
+    return !!(token && user)
   }
 
   /**
@@ -489,18 +444,36 @@ class AuthService {
     localStorage.setItem(this.accessTokenKey, accessToken)
     
     // Set secure cookies for production
+    // IMPORTANT: For localhost development, use 'Lax' SameSite and no Secure flag
     const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
-    const isSecure = process.env.NEXT_PUBLIC_COOKIE_SECURE === 'true' || isProduction
-    const sameSite = process.env.NEXT_PUBLIC_COOKIE_SAME_SITE || (isProduction ? 'strict' : 'lax')
+    const isLocalhost = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    const isSecure = (process.env.NEXT_PUBLIC_COOKIE_SECURE === 'true' || isProduction) && !isLocalhost
+    const sameSite = process.env.NEXT_PUBLIC_COOKIE_SAME_SITE || (isLocalhost ? 'Lax' : (isProduction ? 'strict' : 'lax'))
     
     const expires = rememberMe ? 30 : 1 // 30 days or 1 day
     const maxAge = expires * 24 * 60 * 60
     
     // Access token cookie (short-lived)
-    document.cookie = `access_token=${accessToken}; path=/; max-age=${maxAge}; SameSite=${sameSite}${isSecure ? '; Secure' : ''}`
+    // Use Lax for localhost to ensure cookies are sent with redirect
+    const cookieOptions = `path=/; max-age=${maxAge}; SameSite=${sameSite}${isSecure ? '; Secure' : ''}`
+    document.cookie = `access_token=${accessToken}; ${cookieOptions}`
+    
+    console.log('🍪 Setting cookies:', {
+      sameSite,
+      secure: isSecure,
+      isLocalhost,
+      cookieOptions
+    })
     
     // Refresh token cookie (long-lived, more secure)
-    document.cookie = `refresh_token=${refreshToken}; path=/; max-age=${maxAge}; SameSite=${sameSite}${isSecure ? '; Secure' : ''}`
+    document.cookie = `refresh_token=${refreshToken}; ${cookieOptions}`
+    
+    // Verify cookie was set
+    const cookieSet = document.cookie.includes('access_token=')
+    console.log('🍪 Cookie set verification:', {
+      cookieSet,
+      cookieString: document.cookie.substring(0, 150) + '...'
+    })
   }
 
   /**

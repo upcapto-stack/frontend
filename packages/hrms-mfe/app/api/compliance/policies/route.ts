@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
-import { mockPolicies } from '@/lib/mock-compliance-policies'
 
 // API Configuration
 // GET /api/compliance/policies - Get all policies

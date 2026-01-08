@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -98,22 +99,19 @@ export default function BulkAttendancePage() {
     }
 
     try {
-      const result = await safeFetch('/api/attendance/bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeIds: selectedEmployees,
-          date: selectedDate,
-          status: attendanceStatus,
-          checkIn: checkInTime,
-          checkOut: checkOutTime,
-          breakStart: breakStartTime,
-          breakEnd: breakEndTime,
-          overtimeHours: parseFloat(overtimeHours) || 0,
-          overtimeReason,
-          hrComments
-        })
+      const response = await apiUtils.post('/api/attendance/bulk', {
+        employeeIds: selectedEmployees,
+        date: selectedDate,
+        status: attendanceStatus,
+        checkIn: checkInTime,
+        checkOut: checkOutTime,
+        breakStart: breakStartTime,
+        breakEnd: breakEndTime,
+        overtimeHours: parseFloat(overtimeHours) || 0,
+        overtimeReason,
+        hrComments
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         alert(`Successfully marked attendance for ${selectedEmployees.length} employees`)

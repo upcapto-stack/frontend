@@ -54,8 +54,11 @@ export default function AddSalaryPage() {
   const fetchEmployees = async () => {
     try {
       setLoading(true)
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/hr/employees?limit=100')
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/hr/employees', {
+        params: { limit: 100 }
+      })
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         const employeesData = Array.isArray(result.data) ? result.data : []
         setEmployees(employeesData.map((emp: any) => ({
@@ -106,14 +109,12 @@ export default function AddSalaryPage() {
       setSaving(true)
       setMessage(null)
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/salary/preview', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeCode: formData.employeeCode,
-          month: formData.month,
-          year: formData.year,
-          baseSalary: parseFloat(formData.baseSalary),
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/payroll/salary/preview', {
+        employeeCode: formData.employeeCode,
+        month: formData.month,
+        year: formData.year,
+        baseSalary: parseFloat(formData.baseSalary),
           earnings: {
             basicSalary: parseFloat(formData.basicSalary) || 0,
             hra: parseFloat(formData.hra) || 0,
@@ -121,9 +122,9 @@ export default function AddSalaryPage() {
             overtime: parseFloat(formData.overtime) || 0,
             bonus: parseFloat(formData.bonus) || 0,
             incentives: parseFloat(formData.incentives) || 0
-          }
-        })
+        }
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Salary added successfully!' })

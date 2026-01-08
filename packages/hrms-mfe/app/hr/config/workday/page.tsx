@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -112,7 +112,8 @@ export default function WorkdayConfigPage() {
   const fetchConfig = async () => {
     setLoading(true)
     try {
-      const result = await safeFetch('/api/workday/config')
+      const response = await apiClient.get('/api/workday/config')
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         setConfig(result.data)
       }
@@ -126,10 +127,8 @@ export default function WorkdayConfigPage() {
   const handleSave = async () => {
     setSaving(true)
     try {
-      const result = await safeFetch('/api/workday/config', {
-        method: 'POST',
-        body: JSON.stringify(config)
-      })
+      const response = await apiClient.post('/api/workday/config', config)
+      const result = { success: true, data: response.data }
       
       if (result.success) {
         alert('Configuration saved successfully!')

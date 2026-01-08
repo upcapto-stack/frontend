@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { authService } from '@/lib/auth-service'
-import type { User } from '@/lib/auth-service'
+import { useAuthStore } from '@etelios/shared/stores'
+import type { User } from '@etelios/shared/stores'
 import { UserRole, Permission, Module, ROLE_HIERARCHY, ROLE_PERMISSIONS, MODULE_ACCESS } from '../types/roles'
 
 
@@ -24,17 +24,12 @@ export function useRoleAccess(): RoleAccessState {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const checkAuth = async () => {
+    const checkAuth = () => {
       try {
-        if (authService.isAuthenticated()) {
-          const currentUser = await authService.getCurrentUser()
-          if (currentUser) {
-            setUser(currentUser)
-            setIsAuthenticated(true)
-          } else {
-            setIsAuthenticated(false)
-            setUser(null)
-          }
+        const store = useAuthStore.getState()
+        if (store.isAuthenticated && store.user) {
+          setUser(store.user)
+          setIsAuthenticated(true)
         } else {
           setIsAuthenticated(false)
           setUser(null)
@@ -49,6 +44,19 @@ export function useRoleAccess(): RoleAccessState {
     }
 
     checkAuth()
+    
+    // Subscribe to auth store changes
+    const unsubscribe = useAuthStore.subscribe((state) => {
+      if (state.isAuthenticated && state.user) {
+        setUser(state.user)
+        setIsAuthenticated(true)
+      } else {
+        setIsAuthenticated(false)
+        setUser(null)
+      }
+    })
+    
+    return unsubscribe
   }, [])
 
   const hasPermission = (permission: string): boolean => {

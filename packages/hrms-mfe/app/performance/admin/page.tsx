@@ -32,7 +32,7 @@ import {
   Trash2,
   Loader2
 } from 'lucide-react'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 
 interface PerformanceStats {
   totalEmployees: number
@@ -90,15 +90,16 @@ export default function AdminPerformanceDashboard() {
         console.log('📊 Fetching performance admin dashboard data...')
 
         // Fetch dashboard stats
-        const statsResult = await safeFetch<{
+        const statsResponse = await apiClient.get<{
           totalEmployees?: number
           activeEmployees?: number
           performanceScore?: number
           totalStores?: number
         }>('/api/hrms/dashboard/stats')
+        const statsResult = { success: true, data: statsResponse.data }
 
         // Fetch performance analytics
-        const analyticsResult = await safeFetch<{
+        const analyticsResponse = await apiClient.get<{
           totalRevenue?: number
           revenueTarget?: number
           averagePerformance?: number
@@ -126,20 +127,29 @@ export default function AdminPerformanceDashboard() {
             rating: number
             performance: number
           }>
-        }>(`/api/hr/performance/analytics?reviewPeriod=${selectedPeriod}`)
+        }>('/api/hr/performance/analytics', {
+          params: { reviewPeriod: selectedPeriod }
+        })
+        const analyticsResult = { success: true, data: analyticsResponse.data }
 
         // Fetch performance reviews for active reviews count
-        const reviewsResult = await safeFetch<{
+        const reviewsResponse = await apiClient.get<{
           data?: Array<any>
           pagination?: { total?: number }
-        }>(`/api/hr/performance/reviews?status=active&limit=1`)
+        }>('/api/hr/performance/reviews', {
+          params: { status: 'active', limit: 1 }
+        })
+        const reviewsResult = { success: true, data: reviewsResponse.data }
 
         // Fetch stores list
-        const storesResult = await safeFetch<Array<{
+        const storesResponse = await apiClient.get<Array<{
           id: string
           name: string
           code?: string
-        }>>('/api/hr/stores?limit=100')
+        }>>('/api/hr/stores', {
+          params: { limit: 100 }
+        })
+        const storesResult = { success: true, data: storesResponse.data }
 
         // Update stats
         if (statsResult.success && statsResult.data) {

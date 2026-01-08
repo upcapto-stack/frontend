@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Building2,
   Users,
@@ -41,10 +41,11 @@ export default function DepartmentDetailPage() {
   const fetchDepartment = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch(`/api/hr/departments/${deptId}`)
+      const response = await apiClient.get(`/api/hr/departments/${deptId}`)
+      const result = response.data
       
-      if (result.success && result.data) {
-        setDepartment(result.data)
+      if (result) {
+        setDepartment(result)
       } else {
         setDepartment(null)
       }

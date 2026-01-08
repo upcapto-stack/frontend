@@ -45,8 +45,11 @@ export default function MarkAttendancePage() {
     const fetchEmployees = async () => {
       try {
         setLoading(true)
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch('/api/hr/employees?limit=100&status=ACTIVE')
+        const { apiUtils } = await import('@etelios/shared')
+        const response = await apiUtils.get('/api/hr/employees', {
+          params: { limit: 100, status: 'ACTIVE' }
+        })
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setEmployees(Array.isArray(result.data) ? result.data : [])
@@ -188,11 +191,9 @@ export default function MarkAttendancePage() {
         hrComments: notes || ''
       }
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/attendance', {
-        method: 'POST',
-        body: JSON.stringify(requestBody)
-      })
+      const { apiUtils } = await import('@etelios/shared')
+      const response = await apiUtils.post('/api/attendance', requestBody)
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setSuccessMessage('Attendance marked successfully!')

@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ArrowLeft, FileText, Download, Mail, Edit, Trash2, Eye, Plus, Users, Calendar, CheckCircle, Clock, XCircle, AlertCircle, Loader2 } from 'lucide-react'
 import Link from 'next/link'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { apiClient, getErrorMessage } from '@etelios/shared'
 
 interface Letter {
   id: string
@@ -99,7 +99,10 @@ export default function HRLettersPage() {
   useEffect(() => {
     const fetchEmployees = async () => {
       try {
-        const result = await safeFetch<Employee[]>('/api/hr/employees?limit=100')
+        const response = await apiClient.get<Employee[]>('/api/hr/employees', {
+          params: { limit: 100 }
+        })
+        const result = { success: true, data: response.data }
         if (result.success && result.data) {
           const empData = Array.isArray(result.data) ? result.data : (result.data as any)?.data || []
           setEmployees(empData)
@@ -141,16 +144,14 @@ export default function HRLettersPage() {
     try {
       const selectedEmployee = employees.find(emp => emp.id === formData.employeeId || emp.employeeId === formData.employeeId)
       
-      const result = await safeFetch('/api/letters', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: formData.letterType,
-          employeeId: formData.employeeId,
-          employeeName: selectedEmployee?.fullName || '',
-          date: formData.date,
-          additionalInfo: formData.additionalInfo
-        })
+      const response = await apiClient.post('/api/letters', {
+        type: formData.letterType,
+        employeeId: formData.employeeId,
+        employeeName: selectedEmployee?.fullName || '',
+        date: formData.date,
+        additionalInfo: formData.additionalInfo
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         // Reset form and close dialog
@@ -164,7 +165,8 @@ export default function HRLettersPage() {
         setErrors({})
         
         // Refresh letters list
-        const lettersResult = await safeFetch<Letter[]>('/api/letters')
+        const lettersResponse = await apiClient.get<Letter[]>('/api/letters')
+        const lettersResult = { success: true, data: lettersResponse.data }
         if (lettersResult.success && lettersResult.data) {
           setLetters(Array.isArray(lettersResult.data) ? lettersResult.data : [])
         }
@@ -205,7 +207,8 @@ export default function HRLettersPage() {
 
   const handleDownload = async (letterId: string) => {
     try {
-      const result = await safeFetch(`/api/letters/${letterId}/preview`)
+      const response = await apiClient.get(`/api/letters/${letterId}/preview`)
+      const result = { success: true, data: response.data }
       if (result.success && result.data) {
         // In a real app, this would download the PDF
         // For now, we'll just open the preview

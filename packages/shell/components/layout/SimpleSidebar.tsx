@@ -645,23 +645,10 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       if (microserviceType) {
         const referrerKey = `${microserviceType}_referrer`
         
-        // Get user role to determine correct dashboard URL
-        let userRole = 'employee'
-        try {
-          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-          if (userStr) {
-            try {
-              const user = JSON.parse(userStr)
-              userRole = user.role || 'employee'
-            } catch {
-              userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-            }
-          } else {
-            userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-          }
-        } catch (error) {
-          console.error('Error getting user role:', error)
-        }
+        // Get user role to determine correct dashboard URL (uses Zustand store)
+        const { useAuthStore } = require('@etelios/shared/stores')
+        const store = useAuthStore.getState()
+        const userRole = store.user?.role || 'employee'
         
         // Determine correct dashboard URL based on role
         const role = userRole.toLowerCase()
@@ -699,9 +686,58 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
         referrerKey: microserviceType ? `${microserviceType}_referrer` : 'none'
       })
       
+      // CRITICAL: Add token to HRMS URLs dynamically
+      let finalUrl = microserviceUrl
+      try {
+        const urlObj = new URL(microserviceUrl)
+        const hrmsUrl = getHRMSUrl()
+        if (hrmsUrl) {
+          const hrmsUrlObj = new URL(hrmsUrl)
+          // If target is HRMS (different origin), add token
+          if (urlObj.origin === hrmsUrlObj.origin) {
+            // Get token from localStorage
+            const token = localStorage.getItem('access_token') || 
+                          localStorage.getItem('accessToken') ||
+                          localStorage.getItem('token')
+            
+            if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
+              // Token exists - add to URL params if not already present
+              if (!urlObj.searchParams.has('token')) {
+                urlObj.searchParams.set('token', token)
+                
+                // Also add user data if available
+                const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                if (userData && !urlObj.searchParams.has('user')) {
+                  try {
+                    const user = JSON.parse(userData)
+                    const userDataEncoded = btoa(JSON.stringify(user))
+                    urlObj.searchParams.set('user', userDataEncoded)
+                  } catch (e) {
+                    console.warn('[SimpleSidebar] Failed to encode user data:', e)
+                  }
+                }
+                
+                // Also add refresh token if available
+                const refreshToken = localStorage.getItem('refresh_token')
+                if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') && !urlObj.searchParams.has('refreshToken')) {
+                  urlObj.searchParams.set('refreshToken', refreshToken)
+                }
+                
+                finalUrl = urlObj.toString()
+                console.log('✅ [SimpleSidebar] Token added to HRMS URL dynamically')
+              }
+            } else {
+              console.warn('⚠️ [SimpleSidebar] No valid token found in localStorage')
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[SimpleSidebar] Failed to add token to URL:', e)
+      }
+      
       // Always use window.location.href for microservice routes (full page navigation)
       // This ensures we navigate to the correct microservice domain/port
-      window.location.href = microserviceUrl
+      window.location.href = finalUrl
       onClose()
       return
     }

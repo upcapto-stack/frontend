@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   Search,
@@ -71,13 +71,17 @@ export default function CompliancePage() {
         setIsLoading(true)
         
         // Fetch stats
-        const statsResult = await safeFetch('/api/compliance/stats')
+        const statsResponse = await apiClient.get('/api/compliance/stats')
+        const statsResult = { success: true, data: statsResponse.data }
         if (statsResult.success && statsResult.data) {
           setStats(statsResult.data)
         }
 
         // Fetch assignments for alerts (overdue/pending)
-        const assignmentsResult = await safeFetch('/api/compliance/assignments?status=PENDING')
+        const assignmentsResponse = await apiClient.get('/api/compliance/assignments', {
+          params: { status: 'PENDING' }
+        })
+        const assignmentsResult = { success: true, data: assignmentsResponse.data }
         if (assignmentsResult.success && assignmentsResult.data) {
           const assignments = Array.isArray(assignmentsResult.data) ? assignmentsResult.data : []
           const today = new Date()

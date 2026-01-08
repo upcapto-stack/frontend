@@ -1,8 +1,9 @@
 'use client'
 
-import React, { createContext, useContext, ReactNode } from 'react'
+import React, { createContext, useContext, ReactNode, useEffect } from 'react'
 import { useSocket } from '@/hooks/useSocket'
 import { useNotifications, Notification } from '@/hooks/useNotifications'
+import { useAuth } from '@etelios/shared'
 
 interface NotificationContextType {
   notifications: Notification[]
@@ -26,12 +27,17 @@ interface NotificationProviderProps {
 /**
  * Global Notification Provider
  * Manages WebSocket connection and real-time notifications
+ * CRITICAL: Only connects when user is authenticated
  */
 export function NotificationProvider({ children, enabled = true }: NotificationProviderProps) {
-  // Set up WebSocket connection
-  const { socket, isConnected, isConnecting, reconnect } = useSocket({
-    enabled,
-    autoConnect: true,
+  // Check authentication state
+  const { isAuthenticated, loading: authLoading } = useAuth()
+  
+  // Set up WebSocket connection with autoConnect: false
+  // We'll manually connect when authenticated
+  const { socket, isConnected, isConnecting, connect, disconnect, reconnect } = useSocket({
+    enabled: enabled && isAuthenticated, // Only enable when authenticated
+    autoConnect: false, // CRITICAL: Don't auto-connect - we'll connect manually after auth check
     onConnect: () => {
       console.log('✅ Notification service connected')
     },
@@ -47,6 +53,29 @@ export function NotificationProvider({ children, enabled = true }: NotificationP
       }
     }
   })
+
+  // Connect when authenticated, disconnect when not
+  useEffect(() => {
+    // Wait for auth check to complete
+    if (authLoading) {
+      return
+    }
+
+    if (isAuthenticated && enabled) {
+      // User is authenticated - connect socket
+      connect()
+    } else {
+      // User is not authenticated - disconnect socket
+      disconnect()
+    }
+
+    // Cleanup on unmount or auth change
+    return () => {
+      if (!isAuthenticated) {
+        disconnect()
+      }
+    }
+  }, [isAuthenticated, enabled, authLoading, connect, disconnect])
 
   // Set up notifications
   const {

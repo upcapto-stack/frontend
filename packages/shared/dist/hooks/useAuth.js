@@ -1,33 +1,38 @@
+/**
+ * Unified Auth Hook
+ * Uses Zustand store as single source of truth
+ * Replaces all direct localStorage reads
+ */
 'use client';
-import { useState, useEffect } from 'react';
+import { useAuthStore } from '../stores/authStore';
+/**
+ * Unified auth hook using Zustand store
+ * This is the single source of truth for auth state
+ *
+ * @example
+ * ```tsx
+ * function MyComponent() {
+ *   const { user, isAuthenticated, isReady } = useAuth()
+ *
+ *   if (!isReady) {
+ *     return <div>Loading...</div>
+ *   }
+ *
+ *   return <div>Welcome {user?.name}</div>
+ * }
+ * ```
+ */
 export function useAuth() {
-    const [user, setUser] = useState(null);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [loading, setLoading] = useState(true);
-    useEffect(() => {
-        // Check for existing user session
-        const checkAuth = () => {
-            try {
-                const userData = localStorage.getItem('user');
-                if (userData) {
-                    const parsedUser = JSON.parse(userData);
-                    setUser(parsedUser);
-                    setIsAuthenticated(true);
-                }
-            }
-            catch (error) {
-                console.error('Error parsing user data:', error);
-                localStorage.removeItem('user');
-            }
-            finally {
-                setLoading(false);
-            }
-        };
-        checkAuth();
-    }, []);
+    const store = useAuthStore();
     return {
-        user,
-        isAuthenticated,
-        loading
+        user: store.user,
+        token: store.token,
+        refreshToken: store.refreshToken,
+        isAuthenticated: store.isAuthenticated,
+        isReady: store.isReady, // NEW: Hydration status
+        loading: store.loading,
+        setUser: store.setUser,
+        setAuth: store.setAuth,
+        logout: store.logout,
     };
 }

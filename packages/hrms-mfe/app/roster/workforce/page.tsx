@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -58,27 +59,43 @@ export default function UnifiedWorkforcePage() {
     try {
       // Fetch employees
       // Optimized: Use pagination - fetch first 200 employees
-      const employeesResult = await safeFetch('/api/hr/employees?limit=200&page=1')
+      const employeesResponse = await apiClient.get('/api/hr/employees', {
+        params: { limit: 200, page: 1 }
+      })
+      const employeesResult = { success: true, data: employeesResponse.data }
       if (!employeesResult.success) {
-        throw new Error(employeesResult.error || 'Failed to fetch employees')
+        throw new Error('Failed to fetch employees')
       }
 
       // OPTIMIZED: Fetch stores/branches with reasonable limit for dropdown
-      const storesResult = await safeFetch('/api/hr/stores?limit=200&page=1')
-      if (!storesResult.success) {
+      let storesResult: any = { success: false, data: null }
+      try {
+        const storesResponse = await apiClient.get('/api/hr/stores', {
+          params: { limit: 200, page: 1 }
+        })
+        storesResult = { success: true, data: storesResponse.data }
+      } catch (error) {
         // Try branches endpoint
-        const branchesResult = await safeFetch('/api/branches?limit=200&page=1')
-        if (!branchesResult.success) {
+        try {
+          const branchesResponse = await apiClient.get('/api/branches', {
+            params: { limit: 200, page: 1 }
+          })
+          storesResult = { success: true, data: branchesResponse.data }
+        } catch (err) {
           throw new Error('Failed to fetch stores/branches')
         }
-        storesResult.data = branchesResult.data
       }
 
       // Fetch roster entries for today
       const today = new Date().toISOString().split('T')[0]
-      const rosterResult = await safeFetch(`/api/roster?startDate=${today}&endDate=${today}`)
-      if (!rosterResult.success) {
-        console.warn('Failed to fetch roster entries:', rosterResult.error)
+      let rosterResult: any = { success: false, data: null }
+      try {
+        const rosterResponse = await apiClient.get('/api/roster', {
+          params: { startDate: today, endDate: today }
+        })
+        rosterResult = { success: true, data: rosterResponse.data }
+      } catch (error) {
+        console.warn('Failed to fetch roster entries:', error)
       }
 
       // Transform backend data to our roster format
@@ -217,9 +234,10 @@ export default function UnifiedWorkforcePage() {
 
       // Find existing roster entry for this employee
       const today = new Date().toISOString().split('T')[0]
-      const rosterResult = await safeFetch(
-        `/api/roster?employeeId=${employeeId}&startDate=${today}&endDate=${today}`
-      )
+      const rosterResponse = await apiClient.get('/api/roster', {
+        params: { employeeId, startDate: today, endDate: today }
+      })
+      const rosterResult = { success: true, data: rosterResponse.data }
 
       // Handle both array and object responses
       const rosterEntries = Array.isArray(rosterResult.data)
@@ -229,39 +247,25 @@ export default function UnifiedWorkforcePage() {
       if (rosterResult.success && rosterEntries.length > 0) {
         // Update existing roster entry
         const rosterEntry = rosterEntries[0]
-        const updateResult = await safeFetch('/api/roster', {
-          method: 'PUT',
-          body: JSON.stringify({
-            id: rosterEntry.id,
-            storeId: targetStoreId,
-            employeeId: employeeId,
-            date: today,
-            shift: rosterEntry.shift || 'MORNING',
-            shiftStart: rosterEntry.shiftStart || '09:00',
-            shiftEnd: rosterEntry.shiftEnd || '18:00',
-          }),
+        await apiClient.put('/api/roster', {
+          id: rosterEntry.id,
+          storeId: targetStoreId,
+          employeeId: employeeId,
+          date: today,
+          shift: rosterEntry.shift || 'MORNING',
+          shiftStart: rosterEntry.shiftStart || '09:00',
+          shiftEnd: rosterEntry.shiftEnd || '18:00',
         })
-
-        if (!updateResult.success) {
-          throw new Error(updateResult.error || 'Failed to update roster')
-        }
       } else {
         // Create new roster entry
-        const createResult = await safeFetch('/api/roster', {
-          method: 'POST',
-          body: JSON.stringify({
-            employeeId: employeeId,
-            storeId: targetStoreId,
-            date: today,
-            shift: 'MORNING',
-            shiftStart: '09:00',
-            shiftEnd: '18:00',
-          }),
+        await apiClient.post('/api/roster', {
+          employeeId: employeeId,
+          storeId: targetStoreId,
+          date: today,
+          shift: 'MORNING',
+          shiftStart: '09:00',
+          shiftEnd: '18:00',
         })
-
-        if (!createResult.success) {
-          throw new Error(createResult.error || 'Failed to create roster entry')
-        }
       }
 
       const sourcePerf = calculateUnitEfficiency(sourceUnit)
@@ -315,9 +319,10 @@ export default function UnifiedWorkforcePage() {
       if (startHour >= 22 || startHour < 6) shift = 'NIGHT'
 
       // Find or create roster entry
-      const rosterResult = await safeFetch(
-        `/api/roster?employeeId=${employeeId}&startDate=${today}&endDate=${today}`
-      )
+      const rosterResponse = await apiClient.get('/api/roster', {
+        params: { employeeId, startDate: today, endDate: today }
+      })
+      const rosterResult = { success: true, data: rosterResponse.data }
 
       // Handle both array and object responses
       const rosterEntries = Array.isArray(rosterResult.data)
@@ -327,39 +332,25 @@ export default function UnifiedWorkforcePage() {
       if (rosterResult.success && rosterEntries.length > 0) {
         // Update existing
         const rosterEntry = rosterEntries[0]
-        const updateResult = await safeFetch('/api/roster', {
-          method: 'PUT',
-          body: JSON.stringify({
-            id: rosterEntry.id,
-            employeeId: employeeId,
-            storeId: unit.id,
-            date: today,
-            shift: shift,
-            shiftStart: shiftStart,
-            shiftEnd: shiftEnd,
-          }),
+        await apiClient.put('/api/roster', {
+          id: rosterEntry.id,
+          employeeId: employeeId,
+          storeId: unit.id,
+          date: today,
+          shift: shift,
+          shiftStart: shiftStart,
+          shiftEnd: shiftEnd,
         })
-
-        if (!updateResult.success) {
-          throw new Error(updateResult.error || 'Failed to update shift')
-        }
       } else {
         // Create new
-        const createResult = await safeFetch('/api/roster', {
-          method: 'POST',
-          body: JSON.stringify({
-            employeeId: employeeId,
-            storeId: unit.id,
-            date: today,
-            shift: shift,
-            shiftStart: shiftStart,
-            shiftEnd: shiftEnd,
-          }),
+        await apiClient.post('/api/roster', {
+          employeeId: employeeId,
+          storeId: unit.id,
+          date: today,
+          shift: shift,
+          shiftStart: shiftStart,
+          shiftEnd: shiftEnd,
         })
-
-        if (!createResult.success) {
-          throw new Error(createResult.error || 'Failed to create roster entry')
-        }
       }
 
       // Update local state

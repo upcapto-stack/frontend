@@ -47,12 +47,15 @@ export default function RecruitmentManagementPage() {
       try {
         // Try to fetch jobs, candidates, and interviews from API
         // If APIs don't exist yet, show empty state
-        const { safeFetch } = await import('@/lib/api-utils')
-        const [jobsResult, candidatesResult, interviewsResult] = await Promise.all([
-          safeFetch('/api/hr/recruitment/jobs').catch(() => ({ success: false })),
-          safeFetch('/api/hr/recruitment/candidates').catch(() => ({ success: false })),
-          safeFetch('/api/hr/recruitment/interviews').catch(() => ({ success: false }))
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const [jobsResponse, candidatesResponse, interviewsResponse] = await Promise.all([
+          apiClient.get('/api/hr/recruitment/jobs').catch(() => ({ data: null })),
+          apiClient.get('/api/hr/recruitment/candidates').catch(() => ({ data: null })),
+          apiClient.get('/api/hr/recruitment/interviews').catch(() => ({ data: null }))
         ])
+        const jobsResult = { success: !!jobsResponse.data, data: jobsResponse.data }
+        const candidatesResult = { success: !!candidatesResponse.data, data: candidatesResponse.data }
+        const interviewsResult = { success: !!interviewsResponse.data, data: interviewsResponse.data }
         
         if (jobsResult.success && jobsResult.data) {
           setJobs(Array.isArray(jobsResult.data) ? jobsResult.data : [])

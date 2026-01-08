@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Search, 
   Filter, 
@@ -50,7 +50,10 @@ export default function HRExpiringBalancePage() {
         setLoading(true)
         // Fetch leave balances that are expiring within 30 days
         // This would typically come from a leave balance API endpoint
-        const result = await safeFetch(`/api/attendance/leave/balances?expiringWithin=30`)
+        const response = await apiClient.get('/api/attendance/leave/balances', {
+          params: { expiringWithin: 30 }
+        })
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           const today = new Date()

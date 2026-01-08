@@ -1,13 +1,14 @@
 'use client'
+export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuthClient as useAuth } from '@etelios/shared'
 import { AlertCircle, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@etelios/shared/components/ui'
 import Layout from '@/components/layout/Layout'
 
 export default function SuperAdminDashboard() {
-  const { user, isAuthenticated, loading: authLoading } = useAuth()
+  const { user, isAuthenticated, loading: authLoading, isReady } = useAuth()
   const [redirectError, setRedirectError] = useState<string | null>(null)
   const [isRedirecting, setIsRedirecting] = useState(true)
 
@@ -58,10 +59,10 @@ export default function SuperAdminDashboard() {
     setTimeout(() => {
       window.location.href = redirectUrl
     }, 500)
-  }, [authLoading, isAuthenticated, user])
+  }, [isReady, authLoading, isAuthenticated, user])
 
-  // Show loading state
-  if (authLoading || isRedirecting) {
+  // CRITICAL FIX: Wait for auth to be ready before showing loading
+  if (!isReady || authLoading || isRedirecting) {
     return (
       <Layout>
         <div className="min-h-screen bg-gray-50 dark:bg-slate-900 flex items-center justify-center">

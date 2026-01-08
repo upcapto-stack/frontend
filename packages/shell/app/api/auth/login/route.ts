@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://etelios-app-service-cxf6hvgjb7gah7dr.centralindia-01.azurewebsites.net'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const AUTH_API_URL = `${BACKEND_API_URL}/auth`
 
@@ -10,19 +10,25 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
 
-    // Validate required fields
-    const requiredFields = ['email', 'password']
-    for (const field of requiredFields) {
-      if (!body[field]) {
+    // Validate required fields - support both 'email' and 'emailOrEmployeeId'
+    const emailOrEmployeeId = body.email || body.emailOrEmployeeId
+    const password = body.password
+    
+    if (!emailOrEmployeeId || !password) {
         return NextResponse.json(
           { 
             success: false, 
-            error: `${field} is required`,
+          error: 'email/emailOrEmployeeId and password are required',
             message: 'Validation failed'
           },
           { status: 400 }
         )
       }
+
+    // Transform request body to backend format: { emailOrEmployeeId, password }
+    const backendRequestBody = {
+      emailOrEmployeeId: emailOrEmployeeId,
+      password: password
     }
 
     // Try to login via backend API
@@ -37,7 +43,9 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to login user at backend endpoint')
+  // Log attempt (mask password) for debugging - avoid printing raw passwords
+  console.log('🔍 Trying to login user at backend endpoint:', backendUrl)
+  console.log('🔐 Login attempt for:', { emailOrEmployeeId: backendRequestBody.emailOrEmployeeId, password: backendRequestBody.password ? '***' : '(empty)' })
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -48,32 +56,240 @@ export async function POST(request: NextRequest) {
               'Authorization': request.headers.get('authorization') || ''
             })
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(backendRequestBody),
           credentials: 'include',
-          signal: AbortSignal.timeout(30000) // 30 second timeout
+          signal: AbortSignal.timeout(30000), // 30 second timeout
         })
+        
+        console.log('📡 Backend response status:', response.status, response.statusText)
 
         if (response.ok) {
           const result = await response.json()
           console.log('✅ Successfully logged in user at backend endpoint')
+          console.log('📦 Backend response format:', result.success ? 'wrapped' : 'direct')
           
           // Return the response in the format expected by authService
           // Backend might return { success: true, data: {...} } or direct { user, accessToken, ... }
-          if (result.data) {
-            return NextResponse.json(result.data, { status: 200 })
-          } else if (result.user && result.accessToken) {
-            return NextResponse.json(result, { status: 200 })
-          } else {
-            // If backend returns different format, wrap it
-            return NextResponse.json({
-              user: result.user || result,
+          let authResponse
+          if (result.success && result.data) {
+            // Backend returns: { success: true, data: { user, accessToken, refreshToken } }
+            authResponse = {
+              user: result.data.user,
+              accessToken: result.data.accessToken || result.data.token,
+              refreshToken: result.data.refreshToken || result.data.refresh_token,
+              expiresIn: result.data.expiresIn || result.data.expires_in || 3600
+            }
+          } else if (result.user && (result.accessToken || result.token)) {
+            // Backend returns: { user, accessToken, refreshToken } directly
+            authResponse = {
+              user: result.user,
               accessToken: result.accessToken || result.token,
               refreshToken: result.refreshToken || result.refresh_token,
               expiresIn: result.expiresIn || result.expires_in || 3600
-            }, { status: 200 })
+            }
+          } else {
+            // If backend returns different format, try to extract what we can
+            authResponse = {
+              user: result.user || result,
+              accessToken: result.accessToken || result.token || result.access_token,
+              refreshToken: result.refreshToken || result.refresh_token,
+              expiresIn: result.expiresIn || result.expires_in || 3600
+            }
           }
+          
+          // Validate that we have the required fields
+          if (!authResponse.user || !authResponse.accessToken) {
+            console.error('❌ Invalid response format - missing user or accessToken')
+            return NextResponse.json(
+              { 
+                success: false, 
+                error: 'Invalid response format from server',
+                message: 'Server returned incomplete authentication data'
+              },
+              { status: 500 }
+            )
+          }
+          
+          console.log('✅ Authentication successful, setting cookie')
+          
+          // CRITICAL: Return JSON with redirect URL instead of HTTP redirect
+          // This allows client to read the redirect URL and navigate
+          // Cookie is set in response headers - client navigates after cookie is set
+          
+          // Determine redirect path based on role
+          let redirectPath = '/dashboard'
+          const userRole = authResponse.user?.role?.toLowerCase()
+          
+          // Debug: Log role for troubleshooting
+          console.log('🔍 User role from backend:', userRole)
+          console.log('🔍 Full user object:', JSON.stringify(authResponse.user, null, 2))
+          
+          // All admin roles (admin, tenant-admin, super-admin) redirect to /tenant-admin
+          if (userRole === 'admin' || 
+              userRole === 'Admin' || 
+              userRole === 'ADMIN' ||
+              userRole === 'tenant-admin' || 
+              userRole === 'tenant_admin' || 
+              userRole === 'Tenant-Admin' || 
+              userRole === 'TenantAdmin' ||
+              userRole === 'super-admin' || 
+              userRole === 'super_admin' ||
+              userRole === 'superadmin') {
+            // All admin types redirect to /tenant-admin (Shell internal route)
+            redirectPath = '/tenant-admin'
+            console.log('✅ Admin role detected (', userRole, '), redirecting to:', redirectPath)
+          } else if (userRole === 'hr' || userRole === 'hr-head' || userRole === 'hr-manager' || userRole === 'hr-staff') {
+            // For HR roles, redirect to HRMS if configured
+            const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL
+            if (hrmsUrl) {
+              redirectPath = `${hrmsUrl}/`
+            } else {
+              redirectPath = '/dashboard'
+            }
+          } else {
+            // Default fallback for other roles
+            console.log('⚠️ Unknown role:', userRole, '- using default redirect:', redirectPath)
+          }
+          
+          console.log('📍 Final redirect path:', redirectPath)
+          
+          // CRITICAL: Return JSON response instead of HTTP redirect
+          // This allows client to read redirect path from JSON body
+          // Opaque redirects (with redirect: 'manual') don't expose headers
+          
+          // Set HttpOnly cookie (server-side only, secure)
+          const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+          const host = request.headers.get('host') || ''
+          const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1')
+          const isSecure = (process.env.NEXT_PUBLIC_COOKIE_SECURE === 'true' || isProduction) && !isLocalhost
+          
+          // CRITICAL: Cookie domain configuration for cross-port sharing
+          // For localhost: Cannot use .localhost (browser restriction)
+          // For production: Use configured domain (e.g., .example.com)
+          let cookieDomain: string | undefined = undefined
+          if (!isLocalhost && isProduction) {
+            const domain = process.env.NEXT_PUBLIC_COOKIE_DOMAIN
+            if (domain) {
+              // Domain should start with . for subdomain sharing
+              cookieDomain = domain.startsWith('.') ? domain : `.${domain}`
+            }
+          }
+          // Note: For localhost, we cannot set domain (browser restriction)
+          // Token passing via URL params handles cross-port auth
+          
+          // CRITICAL: Use 'Lax' for localhost to ensure cookie is sent with top-level navigation
+          // 'Strict' would prevent cookie from being sent on redirect from login
+          // 'None' requires Secure=true, which won't work on localhost
+          // 'Lax' is the best choice - allows cookie on top-level navigation
+          const sameSite = isLocalhost ? 'Lax' : (isProduction ? 'Strict' : 'Lax')
+          // Increase maxAge to 7 days for better persistence
+          // Token refresh will handle actual token expiration
+          const maxAge = 7 * 24 * 60 * 60 // 7 days (cookie lifetime)
+          
+          console.log('🍪 Cookie configuration:', {
+            host,
+            isLocalhost,
+            isSecure,
+            sameSite,
+            maxAge,
+            httpOnly: true,
+            domain: cookieDomain || 'not set (localhost restriction)',
+            note: cookieDomain ? 'Cookie will be shared across subdomains' : 'Cookie is origin-specific (localhost)'
+          })
+          
+          // Create JSON response with redirect path
+          // CRITICAL: Include accessToken in response so client can store it in localStorage
+          // Backend expects Authorization: Bearer <token> header for authenticated requests
+          const jsonResponse = NextResponse.json({
+            success: true,
+            redirectPath: redirectPath,
+            accessToken: authResponse.accessToken, // Include token for client-side storage
+            refreshToken: authResponse.refreshToken, // Include refresh token
+            user: {
+              id: authResponse.user.id || authResponse.user._id,
+              email: authResponse.user.email,
+              role: authResponse.user.role,
+              name: authResponse.user.name || authResponse.user.fullName
+            },
+            data: {
+              user: {
+                id: authResponse.user.id || authResponse.user._id,
+                email: authResponse.user.email,
+                role: authResponse.user.role,
+                name: authResponse.user.name || authResponse.user.fullName
+              },
+              accessToken: authResponse.accessToken,
+              refreshToken: authResponse.refreshToken
+            }
+          })
+          
+          // Access token cookie - HttpOnly for security
+          // CRITICAL: Ensure cookie is set with proper settings
+          const cookieOptions: {
+            path: string
+            maxAge: number
+            sameSite: 'lax' | 'strict' | 'none'
+            secure: boolean
+            httpOnly: boolean
+            domain?: string
+          } = {
+            path: '/',
+            maxAge: maxAge,
+            sameSite: sameSite as 'lax' | 'strict' | 'none',
+            secure: isSecure,
+            httpOnly: true, // CRITICAL: HttpOnly prevents client-side access
+          }
+          
+          // Set domain only if configured (production) - localhost cannot use domain
+          if (cookieDomain) {
+            cookieOptions.domain = cookieDomain
+          }
+          
+          jsonResponse.cookies.set('access_token', authResponse.accessToken, cookieOptions)
+          
+          // CRITICAL: Also set a non-HttpOnly cookie for client-side verification
+          // This helps debug if HttpOnly cookie is not being set
+          if (!isProduction || isLocalhost) {
+            jsonResponse.cookies.set('access_token_check', 'set', {
+              path: '/',
+              maxAge: 60, // 1 minute - just for verification
+              sameSite: sameSite as 'lax' | 'strict' | 'none',
+              secure: isSecure,
+              httpOnly: false, // Non-HttpOnly so we can check it client-side
+            })
+          }
+          
+          // Refresh token cookie - HttpOnly for security
+          if (authResponse.refreshToken) {
+            jsonResponse.cookies.set('refresh_token', authResponse.refreshToken, {
+              path: '/',
+              maxAge: 30 * 24 * 60 * 60, // 30 days
+              sameSite: sameSite as 'lax' | 'strict' | 'none',
+              secure: isSecure,
+              httpOnly: true // CRITICAL: HttpOnly prevents client-side access
+            })
+          }
+          
+          // CRITICAL: Verify cookie is actually set
+          const cookieValue = jsonResponse.cookies.get('access_token')?.value
+          console.log('🍪 Cookie set verification:', {
+            cookieSet: !!cookieValue,
+            cookieLength: cookieValue?.length || 0,
+            cookiePreview: cookieValue?.substring(0, 20) + '...' || 'null'
+          })
+          
+          console.log('🍪 Set HttpOnly cookies and returning redirect path:', redirectPath, {
+            sameSite,
+            secure: isSecure,
+            isLocalhost,
+            httpOnly: true
+          })
+          
+          // Return JSON response with redirect path
+          return jsonResponse
         } else {
           const errorData = await response.json().catch(() => ({}))
+          console.error('❌ Login failed:', response.status, errorData)
           // Return backend error if available
           if (errorData.error || errorData.message) {
             return NextResponse.json(
@@ -85,6 +301,15 @@ export async function POST(request: NextRequest) {
               { status: response.status }
             )
           }
+          // If no error data, return generic error
+          return NextResponse.json(
+            { 
+              success: false, 
+              error: 'Login failed',
+              message: `HTTP ${response.status}: ${response.statusText}`
+            },
+            { status: response.status }
+          )
         }
       } catch (error) {
         lastError = error as Error

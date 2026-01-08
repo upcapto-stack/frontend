@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   Search,
@@ -101,7 +101,8 @@ export default function ComplianceTrackingPage() {
         setIsLoading(true)
         
         // Fetch stats
-        const statsResult = await safeFetch('/api/compliance/stats')
+        const statsResponse = await apiClient.get('/api/compliance/stats')
+        const statsResult = { success: true, data: statsResponse.data }
         if (statsResult.success && statsResult.data) {
           setStats(statsResult.data)
         }
@@ -111,7 +112,10 @@ export default function ComplianceTrackingPage() {
         if (filters.policy && filters.policy !== 'all') queryParams.append('policyId', filters.policy)
         if (filters.status && filters.status !== 'all') queryParams.append('status', filters.status.toUpperCase())
 
-        const assignmentsResult = await safeFetch(`/api/compliance/assignments?${queryParams.toString()}`)
+        const assignmentsResponse = await apiClient.get('/api/compliance/assignments', {
+          params: Object.fromEntries(queryParams)
+        })
+        const assignmentsResult = { success: true, data: assignmentsResponse.data }
         if (assignmentsResult.success && assignmentsResult.data) {
           const assignments = Array.isArray(assignmentsResult.data) ? assignmentsResult.data : []
           setTrackingData(assignments)
@@ -480,12 +484,10 @@ export default function ComplianceTrackingPage() {
                             onClick={async () => {
                               if (confirm('Are you sure you want to mark this as resolved?')) {
                                 try {
-                                  await safeFetch(`/api/compliance/assignments/${item.id}`, {
-                                    method: 'PUT',
-                                    body: JSON.stringify({ status: 'COMPLIANT' })
-                                  })
+                                  await apiClient.put(`/api/compliance/assignments/${item.id}`, { status: 'COMPLIANT' })
                                   // Refresh data
-                                  const result = await safeFetch('/api/compliance/assignments')
+                                  const response = await apiClient.get('/api/compliance/assignments')
+                                  const result = response.data
                                   if (result.success && result.data) {
                                     setTrackingData(Array.isArray(result.data) ? result.data : [])
                                   }

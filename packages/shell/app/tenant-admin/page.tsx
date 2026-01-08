@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
-import { apiUtils } from '@/lib/api-client'
+import { apiUtils } from '@etelios/shared'
 import { Building2,
   Users,
   Settings,
@@ -194,111 +194,30 @@ export default function TenantAdminDashboard() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeriod, setSelectedPeriod] = useState('monthly')
 
-  // State for company stats - will be fetched from API
+  // State for company stats - will be fetched from API (NO MOCK DATA)
   const [companyStats, setCompanyStats] = useState<CompanyStats>({
-    totalEmployees: 156,
-    activeEmployees: 148,
-    departments: 8,
-    locations: 3,
-    monthlyRevenue: 2450000,
-    monthlyExpenses: 1800750,
-    profitMargin: 26.5,
-    growthRate: 12.3,
-    totalCustomers: 1247,
-    newCustomers: 89,
-    totalStock: 45230,
-    deadStock: 3420,
-    lowStock: 1250,
-    totalSales: 2450000,
-    topSalesAmount: 125000
+    totalEmployees: 0,
+    activeEmployees: 0,
+    departments: 0,
+    locations: 0,
+    monthlyRevenue: 0,
+    monthlyExpenses: 0,
+    profitMargin: 0,
+    growthRate: 0,
+    totalCustomers: 0,
+    newCustomers: 0,
+    totalStock: 0,
+    deadStock: 0,
+    lowStock: 0,
+    totalSales: 0,
+    topSalesAmount: 0
   })
 
-  const [topPerformers, setTopPerformers] = useState<TopPerformer[]>([
-    {
-      id: '1',
-      name: 'Rajesh Kumar',
-      role: 'Sales Manager',
-      department: 'Sales',
-      sales: 485000,
-      targets: 450000,
-      achievement: 107.8
-    },
-    {
-      id: '2',
-      name: 'Priya Sharma',
-      role: 'Sales Executive',
-      department: 'Sales',
-      sales: 342000,
-      targets: 300000,
-      achievement: 114.0
-    },
-    {
-      id: '3',
-      name: 'Amit Patel',
-      role: 'Sales Executive',
-      department: 'Sales',
-      sales: 298000,
-      targets: 300000,
-      achievement: 99.3
-    },
-    {
-      id: '4',
-      name: 'Sneha Reddy',
-      role: 'Regional Manager',
-      department: 'Sales',
-      sales: 612000,
-      targets: 600000,
-      achievement: 102.0
-    }
-  ])
+  // NO MOCK DATA - Will be fetched from API
+  const [topPerformers, setTopPerformers] = useState<TopPerformer[]>([])
 
-  const [topSales, setTopSales] = useState<TopSale[]>([
-    {
-      id: '1',
-      product: 'Premium Product A',
-      category: 'Electronics',
-      quantity: 45,
-      amount: 125000,
-      date: '2024-01-15',
-      customer: 'Tech Solutions Inc.'
-    },
-    {
-      id: '2',
-      product: 'Business Suite Package',
-      category: 'Software',
-      quantity: 12,
-      amount: 98000,
-      date: '2024-01-14',
-      customer: 'Global Enterprises'
-    },
-    {
-      id: '3',
-      product: 'Professional Services',
-      category: 'Services',
-      quantity: 1,
-      amount: 75000,
-      date: '2024-01-13',
-      customer: 'Mega Corp Ltd.'
-    },
-    {
-      id: '4',
-      product: 'Enterprise License',
-      category: 'Software',
-      quantity: 8,
-      amount: 64000,
-      date: '2024-01-12',
-      customer: 'Startup Hub'
-    },
-    {
-      id: '5',
-      product: 'Annual Subscription',
-      category: 'Services',
-      quantity: 25,
-      amount: 52000,
-      date: '2024-01-11',
-      customer: 'Digital Solutions'
-    }
-  ])
+  // NO MOCK DATA - Will be fetched from API
+  const [topSales, setTopSales] = useState<TopSale[]>([])
 
   const [deadStockTransfers] = useState<DeadStockTransfer[]>([
     {
@@ -420,48 +339,8 @@ export default function TenantAdminDashboard() {
     { month: 'Mar 2025', actual: null, forecast: 2780000 }
   ])
 
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([
-    {
-      id: '1',
-      type: 'employee',
-      action: 'New employee added',
-      user: 'Rajesh Kumar',
-      timestamp: '2 hours ago',
-      status: 'success'
-    },
-    {
-      id: '2',
-      type: 'financial',
-      action: 'Monthly report generated',
-      user: 'System',
-      timestamp: '4 hours ago',
-      status: 'info'
-    },
-    {
-      id: '3',
-      type: 'department',
-      action: 'Department restructured',
-      user: 'Priya Sharma',
-      timestamp: '1 day ago',
-      status: 'warning'
-    },
-    {
-      id: '4',
-      type: 'location',
-      action: 'New branch opened',
-      user: 'Vikram Singh',
-      timestamp: '2 days ago',
-      status: 'success'
-    },
-    {
-      id: '5',
-      type: 'system',
-      action: 'System backup completed',
-      user: 'System',
-      timestamp: '3 days ago',
-      status: 'info'
-    }
-  ])
+  // NO MOCK DATA - Will be fetched from API
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([])
 
   // Helper function to get microservice URL
   const getMicroserviceUrl = (path: string): string | null => {
@@ -592,7 +471,57 @@ export default function TenantAdminDashboard() {
       if (microserviceUrl.includes('/hr') || microserviceUrl.includes('hrms') || route.startsWith('/hr') || route.startsWith('/attendance') || route.startsWith('/leaves')) {
         sessionStorage.setItem('hrms_referrer', window.location.href)
       }
-      window.location.href = microserviceUrl
+      
+      // CRITICAL: Add token to HRMS URLs dynamically
+      let finalUrl = microserviceUrl
+      try {
+        const urlObj = new URL(microserviceUrl)
+        const hrmsUrl = getHRMSUrl()
+        if (hrmsUrl) {
+          const hrmsUrlObj = new URL(hrmsUrl)
+          // If target is HRMS (different origin), add token
+          if (urlObj.origin === hrmsUrlObj.origin) {
+            // Get token from localStorage
+            const token = localStorage.getItem('access_token') || 
+                          localStorage.getItem('accessToken') ||
+                          localStorage.getItem('token')
+            
+            if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
+              // Token exists - add to URL params if not already present
+              if (!urlObj.searchParams.has('token')) {
+                urlObj.searchParams.set('token', token)
+                
+                // Also add user data if available
+                const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                if (userData && !urlObj.searchParams.has('user')) {
+                  try {
+                    const user = JSON.parse(userData)
+                    const userDataEncoded = btoa(JSON.stringify(user))
+                    urlObj.searchParams.set('user', userDataEncoded)
+                  } catch (e) {
+                    console.warn('[tenant-admin] Failed to encode user data:', e)
+                  }
+                }
+                
+                // Also add refresh token if available
+                const refreshToken = localStorage.getItem('refresh_token')
+                if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') && !urlObj.searchParams.has('refreshToken')) {
+                  urlObj.searchParams.set('refreshToken', refreshToken)
+                }
+                
+                finalUrl = urlObj.toString()
+                console.log('✅ [tenant-admin] Token added to HRMS URL dynamically')
+              }
+            } else {
+              console.warn('⚠️ [tenant-admin] No valid token found in localStorage')
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[tenant-admin] Failed to add token to URL:', e)
+      }
+      
+      window.location.href = finalUrl
     } else {
       router.push(route)
     }
@@ -715,21 +644,51 @@ export default function TenantAdminDashboard() {
               fetchWithTimeout(apiUtils.get<RecentActivity[]>('/dashboard/recent-activities'))
             ])
 
-            // Update state for each successful response
+            // Update state for each successful response (NO MOCK DATA MERGING)
             if (statsResponse.status === 'fulfilled' && statsResponse.value) {
-              setCompanyStats(statsResponse.value)
+              // Use API response directly - no mock data merging
+              const apiStats = statsResponse.value
+              setCompanyStats({
+                totalEmployees: apiStats.totalEmployees ?? 0,
+                activeEmployees: apiStats.activeEmployees ?? 0,
+                departments: apiStats.departments ?? 0,
+                locations: apiStats.locations ?? 0,
+                monthlyRevenue: apiStats.monthlyRevenue ?? 0,
+                monthlyExpenses: apiStats.monthlyExpenses ?? 0,
+                profitMargin: apiStats.profitMargin ?? 0,
+                growthRate: apiStats.growthRate ?? 0,
+                totalCustomers: apiStats.totalCustomers ?? 0,
+                newCustomers: apiStats.newCustomers ?? 0,
+                totalStock: apiStats.totalStock ?? 0,
+                deadStock: apiStats.deadStock ?? 0,
+                lowStock: apiStats.lowStock ?? 0,
+                totalSales: apiStats.totalSales ?? 0,
+                topSalesAmount: apiStats.topSalesAmount ?? 0,
+              })
+              console.log('✅ Dashboard stats fetched from API:', apiStats)
+            } else {
+              console.warn('⚠️ Dashboard stats API failed, keeping zero values (no mock data)')
             }
 
             if (performersResponse.status === 'fulfilled' && performersResponse.value && Array.isArray(performersResponse.value)) {
               setTopPerformers(performersResponse.value)
+              console.log('✅ Top performers fetched from API:', performersResponse.value.length)
+            } else {
+              console.warn('⚠️ Top performers API failed, keeping empty array (no mock data)')
             }
 
             if (salesResponse.status === 'fulfilled' && salesResponse.value && Array.isArray(salesResponse.value)) {
               setTopSales(salesResponse.value)
+              console.log('✅ Top sales fetched from API:', salesResponse.value.length)
+            } else {
+              console.warn('⚠️ Top sales API failed, keeping empty array (no mock data)')
             }
 
             if (activitiesResponse.status === 'fulfilled' && activitiesResponse.value && Array.isArray(activitiesResponse.value)) {
               setRecentActivities(activitiesResponse.value)
+              console.log('✅ Recent activities fetched from API:', activitiesResponse.value.length)
+            } else {
+              console.warn('⚠️ Recent activities API failed, keeping empty array (no mock data)')
             }
 
             // Log if any requests failed
@@ -741,21 +700,21 @@ export default function TenantAdminDashboard() {
             ].filter(Boolean)
 
             if (failures.length > 0) {
-              console.warn('⚠️ Some API calls failed, using mock data for:', failures.join(', '))
+              console.warn('⚠️ Some API calls failed, showing empty data (no mock data) for:', failures.join(', '))
             }
           } catch (apiError: any) {
-            // If API fails, use mock data (already set as default)
+            // If API fails, keep zero/empty values (NO MOCK DATA)
             const errorStatus = apiError?.response?.status
             const errorMessage = apiError?.response?.data?.message || apiError?.message || 'Unknown error'
             
             if (errorStatus === 500) {
               console.warn(
-                '⚠️ Backend API returned 500 error. Using mock data for dashboard.',
+                '⚠️ Backend API returned 500 error. Keeping zero/empty values (no mock data).',
                 '\nThis is expected if the backend is not fully configured or the endpoint is not available.',
                 '\nError details:', errorMessage
               )
             } else {
-              console.warn('⚠️ API fetch failed, using mock data:', {
+              console.warn('⚠️ API fetch failed, keeping zero/empty values (no mock data):', {
                 status: errorStatus,
                 message: errorMessage,
                 endpoint: apiError?.config?.url
@@ -763,8 +722,8 @@ export default function TenantAdminDashboard() {
             }
           }
         } else {
-          // No backend URL configured, use mock data
-          console.log('No backend URL configured, using mock data')
+          // No backend URL configured, keep zero/empty values (NO MOCK DATA)
+          console.log('No backend URL configured, keeping zero/empty values (no mock data)')
         }
       } catch (error) {
         console.error('Error fetching dashboard data:', error)
@@ -866,9 +825,11 @@ export default function TenantAdminDashboard() {
               <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Total Employees</div>
               <Users className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
             </div>
-            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.totalEmployees}</div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              {companyStats.totalEmployees ?? 0}
+            </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {companyStats.activeEmployees} active
+              {companyStats.activeEmployees ?? 0} active
             </p>
               </div>
               
@@ -878,10 +839,10 @@ export default function TenantAdminDashboard() {
               <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400 flex-shrink-0" />
                 </div>
             <div className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-              ₹{(companyStats.totalSales / 100000).toFixed(1)}L
+              ₹{((companyStats.totalSales ?? 0) / 100000).toFixed(1)}L
                 </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              <span className="text-green-600 dark:text-green-400">+{companyStats.growthRate}%</span> from last month
+              <span className="text-green-600 dark:text-green-400">+{companyStats.growthRate ?? 0}%</span> from last month
             </p>
               </div>
 
@@ -890,9 +851,11 @@ export default function TenantAdminDashboard() {
               <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Customer Base</div>
               <UserCheck className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400 flex-shrink-0" />
             </div>
-            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.totalCustomers.toLocaleString()}</div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              {(companyStats.totalCustomers ?? 0).toLocaleString()}
+            </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              <span className="text-green-600 dark:text-green-400">+{companyStats.newCustomers}</span> new this month
+              <span className="text-green-600 dark:text-green-400">+{companyStats.newCustomers ?? 0}</span> new this month
             </p>
           </div>
 
@@ -901,12 +864,14 @@ export default function TenantAdminDashboard() {
               <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Total Stock</div>
               <Package className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 dark:text-orange-400 flex-shrink-0" />
         </div>
-            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.totalStock.toLocaleString()}</div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              {(companyStats.totalStock ?? 0).toLocaleString()}
+            </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {companyStats.deadStock > 0 && (
-                <span className="text-red-600 dark:text-red-400">{companyStats.deadStock.toLocaleString()} dead stock</span>
+              {(companyStats.deadStock ?? 0) > 0 && (
+                <span className="text-red-600 dark:text-red-400">{(companyStats.deadStock ?? 0).toLocaleString()} dead stock</span>
               )}
-              {companyStats.deadStock === 0 && (
+              {(companyStats.deadStock ?? 0) === 0 && (
                 <span className="text-green-600 dark:text-green-400">All active</span>
               )}
             </p>
@@ -920,9 +885,11 @@ export default function TenantAdminDashboard() {
               <div className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300">Departments</div>
               <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400 flex-shrink-0" />
           </div>
-            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{companyStats.departments}</div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+              {companyStats.departments ?? 0}
+            </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {companyStats.locations} locations
+              {companyStats.locations ?? 0} locations
             </p>
           </div>
 
@@ -932,10 +899,10 @@ export default function TenantAdminDashboard() {
               <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                       </div>
             <div className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-              ₹{((companyStats.monthlyRevenue - companyStats.monthlyExpenses) / 1000).toFixed(0)}K
+              ₹{(((companyStats.monthlyRevenue ?? 0) - (companyStats.monthlyExpenses ?? 0)) / 1000).toFixed(0)}K
                       </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              Margin: {companyStats.profitMargin}%
+              Margin: {companyStats.profitMargin ?? 0}%
             </p>
                       </div>
 
@@ -944,9 +911,11 @@ export default function TenantAdminDashboard() {
               <div className="text-xs sm:text-sm font-medium text-red-600 dark:text-red-400">Dead Stock</div>
               <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-red-600 dark:text-red-400 flex-shrink-0" />
             </div>
-            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-red-600 dark:text-red-400">{companyStats.deadStock.toLocaleString()}</div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-red-600 dark:text-red-400">
+              {(companyStats.deadStock ?? 0).toLocaleString()}
+            </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-              {(companyStats.deadStock / companyStats.totalStock * 100).toFixed(1)}% of total
+              {((companyStats.deadStock ?? 0) / (companyStats.totalStock ?? 1) * 100).toFixed(1)}% of total
             </p>
               </div>
 
@@ -955,7 +924,9 @@ export default function TenantAdminDashboard() {
               <div className="text-xs sm:text-sm font-medium text-yellow-600 dark:text-yellow-400">Low Stock Alert</div>
               <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-600 dark:text-yellow-400 flex-shrink-0" />
                       </div>
-            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-yellow-600 dark:text-yellow-400">{companyStats.lowStock}</div>
+            <div className="mt-2 sm:mt-3 text-2xl sm:text-3xl font-bold text-yellow-600 dark:text-yellow-400">
+              {companyStats.lowStock ?? 0}
+            </div>
             <p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
               Items need restocking
                         </p>
@@ -1302,8 +1273,14 @@ export default function TenantAdminDashboard() {
             <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1">Best performing sales team members</p>
                       </div>
           <div className="p-3 sm:p-4 md:p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {topPerformers.map((performer) => (
+            {topPerformers.length === 0 ? (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <Award className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">No top performers data available</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                {topPerformers.map((performer) => (
                 <div key={performer.id} className="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 sm:p-4 border border-gray-200 dark:border-gray-600">
                   <div className="flex items-center space-x-3 mb-2">
                     <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
@@ -1340,9 +1317,10 @@ export default function TenantAdminDashboard() {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+            )}
           </div>
-                      </div>
+        </div>
 
         {/* Top Sales Section */}
         <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 mb-4 sm:mb-6 lg:mb-8 transition-colors hover:shadow-xl">
@@ -1354,8 +1332,14 @@ export default function TenantAdminDashboard() {
             <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 mt-1">Highest value sales this month</p>
                       </div>
           <div className="p-3 sm:p-4 md:p-6">
-                    <div className="space-y-3">
-              {topSales.map((sale, index) => (
+            {topSales.length === 0 ? (
+              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                <Star className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <p className="text-sm">No top sales data available</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {topSales.map((sale, index) => (
                 <div key={sale.id} className="flex items-center justify-between p-3 sm:p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow">
                   <div className="flex items-center space-x-3 flex-1 min-w-0">
                     <div className="flex-shrink-0 w-8 h-8 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
@@ -1379,7 +1363,8 @@ export default function TenantAdminDashboard() {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1391,8 +1376,14 @@ export default function TenantAdminDashboard() {
               <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">Latest company activities and updates</p>
                           </div>
             <div className="p-3 sm:p-4 md:p-6">
-              <div className="space-y-3 sm:space-y-4">
-                {recentActivities.map((activity) => (
+              {recentActivities.length === 0 ? (
+                <div className="text-center py-8 text-gray-500 dark:text-gray-400">
+                  <Activity className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No recent activities data available</p>
+                </div>
+              ) : (
+                <div className="space-y-3 sm:space-y-4">
+                  {recentActivities.map((activity) => (
                   <div key={activity.id} className="flex items-start space-x-2 sm:space-x-3">
                     <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${getStatusColor(activity.status)}`}>
                       {getActivityIcon(activity.type)}
@@ -1407,8 +1398,9 @@ export default function TenantAdminDashboard() {
                       {getStatusIcon(activity.status)}
                         </div>
                   </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
               <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                 <Button
                   variant="outline"
@@ -1417,10 +1409,10 @@ export default function TenantAdminDashboard() {
                   onClick={() => router.push('/admin/activities')}
                 >
                   View All Activities
-                          </Button>
-                        </div>
-                      </div>
-                  </div>
+                </Button>
+              </div>
+            </div>
+          </div>
 
           {/* Company Performance */}
           <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 transition-colors hover:shadow-xl">

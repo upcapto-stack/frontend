@@ -74,8 +74,11 @@ export default function PayrollApprovalsPage() {
       if (selectedYear) params.append('year', selectedYear)
       if (searchTerm) params.append('search', searchTerm)
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch(`/api/payroll/approvals?${params}`)
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.get('/api/payroll/approvals', {
+        params: Object.fromEntries(params)
+      })
+      const result = { success: true, data: response.data }
       const data = result
 
       if (result.success) {
@@ -117,13 +120,11 @@ export default function PayrollApprovalsPage() {
       setProcessing(true)
       setMessage(null)
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/approvals', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeCode: approval.employeeCode
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/payroll/approvals', {
+        employeeCode: approval.employeeCode
       })
+      const result = { success: true, data: response.data }
       const data = result
 
       if (result.success) {
@@ -158,13 +159,11 @@ export default function PayrollApprovalsPage() {
       setProcessing(true)
       setMessage(null)
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/payroll/approvals', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeCode: approval.employeeCode
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/payroll/approvals', {
+        employeeCode: approval.employeeCode
       })
+      const result = { success: true, data: response.data }
       const data = result
 
       if (result.success) {

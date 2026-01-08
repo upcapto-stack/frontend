@@ -3,9 +3,10 @@
  * Uses environment variables for API configuration
  */
 
-import { safeFetch, ApiResponse } from '../api-utils'
+import { ApiResponse } from '../api-utils'
 import { API_BASE_URL } from '../api-config'
 import { transformOnboardingData } from '@etelios/shared/utils'
+import { apiClient } from '@etelios/shared'
 
 // API Base URL from environment - Use backend API URL, not frontend
 // Check if API_BASE_URL already includes /api, if not add it
@@ -134,25 +135,122 @@ export interface OnboardingData {
 
 /**
  * Register new employee (Step 1)
+ * @param data - BasicInfo with optional password, role, and work details
+ * According to API spec, ALL required fields must be provided:
+ * - employee_id, name, email, phone, password, role, department, designation, joining_date
  */
-export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
+export async function registerEmployee(
+  data: BasicInfo & { 
+    password?: string
+    role?: string
+    department?: string
+    designation?: string
+    joining_date?: string
+    stores?: string[]
+    reporting_manager?: string
+    emergency_contact?: {
+      name?: string
+      relationship?: string
+      phone?: string
+    }
+  }
+): Promise<ApiResponse> {
   // Use Next.js API route handler
   const url = '/api/auth/register'
   
-  const requestBody = {
-    employee_id: data.employee_id,
-    name: data.name,
-    email: data.email,
-    phone: data.phone,
-    password: 'TempPassword123!', // Will be changed on first login
-    role: 'employee',
-    department: '', // Will be set in step 2
-    jobTitle: '', // Changed from 'designation' to 'jobTitle' for backend
-    joining_date: '', // Will be set in step 2
-    stores: [], // Will be set in step 2
-    reporting_manager: '', // Will be set in step 2
-    date_of_birth: data.date_of_birth,
-    address: data.current_address
+  // Transform address object to match API spec (object format, not string)
+  let addressObject: {
+    street?: string
+    city?: string
+    state?: string
+    country?: string
+    pincode?: string
+  } | undefined = undefined
+  
+  if (data.current_address) {
+    const addr = data.current_address
+    addressObject = {
+      street: addr.address_line_1 || addr.address_line_2 ? `${addr.address_line_1 || ''} ${addr.address_line_2 || ''}`.trim() : undefined,
+      city: addr.city,
+      state: addr.state,
+      country: addr.country || 'India',
+      pincode: addr.pincode
+    }
+    // Remove undefined fields
+    Object.keys(addressObject).forEach(key => {
+      if (addressObject[key as keyof typeof addressObject] === undefined) {
+        delete addressObject[key as keyof typeof addressObject]
+      }
+    })
+  }
+  
+  // Backend only accepts 5 core roles: superadmin, admin, hr, manager, employee
+  // Frontend dropdown now shows only these 5 roles - no mapping needed
+  // Just normalize to lowercase and trim
+  const normalizedRole = data.role ? data.role.toLowerCase().trim() : 'employee'
+  
+  // Validate role is one of the 5 core roles
+  const validRoles = ['superadmin', 'admin', 'hr', 'manager', 'employee']
+  if (!validRoles.includes(normalizedRole)) {
+    return {
+      success: false,
+      error: 'Invalid role',
+      message: `Role must be one of: ${validRoles.join(', ')}`
+    }
+  }
+  
+  // Validate required fields are not empty
+  if (!data.department || data.department.trim() === '') {
+    return {
+      success: false,
+      error: 'Missing required field',
+      message: 'Department is required and cannot be empty'
+    }
+  }
+  
+  if (!data.designation || data.designation.trim() === '') {
+    return {
+      success: false,
+      error: 'Missing required field',
+      message: 'Designation is required and cannot be empty'
+    }
+  }
+  
+  if (!data.joining_date || data.joining_date.trim() === '') {
+    return {
+      success: false,
+      error: 'Missing required field',
+      message: 'Joining date is required and cannot be empty'
+    }
+  }
+  
+  // Validate password length (min 8 for HR service compatibility, but Auth Service accepts min 6)
+  if (data.password && data.password.length < 8) {
+    return {
+      success: false,
+      error: 'Invalid password',
+      message: 'Password must be at least 8 characters long'
+    }
+  }
+
+  const requestBody: any = {
+    // Required fields - ensure they are not empty
+    employee_id: data.employee_id?.toUpperCase() || data.employee_id,
+    name: data.name?.trim(),
+    email: data.email?.toLowerCase().trim(),
+    phone: data.phone?.trim(),
+    password: data.password || 'TempPassword123!',
+    role: normalizedRole, // Direct role - one of 5 core roles (superadmin, admin, hr, manager, employee)
+    department: data.department.trim(), // Required, non-empty
+    designation: data.designation.trim(), // Required, non-empty
+    joining_date: data.joining_date.trim(), // Required, non-empty (ISO 8601 format)
+    
+    // Optional fields - only include if they have values
+    ...(data.date_of_birth && data.date_of_birth.trim() && { date_of_birth: data.date_of_birth.trim() }),
+    ...(data.stores && Array.isArray(data.stores) && data.stores.length > 0 && { stores: data.stores }),
+    ...(data.reporting_manager && data.reporting_manager.trim() && { reporting_manager: data.reporting_manager.trim() }),
+    ...(addressObject && Object.keys(addressObject).length > 0 && { address: addressObject }),
+    ...(data.emergency_contact && { emergency_contact: data.emergency_contact })
   }
   
   console.log('🔐 [registerEmployee] Request:', {
@@ -165,27 +263,18 @@ export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
   })
   
   try {
-    const result = await safeFetch(url, {
-      method: 'POST',
-      body: JSON.stringify(requestBody)
-    })
+    const response = await apiClient.post(url, requestBody)
     
     console.log('🔐 [registerEmployee] Response:', {
-      success: result.success,
-      error: result.error,
-      message: result.message,
-      hasData: !!result.data
+      success: true,
+      hasData: !!response.data
     })
     
-    if (!result.success) {
-      console.error('❌ [registerEmployee] Failed:', {
-        error: result.error,
-        message: result.message,
-        fullResponse: result
-      })
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message
     }
-    
-    return result
   } catch (error: any) {
     console.error('❌ [registerEmployee] Exception:', {
       message: error.message,
@@ -194,8 +283,8 @@ export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
     })
     return {
       success: false,
-      error: error.message || 'Registration failed',
-      message: `Registration exception: ${error.message || 'Unknown error'}`
+      error: error.response?.data?.error || error.response?.data?.message || error.message || 'Registration failed',
+      message: error.response?.data?.message || `Registration exception: ${error.message || 'Unknown error'}`
     }
   }
 }
@@ -204,7 +293,7 @@ export async function registerEmployee(data: BasicInfo): Promise<ApiResponse> {
  * Create employee record (Step 2)
  * Uses field transformer to convert frontend field names to backend format
  */
-export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo }): Promise<ApiResponse> {
+export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo; systemAccess?: SystemAccess }): Promise<ApiResponse> {
   // Use standardized HR API endpoint: /api/hr/employees
   const url = '/api/hr/employees'
   
@@ -224,32 +313,125 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
     employee_status: data.employee_status
   })
   
-  const requestBody = {
-    fullName: transformedData.fullName || data.basic_info.name,
+  // Transform address structure: lines → street, pincode → zip (backend format)
+  const addressObj = transformedData.currentAddress || {
+    lines: data.basic_info.current_address.address_line_1,
+    city: data.basic_info.current_address.city,
+    state: data.basic_info.current_address.state,
+    pincode: data.basic_info.current_address.pincode,
+    country: data.basic_info.current_address.country || 'India'
+  }
+  
+  // Transform to backend expected format: { street, city, state, zip, country }
+  const backendAddress = addressObj ? {
+    street: addressObj.lines || addressObj.address_line_1 || addressObj.street || '',
+    city: addressObj.city || '',
+    state: addressObj.state || '',
+    zip: addressObj.pincode || addressObj.zip || '',
+    country: addressObj.country || 'India'
+  } : undefined
+  
+  // Transform workLocation if available
+  const workLocation = (data.work_location_city || data.work_location_state || transformedData.workLocation) ? {
+    storeId: data.store_id || transformedData.storeId || '',
+    storeName: data.store_name || transformedData.storeName || '',
+    city: data.work_location_city || transformedData.workLocation?.city || '',
+    state: data.work_location_state || transformedData.workLocation?.state || '',
+    pincode: data.work_location_pincode || transformedData.workLocation?.pincode || ''
+  } : undefined
+  
+  // Get password and role from systemAccess if available
+  // Only include password and roleName if system account is being created
+  const shouldCreateSystemAccount = data.systemAccess?.create_system_account === true
+  const password = shouldCreateSystemAccount 
+    ? (data.systemAccess?.default_password || transformedData.password || 'TempPassword123!')
+    : undefined
+  const roleName = shouldCreateSystemAccount
+    ? (data.systemAccess?.role_name || transformedData.roleName || 'employee')
+    : undefined
+  
+  // CRITICAL: Backend expects 'doj' not 'joining_date', and lastName might be required
+  // If lastName is empty, use firstName as lastName to avoid validation error
+  const finalLastName = transformedData.lastName || transformedData.firstName || 'User'
+  
+  // CRITICAL: Transform address to backend format
+  // Backend expects: currentAddress: { lines: [], city, state, pincode }
+  // Frontend has: address: { street, city, state, zip, country }
+  const backendCurrentAddress = backendAddress ? {
+    lines: backendAddress.street ? [backendAddress.street] : [],
+    city: backendAddress.city || '',
+    state: backendAddress.state || '',
+    pincode: backendAddress.zip || backendAddress.pincode || ''
+  } : undefined
+  
+  // CRITICAL: Backend expects 'dob' not 'dateOfBirth', and it should be a date object
+  // Also backend expects 'code' field (same as employeeId)
+  // Backend expects 'roleFamily' (camelCase) not 'role_family' (snake_case)
+  const employeeId = transformedData.employeeId || data.basic_info.employee_id
+  
+  // Helper to convert date string to ISO date string (backend will convert to MongoDB date)
+  const formatDate = (dateStr: string | undefined): string | undefined => {
+    if (!dateStr) return undefined
+    // If already ISO format, return as is
+    if (dateStr.includes('T') || dateStr.includes('Z')) return dateStr
+    // If YYYY-MM-DD format, convert to ISO
+    if (dateStr.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      return new Date(dateStr).toISOString()
+    }
+    return dateStr
+  }
+  
+  const requestBody: any = {
+    employeeId: employeeId,
+    code: employeeId, // CRITICAL: Backend expects 'code' field (same as employeeId)
     firstName: transformedData.firstName,
-    lastName: transformedData.lastName,
+    lastName: finalLastName, // FIXED: Ensure lastName is never empty
+    fullName: transformedData.fullName || data.basic_info.name,
     email: transformedData.email,
     phone: transformedData.phone,
-    jobTitle: transformedData.jobTitle,  // CRITICAL: Use jobTitle, not designation
     department: transformedData.department,
-    employeeId: transformedData.employeeId || data.basic_info.employee_id,
-    doj: transformedData.doj || data.joining_date,
+    jobTitle: transformedData.jobTitle,  // CRITICAL: Use jobTitle, not designation
+    designation: data.designation || transformedData.jobTitle, // Backend also expects designation
+    roleFamily: data.role_family || transformedData.roleFamily || '', // CRITICAL: Backend expects 'roleFamily' (camelCase)
+    grade_band: data.grade_band || '', // Keep grade_band as is (might be snake_case in backend)
+    doj: formatDate(transformedData.doj || data.joining_date), // CRITICAL: Backend expects 'doj' (date format)
+    dob: formatDate(transformedData.dateOfBirth || data.basic_info.date_of_birth), // CRITICAL: Backend expects 'dob' (date format)
+    currentAddress: backendCurrentAddress, // CRITICAL: Backend expects 'currentAddress' with 'lines' array, not 'address' with 'street'
+    workLocation: workLocation, // FIXED: Add workLocation if available
     reportingManager: transformedData.reportingManager || data.reporting_manager_name || data.reporting_manager_id || '',
-    workLocation: transformedData.workLocation || {
-      storeId: data.store_id,
-      storeName: data.work_location_city,
-      city: data.work_location_city,
-      state: data.work_location_state,
-      pincode: data.work_location_pincode
-    },
-    currentAddress: transformedData.currentAddress || {
-      lines: data.basic_info.current_address.address_line_1,
-      city: data.basic_info.current_address.city,
-      state: data.basic_info.current_address.state,
-      pincode: data.basic_info.current_address.pincode,
-      country: data.basic_info.current_address.country || 'India'
-    },
-    status: transformedData.status || data.employee_status || 'ACTIVE'
+    // CRITICAL: Backend expects lowercase status values (active, inactive, on-leave, terminated)
+    // Convert uppercase status to lowercase
+    status: (() => {
+      const statusValue = transformedData.status || data.employee_status || 'ACTIVE'
+      // Convert to lowercase and handle special cases
+      if (typeof statusValue === 'string') {
+        const lowerStatus = statusValue.toLowerCase()
+        // Map common variations to backend format
+        if (lowerStatus === 'on_leave' || lowerStatus === 'on-leave') return 'on-leave'
+        if (lowerStatus === 'active') return 'active'
+        if (lowerStatus === 'inactive') return 'inactive'
+        if (lowerStatus === 'terminated') return 'terminated'
+        // Default to active if unknown
+        return 'active'
+      }
+      return 'active'
+    })()
+  }
+  
+  // Remove undefined/null fields
+  Object.keys(requestBody).forEach(key => {
+    if (requestBody[key] === undefined || requestBody[key] === null || requestBody[key] === '') {
+      // Keep empty strings for required fields, but remove undefined/null
+      if (requestBody[key] === undefined || requestBody[key] === null) {
+        delete requestBody[key]
+      }
+    }
+  })
+  
+  // Only add password and roleName if system account is being created
+  if (shouldCreateSystemAccount) {
+    if (password) requestBody.password = password
+    if (roleName) requestBody.roleName = roleName
   }
   
   console.log('👤 [createEmployee] Request:', {
@@ -266,42 +448,36 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
   console.log('👤 [createEmployee] Full Request Body:', requestBody)
   
   try {
-    const result = await safeFetch(url, {
-      method: 'POST',
-      body: JSON.stringify(requestBody)
-    })
+    const response = await apiClient.post(url, requestBody)
     
     console.log('👤 [createEmployee] Response:', {
-      success: result.success,
-      error: result.error,
-      message: result.message,
-      hasData: !!result.data,
-      dataKeys: result.data ? Object.keys(result.data) : []
+      success: true,
+      hasData: !!response.data,
+      dataKeys: response.data ? Object.keys(response.data) : []
     })
     
-    if (!result.success) {
-      console.error('❌ [createEmployee] Failed:', {
-        error: result.error,
-        message: result.message,
-        fullResponse: result,
-        requestBody: requestBody
-      })
-    } else {
-      console.log('✅ [createEmployee] Success:', result.data)
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message
     }
-    
-    return result
   } catch (error: any) {
-    console.error('❌ [createEmployee] Exception:', {
-      message: error.message,
-      stack: error.stack,
-      name: error.name,
-      requestBody: requestBody
+    const validationErrors = error.response?.data?.errors || error.response?.data?.validationErrors || error.response?.data?.details
+    console.error('❌ [createEmployee] Failed:', {
+      error: error.response?.data?.error || error.response?.data?.message || error.message,
+      message: error.response?.data?.message || error.message,
+      validationErrors: validationErrors,
+      requestBody: {
+        ...requestBody,
+        password: '***HIDDEN***' // Hide password in logs
+      }
     })
+    
     return {
       success: false,
-      error: error.message || 'Employee creation failed',
-      message: `Employee creation exception: ${error.message || 'Unknown error'}`
+      error: error.response?.data?.error || error.response?.data?.message || error.message || 'Employee creation failed',
+      message: error.response?.data?.message || error.message || 'Employee creation failed',
+      validationErrors: validationErrors
     }
   }
 }
@@ -338,31 +514,20 @@ export async function updateStatutoryInfo(employeeId: string, data: StatutoryInf
   console.log('📋 [updateStatutoryInfo] Full Request Body:', requestBody)
   
   try {
-    const result = await safeFetch(url, {
-      method: 'PUT',
-      body: JSON.stringify(requestBody)
-    })
+    const response = await apiClient.put(url, requestBody)
     
     console.log('📋 [updateStatutoryInfo] Response:', {
-      success: result.success,
-      error: result.error,
-      message: result.message,
-      hasData: !!result.data
+      success: true,
+      hasData: !!response.data
     })
     
-    if (!result.success) {
-      console.error('❌ [updateStatutoryInfo] Failed:', {
-        error: result.error,
-        message: result.message,
-        fullResponse: result,
-        employeeId,
-        requestBody: requestBody
-      })
-    } else {
-      console.log('✅ [updateStatutoryInfo] Success:', result.data)
-    }
+    console.log('✅ [updateStatutoryInfo] Success:', response.data)
     
-    return result
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message
+    }
   } catch (error: any) {
     console.error('❌ [updateStatutoryInfo] Exception:', {
       message: error.message,
@@ -426,6 +591,16 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
       }
     }
     
+    // Handle 404 specifically (endpoint not found)
+    if (response.status === 404 || data.error === 'ROUTE_NOT_FOUND' || data.message?.includes('Route not found')) {
+      return {
+        success: false,
+        error: 'ENDPOINT_NOT_FOUND',
+        message: 'Document upload service is not available. Please contact administrator or skip document upload for now.',
+        data: null
+      }
+    }
+    
     if (response.ok && data.success) {
       return {
         success: true,
@@ -442,11 +617,22 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
   } catch (error: any) {
     console.error('Error uploading document:', error)
     
+    // Handle network errors and 404
+    if (error.message?.includes('404') || error.message?.includes('not found')) {
+      return {
+        success: false,
+        error: 'ENDPOINT_NOT_FOUND',
+        message: 'Document upload service is not available. Please contact administrator or skip document upload for now.',
+        data: null
+      }
+    }
+    
     // Check if it's a JSON parse error
     if (error.message && error.message.includes('JSON')) {
       return {
         success: false,
-        error: 'Server returned invalid response. Backend endpoint may not be available or returning HTML instead of JSON.',
+        error: 'ENDPOINT_NOT_FOUND',
+        message: 'Document upload service is not available. Please contact administrator or skip document upload for now.',
         data: null
       }
     }
@@ -466,41 +652,44 @@ export async function assignRole(employeeId: string, roleName: string): Promise<
   // Use standardized HR API endpoint: /api/hr/employees/{id}/assign-role
   const url = `/api/hr/employees/${employeeId}/assign-role`
   
-  const requestBody = { roleName }
+  // Frontend dropdown now shows only 5 core roles - no mapping needed
+  // Just normalize to lowercase and trim
+  const normalizedRole = roleName.toLowerCase().trim()
+  
+  // Validate role is one of the 5 core roles
+  const validRoles = ['superadmin', 'admin', 'hr', 'manager', 'employee']
+  if (!validRoles.includes(normalizedRole)) {
+    return {
+      success: false,
+      error: 'Invalid role',
+      message: `Role must be one of: ${validRoles.join(', ')}`
+    }
+  }
+  
+  const requestBody = { roleName: normalizedRole }
   
   console.log('🔑 [assignRole] Request:', {
     url,
     method: 'POST',
     employeeId,
-    roleName
+    roleName: normalizedRole
   })
   
   try {
-    const result = await safeFetch(url, {
-      method: 'POST',
-      body: JSON.stringify(requestBody)
-    })
+    const response = await apiClient.post(url, requestBody)
     
     console.log('🔑 [assignRole] Response:', {
-      success: result.success,
-      error: result.error,
-      message: result.message,
-      hasData: !!result.data
+      success: true,
+      hasData: !!response.data
     })
     
-    if (!result.success) {
-      console.error('❌ [assignRole] Failed:', {
-        error: result.error,
-        message: result.message,
-        fullResponse: result,
-        employeeId,
-        roleName
-      })
-    } else {
-      console.log('✅ [assignRole] Success:', result.data)
-    }
+    console.log('✅ [assignRole] Success:', response.data)
     
-    return result
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message
+    }
   } catch (error: any) {
     console.error('❌ [assignRole] Exception:', {
       message: error.message,
@@ -521,10 +710,26 @@ export async function assignRole(employeeId: string, roleName: string): Promise<
  * Update employee status (Step 5)
  */
 export async function updateEmployeeStatus(employeeId: string, status: string): Promise<ApiResponse> {
+  // CRITICAL: Backend expects lowercase status values (active, inactive, on-leave, terminated)
+  // Convert uppercase status to lowercase
+  const normalizedStatus = (() => {
+    if (typeof status === 'string') {
+      const lowerStatus = status.toLowerCase()
+      // Map common variations to backend format
+      if (lowerStatus === 'on_leave' || lowerStatus === 'on-leave') return 'on-leave'
+      if (lowerStatus === 'active') return 'active'
+      if (lowerStatus === 'inactive') return 'inactive'
+      if (lowerStatus === 'terminated') return 'terminated'
+      // Default to active if unknown
+      return 'active'
+    }
+    return 'active'
+  })()
+  
   // Use standardized HR API endpoint: /api/hr/employees/{id}/status
   const url = `/api/hr/employees/${employeeId}/status`
   
-  const requestBody = { status }
+  const requestBody = { status: normalizedStatus }
   
   console.log('✅ [updateEmployeeStatus] Request:', {
     url,
@@ -534,31 +739,20 @@ export async function updateEmployeeStatus(employeeId: string, status: string): 
   })
   
   try {
-    const result = await safeFetch(url, {
-      method: 'PATCH',
-      body: JSON.stringify(requestBody)
-    })
+    const response = await apiClient.patch(url, requestBody)
     
     console.log('✅ [updateEmployeeStatus] Response:', {
-      success: result.success,
-      error: result.error,
-      message: result.message,
-      hasData: !!result.data
+      success: true,
+      hasData: !!response.data
     })
     
-    if (!result.success) {
-      console.error('❌ [updateEmployeeStatus] Failed:', {
-        error: result.error,
-        message: result.message,
-        fullResponse: result,
-        employeeId,
-        status
-      })
-    } else {
-      console.log('✅ [updateEmployeeStatus] Success:', result.data)
-    }
+    console.log('✅ [updateEmployeeStatus] Success:', response.data)
     
-    return result
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message
+    }
   } catch (error: any) {
     console.error('❌ [updateEmployeeStatus] Exception:', {
       message: error.message,
@@ -584,13 +778,20 @@ export async function saveDraft(step: number, data: any): Promise<ApiResponse> {
     ? `${process.env.NEXT_PUBLIC_ONBOARDING_API_URL}/draft`
     : `${API_BASE_URL}/hr/onboarding/draft`
   
-  return safeFetch(url, {
-    method: 'POST',
-    body: JSON.stringify({
-      step,
-      data
-    })
-  })
+  try {
+    const response = await apiClient.post(url, { step, data })
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message
+    }
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.response?.data?.error || error.response?.data?.message || error.message || 'Failed to save draft',
+      message: error.response?.data?.message || error.message || 'Failed to save draft'
+    }
+  }
 }
 
 /**
@@ -602,8 +803,19 @@ export async function getDraft(): Promise<ApiResponse> {
     ? `${process.env.NEXT_PUBLIC_ONBOARDING_API_URL}/draft`
     : `${API_BASE_URL}/hr/onboarding/draft`
   
-  return safeFetch(url, {
-    method: 'GET'
-  })
+  try {
+    const response = await apiClient.get(url)
+    return {
+      success: true,
+      data: response.data,
+      message: response.data?.message
+    }
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.response?.data?.error || error.response?.data?.message || error.message || 'Failed to get draft',
+      message: error.response?.data?.message || error.message || 'Failed to get draft'
+    }
+  }
 }
 

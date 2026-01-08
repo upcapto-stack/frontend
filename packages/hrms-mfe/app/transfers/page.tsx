@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -99,7 +100,10 @@ export default function TransferManagementPage() {
     const fetchEmployees = async () => {
       try {
         // Optimized: Reduced limit for dropdown (200 is sufficient for selection)
-        const result = await safeFetch('/api/hr/employees?limit=200&page=1&status=ACTIVE')
+        const response = await apiClient.get('/api/hr/employees', {
+          params: { limit: 200, page: 1, status: 'ACTIVE' }
+        })
+        const result = { success: true, data: response.data }
         if (result.success && result.data) {
           const empList = Array.isArray(result.data) ? result.data : (result.data.employees || [])
           setEmployees(empList)
@@ -116,7 +120,10 @@ export default function TransferManagementPage() {
     const fetchStores = async () => {
       try {
         // OPTIMIZED: Use pagination for stores list
-        const result = await safeFetch('/api/hr/stores?limit=200&page=1')
+        const response = await apiClient.get('/api/hr/stores', {
+          params: { limit: 200, page: 1 }
+        })
+        const result = { success: true, data: response.data }
         if (result.success && result.data) {
           const storeList = Array.isArray(result.data) ? result.data : []
           setStores(storeList)
@@ -145,7 +152,10 @@ export default function TransferManagementPage() {
         queryParams.set('status', filterStatus.toLowerCase())
       }
 
-      const result = await safeFetch(`/api/transfers?${queryParams.toString()}`)
+      const response = await apiClient.get('/api/transfers', {
+        params: Object.fromEntries(queryParams)
+      })
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         const transferList = Array.isArray(result.data) ? result.data : (result.data.transfers || [])
@@ -155,7 +165,7 @@ export default function TransferManagementPage() {
         }
       } else {
         // NO MOCK DATA - show empty state
-            setRecentActivity([])
+        setTransfers([])
       }
     } catch (error) {
       console.error('Error fetching transfers:', error)
@@ -207,14 +217,12 @@ export default function TransferManagementPage() {
     setMessage(null)
     
     try {
-      const result = await safeFetch('/api/transfers', {
-        method: 'POST',
-        body: JSON.stringify({
-          requestedStoreId: formData.requestedStoreId,
-          effectiveDate: formData.effectiveDate,
-          reason: formData.reason
-        })
+      const response = await apiClient.post('/api/transfers', {
+        requestedStoreId: formData.requestedStoreId,
+        effectiveDate: formData.effectiveDate,
+        reason: formData.reason
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer request submitted successfully!' })
@@ -241,16 +249,15 @@ export default function TransferManagementPage() {
 
   const handleApprove = async (transferId: string) => {
     try {
-      const result = await safeFetch(`/api/transfers/${transferId}/approve`, {
-        method: 'POST'
-      })
+      const response = await apiClient.post(`/api/transfers/${transferId}/approve`, {})
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer approved successfully!' })
         fetchTransfers()
         setTimeout(() => setMessage(null), 5000)
       } else {
-        setMessage({ type: 'error', text: result.error || 'Failed to approve transfer' })
+        setMessage({ type: 'error', text: 'Failed to approve transfer' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -267,10 +274,8 @@ export default function TransferManagementPage() {
     }
 
     try {
-      const result = await safeFetch(`/api/transfers/${transferId}/reject`, {
-        method: 'POST',
-        body: JSON.stringify({ rejectionReason })
-      })
+      const response = await apiClient.post(`/api/transfers/${transferId}/reject`, { rejectionReason })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer rejected successfully!' })
@@ -292,9 +297,8 @@ export default function TransferManagementPage() {
     }
 
     try {
-      const result = await safeFetch(`/api/transfers/${transferId}/cancel`, {
-        method: 'POST'
-      })
+      const response = await apiClient.post(`/api/transfers/${transferId}/cancel`, {})
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer cancelled successfully!' })

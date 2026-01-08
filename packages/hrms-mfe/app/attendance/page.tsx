@@ -6,7 +6,8 @@ import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiUtils } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -14,36 +15,7 @@ import { Modal } from '@/components/ui/Modal'
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, AlertTriangle, UserCheck, UserX, Plus, Edit, Settings, BarChart3, Search, Filter, Download, Mail, Bell, MapPin, Calendar, Eye, CalendarDays, Timer, DollarSign, LogIn, LogOut, TrendingUp, Camera, X, RotateCcw } from 'lucide-react'
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 import { handleBackToShell } from '@/lib/back-navigation'
-
-// Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
-
-// Helper function to get current employee ID
-function getCurrentEmployeeId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.employeeId || user.id || user.userId || null
-    }
-  } catch (e) {
-    console.warn('Error getting employee ID:', e)
-  }
-  return null
-}
+import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 function AttendanceDashboardContent() {
   const searchParams = useSearchParams()
@@ -263,21 +235,30 @@ function AttendanceDashboardContent() {
           const today = new Date().toISOString().split('T')[0]
           
           // Fetch today's attendance
-          const todayResult = await safeFetch(`/api/attendance?employeeId=${employeeId}&date=${today}`)
-          if (todayResult.success && todayResult.data?.length > 0) {
-            setMyTodayAttendance(todayResult.data[0])
+          const todayResponse = await apiUtils.get('/api/attendance', {
+            params: { employeeId, date: today }
+          })
+          const todayResult = todayResponse.data
+          if (todayResult && Array.isArray(todayResult) && todayResult.length > 0) {
+            setMyTodayAttendance(todayResult[0])
           }
 
           // Fetch attendance history for selected month
           const monthStart = `${selectedMonth}-01`
           const monthEnd = `${selectedMonth}-31`
-          const historyResult = await safeFetch(`/api/attendance?employeeId=${employeeId}&startDate=${monthStart}&endDate=${monthEnd}`)
+          const historyResponse = await apiUtils.get('/api/attendance', {
+            params: { employeeId, startDate: monthStart, endDate: monthEnd }
+          })
+          const historyResult = historyResponse.data
           if (historyResult.success) {
             setAttendanceHistory(historyResult.data || [])
           }
 
           // Fetch employee stats
-          const statsResult = await safeFetch(`/api/attendance/stats?employeeId=${employeeId}`)
+          const statsResponse = await apiUtils.get('/api/attendance/stats', {
+            params: { employeeId }
+          })
+          const statsResult = statsResponse.data
           if (statsResult.success) {
             setEmployeeStats(statsResult.data || {
               thisMonthPresent: 0,
@@ -289,13 +270,17 @@ function AttendanceDashboardContent() {
           }
         } else {
           // Admin/Manager view: Fetch all employees data
-          const statsResult = await safeFetch('/api/attendance/stats')
-          if (statsResult.success) {
-            setAttendanceStats(statsResult.data.overall || attendanceStats)
+          const statsResponse = await apiUtils.get('/api/attendance/stats')
+          const statsResult = statsResponse.data
+          if (statsResult) {
+            setAttendanceStats(statsResult.overall || statsResult.data?.overall || attendanceStats)
           }
 
-          const attendanceResult = await safeFetch('/api/attendance?page=1&limit=5')
-          if (attendanceResult.success) {
+          const attendanceResponse = await apiUtils.get('/api/attendance', {
+            params: { page: 1, limit: 5 }
+          })
+          const attendanceResult = attendanceResponse.data
+          if (attendanceResult) {
             setTodayAttendance(attendanceResult.data || [])
           }
         }
@@ -346,24 +331,25 @@ function AttendanceDashboardContent() {
       
       const locationStr = `${currentLocation.lat}, ${currentLocation.lng}`
 
-      const result = await safeFetch('/api/attendance', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeId,
-          employeeName: 'Employee', // You may want to get this from user data
-          date: today,
-          checkIn: now,
-          status: 'Present',
-          location: locationStr,
-          photo: photo // Include photo in the request
-        })
+      const response = await apiUtils.post('/api/attendance', {
+        employeeId,
+        employeeName: 'Employee', // You may want to get this from user data
+        date: today,
+        checkIn: now,
+        status: 'Present',
+        location: locationStr,
+        photo: photo // Include photo in the request
       })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         closeCheckInModal()
         // Refresh data
-        const todayResult = await safeFetch(`/api/attendance?employeeId=${employeeId}&date=${today}`)
-        if (todayResult.success && todayResult.data?.length > 0) {
+        const todayResponse = await apiUtils.get('/api/attendance', {
+          params: { employeeId, date: today }
+        })
+        const todayResult = todayResponse.data
+        if (todayResult && Array.isArray(todayResult) && todayResult.length > 0) {
           setMyTodayAttendance(todayResult.data[0])
         }
         alert('Check-in successful!')
@@ -392,18 +378,19 @@ function AttendanceDashboardContent() {
     try {
       const now = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
       
-      const result = await safeFetch(`/api/attendance/${myTodayAttendance.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          checkOut: now
-        })
+      const response = await apiUtils.patch(`/api/attendance/${myTodayAttendance.id}`, {
+        checkOut: now
       })
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         // Refresh data
         const today = new Date().toISOString().split('T')[0]
-        const todayResult = await safeFetch(`/api/attendance?employeeId=${employeeId}&date=${today}`)
-        if (todayResult.success && todayResult.data?.length > 0) {
+        const todayResponse = await apiUtils.get('/api/attendance', {
+          params: { employeeId, date: today }
+        })
+        const todayResult = todayResponse.data
+        if (todayResult && Array.isArray(todayResult) && todayResult.length > 0) {
           setMyTodayAttendance(todayResult.data[0])
         }
         alert('Check-out successful!')

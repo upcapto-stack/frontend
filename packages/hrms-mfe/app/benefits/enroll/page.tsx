@@ -59,7 +59,9 @@ export default function EmployeeBenefitsEnrollmentPage() {
         const { safeFetch } = await import('@/lib/api-utils')
         
         // Fetch enrollment stats and benefits
-        const enrollmentResult = await safeFetch('/api/benefits/enrollment')
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const enrollmentResponse = await apiClient.get('/api/benefits/enrollment')
+        const enrollmentResult = { success: true, data: enrollmentResponse.data }
         
         if (enrollmentResult.success && enrollmentResult.data) {
           setEnrollmentData(enrollmentResult.data || {
@@ -72,7 +74,10 @@ export default function EmployeeBenefitsEnrollmentPage() {
         }
 
         // Fetch available benefits list
-        const benefitsResult = await safeFetch('/api/benefits?status=Active&limit=100')
+        const benefitsResponse = await apiClient.get('/api/benefits', {
+          params: { status: 'Active', limit: 100 }
+        })
+        const benefitsResult = { success: true, data: benefitsResponse.data }
         
         if (benefitsResult.success && benefitsResult.data) {
           setAvailableBenefits(Array.isArray(benefitsResult.data) ? benefitsResult.data : [])
@@ -102,8 +107,11 @@ export default function EmployeeBenefitsEnrollmentPage() {
           status: 'ACTIVE'
         })
         
-        const { safeFetch } = await import('@/lib/api-utils')
-        const result = await safeFetch(`/api/hr/employees?${params}`)
+        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const response = await apiClient.get('/api/hr/employees', {
+          params: Object.fromEntries(params)
+        })
+        const result = { success: true, data: response.data }
         
         if (result.success && result.data) {
           setEmployees(Array.isArray(result.data) ? result.data : [])
@@ -156,14 +164,12 @@ export default function EmployeeBenefitsEnrollmentPage() {
       setErrorMessage('')
       setSuccessMessage('')
 
-      const { safeFetch } = await import('@/lib/api-utils')
-      const result = await safeFetch('/api/benefits/enrollment', {
-        method: 'POST',
-        body: JSON.stringify({
-          employeeId: getEmployeeId(),
-          benefits: selectedBenefits
-        })
+      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const response = await apiClient.post('/api/benefits/enrollment', {
+        employeeId: getEmployeeId(),
+        benefits: selectedBenefits
       })
+      const result = { success: true, data: response.data }
 
       if (result.success) {
         setSuccessMessage(`Employee successfully enrolled in ${selectedBenefits.length} benefit(s)`)
@@ -172,7 +178,8 @@ export default function EmployeeBenefitsEnrollmentPage() {
         setSearchEmployee('')
         
         // Refresh enrollment data
-        const enrollmentResult = await safeFetch('/api/benefits/enrollment')
+        const enrollmentResponse = await apiClient.get('/api/benefits/enrollment')
+        const enrollmentResult = { success: true, data: enrollmentResponse.data }
         if (enrollmentResult.success && enrollmentResult.data) {
           setEnrollmentData(enrollmentResult.data || enrollmentData)
         }

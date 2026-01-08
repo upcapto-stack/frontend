@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { io, Socket } from 'socket.io-client'
-import { authService } from '@/lib/auth-service'
+import { useAuthStore } from '@etelios/shared/stores'
 
 interface UseSocketOptions {
   enabled?: boolean
@@ -76,6 +76,14 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
   const connect = useCallback(() => {
     if (!enabled) return
     
+    // CRITICAL: Check authentication BEFORE any connection attempt
+    const store = useAuthStore.getState()
+    const token = store.token
+    if (!token) {
+      // No token - don't attempt connection
+      return
+    }
+    
     // Don't connect if already connected or connecting
     if (socketRef.current?.connected || isConnectingRef.current) {
       return
@@ -92,16 +100,8 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
     try {
       setIsConnecting(true)
 
-      // Get authentication token
-      const token = authService.getAccessToken()
-      const user = authService.getUser()
-      
-      if (!token) {
-        setIsConnecting(false)
-        isConnectingRef.current = false
-        hasConnectedRef.current = false
-        return
-      }
+      // Get user data (token already checked above)
+      const user = store.user
 
       const socketUrl = getSocketUrl()
       
@@ -116,10 +116,17 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
         reconnection: true,
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000,
-        reconnectionAttempts: 5,
+        reconnectionAttempts: 3, // Reduced attempts to avoid console spam
         timeout: 20000,
         forceNew: false,
-        autoConnect: false // Don't connect immediately
+        autoConnect: false, // Don't connect immediately
+        // Suppress console errors from Socket.IO library
+        // These are internal errors that we handle in our error handlers
+        logger: process.env.NODE_ENV === 'development' ? {
+          error: () => {}, // Suppress error logs
+          warn: () => {},  // Suppress warning logs
+          debug: () => {}  // Suppress debug logs
+        } : undefined
       })
 
       // Attach error handlers BEFORE connecting
@@ -225,15 +232,11 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
         setIsConnecting(false)
         isConnectingRef.current = false
         hasConnectedRef.current = false
-        // Try to refresh token and reconnect
-        authService.refreshAccessToken().then(() => {
-          setTimeout(() => {
-            hasConnectedRef.current = false
-            connect()
-          }, 1000)
-        }).catch(() => {
-          callbacksRef.current.onError?.(new Error('Authentication failed'))
-        })
+        // Try to reconnect after delay (token refresh handled by api-client)
+        setTimeout(() => {
+          hasConnectedRef.current = false
+          connect()
+        }, 1000)
       })
 
       socketRef.current = newSocket
@@ -305,13 +308,33 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
     // Override console.error to filter WebSocket connection errors
     console.error = (...args: any[]) => {
-      if (shouldSuppress(args)) {
+      let suppress = false
+      try {
+        suppress = shouldSuppress(args)
+      } catch (err) {
+        // If our suppression logic throws for any unexpected arg shape,
+        // don't let that break the app's error logging. Fall back to
+        // not suppressing so the original console.error runs.
+        suppress = false
+      }
+
+      if (suppress) {
         // Suppress WebSocket connection errors silently
         // Backend might not be available - this is expected
         return
       }
-      // Call original for all other errors
-      originalError.apply(console, args)
+
+      // Call original for all other errors, but guard in case originalError
+      // is not a function or throws (defensive programming).
+      if (typeof originalError === 'function') {
+        try {
+          originalError.apply(console, args)
+        } catch (err) {
+          // If even console.error throws (very rare), swallow to avoid
+          // cascading failures in the client. We could optionally log to
+          // a safe fallback (like navigator.sendBeacon) but keep silent.
+        }
+      }
     }
 
     return () => {
@@ -320,11 +343,22 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
     }
   }, [])
 
-  // Auto-connect on mount if enabled
+  // Auto-connect on mount if enabled AND authenticated
   useEffect(() => {
-    if (autoConnect && enabled && !hasConnectedRef.current) {
-      connect()
+    if (!autoConnect || !enabled || hasConnectedRef.current) {
+      return
     }
+
+    // CRITICAL: Only connect if user is authenticated
+    // Check for access token before attempting connection
+    const store = useAuthStore.getState()
+    const token = store.token
+    if (!token) {
+      // No token - don't attempt connection
+      return
+    }
+
+    connect()
 
     // Cleanup on unmount
     return () => {

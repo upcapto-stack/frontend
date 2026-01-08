@@ -448,16 +448,16 @@ export default function OrganizationChartPage() {
           </div>
 
           {/* Actions */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 justify-start sm:justify-end">
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
                 OrganizationCacheService.invalidateAll()
-                fetchData()
+                fetchEmployees()
               }}
               disabled={loading}
-              className="border-gray-300 dark:border-gray-600"
+              className="border-gray-300 dark:border-gray-600 min-w-[100px]"
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -466,7 +466,7 @@ export default function OrganizationChartPage() {
               variant="outline"
               size="sm"
               onClick={handleDownload}
-              className="border-gray-300 dark:border-gray-600"
+              className="border-gray-300 dark:border-gray-600 min-w-[100px]"
             >
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -572,17 +572,34 @@ export default function OrganizationChartPage() {
 
         {/* View Mode Tabs */}
         <Card className="bg-white dark:bg-gray-800">
-          <CardContent className="p-4">
+          <CardContent className="p-3 sm:p-4">
             <Tabs value={viewMode} onValueChange={(value) => {
               setViewMode(value as 'employees' | 'departments' | 'combined')
               if (hierarchy) {
                 updateTreeFromHierarchy(hierarchy)
               }
             }}>
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="employees">Employee Hierarchy</TabsTrigger>
-                <TabsTrigger value="departments">Department Structure</TabsTrigger>
-                <TabsTrigger value="combined">Combined View</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-2 h-auto bg-gray-100 dark:bg-gray-700 p-1">
+                <TabsTrigger 
+                  value="employees"
+                  className="text-xs sm:text-sm py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-600"
+                >
+                  <span className="hidden sm:inline">Employee Hierarchy</span>
+                  <span className="sm:hidden">Employees</span>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="departments"
+                  className="text-xs sm:text-sm py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-600"
+                >
+                  <span className="hidden sm:inline">Department Structure</span>
+                  <span className="sm:hidden">Departments</span>
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="combined"
+                  className="text-xs sm:text-sm py-2 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-600"
+                >
+                  Combined View
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           </CardContent>
@@ -591,49 +608,62 @@ export default function OrganizationChartPage() {
         {/* Org Chart Visualization */}
         <div ref={chartCardRef}>
           <Card className="bg-white dark:bg-gray-800">
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <CardTitle className="text-lg text-gray-900 dark:text-white">
+          <CardHeader className="space-y-4">
+            <CardTitle className="text-base sm:text-lg text-gray-900 dark:text-white">
               Organization Hierarchy - {viewMode === 'employees' ? 'Employee View' : viewMode === 'departments' ? 'Department View' : 'Combined View'}
             </CardTitle>
             
-            {/* Zoom Controls */}
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleZoomOut}
-                disabled={zoomLevel <= 0.5}
-                className="border-gray-300 dark:border-gray-600"
-              >
-                <ZoomOut className="w-4 h-4" />
-              </Button>
-              <span className="text-sm text-gray-600 dark:text-gray-400 min-w-[60px] text-center">
-                {Math.round(zoomLevel * 100)}%
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleZoomIn}
-                disabled={zoomLevel >= 2}
-                className="border-gray-300 dark:border-gray-600"
-              >
-                <ZoomIn className="w-4 h-4" />
-              </Button>
+            {/* Zoom Controls - Responsive Grid */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Zoom In/Out Group */}
+              <div className="flex items-center gap-1 bg-gray-50 dark:bg-gray-700 rounded-lg p-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleZoomOut}
+                  disabled={zoomLevel <= 0.5}
+                  className="h-8 w-8 p-0"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </Button>
+                <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 px-2 min-w-[50px] text-center font-medium">
+                  {Math.round(zoomLevel * 100)}%
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleZoomIn}
+                  disabled={zoomLevel >= 2}
+                  className="h-8 w-8 p-0"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </Button>
+              </div>
+
+              {/* Reset Button */}
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleResetZoom}
-                className="border-gray-300 dark:border-gray-600"
+                className="border-gray-300 dark:border-gray-600 h-8"
               >
-                Reset
+                <span className="text-xs sm:text-sm">Reset</span>
               </Button>
+
+              {/* Fullscreen Button */}
               <Button
                 variant="outline"
                 size="sm"
                 onClick={toggleFullscreen}
-                className="border-gray-300 dark:border-gray-600"
+                className="border-gray-300 dark:border-gray-600 h-8 w-8 sm:w-auto p-0 sm:px-3"
+                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
               >
                 {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                <span className="hidden sm:inline ml-2 text-xs sm:text-sm">
+                  {isFullscreen ? 'Exit' : 'Full'}
+                </span>
               </Button>
             </div>
           </CardHeader>

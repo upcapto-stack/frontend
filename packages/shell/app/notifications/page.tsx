@@ -27,7 +27,7 @@ import {
   AlertCircle
 } from 'lucide-react'
 import AdminLayout from '@/components/layout/AdminLayout'
-import ProtectedComponent from '@/components/auth/ProtectedComponent'
+import { PermissionWrapper } from '@etelios/shared/components/auth/PermissionWrapper'
 
 export default function NotificationsPage() {
   const router = useRouter()
@@ -289,7 +289,7 @@ export default function NotificationsPage() {
 
   if (isLoading) {
     return (
-      <ProtectedComponent>
+      <PermissionWrapper resource="reports" action="read">
         <AdminLayout>
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="text-center">
@@ -298,12 +298,12 @@ export default function NotificationsPage() {
             </div>
           </div>
         </AdminLayout>
-      </ProtectedComponent>
+      </PermissionWrapper>
     )
   }
 
   return (
-    <ProtectedComponent>
+    <PermissionWrapper resource="reports" action="read">
       <AdminLayout>
         <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-6">
           <div className="max-w-7xl mx-auto">
@@ -332,6 +332,6 @@ export default function NotificationsPage() {
           </div>
         </div>
       </AdminLayout>
-    </ProtectedComponent>
+    </PermissionWrapper>
   )
 }

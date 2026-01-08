@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { ReactNode } from 'react'
+import { ReactNode, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Shield, Lock, ArrowLeft } from 'lucide-react'
@@ -36,15 +36,24 @@ export default function ProtectedComponent({
     return permissions.some(permission => userPerms?.includes(permission))
   }
 
+  // Track mount state to avoid SSR/CSR markup mismatch for full-screen fallbacks
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   // Check if user has permission - default to true if no permissions required
-  const isAuthorized = !requiredPermissions || requiredPermissions.length === 0 
-    ? true 
+  const isAuthorized = !requiredPermissions || requiredPermissions.length === 0
+    ? true
     : hasPermission(requiredPermissions, userRole, userPermissions)
 
   if (!isAuthorized) {
     if (fallback) {
       return <>{fallback}</>
     }
+
+    // Only render the full-screen fallback after mount to avoid SSR/CSR mismatch
+    if (!mounted) return null
 
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
@@ -84,7 +93,7 @@ export default function ProtectedComponent({
           
           <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Required permissions: {requiredPermissions.join(', ')}
+              Required permissions: {requiredPermissions?.join(', ') || 'None'}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               Your role: {userRole || 'Unknown'}

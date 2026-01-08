@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 import { getHrApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader } from '@/lib/api-route-helpers'
 
 // API Configuration - Helper function called at runtime (not module level)
 
@@ -15,7 +16,8 @@ export async function POST(
   try {
     const { id } = await params
     const body = await request.json()
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    // Use helper function to get auth header from headers or cookies
+    const authHeader = getAuthHeader(request)
     
     // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()

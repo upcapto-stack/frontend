@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 // NO MOCK DATA - Real backend API only
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
-import { mockEmployees } from '@/lib/mock-employees'
+import { getAuthHeader, createFetchOptions } from '@/lib/api-route-helpers'
 
 // API Configuration - Uses environment variables
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-// mockEmployees is imported from @/lib/mock-employees and shared across all routes
+// NO MOCK DATA - Real backend API only
 
 // GET /api/employees/[id] - Get single employee by ID
 export async function GET(
@@ -39,18 +39,12 @@ export async function GET(
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('🔍 Trying to fetch employee from backend endpoint')
+          console.log('🔍 Trying to fetch employee from backend endpoint:', backendUrl)
           
           response = await fetch(backendUrl, {
             method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
-            credentials: 'include',
-            signal: AbortSignal.timeout(8000) // 8 second timeout
+            ...createFetchOptions(request), // Uses getAuthHeader internally and includes credentials
+            signal: AbortSignal.timeout(10000) // 10 second timeout
           })
 
           if (response.ok) {
@@ -61,17 +55,50 @@ export async function GET(
               data: data.data || data,
               message: data.message || 'Employee retrieved successfully'
             })
-          } else {
-            const errorText = await response.text().catch(() => '')
-            console.warn(`❌ Backend API returned ${response.status} for backend endpoint`)
-            if (response.status === 404) {
-              // Employee not found, break and return 404
-              break
-            }
           }
+
+          // Handle 404 - Employee not found
+          if (response.status === 404) {
+            console.warn(`❌ Employee ${id} not found`)
+            return NextResponse.json({
+              success: false,
+              error: 'Employee not found',
+              message: `Employee with ID ${id} does not exist`
+            }, { status: 404 })
+          }
+
+          // Handle 401/403 - Authentication errors
+          if (response.status === 401 || response.status === 403) {
+            console.warn(`❌ Authentication error for employee ${id}`)
+            return NextResponse.json({
+              success: false,
+              error: 'Authentication required',
+              message: 'Please login to access this resource'
+            }, { status: response.status })
+          }
+
+          // Handle 500/503 - Server errors, try next endpoint
+          if (response.status === 500 || response.status === 503) {
+            console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}, trying next endpoint`)
+            continue
+          }
+
+          // Other errors - log and continue
+          const errorText = await response.text().catch(() => '')
+          console.warn(`❌ Backend API returned ${response.status} for ${backendUrl}`)
+          console.warn(`Error response:`, errorText.substring(0, 200))
+          continue
         } catch (error) {
           lastError = error as Error
-          console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? (error as Error)?.message : error)
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+          
+          // Handle SSL certificate errors gracefully
+          if (errorMessage.includes('certificate') || errorMessage.includes('SSL') || errorMessage.includes('TLS') || errorMessage.includes('CERT')) {
+            console.warn('⚠️ SSL certificate error (development mode):', errorMessage)
+            continue // In development, continue to next endpoint
+          }
+          
+          console.warn('❌ Failed to fetch from backend endpoint:', errorMessage)
           continue
         }
       }

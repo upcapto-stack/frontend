@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import Navigation from '@/components/Navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { safeFetch } from '@/lib/api-utils'
+import { useAuth, useAuthReady, apiClient, useAuthStore, getTokenBroadcastChannel, receiveTokenFromMFE } from '@etelios/shared'
 import { 
   Users, 
   Clock, 
@@ -31,9 +31,360 @@ import {
 } from 'lucide-react'
 
 export default function HRMSDashboard() {
-  const [userRole, setUserRole] = useState('super-admin')
-  const [isLoading, setIsLoading] = useState(false)
+  // CRITICAL: Always call hooks in the same order (Rules of Hooks)
+  // Call all hooks first, then use their values
+  const { user, isReady: isAuthReady, setAuth } = useAuth() // Use isReady from useAuth instead of useAuthReady
   const router = useRouter()
+  const [isLoading, setIsLoading] = useState(false)
+  
+  // CRITICAL: Token detection and synchronization
+  // Priority: URL params > localStorage > Zustand store > Redirect to login
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    console.log('🔍 [HRMS] Starting token detection:', {
+      currentUrl: window.location.href,
+      searchParams: window.location.search,
+      origin: window.location.origin
+    })
+    
+    const urlParams = new URLSearchParams(window.location.search)
+    const tokenFromUrl = urlParams.get('token')
+    const userFromUrl = urlParams.get('user')
+    const refreshTokenFromUrl = urlParams.get('refreshToken')
+    
+    console.log('🔍 [HRMS] URL params check:', {
+      hasToken: !!tokenFromUrl,
+      tokenLength: tokenFromUrl?.length || 0,
+      hasUser: !!userFromUrl,
+      hasRefreshToken: !!refreshTokenFromUrl,
+      allParams: Array.from(urlParams.entries())
+    })
+    
+    // PRIORITY 1: Token from URL params (from Shell redirect)
+    if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock') && !tokenFromUrl.startsWith('mock-')) {
+      console.log('✅ [HRMS] PRIORITY 1 - Token received from URL params:', {
+        tokenLength: tokenFromUrl.length,
+        tokenPreview: tokenFromUrl.substring(0, 30) + '...',
+        hasUserParam: !!userFromUrl,
+        hasRefreshTokenParam: !!refreshTokenFromUrl
+      })
+      
+      // Store token in localStorage (standardized key: access_token)
+      localStorage.setItem('access_token', tokenFromUrl)
+      console.log('✅ [HRMS] Token stored in localStorage')
+      
+      // CRITICAL: Get user data from URL params (passed by Shell)
+      // This is necessary because localStorage is origin-specific
+      let user: any = null
+      let refreshToken: string | null = null
+      
+      const userDataEncoded = urlParams.get('user')
+      if (userDataEncoded) {
+        try {
+          const userDataDecoded = atob(decodeURIComponent(userDataEncoded))
+          user = JSON.parse(userDataDecoded)
+          console.log('✅ [HRMS] User data decoded from URL params:', user.email || user.name)
+          
+          // Store user data in localStorage for future use
+          localStorage.setItem('user_data', JSON.stringify(user))
+          localStorage.setItem('userData', JSON.stringify(user)) // Legacy support
+          console.log('✅ [HRMS] User data stored in localStorage')
+        } catch (e) {
+          console.error('❌ [HRMS] Error decoding user data from URL:', e)
+        }
+      }
+      
+      // Get refresh token from URL params (already extracted on line 54)
+      if (refreshTokenFromUrl && !refreshTokenFromUrl.includes('mock') && !refreshTokenFromUrl.startsWith('mock-')) {
+        refreshToken = refreshTokenFromUrl
+        localStorage.setItem('refresh_token', refreshToken)
+        console.log('✅ [HRMS] Refresh token received and stored from URL params')
+      } else {
+        // Fallback to localStorage
+        refreshToken = localStorage.getItem('refresh_token')
+      }
+      
+      // Update Zustand store with token and user
+      if (user && user.email) {
+        setAuth(user, tokenFromUrl, refreshToken || '')
+        console.log('✅ [HRMS] Zustand store updated with token and user from URL:', user.email)
+      } else if (refreshToken) {
+        // No user data but have refresh token - create minimal user
+        console.warn('⚠️ [HRMS] No user data in URL, creating minimal user')
+        const minimalUser = {
+          id: 'temp',
+          email: 'loading@example.com',
+          name: 'Loading...',
+          role: 'employee',
+          permissions: []
+        }
+        setAuth(minimalUser, tokenFromUrl, refreshToken)
+        console.log('✅ [HRMS] Zustand store updated with token (minimal user)')
+      } else {
+        console.warn('⚠️ [HRMS] No user data or refreshToken found - token stored but user not set')
+      }
+      
+      // Remove sensitive data from URL for security
+      urlParams.delete('token')
+      urlParams.delete('user')
+      urlParams.delete('refreshToken')
+      const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '')
+      window.history.replaceState({}, '', newUrl)
+      console.log('🔒 [HRMS] Token and user data removed from URL for security')
+      return // Exit early - token found and stored
+    }
+    
+    // PRIORITY 2: Receive token from token transfer utilities (for direct navigation)
+    const received = receiveTokenFromMFE()
+    if (received.token) {
+      console.log('✅ Token received from token transfer utilities')
+      localStorage.setItem('access_token', received.token)
+      
+      if (received.user) {
+        setAuth(received.user, received.token, received.refreshToken || '')
+        console.log('✅ Zustand store updated with token from transfer utilities')
+      } else {
+        // Try to get user from localStorage
+        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        if (userData) {
+          try {
+            const user = JSON.parse(userData)
+            if (user && user.email) {
+              setAuth(user, received.token, received.refreshToken || '')
+              console.log('✅ Zustand store updated with token (user from localStorage)')
+            }
+          } catch (e) {
+            // Invalid userData
+          }
+        }
+      }
+      return // Exit early - token found and stored
+    }
+    
+    // PRIORITY 3: Check localStorage for existing token
+    const currentToken = localStorage.getItem('access_token') || 
+                        localStorage.getItem('accessToken') ||
+                        localStorage.getItem('token')
+    
+    if (currentToken && currentToken.length > 20 && !currentToken.includes('mock') && !currentToken.startsWith('mock-')) {
+      // Token exists - verify Zustand store is synced
+      const store = useAuthStore.getState()
+      if (!store.token || store.token !== currentToken) {
+        // Token in localStorage but not in store - sync it
+        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        const refreshToken = localStorage.getItem('refresh_token')
+        
+        if (userData) {
+          try {
+            const user = JSON.parse(userData)
+            if (user && user.email) {
+              setAuth(user, currentToken, refreshToken || '')
+              console.log('✅ Zustand store synced with localStorage token')
+            }
+          } catch (e) {
+            // Invalid userData
+          }
+        }
+      }
+      return // Token found, exit
+    }
+    
+    // PRIORITY 4: Check refresh token (access token may have expired)
+    const refreshToken = localStorage.getItem('refresh_token')
+    if (refreshToken && refreshToken.length > 20 && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+      console.warn('⚠️ Access token missing but refresh token exists - token may have expired')
+      console.warn('⚠️ API calls will attempt token refresh on 401')
+      // Don't redirect - let apiClient handle token refresh
+      return
+    }
+    
+    // PRIORITY 5: Listen for BroadcastChannel token transfers (for cross-tab communication)
+    const channel = getTokenBroadcastChannel()
+    const unsubscribe = channel.onToken((token, user, refreshToken) => {
+      console.log('✅ Token received via BroadcastChannel')
+      localStorage.setItem('access_token', token)
+      
+      if (user) {
+        setAuth(user, token, refreshToken || '')
+        console.log('✅ Zustand store updated with token from BroadcastChannel')
+      } else {
+        // Try to get user from localStorage
+        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        if (userData) {
+          try {
+            const parsedUser = JSON.parse(userData)
+            if (parsedUser && parsedUser.email) {
+              setAuth(parsedUser, token, refreshToken || '')
+              console.log('✅ Zustand store updated with token (user from localStorage)')
+            }
+          } catch (e) {
+            // Invalid userData
+          }
+        }
+      }
+    })
+    
+    // PRIORITY 6: No tokens found - wait for token transfer, then redirect to Shell login
+    // CRITICAL FIX: Only set timeout if auth is ready AND no token was found in priorities 1-4
+    // This prevents race condition where timeout fires before token is stored
+    // Also check isAuthReady to ensure auth store has hydrated
+    let redirectTimeout: NodeJS.Timeout | null = null
+    
+    // Only set redirect timeout if we reached here (no token found in priorities 1-4)
+    // AND auth store is ready (prevents race condition)
+    if (isAuthReady) {
+      redirectTimeout = setTimeout(() => {
+        // Re-check token (might have arrived via BroadcastChannel or async storage)
+        const finalToken = localStorage.getItem('access_token') || 
+                           localStorage.getItem('accessToken') ||
+                           localStorage.getItem('token')
+        
+        const store = useAuthStore.getState()
+        const tokenFromStore = store.token
+        
+        // Also check URL params again (race condition protection)
+        // Token might have been added to URL after initial check
+        const currentUrlParams = new URLSearchParams(window.location.search)
+        const tokenInUrl = currentUrlParams.get('token')
+        
+        const isValidToken = (token: string | null) => {
+          if (!token) return false
+          if (token.length <= 20) return false
+          if (token.includes('mock') || token.startsWith('mock-')) return false
+          return true
+        }
+        
+        const hasValidToken = isValidToken(finalToken) || 
+                              isValidToken(tokenFromStore) || 
+                              isValidToken(tokenInUrl)
+        
+        // CRITICAL: Only redirect if auth is ready AND explicitly unauthenticated
+        // This prevents redirect during hydration, token transfer, or when user is authenticated
+        // Rule: Logout/redirect ONLY when auth state is explicitly unauthenticated
+        if (!hasValidToken && store.isReady && !store.isAuthenticated) {
+          console.warn('⚠️ [HRMS] No valid tokens found after waiting - redirecting to Shell login')
+          console.warn('⚠️ [HRMS] Token check at timeout:', {
+            finalToken: !!finalToken,
+            tokenFromStore: !!tokenFromStore,
+            tokenInUrl: !!tokenInUrl,
+            storeIsReady: store.isReady,
+            storeIsAuthenticated: store.isAuthenticated,
+            reason: 'Explicitly unauthenticated - redirect is correct'
+          })
+          // Fallback to localhost:3000 if NEXT_PUBLIC_SHELL_URL is not set
+          const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+          const loginUrl = `${shellUrl}/auth/login?redirect=${encodeURIComponent(window.location.href)}`
+          console.log('🔗 [HRMS] Redirecting to Shell login:', loginUrl)
+          window.location.href = loginUrl
+        } else if (!hasValidToken && store.isReady && store.isAuthenticated) {
+          // Token missing but user is authenticated - don't redirect, let API handle it
+          console.warn('⚠️ [HRMS] Token missing but user is authenticated - not redirecting (API will handle)')
+        } else if (!store.isReady) {
+          // Auth not ready - don't redirect
+          console.log('⏳ [HRMS] Auth not ready yet - not redirecting')
+        } else {
+          console.log('✅ [HRMS] Token found after waiting - no redirect needed:', {
+            hasValidToken,
+            storeIsReady: store.isReady
+          })
+        }
+      }, 3000) // Increased to 3s to allow for slower networks and async token transfer
+      
+      console.log('⏳ [HRMS] Redirect timeout set (3s) - will check for token again')
+    } else {
+      console.log('⏳ [HRMS] Auth not ready yet - skipping redirect timeout (will check when ready)')
+    }
+    
+    // Cleanup: Cancel timeout and unsubscribe from BroadcastChannel
+    return () => {
+      unsubscribe()
+      if (redirectTimeout) {
+        clearTimeout(redirectTimeout)
+        console.log('🧹 [HRMS] Redirect timeout cancelled')
+      }
+    }
+  }, [setAuth, isAuthReady]) // Added isAuthReady to dependencies
+  
+  // CRITICAL: Re-check token availability after token detection completes
+  // This ensures tokenAvailable state is updated when token is detected
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    // Re-check token after a short delay to allow token detection to complete
+    const checkToken = () => {
+      const tokenFromStorage = localStorage.getItem('access_token') || 
+                              localStorage.getItem('accessToken') ||
+                              localStorage.getItem('token')
+      
+      const store = useAuthStore.getState()
+      const tokenFromStore = store.token
+      
+      const isValidToken = (token: string | null) => {
+        if (!token) return false
+        if (token.length <= 20) return false
+        if (token.includes('mock') || token.startsWith('mock-')) return false
+        return true
+      }
+      
+      const hasValidToken = isValidToken(tokenFromStorage) || isValidToken(tokenFromStore)
+      
+      if (hasValidToken) {
+        setTokenAvailable(true)
+        console.log('✅ Token available for API calls (re-checked):', {
+          fromStorage: !!tokenFromStorage,
+          fromStore: !!tokenFromStore,
+          tokenPreview: (tokenFromStorage || tokenFromStore)?.substring(0, 30) + '...'
+        })
+      } else {
+        console.warn('⚠️ Token still not available after re-check:', {
+          storageKeys: ['access_token', 'accessToken', 'token'].map(k => ({
+            key: k,
+            exists: !!localStorage.getItem(k),
+            value: localStorage.getItem(k)?.substring(0, 30) || 'null'
+          })),
+          storeState: {
+            hasToken: !!store.token,
+            isReady: store.isReady,
+            isAuthenticated: store.isAuthenticated
+          }
+        })
+      }
+    }
+    
+    // Check immediately
+    checkToken()
+    
+    // Also check after short delays (in case token detection is still running)
+    const timeout1 = setTimeout(checkToken, 100)
+    const timeout2 = setTimeout(checkToken, 500)
+    const timeout3 = setTimeout(checkToken, 1000)
+    
+    return () => {
+      clearTimeout(timeout1)
+      clearTimeout(timeout2)
+      clearTimeout(timeout3)
+    }
+  }, []) // Run once on mount
+  
+  // Also re-check when auth store becomes ready
+  useEffect(() => {
+    if (isAuthReady) {
+      const tokenFromStorage = localStorage.getItem('access_token') || 
+                              localStorage.getItem('accessToken') ||
+                              localStorage.getItem('token')
+      const store = useAuthStore.getState()
+      const tokenFromStore = store.token
+      
+      if (tokenFromStorage || tokenFromStore) {
+        setTokenAvailable(true)
+        console.log('✅ Token available after auth store ready')
+      }
+    }
+  }, [isAuthReady])
+  
+  // Get user role from store (replaces localStorage)
+  const userRole = user?.role || 'super-admin'
 
   const [stats, setStats] = useState({
     totalEmployees: 0,
@@ -145,46 +496,129 @@ export default function HRMSDashboard() {
     }
   ])
 
+  // User role is now from Zustand store (no useEffect needed)
+
+  // State to track if token is available
+  const [tokenAvailable, setTokenAvailable] = useState(false)
+
+  // CRITICAL: Ensure token is available before making API calls
   useEffect(() => {
-    // Get user role from localStorage or session (client-side only)
-    try {
-      const role = typeof window !== 'undefined' ? (localStorage.getItem('userRole') || 'super-admin') : 'super-admin'
-      setUserRole(role)
-    } catch (error) {
-      console.error('Error accessing localStorage:', error)
-      setUserRole('super-admin')
+    if (typeof window === 'undefined') return
+    
+    // Check for token in localStorage (priority 1)
+    const tokenFromStorage = localStorage.getItem('access_token') || 
+                            localStorage.getItem('accessToken') ||
+                            localStorage.getItem('token')
+    
+    // Check for token in Zustand store (priority 2)
+    const store = useAuthStore.getState()
+    const tokenFromStore = store.token
+    
+    // Validate token (not mock, sufficient length)
+    const isValidToken = (token: string | null) => {
+      if (!token) return false
+      if (token.length <= 20) return false
+      if (token.includes('mock') || token.startsWith('mock-')) return false
+      return true
     }
-  }, [])
+    
+    const hasValidToken = isValidToken(tokenFromStorage) || isValidToken(tokenFromStore)
+    
+    if (hasValidToken) {
+      setTokenAvailable(true)
+      console.log('✅ Token available for API calls')
+    } else {
+      setTokenAvailable(false)
+      console.warn('⚠️ Token not available yet - waiting...')
+    }
+  }, [isAuthReady]) // Re-check when auth is ready
 
   // Fetch HR dashboard data from backend API
   useEffect(() => {
+    // CRITICAL: Wait for BOTH auth ready AND token available
+    if (!isAuthReady || !tokenAvailable) {
+      console.log('⏳ Waiting for auth ready:', isAuthReady, 'token available:', tokenAvailable)
+      return
+    }
+    
     const fetchDashboardData = async () => {
       try {
         setIsLoading(true)
+        
+        // Double-check token before making API calls
+        // CRITICAL: Check multiple sources and wait a bit if needed
+        let finalToken = localStorage.getItem('access_token') || 
+                        localStorage.getItem('accessToken') ||
+                        localStorage.getItem('token') ||
+                        useAuthStore.getState().token
+        
+        // If no token found, wait a bit and retry (token detection might still be running)
+        if (!finalToken || finalToken.length <= 20 || finalToken.includes('mock')) {
+          console.warn('⚠️ Token not found immediately, waiting 200ms and retrying...')
+          await new Promise(resolve => setTimeout(resolve, 200))
+          
+          // Retry after wait
+          finalToken = localStorage.getItem('access_token') || 
+                      localStorage.getItem('accessToken') ||
+                      localStorage.getItem('token') ||
+                      useAuthStore.getState().token
+        }
+        
+        if (!finalToken || finalToken.length <= 20 || finalToken.includes('mock')) {
+          console.error('❌ No valid token found before API calls - aborting', {
+            localStorage: {
+              access_token: localStorage.getItem('access_token')?.substring(0, 30) || 'null',
+              accessToken: localStorage.getItem('accessToken')?.substring(0, 30) || 'null',
+              token: localStorage.getItem('token')?.substring(0, 30) || 'null',
+              userData: localStorage.getItem('userData') ? 'exists' : 'null'
+            },
+            store: {
+              token: useAuthStore.getState().token?.substring(0, 30) || 'null',
+              isReady: useAuthStore.getState().isReady,
+              isAuthenticated: useAuthStore.getState().isAuthenticated
+            },
+            urlParams: new URLSearchParams(window.location.search).get('token')?.substring(0, 30) || 'null',
+            recommendation: 'Please log in via Shell first, then navigate to HRMS. Token should be passed via URL params.'
+          })
+          setError('Authentication required. Please log in again.')
+          return
+        }
+        
+        console.log('✅ Making API calls with token available:', {
+          tokenPreview: finalToken.substring(0, 30) + '...',
+          tokenLength: finalToken.length,
+          source: localStorage.getItem('access_token') ? 'localStorage' : 'store'
+        })
+        
         // NO HARDCODED URL - All APIs use env variables via safeFetch
         // safeFetch automatically uses NEXT_PUBLIC_API_BASE_URL from env
         if (process.env.NEXT_PUBLIC_API_BASE_URL) {
           try {
-            // Fetch HR dashboard stats
-            const statsResponse = await safeFetch<{
-              totalEmployees?: number
-              activeEmployees?: number
-              newHires?: number
-              attendanceRate?: number
-              totalStores?: number
-              avgSalary?: number
-              pendingLeaves?: number
-              performanceScore?: number
-              totalPrograms?: number
-              activePrograms?: number
-              totalEnrolled?: number
-              avgCoverage?: number
-              totalCost?: number
-              satisfaction?: number
+            // Fetch HR dashboard stats (using shared API client)
+            const statsResponse = await apiClient.get<{
+              success: boolean
+              data?: {
+                totalEmployees?: number
+                activeEmployees?: number
+                newHires?: number
+                attendanceRate?: number
+                totalStores?: number
+                avgSalary?: number
+                pendingLeaves?: number
+                performanceScore?: number
+                totalPrograms?: number
+                activePrograms?: number
+                totalEnrolled?: number
+                avgCoverage?: number
+                totalCost?: number
+                satisfaction?: number
+              }
             }>('/api/hrms/dashboard/stats')
 
-            if (statsResponse.success && statsResponse.data) {
-              const fetchedStats = statsResponse.data
+            // apiClient.get() returns AxiosResponse, so access response.data
+            const responseData = statsResponse.data
+            if (responseData?.success && responseData.data) {
+              const fetchedStats = responseData.data
               setStats(prevStats => ({
                 ...prevStats,
                 ...fetchedStats
@@ -194,17 +628,17 @@ export default function HRMSDashboard() {
               setHrModules(prevModules => prevModules.map(module => {
                 switch (module.id) {
                   case 'employees':
-                    return { ...module, stats: { total: fetchedStats.totalEmployees || module.stats.total, new: fetchedStats.newHires || module.stats.new } }
+                    return { ...module, stats: { ...module.stats, total: fetchedStats.totalEmployees ?? module.stats.total, new: fetchedStats.newHires ?? module.stats.new } } as typeof module
                   case 'attendance':
-                    return { ...module, stats: { present: fetchedStats.activeEmployees || module.stats.present, late: module.stats.late } }
+                    return { ...module, stats: { ...module.stats, present: fetchedStats.activeEmployees ?? module.stats.present } } as typeof module
                   case 'performance':
-                    return { ...module, stats: { rating: fetchedStats.performanceScore || module.stats.rating, reviews: module.stats.reviews } }
+                    return { ...module, stats: { ...module.stats, rating: fetchedStats.performanceScore ?? module.stats.rating } } as typeof module
                   case 'training':
-                    return { ...module, stats: { programs: fetchedStats.totalPrograms || fetchedStats.activePrograms || module.stats.programs, completed: module.stats.completed } }
+                    return { ...module, stats: { ...module.stats, programs: fetchedStats.totalPrograms ?? fetchedStats.activePrograms ?? module.stats.programs } } as typeof module
                   case 'payroll':
-                    return { ...module, stats: { processed: fetchedStats.totalEmployees || module.stats.processed, pending: module.stats.pending } }
+                    return { ...module, stats: { ...module.stats, processed: fetchedStats.totalEmployees ?? module.stats.processed } } as typeof module
                   case 'benefits':
-                    return { ...module, stats: { enrolled: fetchedStats.totalEnrolled || module.stats.enrolled, programs: fetchedStats.totalPrograms || fetchedStats.activePrograms || module.stats.programs } }
+                    return { ...module, stats: { ...module.stats, enrolled: fetchedStats.totalEnrolled ?? module.stats.enrolled, programs: fetchedStats.totalPrograms ?? fetchedStats.activePrograms ?? module.stats.programs } } as typeof module
                   default:
                     return module
                 }
@@ -213,7 +647,7 @@ export default function HRMSDashboard() {
 
             // Fetch recent activities
             try {
-              const activitiesResponse = await safeFetch<Array<{
+              const activitiesResponse = await apiClient.get<Array<{
                 id: number
                 type: string
                 employee: string
@@ -222,43 +656,62 @@ export default function HRMSDashboard() {
                 status: string
               }>>('/api/hrms/dashboard/recent-activities')
 
-              if (activitiesResponse.success && activitiesResponse.data && Array.isArray(activitiesResponse.data)) {
-                setRecentActivities(activitiesResponse.data)
+              // Handle response - apiClient.get() returns AxiosResponse, so access .data
+              const responseData = activitiesResponse.data as any
+              const activitiesData = Array.isArray(responseData) 
+                ? responseData 
+                : (Array.isArray(responseData?.data) ? responseData.data : [])
+              
+              if (Array.isArray(activitiesData) && activitiesData.length > 0) {
+                setRecentActivities(activitiesData)
               } else {
-                // Log error but don't break the dashboard
-                console.warn('Failed to fetch recent activities:', activitiesResponse.error || activitiesResponse.message)
-                // Keep empty array or previous data
+                console.warn('Recent activities data is not an array or empty:', activitiesData)
                 setRecentActivities([])
               }
             } catch (error) {
-              // Handle any unexpected errors
+              // Handle any unexpected errors (network, parsing, etc.)
               console.error('Error fetching recent activities:', error)
               setRecentActivities([])
             }
 
             // Fetch department stats
-            const departmentsResponse = await safeFetch<Array<{
-              name: string
-              employees: number
-              growth: number
-              color?: string
-            }>>('/api/hrms/dashboard/departments')
+            try {
+              const departmentsResponse = await apiClient.get<Array<{
+                name: string
+                employees: number
+                growth: number
+                color?: string
+              }>>('/api/hrms/dashboard/departments')
 
-            if (departmentsResponse.success && departmentsResponse.data && Array.isArray(departmentsResponse.data)) {
-              // Preserve colors if not provided by API
-              const colorMap: Record<string, string> = {
-                'Optometry': 'bg-blue-500',
-                'Sales': 'bg-green-500',
-                'HR': 'bg-purple-500',
-                'Technology': 'bg-orange-500',
-                'Finance': 'bg-pink-500',
-                'Marketing': 'bg-indigo-500',
-                'Operations': 'bg-cyan-500'
-              }
-              setDepartments(departmentsResponse.data.map(dept => ({
-                ...dept,
-                color: dept.color || colorMap[dept.name] || 'bg-gray-500'
-              })))
+              // Handle response - apiClient.get() returns AxiosResponse, so access .data
+              const responseData = departmentsResponse.data as any
+              const departmentsData = Array.isArray(responseData)
+                ? responseData
+                : (Array.isArray(responseData?.data) ? responseData.data : [])
+              
+              if (Array.isArray(departmentsData)) {
+                  // Preserve colors if not provided by API
+                  const colorMap: Record<string, string> = {
+                    'Optometry': 'bg-blue-500',
+                    'Sales': 'bg-green-500',
+                    'HR': 'bg-purple-500',
+                    'Technology': 'bg-orange-500',
+                    'Finance': 'bg-pink-500',
+                    'Marketing': 'bg-indigo-500',
+                    'Operations': 'bg-cyan-500'
+                  }
+                  setDepartments(departmentsData.map(dept => ({
+                    ...dept,
+                    color: dept.color || colorMap[dept.name] || 'bg-gray-500'
+                  })))
+                } else {
+                  console.warn('Departments data is not an array:', departmentsData)
+                  setDepartments([])
+                }
+            } catch (error) {
+              // Handle any unexpected errors
+              console.error('Error fetching departments:', error)
+              setDepartments([])
             }
           } catch (apiError) {
             // If API fails, show error - don't use mock data
@@ -281,7 +734,7 @@ export default function HRMSDashboard() {
     }
 
     fetchDashboardData()
-  }, [])
+  }, [isAuthReady, tokenAvailable]) // Wait for auth readiness AND token availability
 
   if (isLoading) {
     return (

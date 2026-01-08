@@ -6,7 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   FileText, 
@@ -56,7 +56,8 @@ export default function AuditPage() {
   const fetchLogs = async () => {
     try {
       setLoading(true)
-      const result = await safeFetch('/api/hr/audit-logs')
+      const response = await apiClient.get('/api/hr/audit-logs')
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         const logsData = Array.isArray(result.data) ? result.data : []
@@ -71,7 +72,8 @@ export default function AuditPage() {
 
   const verifyConsistency = async () => {
     try {
-      const result = await safeFetch('/api/hr/audit/verify-consistency')
+      const response = await apiClient.get('/api/hr/audit/verify-consistency')
+      const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
         setConsistencyStatus(result.data)

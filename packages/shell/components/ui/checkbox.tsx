@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "../../utils/cn"
+import { cn } from "../../lib/utils"
 import { Check, Check as CheckIcon } from 'lucide-react'
 
 export interface CheckboxProps

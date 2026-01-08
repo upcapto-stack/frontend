@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { DepartmentService } from '@etelios/shared/services/organization'
 import type { Employee } from '@etelios/shared/services/organization'
 import { 
@@ -59,10 +59,11 @@ export default function EditDepartmentPage() {
   const fetchDepartment = async () => {
     try {
       setIsLoading(true)
-      const result = await safeFetch(`/api/hr/departments/${deptId}`)
+      const response = await apiClient.get(`/api/hr/departments/${deptId}`)
+      const result = response.data
       
-      if (result.success && result.data) {
-        const dept = result.data
+      if (result) {
+        const dept = result
         setFormData({
           name: dept.name || '',
           code: dept.code || '',
@@ -90,10 +91,13 @@ export default function EditDepartmentPage() {
     try {
       setLoadingEmployees(true)
       // Optimized: Reduced limit for dropdown (200 is sufficient for selection)
-      const result = await safeFetch('/api/hr/employees?status=ACTIVE&limit=200&page=1')
+      const response = await apiClient.get('/api/hr/employees', {
+        params: { status: 'ACTIVE', limit: 200, page: 1 }
+      })
+      const result = response.data
       
-      if (result.success && result.data) {
-        const employees: Employee[] = Array.isArray(result.data) ? result.data : result.data.employees || []
+      if (result) {
+        const employees: Employee[] = Array.isArray(result) ? result : (result.employees || result.data || [])
         // Get eligible managers using service
         const managers = DepartmentService.getEligibleManagers(deptId, employees)
         setEligibleManagers(managers)
@@ -160,12 +164,10 @@ export default function EditDepartmentPage() {
         status: formData.status
       }
 
-      const result = await safeFetch(`/api/hr/departments/${deptId}`, {
-        method: 'PUT',
-        body: JSON.stringify(departmentData)
-      })
+      const response = await apiClient.put(`/api/hr/departments/${deptId}`, departmentData)
+      const result = response.data
 
-      if (result.success) {
+      if (result) {
         setSuccess(true)
         // Redirect after 1.5 seconds
         setTimeout(() => {

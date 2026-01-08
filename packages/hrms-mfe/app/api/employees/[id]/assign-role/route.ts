@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-import { mockEmployees } from '@/lib/mock-employees'
+// NO MOCK DATA - Real backend API only
 
 // POST /api/employees/[id]/assign-role - Assign role to employee
 export async function POST(

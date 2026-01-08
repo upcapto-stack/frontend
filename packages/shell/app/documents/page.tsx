@@ -42,7 +42,7 @@ import {
   MoreHorizontal
 } from 'lucide-react'
 import AdminLayout from '@/components/layout/AdminLayout'
-import ProtectedComponent from '@/components/auth/ProtectedComponent'
+import { PermissionWrapper } from '@etelios/shared/components/auth/PermissionWrapper'
 
 interface Document {
   id: string
@@ -67,57 +67,25 @@ export default function DocumentsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [isLoading, setIsLoading] = useState(true)
 
-  // Mock data
+  // Fetch documents from API
   useEffect(() => {
-    const mockDocuments: Document[] = [
-      {
-        id: 'DOC001',
-        name: 'Employee Handbook 2024.pdf',
-        type: 'pdf',
-        size: 2048576,
-        category: 'HR Documents',
-        uploadedBy: 'John Doe',
-        uploadDate: '2024-01-15T10:30:00Z',
-        lastModified: '2024-01-15T10:30:00Z',
-        status: 'active',
-        permissions: 'public',
-        version: '1.0',
-        tags: ['handbook', 'hr', 'policy']
-      },
-      {
-        id: 'DOC002',
-        name: 'Company Logo.png',
-        type: 'image',
-        size: 512000,
-        category: 'Marketing',
-        uploadedBy: 'Jane Smith',
-        uploadDate: '2024-01-14T15:45:00Z',
-        lastModified: '2024-01-14T15:45:00Z',
-        status: 'active',
-        permissions: 'public',
-        version: '2.1',
-        tags: ['logo', 'branding', 'marketing']
-      },
-      {
-        id: 'DOC003',
-        name: 'Financial Report Q4.xlsx',
-        type: 'spreadsheet',
-        size: 1024000,
-        category: 'Financial',
-        uploadedBy: 'Mike Johnson',
-        uploadDate: '2024-01-13T09:20:00Z',
-        lastModified: '2024-01-13T09:20:00Z',
-        status: 'active',
-        permissions: 'restricted',
-        version: '1.2',
-        tags: ['financial', 'report', 'q4']
+    const fetchDocuments = async () => {
+      try {
+        setIsLoading(true)
+        // TODO: Replace with actual API call
+        // const response = await fetch('/api/documents')
+        // const data = await response.json()
+        // setDocuments(data.documents || [])
+        setDocuments([]) // Empty state until API is implemented
+      } catch (error) {
+        console.error('Failed to fetch documents:', error)
+        setDocuments([])
+      } finally {
+        setIsLoading(false)
       }
-    ]
+    }
     
-    setTimeout(() => {
-      setDocuments(mockDocuments)
-      setIsLoading(false)
-    }, 1000)
+    fetchDocuments()
   }, [])
 
   const filteredDocuments = documents.filter(document => {
@@ -194,7 +162,7 @@ export default function DocumentsPage() {
 
   if (isLoading) {
     return (
-      <ProtectedComponent>
+      <PermissionWrapper resource="reports" action="read">
         <AdminLayout>
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="text-center">
@@ -203,12 +171,12 @@ export default function DocumentsPage() {
             </div>
           </div>
         </AdminLayout>
-      </ProtectedComponent>
+      </PermissionWrapper>
     )
   }
 
   return (
-    <ProtectedComponent>
+    <PermissionWrapper resource="reports" action="read">
       <AdminLayout>
         <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-6">
           <div className="max-w-7xl mx-auto">
@@ -235,6 +203,6 @@ export default function DocumentsPage() {
           </div>
         </div>
       </AdminLayout>
-    </ProtectedComponent>
+    </PermissionWrapper>
   )
 }

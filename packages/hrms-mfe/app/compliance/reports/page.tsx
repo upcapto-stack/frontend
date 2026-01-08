@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   Search,
@@ -130,7 +130,8 @@ export default function ComplianceReportsPage() {
     const fetchReportData = async () => {
       try {
         setIsLoading(true)
-        const statsResult = await safeFetch('/api/compliance/stats')
+        const statsResponse = await apiClient.get('/api/compliance/stats')
+        const statsResult = { success: true, data: statsResponse.data }
         if (statsResult.success && statsResult.data) {
           setReportData(prev => ({ ...prev, ...statsResult.data }))
         }
@@ -179,7 +180,10 @@ export default function ComplianceReportsPage() {
       if (formData.department && formData.department !== 'all') queryParams.append('department', formData.department)
 
       // Fetch assignments for the report
-      const result = await safeFetch(`/api/compliance/assignments?${queryParams.toString()}`)
+      const response = await apiClient.get('/api/compliance/assignments', {
+        params: Object.fromEntries(queryParams)
+      })
+      const result = { success: true, data: response.data }
       if (result.success) {
         alert(`Report generated successfully! Found ${Array.isArray(result.data) ? result.data.length : 0} records.`)
       } else {
@@ -268,7 +272,8 @@ export default function ComplianceReportsPage() {
               <button 
                 onClick={async () => {
                   setIsLoading(true)
-                  const statsResult = await safeFetch('/api/compliance/stats')
+                  const statsResponse = await apiClient.get('/api/compliance/stats')
+                  const statsResult = { success: true, data: statsResponse.data }
                   if (statsResult.success && statsResult.data) {
                     setReportData(prev => ({ ...prev, ...statsResult.data }))
                   }

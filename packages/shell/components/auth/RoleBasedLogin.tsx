@@ -100,38 +100,49 @@ export default function RoleBasedLogin() {
     setError('')
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000))
-
       const roleCreds = credentials[selectedRole]
       
-      if (email === roleCreds.email && password === roleCreds.password) {
-        // Store user data
-        const userData = {
-          email: roleCreds.email,
-          name: roleCreds.name,
-          role: roleCreds.role,
-          loginTime: new Date().toISOString()
+      // Use real API login instead of mock
+      const loginResponse = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password,
+        }),
+      })
+
+      if (loginResponse.ok) {
+        const data = await loginResponse.json()
+        
+        // Store real access token from backend
+        if (data.accessToken || data.data?.accessToken) {
+          const accessToken = data.accessToken || data.data?.accessToken
+          localStorage.setItem('access_token', accessToken)
+          localStorage.setItem('accessToken', accessToken)
+          console.log('✅ Stored real access token in localStorage')
         }
         
-        localStorage.setItem('user', JSON.stringify(userData))
-        
-        // Redirect based on role
-        switch (selectedRole) {
-          case 'admin':
-            router.push('/tenant-admin')
-            break
-          case 'employee':
-            router.push('/employee-dashboard')
-            break
-          case 'store':
-            router.push('/pos')
-            break
+        // Store user data from backend response
+        if (data.user || data.data?.user) {
+          const userData = data.user || data.data.user
+          localStorage.setItem('user', JSON.stringify(userData))
+          localStorage.setItem('user_data', JSON.stringify(userData))
         }
+        
+        // Get redirect path from backend
+        const redirectUrl = data.redirectPath || '/dashboard'
+        
+        // Redirect based on backend response
+        router.push(redirectUrl)
       } else {
-        setError('Invalid credentials. Please try again.')
+        const errorData = await loginResponse.json().catch(() => ({}))
+        setError(errorData.message || 'Invalid credentials. Please try again.')
       }
     } catch (err) {
+      console.error('Login error:', err)
       setError('Login failed. Please try again.')
     } finally {
       setIsLoading(false)
