@@ -3,13 +3,11 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
 import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady } from '@etelios/shared'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
-
-// Force dynamic rendering to avoid SSR issues with auth
-export const dynamic = 'force-dynamic'
 import { Button } from '@etelios/shared/components/ui'
 import { Badge } from '@etelios/shared/components/ui'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@etelios/shared/components/ui'
@@ -55,7 +53,6 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
 import { workforceApi } from '@/lib/api/workforceApi'
-import dynamic from 'next/dynamic'
 
 // Dynamic imports for widgets
 const CheckInWidget = dynamic(() => import('@/widgets/CheckInWidget'), { ssr: false })
