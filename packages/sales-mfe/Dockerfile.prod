@@ -1,5 +1,5 @@
 # Production Dockerfile for Sales Micro Frontend
-FROM node:18-alpine AS base
+FROM eteliosacr-hvawabdbgge7e0fu.azurecr.io/node:18-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
