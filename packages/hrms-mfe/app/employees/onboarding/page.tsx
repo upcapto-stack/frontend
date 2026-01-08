@@ -158,7 +158,7 @@ export default function EmployeeOnboardingPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-[#F9FAFB] dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {/* Header */}
           <div className="mb-6 lg:mb-8">
@@ -171,11 +171,11 @@ export default function EmployeeOnboardingPage() {
                   </Button>
                 </Link>
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] flex items-center gap-2">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] dark:text-white flex items-center gap-2">
                     <UserPlus className="w-6 h-6 sm:w-8 sm:h-8 text-[#2563EB]" />
                     Employee Onboarding
                   </h1>
-                  <p className="text-sm sm:text-base text-[#6B7280] mt-1">
+                  <p className="text-sm sm:text-base text-[#6B7280] dark:text-gray-400 mt-1">
                     Complete the onboarding process for new employees
                   </p>
                 </div>
@@ -190,7 +190,7 @@ export default function EmployeeOnboardingPage() {
             </div>
 
             {/* Progress Indicator */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-[#E5E7EB] dark:border-gray-700 dark:bg-gray-800 shadow-sm">
               <CardContent className="p-4 sm:p-6">
                 <div className="space-y-3 sm:space-y-4">
                   {steps.map((step, index) => {
@@ -208,7 +208,7 @@ export default function EmployeeOnboardingPage() {
                                 ? 'bg-[#10B981] text-white' 
                                 : isCurrent 
                                 ? 'bg-[#2563EB] text-white' 
-                                : 'bg-[#E5E7EB] text-[#6B7280]'
+                                : 'bg-[#E5E7EB] dark:bg-gray-700 text-[#6B7280] dark:text-gray-400'
                             }`}>
                               {isCompleted ? (
                                 <CheckCircle2 className="w-5 h-5" />
@@ -218,21 +218,21 @@ export default function EmployeeOnboardingPage() {
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2">
-                                <span className="text-sm sm:text-base font-semibold text-[#111827]">
+                                <span className="text-sm sm:text-base font-semibold text-[#111827] dark:text-white">
                                   Step {step.id}: {step.name}
                                 </span>
                                 {isCompleted && (
                                   <CheckCircle2 className="w-4 h-4 text-[#10B981] flex-shrink-0" />
                                 )}
                               </div>
-                              <p className="text-xs sm:text-sm text-[#6B7280] truncate">{step.description}</p>
+                              <p className="text-xs sm:text-sm text-[#6B7280] dark:text-gray-400 truncate">{step.description}</p>
                             </div>
                           </div>
                           <div className="text-right flex-shrink-0 ml-4">
-                            <span className="text-sm font-medium text-[#111827]">{stepProgress}%</span>
+                            <span className="text-sm font-medium text-[#111827] dark:text-gray-300">{stepProgress}%</span>
                           </div>
                         </div>
-                        <div className="h-2 bg-[#E5E7EB] rounded-full overflow-hidden ml-11 sm:ml-14">
+                        <div className="h-2 bg-[#E5E7EB] dark:bg-gray-700 rounded-full overflow-hidden ml-11 sm:ml-14">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               isCompleted 
@@ -250,10 +250,10 @@ export default function EmployeeOnboardingPage() {
                 </div>
                 
                 {/* Overall Progress */}
-                <div className="mt-6 pt-6 border-t border-[#E5E7EB]">
+                <div className="mt-6 pt-6 border-t border-[#E5E7EB] dark:border-gray-700">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-[#111827]">Overall Progress</span>
-                    <span className="text-sm font-semibold text-[#2563EB]">{overallProgress}%</span>
+                    <span className="text-sm font-medium text-[#111827] dark:text-white">Overall Progress</span>
+                    <span className="text-sm font-semibold text-[#2563EB] dark:text-blue-400">{overallProgress}%</span>
                   </div>
                   <Progress value={overallProgress} className="h-2" />
                 </div>
@@ -273,12 +273,12 @@ export default function EmployeeOnboardingPage() {
               return (
                 <Card
                   key={step.id}
-                  className={`cursor-pointer transition-all hover:shadow-md ${
+                  className={`cursor-pointer transition-all hover:shadow-md dark:bg-gray-800 ${
                     isCurrent 
                       ? 'border-[#2563EB] border-2 shadow-md' 
                       : isCompleted 
                       ? 'border-[#10B981] border-2' 
-                      : 'border-[#E5E7EB]'
+                      : 'border-[#E5E7EB] dark:border-gray-700'
                   } ${!canNavigate ? 'opacity-50 cursor-not-allowed' : ''}`}
                   onClick={() => canNavigate && handleStepClick(step.id)}
                 >
@@ -289,21 +289,21 @@ export default function EmployeeOnboardingPage() {
                           ? 'bg-[#10B981]' 
                           : isCurrent 
                           ? 'bg-[#2563EB]' 
-                          : 'bg-[#E5E7EB]'
+                          : 'bg-[#E5E7EB] dark:bg-gray-700'
                       }`}>
                         <StepIcon className={`w-6 h-6 sm:w-7 sm:h-7 ${
-                          isCompleted || isCurrent ? 'text-white' : 'text-[#6B7280]'
+                          isCompleted || isCurrent ? 'text-white' : 'text-[#6B7280] dark:text-gray-400'
                         }`} />
                       </div>
                       <div>
                         <h3 className={`text-sm sm:text-base font-semibold mb-1 ${
-                          isCurrent ? 'text-[#2563EB]' : isCompleted ? 'text-[#10B981]' : 'text-[#111827]'
+                          isCurrent ? 'text-[#2563EB] dark:text-blue-400' : isCompleted ? 'text-[#10B981] dark:text-green-400' : 'text-[#111827] dark:text-white'
                         }`}>
                           {step.name}
                         </h3>
-                        <p className="text-xs text-[#6B7280] hidden sm:block">{step.description}</p>
+                        <p className="text-xs text-[#6B7280] dark:text-gray-400 hidden sm:block">{step.description}</p>
                         <div className="mt-2">
-                          <div className="h-1.5 bg-[#E5E7EB] rounded-full overflow-hidden">
+                          <div className="h-1.5 bg-[#E5E7EB] dark:bg-gray-700 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all ${
                                 isCompleted ? 'bg-[#10B981]' : isCurrent ? 'bg-[#2563EB]' : 'bg-transparent'
@@ -311,7 +311,7 @@ export default function EmployeeOnboardingPage() {
                               style={{ width: `${stepProgress}%` }}
                             />
                           </div>
-                          <span className="text-xs text-[#6B7280] mt-1 block">{stepProgress}%</span>
+                          <span className="text-xs text-[#6B7280] dark:text-gray-400 mt-1 block">{stepProgress}%</span>
                         </div>
                       </div>
                     </div>
@@ -322,10 +322,10 @@ export default function EmployeeOnboardingPage() {
           </div>
 
           {/* Quick Start Section */}
-          <Card className="mt-6 border-[#E5E7EB] shadow-sm">
+          <Card className="mt-6 border-[#E5E7EB] dark:border-gray-700 dark:bg-gray-800 shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg sm:text-xl text-[#111827]">Get Started</CardTitle>
-              <CardDescription className="text-[#6B7280]">
+              <CardTitle className="text-lg sm:text-xl text-[#111827] dark:text-white">Get Started</CardTitle>
+              <CardDescription className="text-[#6B7280] dark:text-gray-400">
                 Click on Step 1 to begin the onboarding process or continue from where you left off.
               </CardDescription>
             </CardHeader>

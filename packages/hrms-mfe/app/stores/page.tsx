@@ -327,7 +327,7 @@ export default function StoreManagementPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-teal-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-teal-900 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-teal-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-teal-900 p-4 sm:p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
@@ -339,12 +339,12 @@ export default function StoreManagementPage() {
               </Button>
             </Link>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Store Management</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">Manage store locations and operations</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Store Management</h1>
+          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-2">Manage store locations and operations</p>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {storeStats.map((stat, index) => (
             <Card key={index}>
               <CardContent className="pt-6">
@@ -360,12 +360,12 @@ export default function StoreManagementPage() {
         {/* Stores Content */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <CardTitle>Stores</CardTitle>
                 <CardDescription>View and manage all stores</CardDescription>
               </div>
-              <Button onClick={() => setShowForm(!showForm)}>
+              <Button onClick={() => setShowForm(!showForm)} className="w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
                 {showForm ? 'Cancel' : 'Add Store'}
               </Button>
@@ -380,7 +380,7 @@ export default function StoreManagementPage() {
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <Label>Store Name *</Label>
                         <Input
@@ -412,7 +412,7 @@ export default function StoreManagementPage() {
                       />
                       {errors.street && <p className="text-red-500 text-sm mt-1">{errors.street}</p>}
                     </div>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <div>
                         <Label>City *</Label>
                         <Input
@@ -499,7 +499,7 @@ export default function StoreManagementPage() {
                       </div>
 
                       {/* Manual Coordinates Entry (Optional) */}
-                      <div className="grid grid-cols-2 gap-4 mt-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                         <div>
                           <Label>Latitude (Manual)</Label>
                           <Input
@@ -531,7 +531,7 @@ export default function StoreManagementPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <Label>Phone *</Label>
                         <Input
@@ -594,9 +594,9 @@ export default function StoreManagementPage() {
                 {filteredStores.map((store: any) => (
                   <Card key={store.id}>
                     <CardContent className="pt-6">
-                      <div className="flex items-start justify-between">
+                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                         <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
+                          <div className="flex flex-wrap items-center gap-2 mb-2">
                             <Building className="h-5 w-5 text-blue-600" />
                             <h3 className="text-lg font-semibold">{store.name || store.storeName}</h3>
                             <Badge>{store.code || store.storeCode}</Badge>
@@ -608,41 +608,41 @@ export default function StoreManagementPage() {
                           </div>
                           <div className="space-y-1 text-sm text-gray-600 dark:text-gray-400">
                             {store.address && (
-                              <div className="flex items-center gap-2">
-                                <MapPin className="h-4 w-4" />
-                                <span>{typeof store.address === 'string' ? store.address : `${store.address.street || ''}, ${store.address.city || ''}, ${store.address.state || ''}`}</span>
+                              <div className="flex items-start gap-2">
+                                <MapPin className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                                <span className="break-words">{typeof store.address === 'string' ? store.address : `${store.address.street || ''}, ${store.address.city || ''}, ${store.address.state || ''}`}</span>
                               </div>
                             )}
                             {store.contact?.phone && (
                               <div className="flex items-center gap-2">
-                                <Phone className="h-4 w-4" />
+                                <Phone className="h-4 w-4 flex-shrink-0" />
                                 <span>{store.contact.phone}</span>
                               </div>
                             )}
                             {store.contact?.email && (
-                              <div className="flex items-center gap-2">
-                                <Mail className="h-4 w-4" />
-                                <span>{store.contact.email}</span>
+                              <div className="flex items-start gap-2">
+                                <Mail className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                                <span className="break-all">{store.contact.email}</span>
                               </div>
                             )}
                             {store.employees && (
                               <div className="flex items-center gap-2">
-                                <Users className="h-4 w-4" />
+                                <Users className="h-4 w-4 flex-shrink-0" />
                                 <span>{store.employees} employees</span>
                               </div>
                             )}
                           </div>
                         </div>
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm">
-                            <Eye className="h-4 w-4 mr-1" />
-                            View
+                        <div className="flex md:flex-col gap-2">
+                          <Button variant="outline" size="sm" className="flex-1 md:flex-none">
+                            <Eye className="h-4 w-4 md:mr-1" />
+                            <span className="hidden md:inline">View</span>
                           </Button>
-                          <Button variant="outline" size="sm">
-                            <Edit className="h-4 w-4 mr-1" />
-                            Edit
+                          <Button variant="outline" size="sm" className="flex-1 md:flex-none">
+                            <Edit className="h-4 w-4 md:mr-1" />
+                            <span className="hidden md:inline">Edit</span>
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => handleDeleteStore(store.id)}>
+                          <Button variant="outline" size="sm" className="flex-1 md:flex-none" onClick={() => handleDeleteStore(store.id)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
