@@ -9,9 +9,91 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
-import { ArrowLeft, Save, X } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
+import { ArrowLeft, Save, X, Search } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
+
+// Complete employee state matching backend API spec
+interface EmployeeState {
+  // Basic Info
+  id: string
+  employeeId: string
+  code: string
+  firstName: string
+  lastName: string
+  fullName: string
+  email: string
+  phone: string
+  avatar: string
+  
+  // Work Details
+  department: string
+  designation: string
+  jobTitle: string
+  roleFamily: string
+  gradeBand: string
+  grade_band: string
+  status: string
+  salary: string
+  
+  // Dates
+  doj: string
+  dob: string
+  confirmationDate: string
+  
+  // Reporting
+  reportingManager: string
+  reportingManagerName: string
+  
+  // Work Location
+  workLocation: {
+    storeId: string
+    storeName: string
+    city: string
+    state: string
+    pincode: string
+  }
+  
+  // Address
+  currentAddress: {
+    lines: string[]
+    city: string
+    state: string
+    pincode: string
+    country: string
+  }
+  
+  // Emergency Contact
+  emergencyContact: {
+    name: string
+    relationship: string
+    phone: string
+  }
+  
+  // Statutory
+  uan: string
+  esiNo: string
+  panNumber: string
+  aadharMasked: string
+  
+  // Bank Account
+  bankAccount: {
+    accountNumber: string
+    ifscCode: string
+    bankName: string
+    branchName: string
+    accountType: string
+  }
+  
+  // Previous Employment
+  previousEmployment: {
+    has_previous_employment: boolean
+    employer_name: string
+    from_date: string
+    to_date: string
+    form_16_available: boolean
+  }
+}
 
 export default function EmployeeEditPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -19,25 +101,107 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [employee, setEmployee] = useState({
-    name: '',
+  
+  // Stores and Managers for dropdowns
+  const [stores, setStores] = useState<any[]>([])
+  const [managers, setManagers] = useState<any[]>([])
+  const [managerSearch, setManagerSearch] = useState('')
+  const [showManagerDropdown, setShowManagerDropdown] = useState(false)
+  
+  // Complete employee state
+  const [employee, setEmployee] = useState<EmployeeState>({
+    id: '',
     employeeId: '',
+    code: '',
+    firstName: '',
+    lastName: '',
+    fullName: '',
     email: '',
     phone: '',
+    avatar: '',
     department: '',
-    position: '',
-    store: '',
+    designation: '',
+    jobTitle: '',
+    roleFamily: '',
+    gradeBand: '',
+    grade_band: '',
     status: '',
-    joinDate: '',
-    address: '',
-    manager: '',
     salary: '',
+    doj: '',
+    dob: '',
+    confirmationDate: '',
+    reportingManager: '',
+    reportingManagerName: '',
+    workLocation: {
+      storeId: '',
+      storeName: '',
+      city: '',
+      state: '',
+      pincode: ''
+    },
+    currentAddress: {
+      lines: ['', ''],
+      city: '',
+      state: '',
+      pincode: '',
+      country: 'India'
+    },
     emergencyContact: {
       name: '',
       relationship: '',
       phone: ''
+    },
+    uan: '',
+    esiNo: '',
+    panNumber: '',
+    aadharMasked: '',
+    bankAccount: {
+      accountNumber: '',
+      ifscCode: '',
+      bankName: '',
+      branchName: '',
+      accountType: ''
+    },
+    previousEmployment: {
+      has_previous_employment: false,
+      employer_name: '',
+      from_date: '',
+      to_date: '',
+      form_16_available: false
     }
   })
+
+  // Fetch stores and managers on mount
+  useEffect(() => {
+    const fetchDropdownData = async () => {
+      try {
+        // Fetch stores (if API exists, otherwise use mock data)
+        try {
+          const storesResponse = await apiUtils.get('/api/stores')
+          setStores(storesResponse.data || [])
+        } catch (err) {
+          console.log('Stores API not available, using mock data')
+          // Mock stores if API doesn't exist
+          setStores([
+            { id: 'store_1', name: 'Store A - Mumbai', city: 'Mumbai', state: 'Maharashtra', pincode: '400001' },
+            { id: 'store_2', name: 'Store B - Delhi', city: 'Delhi', state: 'Delhi', pincode: '110001' },
+            { id: 'store_3', name: 'Store C - Bangalore', city: 'Bangalore', state: 'Karnataka', pincode: '560001' },
+            { id: 'store_4', name: 'Store D - Chennai', city: 'Chennai', state: 'Tamil Nadu', pincode: '600001' },
+            { id: 'store_5', name: 'Store E - Kolkata', city: 'Kolkata', state: 'West Bengal', pincode: '700001' }
+          ])
+        }
+        
+        // Fetch employees for manager selection
+        const employeesResponse = await apiUtils.get('/api/hr/employees')
+        const employeesList = employeesResponse.data?.employees || employeesResponse.data || []
+        setManagers(employeesList.filter((emp: any) => emp.id !== resolvedParams.id))
+      } catch (err) {
+        console.error('Error fetching dropdown data:', err)
+      }
+    }
+    
+    fetchDropdownData()
+  }, [resolvedParams.id])
 
   useEffect(() => {
     // Fetch employee data from API
@@ -50,39 +214,89 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         const result = response.data
         
         if (result) {
-          // Transform API data to match form expectations
           const apiEmployee = result
-          const transformedEmployee = {
-            name: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || '',
+          
+          // Transform API data to complete state structure
+          const transformedEmployee: EmployeeState = {
+            id: apiEmployee.id || resolvedParams.id,
             employeeId: apiEmployee.employeeId || '',
+            code: apiEmployee.code || apiEmployee.employeeId || '',
+            firstName: apiEmployee.firstName || '',
+            lastName: apiEmployee.lastName || '',
+            fullName: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || '',
             email: apiEmployee.email || '',
             phone: apiEmployee.phone || '',
+            avatar: apiEmployee.avatar || '',
+            
             department: apiEmployee.department || '',
-            position: apiEmployee.designation || apiEmployee.position || '',
-            store: apiEmployee.workLocation?.storeName || apiEmployee.store || '',
+            designation: apiEmployee.designation || '',
+            jobTitle: apiEmployee.jobTitle || apiEmployee.designation || '',
+            roleFamily: apiEmployee.roleFamily || '',
+            gradeBand: apiEmployee.gradeBand || apiEmployee.grade_band || '',
+            grade_band: apiEmployee.grade_band || apiEmployee.gradeBand || '',
             status: apiEmployee.status === 'active' ? 'Active' : 
                     apiEmployee.status === 'inactive' ? 'Inactive' :
                     apiEmployee.status === 'on-leave' ? 'On Leave' :
                     apiEmployee.status === 'terminated' ? 'Terminated' :
-                    // Fallback for old uppercase format
-                    apiEmployee.status === 'ACTIVE' ? 'Active' : 
-                    apiEmployee.status === 'INACTIVE' ? 'Inactive' :
-                    apiEmployee.status === 'ON_LEAVE' ? 'On Leave' :
-                    apiEmployee.status === 'TERMINATED' ? 'Terminated' : apiEmployee.status || 'Active',
-            joinDate: apiEmployee.doj || apiEmployee.joinDate || '',
-            address: apiEmployee.currentAddress?.lines || 
-                    (apiEmployee.currentAddress ? 
-                      `${apiEmployee.currentAddress.city || ''}, ${apiEmployee.currentAddress.state || ''} ${apiEmployee.currentAddress.pincode || ''}`.trim() 
-                      : '') || '',
-            manager: apiEmployee.reportingManager || '',
+                    apiEmployee.status === 'pending' ? 'Pending' :
+                    'Active',
             salary: apiEmployee.salary || '',
-            emergencyContact: apiEmployee.emergencyContact || {
-              name: '',
-              relationship: '',
-              phone: ''
+            
+            doj: apiEmployee.doj?.split('T')[0] || '',
+            dob: apiEmployee.dob?.split('T')[0] || '',
+            confirmationDate: apiEmployee.confirmationDate?.split('T')[0] || '',
+            
+            reportingManager: apiEmployee.reportingManager || '',
+            reportingManagerName: apiEmployee.reportingManagerName || '',
+            
+            workLocation: {
+              storeId: apiEmployee.workLocation?.storeId || '',
+              storeName: apiEmployee.workLocation?.storeName || '',
+              city: apiEmployee.workLocation?.city || '',
+              state: apiEmployee.workLocation?.state || '',
+              pincode: apiEmployee.workLocation?.pincode || ''
+            },
+            
+            currentAddress: {
+              lines: Array.isArray(apiEmployee.currentAddress?.lines) 
+                ? apiEmployee.currentAddress.lines 
+                : ['', ''],
+              city: apiEmployee.currentAddress?.city || '',
+              state: apiEmployee.currentAddress?.state || '',
+              pincode: apiEmployee.currentAddress?.pincode || '',
+              country: apiEmployee.currentAddress?.country || 'India'
+            },
+            
+            emergencyContact: {
+              name: apiEmployee.emergencyContact?.name || '',
+              relationship: apiEmployee.emergencyContact?.relationship || '',
+              phone: apiEmployee.emergencyContact?.phone || ''
+            },
+            
+            uan: apiEmployee.uan || '',
+            esiNo: apiEmployee.esiNo || '',
+            panNumber: apiEmployee.panNumber || '',
+            aadharMasked: apiEmployee.aadharMasked || '',
+            
+            bankAccount: {
+              accountNumber: apiEmployee.bankAccount?.accountNumber || '',
+              ifscCode: apiEmployee.bankAccount?.ifscCode || '',
+              bankName: apiEmployee.bankAccount?.bankName || '',
+              branchName: apiEmployee.bankAccount?.branchName || '',
+              accountType: apiEmployee.bankAccount?.accountType || ''
+            },
+            
+            previousEmployment: {
+              has_previous_employment: apiEmployee.previousEmployment?.has_previous_employment || false,
+              employer_name: apiEmployee.previousEmployment?.employer_name || '',
+              from_date: apiEmployee.previousEmployment?.from_date?.split('T')[0] || '',
+              to_date: apiEmployee.previousEmployment?.to_date?.split('T')[0] || '',
+              form_16_available: apiEmployee.previousEmployment?.form_16_available || false
             }
           }
+          
           setEmployee(transformedEmployee)
+          setManagerSearch(transformedEmployee.reportingManagerName)
         } else {
           setError(result.error || 'Failed to fetch employee details')
         }
@@ -99,16 +313,34 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
     }
   }, [resolvedParams.id])
 
-  const handleInputChange = (field: string, value: string) => {
+  const handleInputChange = (field: string, value: any) => {
     if (field.includes('.')) {
-      const [parent, child] = field.split('.')
-      setEmployee(prev => ({
-        ...prev,
-        [parent]: {
-          ...(prev[parent as keyof typeof prev] as object || {}),
-          [child]: value
-        }
-      }))
+      const parts = field.split('.')
+      if (parts.length === 2) {
+        const [parent, child] = parts
+        setEmployee(prev => ({
+          ...prev,
+          [parent]: {
+            ...(prev[parent as keyof typeof prev] as any),
+            [child]: value
+          }
+        }))
+      } else if (parts.length === 3) {
+        // For nested objects like currentAddress.lines[0]
+        const [parent, child, index] = parts
+        setEmployee(prev => {
+          const parentObj = prev[parent as keyof typeof prev] as any
+          const childArray = [...(parentObj[child] || [])]
+          childArray[parseInt(index)] = value
+          return {
+            ...prev,
+            [parent]: {
+              ...parentObj,
+              [child]: childArray
+            }
+          }
+        })
+      }
     } else {
       setEmployee(prev => ({
         ...prev,
@@ -117,35 +349,122 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
     }
   }
 
+  const handleStoreChange = (storeId: string) => {
+    const store = stores.find(s => s.id === storeId)
+    if (store) {
+      setEmployee(prev => ({
+        ...prev,
+        workLocation: {
+          storeId: store.id,
+          storeName: store.name,
+          city: store.city,
+          state: store.state,
+          pincode: store.pincode
+        }
+      }))
+    }
+  }
+
+  const handleManagerSelect = (manager: any) => {
+    setEmployee(prev => ({
+      ...prev,
+      reportingManager: manager.id,
+      reportingManagerName: manager.fullName || manager.name
+    }))
+    setManagerSearch(manager.fullName || manager.name)
+    setShowManagerDropdown(false)
+  }
+
+  const filteredManagers = managers.filter(m => 
+    (m.fullName || m.name || '').toLowerCase().includes(managerSearch.toLowerCase()) ||
+    (m.employeeId || '').toLowerCase().includes(managerSearch.toLowerCase())
+  )
+
   const handleSave = async () => {
     try {
       setSaving(true)
       setError(null)
       
-      // Prepare data for API (transform back to API format)
+      // Prepare data for API - exact backend format
       const updateData = {
-        fullName: employee.name,
+        // Basic Info
+        fullName: employee.fullName,
+        firstName: employee.firstName,
+        lastName: employee.lastName,
         email: employee.email,
         phone: employee.phone,
+        code: employee.employeeId, // Sync code with employeeId
+        
+        // Work Details
         department: employee.department,
-        designation: employee.position,
+        designation: employee.designation,
+        jobTitle: employee.jobTitle || employee.designation,
+        roleFamily: employee.roleFamily,
+        gradeBand: employee.gradeBand,
+        grade_band: employee.grade_band || employee.gradeBand,
         status: employee.status === 'Active' ? 'active' :
                 employee.status === 'Inactive' ? 'inactive' :
                 employee.status === 'On Leave' ? 'on-leave' :
-                employee.status === 'Terminated' ? 'terminated' : 
-                // Normalize any status to lowercase
+                employee.status === 'Terminated' ? 'terminated' :
+                employee.status === 'Pending' ? 'pending' :
                 (typeof employee.status === 'string' ? employee.status.toLowerCase().replace(/_/g, '-') : 'active'),
-        doj: employee.joinDate,
-        reportingManager: employee.manager,
         salary: employee.salary,
-        emergencyContact: employee.emergencyContact,
+        
+        // Dates
+        doj: employee.doj,
+        dob: employee.dob,
+        confirmationDate: employee.confirmationDate,
+        
+        // Reporting
+        reportingManager: employee.reportingManager,
+        reportingManagerName: employee.reportingManagerName,
+        
+        // Work Location (full object)
         workLocation: {
-          storeName: employee.store
+          storeId: employee.workLocation.storeId,
+          storeName: employee.workLocation.storeName,
+          city: employee.workLocation.city,
+          state: employee.workLocation.state,
+          pincode: employee.workLocation.pincode
         },
+        
+        // Address (structured with array)
         currentAddress: {
-          lines: employee.address
+          lines: employee.currentAddress.lines.filter(line => line.trim() !== ''),
+          city: employee.currentAddress.city,
+          state: employee.currentAddress.state,
+          pincode: employee.currentAddress.pincode,
+          country: employee.currentAddress.country
+        },
+        
+        // Emergency Contact
+        emergencyContact: employee.emergencyContact,
+        
+        // Statutory
+        uan: employee.uan,
+        esiNo: employee.esiNo,
+        panNumber: employee.panNumber,
+        
+        // Bank Account
+        bankAccount: {
+          accountNumber: employee.bankAccount.accountNumber,
+          ifscCode: employee.bankAccount.ifscCode,
+          bankName: employee.bankAccount.bankName,
+          branchName: employee.bankAccount.branchName,
+          accountType: employee.bankAccount.accountType
+        },
+        
+        // Previous Employment
+        previousEmployment: {
+          has_previous_employment: employee.previousEmployment.has_previous_employment,
+          employer_name: employee.previousEmployment.employer_name,
+          from_date: employee.previousEmployment.from_date,
+          to_date: employee.previousEmployment.to_date,
+          form_16_available: employee.previousEmployment.form_16_available
         }
       }
+      
+      console.log('Sending update data:', updateData)
       
       const response = await apiUtils.put(`/api/hr/employees/${resolvedParams.id}`, updateData)
       const result = response.data
@@ -180,7 +499,7 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
     )
   }
 
-  if (error && !employee.name) {
+  if (error && !employee.fullName) {
     return (
       <AppLayout>
         <div className="text-center py-8 sm:py-12 px-4">
@@ -248,16 +567,34 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
             <CardContent className="pt-0 space-y-4 sm:space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 <div>
-                  <Label htmlFor="name" className="text-sm font-medium text-gray-700 dark:text-gray-300">Full Name</Label>
+                  <Label htmlFor="fullName" className="text-sm font-medium text-gray-700 dark:text-gray-300">Full Name *</Label>
                   <Input
-                    id="name"
-                    value={employee.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    id="fullName"
+                    value={employee.fullName}
+                    onChange={(e) => handleInputChange('fullName', e.target.value)}
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="employeeId" className="text-sm font-medium text-gray-700 dark:text-gray-300">Employee ID</Label>
+                  <Label htmlFor="firstName" className="text-sm font-medium text-gray-700 dark:text-gray-300">First Name</Label>
+                  <Input
+                    id="firstName"
+                    value={employee.firstName}
+                    onChange={(e) => handleInputChange('firstName', e.target.value)}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="lastName" className="text-sm font-medium text-gray-700 dark:text-gray-300">Last Name</Label>
+                  <Input
+                    id="lastName"
+                    value={employee.lastName}
+                    onChange={(e) => handleInputChange('lastName', e.target.value)}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="employeeId" className="text-sm font-medium text-gray-700 dark:text-gray-300">Employee ID *</Label>
                   <Input
                     id="employeeId"
                     value={employee.employeeId}
@@ -266,7 +603,7 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                   />
                 </div>
                 <div>
-                  <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">Email</Label>
+                  <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">Email *</Label>
                   <Input
                     id="email"
                     type="email"
@@ -281,14 +618,41 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     id="phone"
                     value={employee.phone}
                     onChange={(e) => handleInputChange('phone', e.target.value)}
+                    placeholder="9876543210"
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="department" className="text-sm font-medium text-gray-700 dark:text-gray-300">Department</Label>
+                  <Label htmlFor="dob" className="text-sm font-medium text-gray-700 dark:text-gray-300">Date of Birth</Label>
+                  <Input
+                    id="dob"
+                    type="date"
+                    value={employee.dob}
+                    onChange={(e) => handleInputChange('dob', e.target.value)}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Work Details */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                💼 Work Details
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Update employment and work information
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div>
+                  <Label htmlFor="department" className="text-sm font-medium text-gray-700 dark:text-gray-300">Department *</Label>
                   <Select value={employee.department} onValueChange={(value) => handleInputChange('department', value)}>
                     <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue />
+                      <SelectValue placeholder="Select department" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Sales">Sales</SelectItem>
@@ -297,54 +661,76 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                       <SelectItem value="IT">IT</SelectItem>
                       <SelectItem value="Marketing">Marketing</SelectItem>
                       <SelectItem value="Operations">Operations</SelectItem>
+                      <SelectItem value="Optometry">Optometry</SelectItem>
+                      <SelectItem value="Technology">Technology</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="position" className="text-sm font-medium text-gray-700 dark:text-gray-300">Position</Label>
+                  <Label htmlFor="designation" className="text-sm font-medium text-gray-700 dark:text-gray-300">Designation *</Label>
                   <Input
-                    id="position"
-                    value={employee.position}
-                    onChange={(e) => handleInputChange('position', e.target.value)}
+                    id="designation"
+                    value={employee.designation}
+                    onChange={(e) => handleInputChange('designation', e.target.value)}
+                    placeholder="e.g., Software Engineer"
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
                 <div>
-                  <Label htmlFor="store" className="text-sm font-medium text-gray-700 dark:text-gray-300">Store</Label>
-                  <Select value={employee.store} onValueChange={(value) => handleInputChange('store', value)}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Store A - Mumbai">Store A - Mumbai</SelectItem>
-                      <SelectItem value="Store B - Delhi">Store B - Delhi</SelectItem>
-                      <SelectItem value="Store C - Bangalore">Store C - Bangalore</SelectItem>
-                      <SelectItem value="Store D - Chennai">Store D - Chennai</SelectItem>
-                      <SelectItem value="Store E - Kolkata">Store E - Kolkata</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="roleFamily" className="text-sm font-medium text-gray-700 dark:text-gray-300">Role Family</Label>
+                  <Input
+                    id="roleFamily"
+                    value={employee.roleFamily}
+                    onChange={(e) => handleInputChange('roleFamily', e.target.value)}
+                    placeholder="e.g., Engineering"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
                 </div>
                 <div>
-                  <Label htmlFor="status" className="text-sm font-medium text-gray-700 dark:text-gray-300">Status</Label>
+                  <Label htmlFor="gradeBand" className="text-sm font-medium text-gray-700 dark:text-gray-300">Grade Band</Label>
+                  <Input
+                    id="gradeBand"
+                    value={employee.gradeBand}
+                    onChange={(e) => {
+                      handleInputChange('gradeBand', e.target.value)
+                      handleInputChange('grade_band', e.target.value)
+                    }}
+                    placeholder="e.g., L3, M1"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="status" className="text-sm font-medium text-gray-700 dark:text-gray-300">Status *</Label>
                   <Select value={employee.status} onValueChange={(value) => handleInputChange('status', value)}>
                     <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue />
+                      <SelectValue placeholder="Select status" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Active">Active</SelectItem>
                       <SelectItem value="Inactive">Inactive</SelectItem>
                       <SelectItem value="On Leave">On Leave</SelectItem>
                       <SelectItem value="Terminated">Terminated</SelectItem>
+                      <SelectItem value="Pending">Pending</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="joinDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">Join Date</Label>
+                  <Label htmlFor="doj" className="text-sm font-medium text-gray-700 dark:text-gray-300">Date of Joining *</Label>
                   <Input
-                    id="joinDate"
+                    id="doj"
                     type="date"
-                    value={employee.joinDate}
-                    onChange={(e) => handleInputChange('joinDate', e.target.value)}
+                    value={employee.doj}
+                    onChange={(e) => handleInputChange('doj', e.target.value)}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="confirmationDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">Confirmation Date</Label>
+                  <Input
+                    id="confirmationDate"
+                    type="date"
+                    value={employee.confirmationDate}
+                    onChange={(e) => handleInputChange('confirmationDate', e.target.value)}
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
@@ -354,28 +740,209 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     id="salary"
                     value={employee.salary}
                     onChange={(e) => handleInputChange('salary', e.target.value)}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="manager" className="text-sm font-medium text-gray-700 dark:text-gray-300">Manager</Label>
-                  <Input
-                    id="manager"
-                    value={employee.manager}
-                    onChange={(e) => handleInputChange('manager', e.target.value)}
+                    placeholder="50000"
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
               </div>
-              <div className="col-span-1 sm:col-span-2 lg:col-span-3">
-                <Label htmlFor="address" className="text-sm font-medium text-gray-700 dark:text-gray-300">Address</Label>
-                <Textarea
-                  id="address"
-                  value={employee.address}
-                  onChange={(e) => handleInputChange('address', e.target.value)}
-                  className="mt-1 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                  rows={3}
-                />
+            </CardContent>
+          </Card>
+
+          {/* Work Location */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                📍 Work Location
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Update store and work location details
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <Label htmlFor="store" className="text-sm font-medium text-gray-700 dark:text-gray-300">Store</Label>
+                  <Select value={employee.workLocation.storeId} onValueChange={handleStoreChange}>
+                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                      <SelectValue placeholder="Select store">
+                        {employee.workLocation.storeName || 'Select store'}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {stores.map((store) => (
+                        <SelectItem key={store.id} value={store.id}>
+                          {store.name} - {store.city}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="workCity" className="text-sm font-medium text-gray-700 dark:text-gray-300">City</Label>
+                  <Input
+                    id="workCity"
+                    value={employee.workLocation.city}
+                    onChange={(e) => handleInputChange('workLocation.city', e.target.value)}
+                    placeholder="Mumbai"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="workState" className="text-sm font-medium text-gray-700 dark:text-gray-300">State</Label>
+                  <Input
+                    id="workState"
+                    value={employee.workLocation.state}
+                    onChange={(e) => handleInputChange('workLocation.state', e.target.value)}
+                    placeholder="Maharashtra"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="workPincode" className="text-sm font-medium text-gray-700 dark:text-gray-300">Pincode</Label>
+                  <Input
+                    id="workPincode"
+                    value={employee.workLocation.pincode}
+                    onChange={(e) => handleInputChange('workLocation.pincode', e.target.value)}
+                    placeholder="400001"
+                    maxLength={6}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Reporting */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                👥 Reporting Structure
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Update reporting manager
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              <div className="relative">
+                <Label htmlFor="manager" className="text-sm font-medium text-gray-700 dark:text-gray-300">Reporting Manager</Label>
+                <div className="relative mt-1">
+                  <Input
+                    id="manager"
+                    value={managerSearch}
+                    onChange={(e) => {
+                      setManagerSearch(e.target.value)
+                      setShowManagerDropdown(true)
+                    }}
+                    onFocus={() => setShowManagerDropdown(true)}
+                    placeholder="Search by name or employee ID"
+                    className="h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                </div>
+                {showManagerDropdown && filteredManagers.length > 0 && (
+                  <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                    {filteredManagers.slice(0, 10).map((manager) => (
+                      <div
+                        key={manager.id}
+                        className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                        onClick={() => handleManagerSelect(manager)}
+                      >
+                        <div className="font-medium text-sm text-gray-900 dark:text-white">
+                          {manager.fullName || manager.name}
+                        </div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {manager.employeeId} • {manager.designation || manager.department}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {employee.reportingManagerName && (
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Selected: {employee.reportingManagerName} (ID: {employee.reportingManager})
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Address */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                🏠 Current Address
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Update residential address details
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="sm:col-span-2">
+                  <Label htmlFor="addressLine1" className="text-sm font-medium text-gray-700 dark:text-gray-300">Address Line 1</Label>
+                  <Input
+                    id="addressLine1"
+                    value={employee.currentAddress.lines[0] || ''}
+                    onChange={(e) => handleInputChange('currentAddress.lines.0', e.target.value)}
+                    placeholder="Street address"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="addressLine2" className="text-sm font-medium text-gray-700 dark:text-gray-300">Address Line 2</Label>
+                  <Input
+                    id="addressLine2"
+                    value={employee.currentAddress.lines[1] || ''}
+                    onChange={(e) => handleInputChange('currentAddress.lines.1', e.target.value)}
+                    placeholder="Area, landmark"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="addressCity" className="text-sm font-medium text-gray-700 dark:text-gray-300">City</Label>
+                  <Input
+                    id="addressCity"
+                    value={employee.currentAddress.city}
+                    onChange={(e) => handleInputChange('currentAddress.city', e.target.value)}
+                    placeholder="Mumbai"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="addressState" className="text-sm font-medium text-gray-700 dark:text-gray-300">State</Label>
+                  <Input
+                    id="addressState"
+                    value={employee.currentAddress.state}
+                    onChange={(e) => handleInputChange('currentAddress.state', e.target.value)}
+                    placeholder="Maharashtra"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="addressPincode" className="text-sm font-medium text-gray-700 dark:text-gray-300">Pincode</Label>
+                  <Input
+                    id="addressPincode"
+                    value={employee.currentAddress.pincode}
+                    onChange={(e) => handleInputChange('currentAddress.pincode', e.target.value)}
+                    placeholder="400001"
+                    maxLength={6}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="addressCountry" className="text-sm font-medium text-gray-700 dark:text-gray-300">Country</Label>
+                  <Select value={employee.currentAddress.country} onValueChange={(value) => handleInputChange('currentAddress.country', value)}>
+                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="India">India</SelectItem>
+                      <SelectItem value="USA">USA</SelectItem>
+                      <SelectItem value="UK">UK</SelectItem>
+                      <SelectItem value="Canada">Canada</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -398,6 +965,7 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     id="emergencyName"
                     value={employee.emergencyContact.name}
                     onChange={(e) => handleInputChange('emergencyContact.name', e.target.value)}
+                    placeholder="Full name"
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
@@ -405,12 +973,14 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                   <Label htmlFor="emergencyRelationship" className="text-sm font-medium text-gray-700 dark:text-gray-300">Relationship</Label>
                   <Select value={employee.emergencyContact.relationship} onValueChange={(value) => handleInputChange('emergencyContact.relationship', value)}>
                     <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
-                      <SelectValue />
+                      <SelectValue placeholder="Select relationship" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="Father">Father</SelectItem>
+                      <SelectItem value="Mother">Mother</SelectItem>
                       <SelectItem value="Spouse">Spouse</SelectItem>
-                      <SelectItem value="Parent">Parent</SelectItem>
                       <SelectItem value="Sibling">Sibling</SelectItem>
+                      <SelectItem value="Child">Child</SelectItem>
                       <SelectItem value="Friend">Friend</SelectItem>
                       <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
@@ -422,10 +992,218 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     id="emergencyPhone"
                     value={employee.emergencyContact.phone}
                     onChange={(e) => handleInputChange('emergencyContact.phone', e.target.value)}
+                    placeholder="9876543210"
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Statutory Details */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                📋 Statutory & Compliance Details
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Mandatory information for EPF, ESI, PAN, and Aadhar
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <Label htmlFor="uan" className="text-sm font-medium text-gray-700 dark:text-gray-300">UAN (Universal Account Number)</Label>
+                  <Input
+                    id="uan"
+                    value={employee.uan}
+                    onChange={(e) => handleInputChange('uan', e.target.value)}
+                    placeholder="123456789012"
+                    maxLength={12}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">12 digits</p>
+                </div>
+                <div>
+                  <Label htmlFor="esiNo" className="text-sm font-medium text-gray-700 dark:text-gray-300">ESI Number</Label>
+                  <Input
+                    id="esiNo"
+                    value={employee.esiNo}
+                    onChange={(e) => handleInputChange('esiNo', e.target.value)}
+                    placeholder="123456789012345"
+                    maxLength={17}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">15-17 digits</p>
+                </div>
+                <div>
+                  <Label htmlFor="panNumber" className="text-sm font-medium text-gray-700 dark:text-gray-300">PAN Number</Label>
+                  <Input
+                    id="panNumber"
+                    value={employee.panNumber}
+                    onChange={(e) => handleInputChange('panNumber', e.target.value.toUpperCase())}
+                    placeholder="ABCDE1234F"
+                    maxLength={10}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Format: ABCDE1234F</p>
+                </div>
+                <div>
+                  <Label htmlFor="aadharMasked" className="text-sm font-medium text-gray-700 dark:text-gray-300">Aadhar Number (Masked)</Label>
+                  <Input
+                    id="aadharMasked"
+                    value={employee.aadharMasked}
+                    disabled
+                    placeholder="XXXX XXXX 9012"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-gray-100 dark:bg-gray-700 border-2 text-gray-500 dark:text-gray-400 border-gray-300 dark:border-gray-600"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Read-only (set by system)</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Bank Account Details */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                🏦 Bank Account Details
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Bank account information for salary payments
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <Label htmlFor="accountNumber" className="text-sm font-medium text-gray-700 dark:text-gray-300">Account Number</Label>
+                  <Input
+                    id="accountNumber"
+                    value={employee.bankAccount.accountNumber}
+                    onChange={(e) => handleInputChange('bankAccount.accountNumber', e.target.value)}
+                    placeholder="1234567890"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="ifscCode" className="text-sm font-medium text-gray-700 dark:text-gray-300">IFSC Code</Label>
+                  <Input
+                    id="ifscCode"
+                    value={employee.bankAccount.ifscCode}
+                    onChange={(e) => handleInputChange('bankAccount.ifscCode', e.target.value.toUpperCase())}
+                    placeholder="HDFC0000123"
+                    maxLength={11}
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                  <p className="mt-1 text-xs text-gray-500">11 characters</p>
+                </div>
+                <div>
+                  <Label htmlFor="bankName" className="text-sm font-medium text-gray-700 dark:text-gray-300">Bank Name</Label>
+                  <Input
+                    id="bankName"
+                    value={employee.bankAccount.bankName}
+                    onChange={(e) => handleInputChange('bankAccount.bankName', e.target.value)}
+                    placeholder="HDFC Bank"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="branchName" className="text-sm font-medium text-gray-700 dark:text-gray-300">Branch Name</Label>
+                  <Input
+                    id="branchName"
+                    value={employee.bankAccount.branchName}
+                    onChange={(e) => handleInputChange('bankAccount.branchName', e.target.value)}
+                    placeholder="Mumbai Main Branch"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="accountType" className="text-sm font-medium text-gray-700 dark:text-gray-300">Account Type</Label>
+                  <Select value={employee.bankAccount.accountType} onValueChange={(value) => handleInputChange('bankAccount.accountType', value)}>
+                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                      <SelectValue placeholder="Select account type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Savings">Savings</SelectItem>
+                      <SelectItem value="Current">Current</SelectItem>
+                      <SelectItem value="Salary">Salary</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Previous Employment */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                💼 Previous Employment
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Details of previous employer (required for Form 16 and tax calculation)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="hasPreviousEmployment"
+                  checked={employee.previousEmployment.has_previous_employment}
+                  onCheckedChange={(checked) => 
+                    handleInputChange('previousEmployment.has_previous_employment', checked === true)
+                  }
+                />
+                <Label htmlFor="hasPreviousEmployment" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Has previous employment in current financial year
+                </Label>
+              </div>
+              
+              {employee.previousEmployment.has_previous_employment && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pl-6 border-l-2 border-blue-500">
+                  <div className="sm:col-span-2">
+                    <Label htmlFor="employerName" className="text-sm font-medium text-gray-700 dark:text-gray-300">Previous Employer Name</Label>
+                    <Input
+                      id="employerName"
+                      value={employee.previousEmployment.employer_name}
+                      onChange={(e) => handleInputChange('previousEmployment.employer_name', e.target.value)}
+                      placeholder="Company Name"
+                      className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="fromDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">From Date</Label>
+                    <Input
+                      id="fromDate"
+                      type="date"
+                      value={employee.previousEmployment.from_date}
+                      onChange={(e) => handleInputChange('previousEmployment.from_date', e.target.value)}
+                      className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="toDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">To Date</Label>
+                    <Input
+                      id="toDate"
+                      type="date"
+                      value={employee.previousEmployment.to_date}
+                      onChange={(e) => handleInputChange('previousEmployment.to_date', e.target.value)}
+                      className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex items-center space-x-2">
+                    <Checkbox
+                      id="form16Available"
+                      checked={employee.previousEmployment.form_16_available}
+                      onCheckedChange={(checked) => 
+                        handleInputChange('previousEmployment.form_16_available', checked === true)
+                      }
+                    />
+                    <Label htmlFor="form16Available" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Form 16 available from previous employer
+                    </Label>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 

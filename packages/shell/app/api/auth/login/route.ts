@@ -47,6 +47,20 @@ export async function POST(request: NextRequest) {
   console.log('🔍 Trying to login user at backend endpoint:', backendUrl)
   console.log('🔐 Login attempt for:', { emailOrEmployeeId: backendRequestBody.emailOrEmployeeId, password: backendRequestBody.password ? '***' : '(empty)' })
         
+        // Enhanced diagnostics
+        console.log('🌐 Network diagnostic info:', {
+          endpoint: backendUrl,
+          nodeVersion: process.version,
+          platform: process.platform,
+          arch: process.arch,
+          env: {
+            NODE_TLS_REJECT_UNAUTHORIZED: process.env.NODE_TLS_REJECT_UNAUTHORIZED || 'not set',
+            NODE_ENV: process.env.NODE_ENV,
+            NEXT_PUBLIC_API_BASE_URL: API_BASE_URL || 'not set'
+          },
+          timestamp: new Date().toISOString()
+        })
+        
         response = await fetch(backendUrl, {
           method: 'POST',
           headers: {
@@ -313,6 +327,18 @@ export async function POST(request: NextRequest) {
         }
       } catch (error) {
         lastError = error as Error
+        // Enhanced error logging with more details
+        console.error('❌ Detailed fetch error:', {
+          endpoint: backendUrl,
+          errorType: error?.constructor?.name || 'Unknown',
+          errorMessage: error instanceof Error ? error.message : 'Unknown error',
+          errorStack: error instanceof Error ? error.stack : 'No stack trace',
+          errorCause: error instanceof Error ? (error as any).cause : undefined,
+          errorCode: (error as any)?.code,
+          errorErrno: (error as any)?.errno,
+          errorSyscall: (error as any)?.syscall,
+          timestamp: new Date().toISOString()
+        })
         console.warn('❌ Failed to login user at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2 } from 'lucide-react'
+import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2, CreditCard, Briefcase, Home } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
 
 export default function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -29,45 +29,82 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         const result = response.data
         
         if (result) {
-          // Transform API data to match component expectations
+          // Keep raw API data - no transformation needed for view
           const apiEmployee = result
           const transformedEmployee = {
             id: apiEmployee.id || resolvedParams.id,
-            name: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || 'N/A',
             employeeId: apiEmployee.employeeId || 'N/A',
+            code: apiEmployee.code || apiEmployee.employeeId || 'N/A',
+            fullName: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || 'N/A',
+            firstName: apiEmployee.firstName || 'N/A',
+            lastName: apiEmployee.lastName || 'N/A',
             email: apiEmployee.email || 'N/A',
             phone: apiEmployee.phone || 'N/A',
+            avatar: apiEmployee.avatar || '👤',
+            
+            // Work Details
             department: apiEmployee.department || 'N/A',
-            position: apiEmployee.designation || apiEmployee.position || 'N/A',
-            store: apiEmployee.workLocation?.storeName || apiEmployee.store || 'N/A',
+            designation: apiEmployee.designation || 'N/A',
+            jobTitle: apiEmployee.jobTitle || apiEmployee.designation || 'N/A',
+            roleFamily: apiEmployee.roleFamily || 'N/A',
+            gradeBand: apiEmployee.gradeBand || apiEmployee.grade_band || 'N/A',
             status: apiEmployee.status === 'active' ? 'Active' : 
                     apiEmployee.status === 'inactive' ? 'Inactive' :
                     apiEmployee.status === 'on-leave' ? 'On Leave' :
                     apiEmployee.status === 'terminated' ? 'Terminated' :
-                    // Fallback for old uppercase format
-                    apiEmployee.status === 'ACTIVE' ? 'Active' : 
-                    apiEmployee.status === 'INACTIVE' ? 'Inactive' :
-                    apiEmployee.status === 'ON_LEAVE' ? 'On Leave' :
-                    apiEmployee.status === 'TERMINATED' ? 'Terminated' : apiEmployee.status || 'Active',
-            joinDate: apiEmployee.doj || apiEmployee.joinDate || 'N/A',
-            avatar: '👤',
-            address: apiEmployee.currentAddress?.lines || 
-                    (apiEmployee.currentAddress ? 
-                      `${apiEmployee.currentAddress.city || ''}, ${apiEmployee.currentAddress.state || ''} ${apiEmployee.currentAddress.pincode || ''}`.trim() 
-                      : 'N/A') || 'N/A',
-            manager: apiEmployee.reportingManager || 'N/A',
-            salary: apiEmployee.salary || '₹0',
+                    apiEmployee.status === 'pending' ? 'Pending' :
+                    'N/A',
+            salary: apiEmployee.salary || 'N/A',
+            
+            // Dates
+            doj: apiEmployee.doj ? new Date(apiEmployee.doj).toLocaleDateString('en-IN') : 'N/A',
+            dob: apiEmployee.dob ? new Date(apiEmployee.dob).toLocaleDateString('en-IN') : 'N/A',
+            confirmationDate: apiEmployee.confirmationDate ? new Date(apiEmployee.confirmationDate).toLocaleDateString('en-IN') : 'N/A',
+            
+            // Reporting
+            reportingManager: apiEmployee.reportingManager || 'N/A',
+            reportingManagerName: apiEmployee.reportingManagerName || 'N/A',
+            
+            // Work Location
+            workLocation: apiEmployee.workLocation || {},
+            storeName: apiEmployee.workLocation?.storeName || 'N/A',
+            storeCity: apiEmployee.workLocation?.city || 'N/A',
+            storeState: apiEmployee.workLocation?.state || 'N/A',
+            storePincode: apiEmployee.workLocation?.pincode || 'N/A',
+            
+            // Address
+            currentAddress: apiEmployee.currentAddress || {},
+            addressLine1: apiEmployee.currentAddress?.lines?.[0] || 'N/A',
+            addressLine2: apiEmployee.currentAddress?.lines?.[1] || '',
+            addressCity: apiEmployee.currentAddress?.city || 'N/A',
+            addressState: apiEmployee.currentAddress?.state || 'N/A',
+            addressPincode: apiEmployee.currentAddress?.pincode || 'N/A',
+            addressCountry: apiEmployee.currentAddress?.country || 'India',
+            
+            // Emergency Contact
+            emergencyContact: apiEmployee.emergencyContact || {},
+            
+            // Statutory
+            uan: apiEmployee.uan || 'N/A',
+            esiNo: apiEmployee.esiNo || 'N/A',
+            panNumber: apiEmployee.panNumber || 'N/A',
+            aadharMasked: apiEmployee.aadharMasked || 'N/A',
+            
+            // Bank Account
+            bankAccount: apiEmployee.bankAccount || {},
+            
+            // Previous Employment
+            previousEmployment: apiEmployee.previousEmployment || {},
+            
+            // Documents
+            documents: apiEmployee.documents || [],
+            
+            // Legacy
             performance: apiEmployee.performance || 4.3,
             attendance: apiEmployee.attendance || 94.2,
             leaves: apiEmployee.leaves || 12,
             training: apiEmployee.training || 8,
-            benefits: apiEmployee.benefits || ['Health Insurance', 'Life Insurance', 'PF'],
-            documents: apiEmployee.documents || ['Offer Letter', 'ID Card', 'Contract'],
-            emergencyContact: apiEmployee.emergencyContact || {
-              name: 'N/A',
-              relationship: 'N/A',
-              phone: 'N/A'
-            }
+            benefits: apiEmployee.benefits || ['Health Insurance', 'Life Insurance', 'PF']
           }
           setEmployee(transformedEmployee)
         } else {
@@ -100,6 +137,8 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">On Leave</Badge>
       case 'Terminated':
         return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">Terminated</Badge>
+      case 'Pending':
+        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">Pending</Badge>
       default:
         return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{status}</Badge>
     }
@@ -172,10 +211,13 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
               </div>
               <div className="flex-1 w-full">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
-                  <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white break-words">{employee.name}</h2>
+                  <div>
+                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white break-words">{employee.fullName}</h2>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">ID: {employee.employeeId}</p>
+                  </div>
                   {getStatusBadge(employee.status)}
                 </div>
-                <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 mb-4 break-words">{employee.position}</p>
+                <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 mb-4 break-words">{employee.designation}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="flex items-start sm:items-center space-x-2">
                     <Mail className="w-4 h-4 text-gray-500 mt-1 sm:mt-0 flex-shrink-0" />
@@ -191,7 +233,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                   </div>
                   <div className="flex items-start sm:items-center space-x-2">
                     <MapPin className="w-4 h-4 text-gray-500 mt-1 sm:mt-0 flex-shrink-0" />
-                    <span className="text-sm sm:text-base text-gray-700 dark:text-gray-300 break-words">{employee.store}</span>
+                    <span className="text-sm sm:text-base text-gray-700 dark:text-gray-300 break-words">{employee.storeName}</span>
                   </div>
                 </div>
               </div>
@@ -201,15 +243,55 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
 
         {/* Tabs */}
         <Tabs defaultValue="overview" className="space-y-4 sm:space-y-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 gap-1 sm:gap-2">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 sm:gap-2">
             <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
-            <TabsTrigger value="performance" className="text-xs sm:text-sm">Performance</TabsTrigger>
+            <TabsTrigger value="work" className="text-xs sm:text-sm">Work Details</TabsTrigger>
+            <TabsTrigger value="statutory" className="text-xs sm:text-sm">Statutory</TabsTrigger>
+            <TabsTrigger value="bank" className="text-xs sm:text-sm">Bank Details</TabsTrigger>
             <TabsTrigger value="documents" className="text-xs sm:text-sm">Documents</TabsTrigger>
             <TabsTrigger value="benefits" className="text-xs sm:text-sm">Benefits</TabsTrigger>
           </TabsList>
 
+          {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-4 sm:space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              {/* Personal Details */}
+              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+                <CardHeader className="p-4 sm:p-6">
+                  <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                    <User className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span>Personal Details</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Full Name:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.fullName}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">First Name:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.firstName}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Last Name:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.lastName}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Date of Birth:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.dob}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Employee ID:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.employeeId}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Code:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.code}</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Employment Details */}
               <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
                 <CardHeader className="p-4 sm:p-6">
                   <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
@@ -219,48 +301,86 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                 </CardHeader>
                 <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
                   <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
-                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Employee ID:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.employeeId}</span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Join Date:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.joinDate}</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.doj}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
-                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Manager:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.manager}</span>
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Confirmation Date:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.confirmationDate}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Department:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.department}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Designation:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.designation}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Reporting Manager:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.reportingManagerName}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Salary:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.salary}</span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
-                <CardHeader className="p-4 sm:p-6">
-                  <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
-                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
-                    <span>Contact Information</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
-                  <div>
-                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400 block mb-1">Address:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.address}</span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
-                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Phone:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.phone}</span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
-                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Email:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.email}</span>
+                    <span className="text-sm sm:text-base font-medium break-words">₹{employee.salary}</span>
                   </div>
                 </CardContent>
               </Card>
             </div>
 
+            {/* Address and Work Location */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              {/* Current Address */}
+              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+                <CardHeader className="p-4 sm:p-6">
+                  <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                    <Home className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span>Current Address</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+                  <div>
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400 block mb-1">Address:</span>
+                    <div className="text-sm sm:text-base font-medium break-words space-y-1">
+                      {employee.addressLine1 !== 'N/A' && <div>{employee.addressLine1}</div>}
+                      {employee.addressLine2 && <div>{employee.addressLine2}</div>}
+                      <div>{employee.addressCity}, {employee.addressState} {employee.addressPincode}</div>
+                      <div>{employee.addressCountry}</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Work Location */}
+              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+                <CardHeader className="p-4 sm:p-6">
+                  <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span>Work Location</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Store:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.storeName}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">City:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.storeCity}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">State:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.storeState}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Pincode:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.storePincode}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Emergency Contact */}
             <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
               <CardHeader className="p-4 sm:p-6">
                 <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
@@ -271,46 +391,151 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
               <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
                 <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                   <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Name:</span>
-                  <span className="text-sm sm:text-base font-medium break-words">{employee.emergencyContact.name}</span>
+                  <span className="text-sm sm:text-base font-medium break-words">{employee.emergencyContact?.name || 'N/A'}</span>
                 </div>
                 <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                   <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Relationship:</span>
-                  <span className="text-sm sm:text-base font-medium break-words">{employee.emergencyContact.relationship}</span>
+                  <span className="text-sm sm:text-base font-medium break-words">{employee.emergencyContact?.relationship || 'N/A'}</span>
                 </div>
                 <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                   <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Phone:</span>
-                  <span className="text-sm sm:text-base font-medium break-words">{employee.emergencyContact.phone}</span>
+                  <span className="text-sm sm:text-base font-medium break-words">{employee.emergencyContact?.phone || 'N/A'}</span>
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
 
-          <TabsContent value="performance" className="space-y-4 sm:space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
-                <CardContent className="p-4 sm:p-6 text-center">
-                  <Award className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-500 mx-auto mb-2" />
-                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Performance</h3>
-                  <p className="text-xl sm:text-2xl font-bold text-yellow-600">{employee.performance}/5</p>
-                </CardContent>
-              </Card>
-              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
-                <CardContent className="p-4 sm:p-6 text-center">
-                  <Clock className="w-6 h-6 sm:w-8 sm:h-8 text-green-500 mx-auto mb-2" />
-                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Attendance</h3>
-                  <p className="text-xl sm:text-2xl font-bold text-green-600">{employee.attendance}%</p>
-                </CardContent>
-              </Card>
-              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg sm:col-span-2 lg:col-span-1">
-                <CardContent className="p-4 sm:p-6 text-center">
-                  <DollarSign className="w-6 h-6 sm:w-8 sm:h-8 text-blue-500 mx-auto mb-2" />
-                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">Salary</h3>
-                  <p className="text-xl sm:text-2xl font-bold text-blue-600">{employee.salary}</p>
-                </CardContent>
-              </Card>
-            </div>
+          {/* Work Details Tab */}
+          <TabsContent value="work" className="space-y-4 sm:space-y-6">
+            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+              <CardHeader className="p-4 sm:p-6">
+                <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                  <Briefcase className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Work Information</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Designation:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.designation}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Job Title:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.jobTitle}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Role Family:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.roleFamily}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Grade Band:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.gradeBand}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Department:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.department}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Status:</span>
+                    <span className="text-sm sm:text-base font-medium">{getStatusBadge(employee.status)}</span>
+                  </div>
+                </div>
+                
+                {employee.previousEmployment?.has_previous_employment && (
+                  <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                    <h4 className="text-base font-semibold mb-3 text-gray-900 dark:text-white">Previous Employment</h4>
+                    <div className="space-y-2">
+                      <div className="flex flex-col sm:flex-row justify-between gap-1">
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Previous Employer:</span>
+                        <span className="text-sm font-medium">{employee.previousEmployment.employer_name}</span>
+                      </div>
+                      <div className="flex flex-col sm:flex-row justify-between gap-1">
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Duration:</span>
+                        <span className="text-sm font-medium">
+                          {new Date(employee.previousEmployment.from_date).toLocaleDateString('en-IN')} to {new Date(employee.previousEmployment.to_date).toLocaleDateString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="flex flex-col sm:flex-row justify-between gap-1">
+                        <span className="text-sm text-gray-600 dark:text-gray-400">Form 16 Available:</span>
+                        <span className="text-sm font-medium">{employee.previousEmployment.form_16_available ? 'Yes' : 'No'}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
+          {/* Statutory Tab */}
+          <TabsContent value="statutory" className="space-y-4 sm:space-y-6">
+            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+              <CardHeader className="p-4 sm:p-6">
+                <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                  <Shield className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Statutory & Compliance Details</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">UAN (EPF):</span>
+                    <span className="text-sm sm:text-base font-medium font-mono">{employee.uan}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">ESI Number:</span>
+                    <span className="text-sm sm:text-base font-medium font-mono">{employee.esiNo}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">PAN Number:</span>
+                    <span className="text-sm sm:text-base font-medium font-mono">{employee.panNumber}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Aadhar (Masked):</span>
+                    <span className="text-sm sm:text-base font-medium font-mono">{employee.aadharMasked}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Bank Details Tab */}
+          <TabsContent value="bank" className="space-y-4 sm:space-y-6">
+            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+              <CardHeader className="p-4 sm:p-6">
+                <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                  <CreditCard className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Bank Account Details</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Account Number:</span>
+                    <span className="text-sm sm:text-base font-medium font-mono">{employee.bankAccount?.accountNumber || 'N/A'}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">IFSC Code:</span>
+                    <span className="text-sm sm:text-base font-medium font-mono">{employee.bankAccount?.ifscCode || 'N/A'}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Bank Name:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.bankAccount?.bankName || 'N/A'}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Branch Name:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.bankAccount?.branchName || 'N/A'}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Account Type:</span>
+                    <span className="text-sm sm:text-base font-medium">{employee.bankAccount?.accountType || 'N/A'}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Documents Tab */}
           <TabsContent value="documents" className="space-y-4 sm:space-y-6">
             <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
               <CardHeader className="p-4 sm:p-6">
@@ -320,27 +545,39 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 sm:p-6 pt-0">
-                <div className="space-y-3">
-                  {employee.documents.map((doc: string, index: number) => (
-                    <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                      <span className="text-sm sm:text-base font-medium break-words flex-1">{doc}</span>
-                      <div className="flex space-x-2 w-full sm:w-auto">
-                        <Button size="sm" variant="outline" className="flex-1 sm:flex-initial text-xs sm:text-sm">
-                          <Download className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                          Download
-                        </Button>
-                        <Button size="sm" variant="outline" className="flex-1 sm:flex-initial text-xs sm:text-sm">
-                          <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                          Share
-                        </Button>
+                {employee.documents && employee.documents.length > 0 ? (
+                  <div className="space-y-3">
+                    {employee.documents.map((doc: any, index: number) => (
+                      <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                        <div className="flex-1">
+                          <span className="text-sm sm:text-base font-medium break-words block">{doc.type || doc}</span>
+                          {doc.uploaded_at && (
+                            <span className="text-xs text-gray-500 dark:text-gray-400">
+                              Uploaded: {new Date(doc.uploaded_at).toLocaleDateString('en-IN')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex space-x-2 w-full sm:w-auto">
+                          <Button size="sm" variant="outline" className="flex-1 sm:flex-initial text-xs sm:text-sm" onClick={() => doc.url && window.open(doc.url)}>
+                            <Download className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                            Download
+                          </Button>
+                          <Button size="sm" variant="outline" className="flex-1 sm:flex-initial text-xs sm:text-sm">
+                            <Share2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                            Share
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">No documents uploaded</p>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
 
+          {/* Benefits Tab */}
           <TabsContent value="benefits" className="space-y-4 sm:space-y-6">
             <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
               <CardHeader className="p-4 sm:p-6">
@@ -351,12 +588,39 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
               </CardHeader>
               <CardContent className="p-4 sm:p-6 pt-0">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  {employee.benefits.map((benefit: string, index: number) => (
+                  {employee.benefits && employee.benefits.map((benefit: string, index: number) => (
                     <div key={index} className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                       <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 flex-shrink-0" />
                       <span className="text-sm sm:text-base font-medium break-words">{benefit}</span>
                     </div>
                   ))}
+                </div>
+                
+                {/* Performance Metrics */}
+                <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                  <h4 className="text-base font-semibold mb-4 text-gray-900 dark:text-white">Performance Metrics</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="text-center p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
+                      <Award className="w-6 h-6 text-yellow-500 mx-auto mb-1" />
+                      <p className="text-xs text-gray-600 dark:text-gray-400">Performance</p>
+                      <p className="text-lg font-bold text-yellow-600">{employee.performance}/5</p>
+                    </div>
+                    <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                      <Clock className="w-6 h-6 text-green-500 mx-auto mb-1" />
+                      <p className="text-xs text-gray-600 dark:text-gray-400">Attendance</p>
+                      <p className="text-lg font-bold text-green-600">{employee.attendance}%</p>
+                    </div>
+                    <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                      <Calendar className="w-6 h-6 text-blue-500 mx-auto mb-1" />
+                      <p className="text-xs text-gray-600 dark:text-gray-400">Leaves</p>
+                      <p className="text-lg font-bold text-blue-600">{employee.leaves}</p>
+                    </div>
+                    <div className="text-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+                      <Award className="w-6 h-6 text-purple-500 mx-auto mb-1" />
+                      <p className="text-xs text-gray-600 dark:text-gray-400">Training</p>
+                      <p className="text-lg font-bold text-purple-600">{employee.training}</p>
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>
