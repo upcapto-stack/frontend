@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 
 // Mock database - In real implementation, this would be connected to actual database
 let attendanceSettings = {

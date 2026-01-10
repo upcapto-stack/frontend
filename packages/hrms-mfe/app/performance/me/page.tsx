@@ -18,7 +18,6 @@ import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 
-// NO MOCK DATA - Real API functions
 const fetchPerformanceMetrics = async (period: string) => {
   try {
     const { apiClient } = await import('@etelios/shared/lib/api-client')

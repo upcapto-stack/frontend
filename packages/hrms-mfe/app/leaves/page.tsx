@@ -33,6 +33,7 @@ import { handleBackToShell } from '@/lib/back-navigation'
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { TokenHandler } from '@/components/TokenHandler'
 
 interface LeaveRequest {
   id: string
@@ -1003,6 +1004,7 @@ export default function LeavesPage() {
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
       </div>
     }>
+      <TokenHandler />
       <LeavesPageContent />
     </Suspense>
   )

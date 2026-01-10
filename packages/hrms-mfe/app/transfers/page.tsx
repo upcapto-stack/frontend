@@ -130,7 +130,6 @@ export default function TransferManagementPage() {
         }
       } catch (error) {
         console.error('Error fetching stores:', error)
-        // NO MOCK DATA - Show empty state
         setStores([])
       }
     }
@@ -164,7 +163,6 @@ export default function TransferManagementPage() {
           setPagination(result.data.pagination)
         }
       } else {
-        // NO MOCK DATA - show empty state
         setTransfers([])
       }
     } catch (error) {

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-// NO MOCK DATA - Real backend API only
 
 // PATCH /api/employees/[id]/status - Update employee status
 export async function PATCH(

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 import { getBackendApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/payroll/salary/adjustments - Get adjustments for employee

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 
 // GET /api/letters/[id]/preview - Preview letter

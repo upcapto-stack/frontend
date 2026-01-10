@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 import { getAuthHeader, createFetchOptions } from '@/lib/api-route-helpers'
@@ -14,7 +13,7 @@ export async function GET(request: NextRequest) {
     const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
     const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '25')
+    const limit = parseInt(searchParams.get('limit') || '100')  // Increased default from 25 to 100
     const search = searchParams.get('search') || ''
     const status = searchParams.get('status') || ''
 
@@ -181,48 +180,51 @@ export async function POST(request: NextRequest) {
     
     console.log('📤 [POST /api/hr/stores] Received request body:', JSON.stringify(body, null, 2))
     
-    // Transform frontend format to backend format
-    // Frontend sends: { name, code, address: { street, city, state, zipCode }, contact: { phone, email }, googleMapsUrl }
-    // Backend expects: { name, code, address (string or object), phone, email, ... }
-    const backendPayload: any = {
-      name: body.name,
-      code: body.code,
-      storeCode: body.code,
-      // Transform address
-      address: typeof body.address === 'string' 
-        ? body.address 
-        : body.address?.street 
-          ? `${body.address.street}, ${body.address.city || ''}, ${body.address.state || ''} ${body.address.zipCode || ''}`.trim()
-          : body.address,
-      // Extract contact info
-      phone: body.contact?.phone || body.phone,
-      email: body.contact?.email || body.email,
-      // Address components
-      city: body.address?.city || body.city,
-      state: body.address?.state || body.state,
-      pincode: body.address?.zipCode || body.address?.pincode || body.pincode,
-      country: body.address?.country || body.country || 'India',
-      // Coordinates
-      latitude: body.coordinates?.latitude || body.latitude,
-      longitude: body.coordinates?.longitude || body.longitude,
-      // Google Maps URL
-      googleMapsUrl: body.googleMapsUrl || body.google_maps_url,
-      // Status
-      status: body.status || 'ACTIVE',
-      // Geofence
-      geofenceRadius: body.geofenceRadius || 100
-    }
+    // Forward EXACTLY as received - minimal transformation
+    // Console script works with this exact format, so we forward as-is
+    const backendPayload = { ...body }
     
-    // Validate required fields
+    console.log('🔄 [POST /api/hr/stores] Forwarding to backend:', JSON.stringify(backendPayload, null, 2))
+    
+    // Validate required fields (as per backend documentation)
     if (!backendPayload.name || !backendPayload.code) {
-      console.error('❌ [POST /api/hr/stores] Validation failed: Missing name or code')
+      console.error('❌ [POST /api/hr/stores] Validation failed: Missing required fields')
       return NextResponse.json(
-        { success: false, error: 'Missing required fields: name and code are required' },
+        { 
+          success: false, 
+          error: 'Missing required fields',
+          message: 'name and code are required fields',
+          _debug: {
+            receivedFields: Object.keys(body),
+            missingFields: [
+              !backendPayload.name && 'name',
+              !backendPayload.code && 'code'
+            ].filter(Boolean)
+          }
+        },
         { status: 400 }
       )
     }
     
-    console.log('📤 [POST /api/hr/stores] Transformed payload:', JSON.stringify(backendPayload, null, 2))
+    // Validate address required fields
+    if (!backendPayload.address?.street || !backendPayload.address?.city) {
+      console.error('❌ [POST /api/hr/stores] Validation failed: Missing required address fields')
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: 'Missing required address fields',
+          message: 'address.street and address.city are required fields',
+          _debug: {
+            receivedAddress: body.address,
+            missingFields: [
+              !backendPayload.address?.street && 'address.street',
+              !backendPayload.address?.city && 'address.city'
+            ].filter(Boolean)
+          }
+        },
+        { status: 400 }
+      )
+    }
 
     // Try to create via backend API
     const possibleEndpoints = [
@@ -240,8 +242,9 @@ export async function POST(request: NextRequest) {
       try {
         console.log(`🔍 [POST /api/hr/stores] Trying backend endpoint: ${backendUrl}`)
         
-        const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-        console.log(`  - Auth header: ${authHeader ? 'Present' : 'Missing'}`)
+        // Get auth header from request
+        const authHeader = getAuthHeader(request)
+        console.log(`🔑 [POST /api/hr/stores] Auth header: ${authHeader ? 'Present (' + authHeader.substring(0, 20) + '...)' : 'MISSING!'}`)
         
         response = await fetch(backendUrl, {
           method: 'POST',
@@ -291,6 +294,13 @@ export async function POST(request: NextRequest) {
               }, { status: response.status })
             }
             // For 500/503, try next endpoint
+            if (response.status === 500 || response.status === 503) {
+              console.error(`❌ [POST /api/hr/stores] Backend returned ${response.status}:`, result)
+              console.error(`   This is a backend server error. Check backend logs for details.`)
+              console.error(`   Error message: ${result.message}`)
+              // Still try next endpoint
+              continue
+            }
             continue
           }
         } else {
@@ -327,19 +337,32 @@ export async function POST(request: NextRequest) {
     console.error(`  - Last response status: ${lastResponseStatus}`)
     console.error(`  - Last response preview: ${lastResponseText}`)
     
+    // Provide better error message based on status
+    let errorMessage = 'Backend API is unavailable. Please try again later.'
+    if (lastResponseStatus === 500) {
+      errorMessage = 'Backend server error. Please check backend logs and database connection.'
+    } else if (lastResponseStatus === 400) {
+      errorMessage = 'Invalid data sent to backend. Please check field values.'
+    } else if (lastResponseStatus === 401 || lastResponseStatus === 403) {
+      errorMessage = 'Authentication failed. Please login again.'
+    }
+    
     return NextResponse.json(
       { 
         success: false, 
         error: 'Failed to create store in backend', 
-        message: lastError?.message || 'Backend API is unavailable. Please try again later.',
+        message: errorMessage,
         _debug: {
           triedEndpoints: possibleEndpoints,
           lastError: lastError?.message,
           lastResponseStatus,
-          lastResponsePreview: lastResponseText
+          lastResponsePreview: lastResponseText,
+          suggestion: lastResponseStatus === 500 
+            ? 'Check backend server logs for detailed error' 
+            : 'Try again or contact support'
         }
       },
-      { status: 503 }
+      { status: lastResponseStatus || 503 }
     )
 
   } catch (error) {

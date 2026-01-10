@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader } from '@/lib/api-route-helpers'
 // API Configuration
 
 // GET /api/hr/stores/:id - Get store by ID
@@ -35,15 +35,16 @@ export async function GET(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch store from backend endpoint')
+        console.log('🔍 [GET /api/hr/stores/:id] Trying backend endpoint:', backendUrl)
+        
+        const authHeader = getAuthHeader(request)
+        console.log(`🔑 [GET] Auth header: ${authHeader ? 'Present' : 'MISSING!'}`)
         
         response = await fetch(backendUrl, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
+            ...(authHeader ? { 'Authorization': authHeader } : {}),
             ...(request.headers.get('x-tenant-id') && {
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
             })
@@ -133,15 +134,16 @@ export async function PUT(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to update store at backend endpoint')
+        console.log('🔍 [PUT /api/hr/stores/:id] Trying backend endpoint:', backendUrl)
+        
+        const authHeader = getAuthHeader(request)
+        console.log(`🔑 [PUT] Auth header: ${authHeader ? 'Present' : 'MISSING!'}`)
         
         response = await fetch(backendUrl, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
+            ...(authHeader ? { 'Authorization': authHeader } : {}),
             ...(request.headers.get('x-tenant-id') && {
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
             })
@@ -231,15 +233,16 @@ export async function DELETE(
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to delete store at backend endpoint')
+        console.log('🔍 [DELETE /api/hr/stores/:id] Trying backend endpoint:', backendUrl)
+        
+        const authHeader = getAuthHeader(request)
+        console.log(`🔑 [DELETE] Auth header: ${authHeader ? 'Present' : 'MISSING!'}`)
         
         response = await fetch(backendUrl, {
           method: 'DELETE',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
+            ...(authHeader ? { 'Authorization': authHeader } : {}),
             ...(request.headers.get('x-tenant-id') && {
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
             })

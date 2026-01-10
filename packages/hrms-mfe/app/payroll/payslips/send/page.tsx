@@ -102,7 +102,6 @@ export default function SendPayslipsPage() {
     }
   ]
 
-  // NO MOCK DATA - departments will be fetched from API
   const [departments, setDepartments] = useState<string[]>(['All'])
   const filteredEmployees = employees.filter(emp => {
     const matchesSearch = emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||

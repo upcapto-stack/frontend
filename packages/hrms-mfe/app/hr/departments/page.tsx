@@ -105,7 +105,6 @@ export default function DepartmentsPage() {
     }
   }
 
-  // NO MOCK DATA - Calculate stats from real data
   const departmentStats = [
     {
       title: 'Total Departments',

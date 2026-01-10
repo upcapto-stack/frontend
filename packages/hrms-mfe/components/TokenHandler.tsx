@@ -1,0 +1,95 @@
+'use client'
+
+import { useEffect } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
+import { useAuth, useAuthStore } from '@etelios/shared'
+
+/**
+ * Token Handler Component
+ * 
+ * Handles token reception from URL params (cross-origin navigation from Shell)
+ * - Extracts token, user, and refreshToken from URL
+ * - Stores in localStorage
+ * - Updates Zustand auth store
+ * - Removes sensitive data from URL
+ * 
+ * Usage: Add to any page that can receive tokens via URL params
+ * <TokenHandler />
+ */
+export function TokenHandler() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const { setAuth } = useAuth()
+  
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    // Use window.location.search as fallback if searchParams is not ready
+    let urlParams: URLSearchParams
+    try {
+      urlParams = searchParams ? searchParams : new URLSearchParams(window.location.search)
+    } catch (e) {
+      urlParams = new URLSearchParams(window.location.search)
+    }
+    
+    const tokenFromUrl = urlParams.get('token')
+    const userFromUrl = urlParams.get('user')
+    const refreshTokenFromUrl = urlParams.get('refreshToken')
+    
+    // Only process if token exists in URL
+    if (!tokenFromUrl || tokenFromUrl.length < 20 || tokenFromUrl.includes('mock') || tokenFromUrl.startsWith('mock-')) {
+      return
+    }
+    
+    console.log('✅ [TokenHandler] Token received from URL params')
+    
+    // Store token in localStorage
+    localStorage.setItem('access_token', tokenFromUrl)
+    
+    // Process user data
+    let user: any = null
+    if (userFromUrl) {
+      try {
+        const userDataDecoded = atob(decodeURIComponent(userFromUrl))
+        user = JSON.parse(userDataDecoded)
+        localStorage.setItem('user_data', JSON.stringify(user))
+        localStorage.setItem('userData', JSON.stringify(user)) // Legacy support
+        console.log('✅ [TokenHandler] User data decoded and stored')
+      } catch (e) {
+        console.error('❌ [TokenHandler] Error decoding user data:', e)
+      }
+    }
+    
+    // Process refresh token
+    let refreshToken: string | null = null
+    if (refreshTokenFromUrl && !refreshTokenFromUrl.includes('mock') && !refreshTokenFromUrl.startsWith('mock-')) {
+      refreshToken = refreshTokenFromUrl
+      localStorage.setItem('refresh_token', refreshToken)
+      console.log('✅ [TokenHandler] Refresh token stored')
+    }
+    
+    // Update Zustand store
+    if (user && user.email) {
+      setAuth(user, tokenFromUrl, refreshToken || '')
+      console.log('✅ [TokenHandler] Zustand store updated')
+    }
+    
+    // Remove sensitive data from URL
+    const currentUrl = new URL(window.location.href)
+    currentUrl.searchParams.delete('token')
+    currentUrl.searchParams.delete('user')
+    currentUrl.searchParams.delete('refreshToken')
+    
+    const newUrl = currentUrl.pathname + currentUrl.search + currentUrl.hash
+    window.history.replaceState({}, '', newUrl)
+    console.log('🔒 [TokenHandler] Tokens removed from URL')
+    
+    // Force a gentle re-render by using router.replace
+    // This ensures components see the clean URL
+    setTimeout(() => {
+      router.replace(newUrl, { scroll: false })
+    }, 100)
+  }, []) // Empty deps - only run once on mount
+  
+  return null // This is a utility component, no UI
+}

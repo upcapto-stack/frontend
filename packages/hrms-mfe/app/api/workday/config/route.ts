@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 
 /**
  * Workday Configuration API

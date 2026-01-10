@@ -58,7 +58,6 @@ export default function LeaveApprovalsPage() {
   }, [selectedStatus, selectedLeaveType, selectedEmployee, selectedDate])
 
   const statuses = ['All', 'Pending', 'Approved', 'Rejected']
-  // NO MOCK DATA - leaveTypes will be fetched from API
   const [leaveTypes, setLeaveTypes] = useState<string[]>(['All'])
   const employees = ['All Employees', 'John Doe', 'Jane Smith', 'Bob Wilson', 'Alice M.', 'Mike R.']
 

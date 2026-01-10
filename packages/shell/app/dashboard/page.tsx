@@ -68,10 +68,10 @@ const fetchAttendanceStats = async (employeeId: string) => {
   const result = await workforceApi.getAttendanceStats(employeeId)
   if (result.success) return result.data
   return {
-    today: { status: 'Present', checkIn: '09:12', checkOut: null, hours: 0 },
-    weekly: { present: 5, total: 5, late: 1, early: 0 },
-    monthly: { present: 20, total: 22, late: 3, early: 1 },
-    regularityScore: 92
+    today: { status: 'Not Available', checkIn: null, checkOut: null, hours: 0 },
+    weekly: { present: 0, total: 0, late: 0, early: 0 },
+    monthly: { present: 0, total: 0, late: 0, early: 0 },
+    regularityScore: 0
   }
 }
 
@@ -79,13 +79,13 @@ const fetchPerformance = async (employeeId: string) => {
   const result = await workforceApi.getPerformance(employeeId)
   if (result.success) return result.data
   return {
-    score: 78,
-    rating: 4.2,
-    lastReview: '2024-01-15',
-    nextReview: '2024-04-15',
-    xpScore: 78,
-    level: 4,
-    trends: [60, 65, 70, 75, 80, 78, 79] // Weekly trend data
+    score: 0,
+    rating: 0,
+    lastReview: null,
+    nextReview: null,
+    xpScore: 0,
+    level: 0,
+    trends: []
   }
 }
 
@@ -94,10 +94,8 @@ const fetchRoster = async (employeeId: string) => {
   const result = await workforceApi.getRoster(employeeId, today)
   if (result.success && result.data?.[0]) return result.data[0]
   return {
-    today: { shiftStart: '09:00', shiftEnd: '18:00', storeName: 'Store A' },
-    upcoming: [
-      { date: new Date(Date.now() + 86400000).toISOString().split('T')[0], shiftStart: '10:00', shiftEnd: '19:00', storeName: 'Store A' }
-    ]
+    today: { shiftStart: null, shiftEnd: null, storeName: 'Not Assigned' },
+    upcoming: []
   }
 }
 
@@ -105,10 +103,10 @@ const fetchPayroll = async (employeeId: string) => {
   const result = await workforceApi.getPayrollPreview(employeeId)
   if (result.success) return result.data
   return {
-    grossSalary: 50000,
-    deductions: 5000,
-    netSalary: 32500,
-    nextPayout: '2024-01-30',
+    grossSalary: 0,
+    deductions: 0,
+    netSalary: 0,
+    nextPayout: null,
     earnings: [],
     deductionsList: []
   }
@@ -124,23 +122,16 @@ const fetchTimeTracking = async (employeeId: string) => {
 const fetchTasks = async (employeeId: string) => {
   const result = await workforceApi.getTasks(employeeId)
   if (result.success) return result.data || []
-  return [
-    { id: '1', title: 'Complete daily sales report', status: 'IN_PROGRESS', priority: 'HIGH', dueAt: new Date().toISOString() },
-    { id: '2', title: 'Attend briefing call', status: 'ASSIGNED', priority: 'MEDIUM', dueAt: new Date().toISOString() }
-  ]
+  return []
 }
 
 const fetchGoals = async (employeeId: string) => {
   return {
-    assigned: 5,
-    completed: 2,
-    inProgress: 2,
-    pending: 1,
-    goals: [
-      { id: '1', title: 'Close 5 Leads', progress: 60, status: 'in-progress' },
-      { id: '2', title: 'Improve TAT', progress: 30, status: 'in-progress' },
-      { id: '3', title: 'Team Collaboration', progress: 80, status: 'in-progress' }
-    ]
+    assigned: 0,
+    completed: 0,
+    inProgress: 0,
+    pending: 0,
+    goals: []
   }
 }
 
@@ -148,17 +139,17 @@ const fetchLeaves = async (employeeId: string) => {
   const balanceResult = await workforceApi.getLeaveBalance(employeeId)
   const applicationsResult = await workforceApi.getLeaveApplications(employeeId)
   return {
-    balance: balanceResult.success ? balanceResult.data : { casualLeave: { available: 6 }, sickLeave: { available: 2 } },
+    balance: balanceResult.success ? balanceResult.data : { casualLeave: { available: 0 }, sickLeave: { available: 0 } },
     recent: applicationsResult.success ? (applicationsResult.data || []).slice(0, 3) : []
   }
 }
 
 const fetchNotifications = async () => {
   return {
-    system: 2,
-    hr: 1,
-    department: 3,
-    total: 6
+    system: 0,
+    hr: 0,
+    department: 0,
+    total: 0
   }
 }
 
@@ -231,6 +222,13 @@ export default function DashboardPage() {
   const router = useRouter()
   const { activeTimer } = useTimerStore()
   const HRMS_URL = getHRMSUrl()
+  
+  // Client-side mounted state to prevent hydration mismatch
+  const [isMounted, setIsMounted] = useState(false)
+  
+  useEffect(() => {
+    setIsMounted(true)
+  }, [])
   
   // Punch In/Out Modal State
   const [showPunchModal, setShowPunchModal] = useState(false)
@@ -686,7 +684,7 @@ export default function DashboardPage() {
   // Don't block entire dashboard on isAuthReady
 
   // Show loading skeleton only for data, not entire page
-  if (authLoading) {
+  if (authLoading || !isMounted) {
     return (
       <Layout>
         <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
@@ -694,8 +692,8 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-gray-200 dark:border-slate-700">
-                  <Skeleton className="h-4 w-1/2 mb-2 bg-gray-200 dark:bg-slate-700" />
-                  <Skeleton className="h-8 w-1/3 bg-gray-200 dark:bg-slate-700" />
+                  <div className="h-4 w-1/2 mb-2 bg-gray-200 dark:bg-slate-700 rounded animate-pulse" />
+                  <div className="h-8 w-1/3 bg-gray-200 dark:bg-slate-700 rounded animate-pulse" />
                 </div>
               ))}
             </div>
@@ -708,7 +706,7 @@ export default function DashboardPage() {
   // Render dashboard shell immediately, data loads optimistically
   if (!isAuthenticated || !user) {
     // Only block if definitely not authenticated (after isReady)
-    if (isAuthReady) {
+    if (isAuthReady && isMounted) {
       return null
     }
     // Otherwise show loading (auth still hydrating)
@@ -716,12 +714,12 @@ export default function DashboardPage() {
       <Layout>
         <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
           <div className="max-w-[1300px] mx-auto p-6">
-            <Skeleton className="h-8 w-1/3 mb-4" />
+            <div className="h-8 w-1/3 mb-4 bg-gray-200 dark:bg-slate-700 rounded animate-pulse" />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="bg-white dark:bg-slate-800 rounded-lg p-4 border border-gray-200 dark:border-slate-700">
-                  <Skeleton className="h-4 w-1/2 mb-2 bg-gray-200 dark:bg-slate-700" />
-                  <Skeleton className="h-8 w-1/3 bg-gray-200 dark:bg-slate-700" />
+                  <div className="h-4 w-1/2 mb-2 bg-gray-200 dark:bg-slate-700 rounded animate-pulse" />
+                  <div className="h-8 w-1/3 bg-gray-200 dark:bg-slate-700 rounded animate-pulse" />
                 </div>
               ))}
             </div>
@@ -843,7 +841,9 @@ export default function DashboardPage() {
               Casual: {leaves?.balance?.casualLeave?.available || 0} • Sick: {leaves?.balance?.sickLeave?.available || 0}
             </KPICard>
             <KPICard title="Shift Today">
-              {roster?.today?.shiftStart || '09:00'} — {roster?.today?.shiftEnd || '18:00'} • {roster?.today?.storeName || 'Store A'}
+              {roster?.today?.shiftStart && roster?.today?.shiftEnd 
+                ? `${roster.today.shiftStart} — ${roster.today.shiftEnd} • ${roster.today.storeName || 'No Store Assigned'}` 
+                : 'No shift assigned'}
             </KPICard>
             <KPICard title="Tasks Summary">
               {dueTasks.length} Due • {completedTasks.length} Completed
@@ -903,11 +903,11 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-center gap-2 mb-1">
                       <Zap className="h-5 w-5 text-yellow-300 animate-pulse" />
                       <div className="text-4xl font-extrabold text-white drop-shadow-lg">
-                        {performance?.xpScore || performance?.score || 78}
+                        {performance?.xpScore || performance?.score || 0}
                       </div>
                     </div>
                     <div className="text-xs font-semibold text-yellow-100 uppercase tracking-wider">XP Score</div>
-                    <div className="mt-2 text-xs text-white/80">Level {Math.floor((performance?.xpScore || performance?.score || 78) / 10)}</div>
+                    <div className="mt-2 text-xs text-white/80">Level {Math.floor((performance?.xpScore || performance?.score || 0) / 10) || 0}</div>
                   </div>
                 </div>
               </div>
@@ -927,7 +927,7 @@ export default function DashboardPage() {
                     ))}
                   </div>
                   <div className="relative z-10 flex items-end gap-2 w-full h-full">
-                    {(performance?.trends || [60, 65, 70, 75, 80, 78, 79]).map((v, i) => {
+                    {(performance?.trends && performance.trends.length > 0 ? performance.trends : []).map((v, i) => {
                       const colors = [
                         'from-blue-500 via-cyan-500 to-teal-500',
                         'from-purple-500 via-pink-500 to-rose-500',
@@ -983,13 +983,13 @@ export default function DashboardPage() {
                     <span className="text-sm font-semibold text-gray-900 dark:text-slate-200">Level Progress</span>
                   </div>
                   <div className="text-xs font-bold text-purple-600 dark:text-purple-300">
-                    {performance?.xpScore || performance?.score || 78}% Complete
+                    {performance?.xpScore || performance?.score || 0}% Complete
                   </div>
                 </div>
                 <div className="relative w-full h-4 bg-gray-200 dark:bg-slate-700/50 rounded-full overflow-hidden border border-gray-300 dark:border-slate-600">
                   <div 
                     className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500 transition-all duration-1000 ease-out relative overflow-hidden" 
-                    style={{ width: `${performance?.xpScore || performance?.score || 78}%` }}
+                    style={{ width: `${performance?.xpScore || performance?.score || 0}%` }}
                   >
                     {/* Animated shine effect */}
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer"></div>
@@ -999,12 +999,12 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center justify-between mt-2">
                   <div className="text-xs text-gray-600 dark:text-slate-400">
-                    <span className="font-semibold text-purple-600 dark:text-purple-300">Level {Math.floor((performance?.xpScore || performance?.score || 78) / 10)}</span>
+                    <span className="font-semibold text-purple-600 dark:text-purple-300">Level {Math.floor((performance?.xpScore || performance?.score || 0) / 10) || 0}</span>
                     <span className="mx-2">→</span>
-                    <span className="font-semibold text-pink-600 dark:text-pink-300">Level {Math.floor((performance?.xpScore || performance?.score || 78) / 10) + 1}</span>
+                    <span className="font-semibold text-pink-600 dark:text-pink-300">Level {(Math.floor((performance?.xpScore || performance?.score || 0) / 10) || 0) + 1}</span>
                   </div>
                   <div className="text-xs text-gray-600 dark:text-slate-400">
-                    {100 - (performance?.xpScore || performance?.score || 78)} XP to next level
+                    {100 - (performance?.xpScore || performance?.score || 0)} XP to next level
                   </div>
                 </div>
                 {/* Motivational message */}
@@ -1023,10 +1023,14 @@ export default function DashboardPage() {
             {/* ROSTER */}
             <ModuleCard title="Shift & Roster">
               <div className="text-sm text-gray-700 dark:text-slate-300 mb-1">
-                Next Shift: {roster?.upcoming?.[0]?.shiftStart || roster?.today?.shiftStart || '10:00'} – {roster?.upcoming?.[0]?.shiftEnd || roster?.today?.shiftEnd || '19:00'}
+                Next Shift: {roster?.upcoming?.[0]?.shiftStart && roster?.upcoming?.[0]?.shiftEnd 
+                  ? `${roster.upcoming[0].shiftStart} – ${roster.upcoming[0].shiftEnd}` 
+                  : roster?.today?.shiftStart && roster?.today?.shiftEnd
+                  ? `${roster.today.shiftStart} – ${roster.today.shiftEnd}`
+                  : 'No shift assigned'}
               </div>
               <div className="text-xs text-gray-600 dark:text-slate-400 mb-3">
-                Location: {roster?.upcoming?.[0]?.storeName || roster?.today?.storeName || 'Store A'}
+                Location: {roster?.upcoming?.[0]?.storeName || roster?.today?.storeName || 'Not Assigned'}
               </div>
               <Button 
                 variant="outline"
@@ -1066,10 +1070,10 @@ export default function DashboardPage() {
             {/* PAYROLL */}
             <ModuleCard title="Payroll">
               <div className="text-sm text-gray-700 dark:text-slate-300 mb-1">
-                Next Payout: {payroll?.nextPayout ? new Date(payroll.nextPayout).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : '30 Jan'}
+                Next Payout: {payroll?.nextPayout ? new Date(payroll.nextPayout).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : 'Not scheduled'}
               </div>
               <div className="text-xs text-gray-600 dark:text-slate-400 mb-3">
-                Last Net Pay: ₹{payroll?.netSalary?.toLocaleString('en-IN') || '32,500'}
+                Last Net Pay: {payroll?.netSalary ? `₹${payroll.netSalary.toLocaleString('en-IN')}` : '₹0'}
               </div>
               <Button 
                 variant="outline"
@@ -1085,11 +1089,16 @@ export default function DashboardPage() {
             {/* DOCUMENTS */}
             <ModuleCard title="Documents & Announcements">
               <div className="text-sm text-gray-700 dark:text-slate-300 mb-2">
-                {notifications?.total ? `${notifications.total} new circulars available` : 'New circulars available'}
+                {notifications?.total > 0 ? `${notifications.total} new circulars available` : 'No new circulars'}
               </div>
               <ul className="mt-2 text-xs space-y-1 mb-3">
-                <li className="text-gray-600 dark:text-slate-400">- Holiday List 2025</li>
-                <li className="text-gray-600 dark:text-slate-400">- Policy Update v2.1</li>
+                {notifications?.total > 0 ? (
+                  <>
+                    <li className="text-gray-600 dark:text-slate-400">- Check documents section for updates</li>
+                  </>
+                ) : (
+                  <li className="text-gray-600 dark:text-slate-400">- No announcements at this time</li>
+                )}
               </ul>
               <Button 
                 variant="outline"
@@ -1125,13 +1134,15 @@ export default function DashboardPage() {
                 <div>
                   <span className="text-gray-600 dark:text-gray-400">Shift Time:</span>
                   <p className="font-medium text-gray-900 dark:text-white">
-                    {roster.today?.shiftStart || '09:00'} - {roster.today?.shiftEnd || '18:00'}
+                    {roster?.today?.shiftStart && roster?.today?.shiftEnd 
+                      ? `${roster.today.shiftStart} - ${roster.today.shiftEnd}` 
+                      : 'Not assigned'}
                   </p>
                 </div>
                 <div>
                   <span className="text-gray-600 dark:text-gray-400">Location:</span>
                   <p className="font-medium text-gray-900 dark:text-white">
-                    {roster.today?.storeName || 'Store A'}
+                    {roster?.today?.storeName || 'Not assigned'}
                   </p>
                 </div>
               </div>

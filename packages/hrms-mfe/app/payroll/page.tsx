@@ -43,7 +43,6 @@ function PayrollDashboardContent() {
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
-  // NO MOCK DATA - Will be populated from API
   const [payrollStats, setPayrollStats] = useState({
     totalEmployees: 0,
     processedThisMonth: 0,
@@ -73,7 +72,6 @@ function PayrollDashboardContent() {
     setUserRole(role)
     setEmployeeId(empId)
   }, [])
-  // NO MOCK DATA - Will be populated from API
   const [recentActivity, setRecentActivity] = useState<Array<{
     id: number
     type: string
@@ -88,7 +86,6 @@ function PayrollDashboardContent() {
     action: string
     actionLink: string
   }>>([])
-  // NO MOCK DATA - Will be populated from API
   const [payrollStatus, setPayrollStatus] = useState({
     processed: 0,
     pending: 0,
@@ -104,7 +101,6 @@ function PayrollDashboardContent() {
         // Fetch payroll stats
         const statsResult = await getPayrollStats()
         if (statsResult.success && statsResult.data) {
-          // NO MOCK DATA - Use actual API data or 0
           setPayrollStats({
             totalEmployees: statsResult.data.total_employees || 0,
             processedThisMonth: statsResult.data.processed_this_month || 0,

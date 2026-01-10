@@ -272,7 +272,6 @@ export default function PayrollApprovalsPage() {
     }
   }
 
-  // NO MOCK DATA - departments will be fetched from API
   const [departments, setDepartments] = useState<string[]>(['All'])
   const statuses = ['all', 'pending', 'approved', 'rejected']
   const currentYear = new Date().getFullYear()

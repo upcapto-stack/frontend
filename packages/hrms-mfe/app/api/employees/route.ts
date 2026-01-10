@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 import { USE_MOCK_API } from '@/lib/api-config'
 import { getHrApiUrl, getBackendApiUrl, getApiBaseUrl } from '@/lib/api-config-helper'
 
-// NO MOCK DATA - Real backend API only
 // API Configuration - Uses environment variables ONLY (no hardcoded URLs)
 const USE_MOCK = USE_MOCK_API // Use the global constant (forced to false)
 

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 import { getBackendApiUrl } from '@/lib/api-config-helper'
 
 // API Configuration - Uses environment variables ONLY (no hardcoded URLs)

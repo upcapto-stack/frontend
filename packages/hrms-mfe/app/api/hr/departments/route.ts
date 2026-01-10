@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 import { getHrApiUrl, getBackendApiUrl } from '@/lib/api-config-helper'
 import { getAuthHeader, createFetchOptions, handleApiError } from '@/lib/api-route-helpers'
 

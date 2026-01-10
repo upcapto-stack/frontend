@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-// NO MOCK DATA - Real backend API only
 
 // GET /api/attendance/leave - Get leave requests
 export async function GET(request: NextRequest) {

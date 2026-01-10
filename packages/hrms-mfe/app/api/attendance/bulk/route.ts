@@ -4,7 +4,6 @@ import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } fro
 // API Configuration - Uses environment variables
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-// NO MOCK DATA - Real backend API only
 
 // POST /api/attendance/bulk - Bulk attendance operations
 export async function POST(request: NextRequest) {

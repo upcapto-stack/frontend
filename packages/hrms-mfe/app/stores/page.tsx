@@ -16,6 +16,12 @@ export default function StoreManagementPage() {
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [showForm, setShowForm] = useState(false)
+  
+  // Filter states
+  const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [filterType, setFilterType] = useState<string>('all')
+  const [filterCity, setFilterCity] = useState<string>('')
+  const [filterState, setFilterState] = useState<string>('all')
   const [formData, setFormData] = useState({
     name: '',
     code: '',
@@ -35,7 +41,9 @@ export default function StoreManagementPage() {
     coordinates: {
       latitude: 0,
       longitude: 0
-    }
+    },
+    store_type: 'retail',
+    status: 'active'
   })
 
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -214,8 +222,29 @@ export default function StoreManagementPage() {
                          (store.code || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (store.address?.city || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (store.address?.state || '').toLowerCase().includes(searchTerm.toLowerCase())
-    return matchesSearch
+    
+    // Filter by status
+    const matchesStatus = filterStatus === 'all' || 
+                         (store.status || '').toLowerCase() === filterStatus.toLowerCase()
+    
+    // Filter by store type
+    const matchesType = filterType === 'all' || 
+                       (store.store_type || '').toLowerCase() === filterType.toLowerCase()
+    
+    // Filter by city
+    const matchesCity = !filterCity || 
+                       (store.address?.city || '').toLowerCase().includes(filterCity.toLowerCase())
+    
+    // Filter by state
+    const matchesState = filterState === 'all' || 
+                        (store.address?.state || '').toLowerCase() === filterState.toLowerCase()
+    
+    return matchesSearch && matchesStatus && matchesType && matchesCity && matchesState
   })
+  
+  // Get unique cities and states from stores for filter options
+  const uniqueCities = Array.from(new Set(stores.map(store => store.address?.city).filter(Boolean)))
+  const uniqueStates = Array.from(new Set(stores.map(store => store.address?.state).filter(Boolean)))
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -235,17 +264,99 @@ export default function StoreManagementPage() {
     }
   }
 
+  // Phone number validation (simple - no auto-formatting)
+  const handlePhoneChange = (value: string) => {
+    // Just store whatever user types, validate on submit
+    setFormData(prev => ({
+      ...prev,
+      contact: { ...prev.contact, phone: value }
+    }))
+    
+    // Clear error when typing
+    if (errors.phone) {
+      setErrors(prev => ({ ...prev, phone: '' }))
+    }
+  }
+
   const validateForm = () => {
     const newErrors: Record<string, string> = {}
 
-    if (!formData.name) newErrors.name = 'Store name is required'
+    // Required fields (as per backend documentation)
+    if (!formData.name) {
+      newErrors.name = 'Store name is required'
+    } else if (formData.name.length < 2 || formData.name.length > 100) {
+      newErrors.name = 'Store name must be 2-100 characters'
+    }
+    
     if (!formData.code) newErrors.code = 'Store code is required'
     if (!formData.address.street) newErrors.street = 'Street address is required'
     if (!formData.address.city) newErrors.city = 'City is required'
-    if (!formData.address.state) newErrors.state = 'State is required'
-    if (!formData.address.zipCode) newErrors.zipCode = 'Pincode is required'
-    if (!formData.contact.phone) newErrors.phone = 'Phone is required'
-    if (!formData.contact.email) newErrors.email = 'Email is required'
+    
+    // Store code validation (2-20 chars, uppercase alphanumeric)
+    if (formData.code) {
+      if (formData.code.length < 2 || formData.code.length > 20) {
+        newErrors.code = 'Store code must be 2-20 characters'
+      } else if (!/^[A-Z0-9-_]+$/i.test(formData.code)) {
+        newErrors.code = 'Store code must be alphanumeric (letters, numbers, hyphens, underscores only)'
+      }
+    }
+    
+    // Address field max length validations
+    if (formData.address.street && formData.address.street.length > 200) {
+      newErrors.street = 'Street address must not exceed 200 characters'
+    }
+    
+    if (formData.address.city && formData.address.city.length > 100) {
+      newErrors.city = 'City name must not exceed 100 characters'
+    }
+    
+    if (formData.address.state && formData.address.state.length > 100) {
+      newErrors.state = 'State name must not exceed 100 characters'
+    }
+    
+    // Coordinate range validation
+    if (formData.coordinates.latitude !== 0) {
+      if (formData.coordinates.latitude < -90 || formData.coordinates.latitude > 90) {
+        newErrors.coordinates = 'Latitude must be between -90 and 90'
+      }
+    }
+    
+    if (formData.coordinates.longitude !== 0) {
+      if (formData.coordinates.longitude < -180 || formData.coordinates.longitude > 180) {
+        newErrors.coordinates = 'Longitude must be between -180 and 180'
+      }
+    }
+    
+    // Geofence radius validation (10-1000 meters)
+    if (formData.geofenceRadius < 10 || formData.geofenceRadius > 1000) {
+      newErrors.geofenceRadius = 'Geofence radius must be between 10-1000 meters'
+    }
+    
+    // Phone validation - accept 10 digits with optional +91 prefix
+    if (formData.contact.phone) {
+      const digitsOnly = formData.contact.phone.replace(/\D/g, '')
+      const cleanDigits = digitsOnly.startsWith('91') && digitsOnly.length > 10 
+        ? digitsOnly.slice(2) 
+        : digitsOnly
+      
+      if (cleanDigits.length !== 10) {
+        newErrors.phone = 'Phone number must be exactly 10 digits'
+      }
+    }
+    
+    // Email validation - only if provided
+    if (formData.contact.email) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.contact.email)) {
+        newErrors.email = 'Invalid email format'
+      } else if (formData.contact.email.length > 254) {
+        newErrors.email = 'Email must not exceed 254 characters'
+      }
+    }
+    
+    // ZIP code validation (optional but must be 6 digits if provided)
+    if (formData.address.zipCode && !/^\d{6}$/.test(formData.address.zipCode)) {
+      newErrors.zipCode = 'ZIP code must be exactly 6 digits'
+    }
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -255,13 +366,35 @@ export default function StoreManagementPage() {
     e.preventDefault()
     
     if (!validateForm()) {
+      console.error('❌ Validation failed! Errors:', errors)
+      alert(`Validation failed:\n${Object.entries(errors).map(([field, msg]) => `- ${field}: ${msg}`).join('\n')}`)
       return
     }
 
     setIsLoading(true)
     try {
       const { apiUtils } = await import('@etelios/shared')
-      const response = await apiUtils.post('/api/hr/stores', formData)
+      
+      // Prepare payload - exclude coordinates if not extracted from Google Maps
+      const payload = { ...formData }
+      
+      // Only include coordinates if they were actually extracted (not default 0,0)
+      if (formData.coordinates.latitude === 0 && formData.coordinates.longitude === 0) {
+        delete payload.coordinates
+      }
+      
+      // Format phone number to +91-XXXXXXXXXX before sending
+      if (payload.contact.phone) {
+        const digitsOnly = payload.contact.phone.replace(/\D/g, '')
+        const cleanDigits = digitsOnly.startsWith('91') && digitsOnly.length > 10 
+          ? digitsOnly.slice(2) 
+          : digitsOnly
+        payload.contact.phone = `+91-${cleanDigits}`
+      }
+      
+      console.log('🚀 [Create Store] Sending payload to /api/hr/stores:', JSON.stringify(payload, null, 2))
+      
+      const response = await apiUtils.post('/api/hr/stores', payload)
       const result = { success: true, data: response.data }
 
       if (result.success) {
@@ -290,7 +423,9 @@ export default function StoreManagementPage() {
             coordinates: {
               latitude: 0,
               longitude: 0
-            }
+            },
+            store_type: 'retail',
+            status: 'active'
           })
           setCoordinatesStatus('idle')
           setShowForm(false)
@@ -298,9 +433,20 @@ export default function StoreManagementPage() {
         } else {
           alert(result.message || 'Failed to create store')
         }
-    } catch (error) {
-      console.error('Error saving store:', error)
-      alert('Failed to create store')
+    } catch (error: any) {
+      console.error('❌ Error creating store:', error)
+      
+      // Better error messages
+      if (error.response?.data?.errors) {
+        const backendErrors = error.response.data.errors
+          .map((err: any) => `${err.field}: ${err.message}`)
+          .join('\n')
+        alert(`Backend validation failed:\n${backendErrors}`)
+      } else if (error.response?.data?.message) {
+        alert(`Error: ${error.response.data.message}`)
+      } else {
+        alert('Failed to create store. Please check console for details.')
+      }
     } finally {
       setIsLoading(false)
     }
@@ -426,7 +572,7 @@ export default function StoreManagementPage() {
                         {errors.city && <p className="text-red-500 text-sm mt-1">{errors.city}</p>}
                       </div>
                       <div>
-                        <Label>State *</Label>
+                        <Label>State</Label>
                         <Select
                           value={formData.address.state}
                           onValueChange={(value) => setFormData({
@@ -446,7 +592,7 @@ export default function StoreManagementPage() {
                         {errors.state && <p className="text-red-500 text-sm mt-1">{errors.state}</p>}
                       </div>
                       <div>
-                        <Label>Pincode *</Label>
+                        <Label>Pincode</Label>
                         <Input
                           value={formData.address.zipCode}
                           onChange={(e) => setFormData({
@@ -498,7 +644,7 @@ export default function StoreManagementPage() {
                         </p>
                       </div>
 
-                      {/* Manual Coordinates Entry (Optional) */}
+                      {/* Manual Coordinates - Hidden as backend auto-extracts from Google Maps URL
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                         <div>
                           <Label>Latitude (Manual)</Label>
@@ -529,23 +675,87 @@ export default function StoreManagementPage() {
                           />
                         </div>
                       </div>
+                      */}
+                    </div>
+
+                    {/* Store Type & Status */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <Label>Store Type *</Label>
+                        <Select
+                          value={formData.store_type}
+                          onValueChange={(value) => setFormData({...formData, store_type: value})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select store type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="retail">Retail</SelectItem>
+                            <SelectItem value="warehouse">Warehouse</SelectItem>
+                            <SelectItem value="office">Office</SelectItem>
+                            <SelectItem value="field">Field</SelectItem>
+                            <SelectItem value="other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Status *</Label>
+                        <Select
+                          value={formData.status}
+                          onValueChange={(value) => setFormData({...formData, status: value})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="inactive">Inactive</SelectItem>
+                            <SelectItem value="maintenance">Maintenance</SelectItem>
+                            <SelectItem value="closed">Closed</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    {/* Geofence Radius */}
+                    <div>
+                      <Label className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-blue-600" />
+                        Geofence Radius (meters)
+                      </Label>
+                      <Input
+                        type="number"
+                        min="10"
+                        max="1000"
+                        value={formData.geofenceRadius}
+                        onChange={(e) => {
+                          const value = parseInt(e.target.value) || 100
+                          const clampedValue = Math.min(Math.max(value, 10), 1000)
+                          setFormData({...formData, geofenceRadius: clampedValue})
+                        }}
+                        placeholder="100"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        📍 Employees can check-in only within this radius from store location (10-1000 meters)
+                      </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <Label>Phone *</Label>
+                        <Label>Phone</Label>
                         <Input
+                          type="tel"
                           value={formData.contact.phone}
-                          onChange={(e) => setFormData({
-                            ...formData,
-                            contact: {...formData.contact, phone: e.target.value}
-                          })}
-                          placeholder="Enter phone number"
+                          onChange={(e) => handlePhoneChange(e.target.value)}
+                          placeholder="9876543210 or +91-9876543210"
                         />
+                        <p className="text-xs text-gray-500 mt-1">
+                          Enter 10 digit mobile number
+                        </p>
                         {errors.phone && <p className="text-red-500 text-sm mt-1">{errors.phone}</p>}
                       </div>
                       <div>
-                        <Label>Email *</Label>
+                        <Label>Email</Label>
                         <Input
                           type="email"
                           value={formData.contact.email}
@@ -566,16 +776,137 @@ export default function StoreManagementPage() {
               </Card>
             )}
 
-            {/* Search */}
-            <div className="mb-4">
+            {/* Search & Filters */}
+            <div className="mb-6 space-y-4">
+              {/* Search Bar */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                 <Input
-                  placeholder="Search stores..."
+                  placeholder="Search stores by name, code, city, or state..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
                 />
+              </div>
+
+              {/* Filter Controls */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Status Filter */}
+                <div>
+                  <Label className="text-xs text-gray-600 dark:text-gray-400 mb-1.5 block">Status</Label>
+                  <Select value={filterStatus} onValueChange={setFilterStatus}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                      <SelectItem value="maintenance">Maintenance</SelectItem>
+                      <SelectItem value="closed">Closed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Store Type Filter */}
+                <div>
+                  <Label className="text-xs text-gray-600 dark:text-gray-400 mb-1.5 block">Store Type</Label>
+                  <Select value={filterType} onValueChange={setFilterType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Types</SelectItem>
+                      <SelectItem value="retail">Retail</SelectItem>
+                      <SelectItem value="warehouse">Warehouse</SelectItem>
+                      <SelectItem value="office">Office</SelectItem>
+                      <SelectItem value="field">Field</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* State Filter */}
+                <div>
+                  <Label className="text-xs text-gray-600 dark:text-gray-400 mb-1.5 block">State</Label>
+                  <Select value={filterState} onValueChange={setFilterState}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="All States" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All States</SelectItem>
+                      {uniqueStates.sort().map((state: any) => (
+                        <SelectItem key={state} value={state.toLowerCase()}>{state}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* City Filter */}
+                <div>
+                  <Label className="text-xs text-gray-600 dark:text-gray-400 mb-1.5 block">City</Label>
+                  <Input
+                    placeholder="Filter by city..."
+                    value={filterCity}
+                    onChange={(e) => setFilterCity(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Active Filters Summary */}
+              {(filterStatus !== 'all' || filterType !== 'all' || filterState !== 'all' || filterCity || searchTerm) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-gray-600 dark:text-gray-400">Active Filters:</span>
+                  {searchTerm && (
+                    <Badge variant="secondary" className="gap-1">
+                      Search: {searchTerm}
+                      <button onClick={() => setSearchTerm('')} className="ml-1 hover:text-red-600">×</button>
+                    </Badge>
+                  )}
+                  {filterStatus !== 'all' && (
+                    <Badge variant="secondary" className="gap-1">
+                      Status: {filterStatus}
+                      <button onClick={() => setFilterStatus('all')} className="ml-1 hover:text-red-600">×</button>
+                    </Badge>
+                  )}
+                  {filterType !== 'all' && (
+                    <Badge variant="secondary" className="gap-1">
+                      Type: {filterType}
+                      <button onClick={() => setFilterType('all')} className="ml-1 hover:text-red-600">×</button>
+                    </Badge>
+                  )}
+                  {filterState !== 'all' && (
+                    <Badge variant="secondary" className="gap-1">
+                      State: {filterState}
+                      <button onClick={() => setFilterState('all')} className="ml-1 hover:text-red-600">×</button>
+                    </Badge>
+                  )}
+                  {filterCity && (
+                    <Badge variant="secondary" className="gap-1">
+                      City: {filterCity}
+                      <button onClick={() => setFilterCity('')} className="ml-1 hover:text-red-600">×</button>
+                    </Badge>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSearchTerm('')
+                      setFilterStatus('all')
+                      setFilterType('all')
+                      setFilterState('all')
+                      setFilterCity('')
+                    }}
+                    className="text-sm"
+                  >
+                    Clear All
+                  </Button>
+                </div>
+              )}
+
+              {/* Results Count */}
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                Showing <span className="font-semibold">{filteredStores.length}</span> of <span className="font-semibold">{stores.length}</span> stores
               </div>
             </div>
 
@@ -634,14 +965,18 @@ export default function StoreManagementPage() {
                           </div>
                         </div>
                         <div className="flex md:flex-col gap-2">
-                          <Button variant="outline" size="sm" className="flex-1 md:flex-none">
-                            <Eye className="h-4 w-4 md:mr-1" />
-                            <span className="hidden md:inline">View</span>
-                          </Button>
-                          <Button variant="outline" size="sm" className="flex-1 md:flex-none">
-                            <Edit className="h-4 w-4 md:mr-1" />
-                            <span className="hidden md:inline">Edit</span>
-                          </Button>
+                          <Link href={`/stores/${store.id}`}>
+                            <Button variant="outline" size="sm" className="flex-1 md:flex-none w-full">
+                              <Eye className="h-4 w-4 md:mr-1" />
+                              <span className="hidden md:inline">View</span>
+                            </Button>
+                          </Link>
+                          <Link href={`/stores/${store.id}/edit`}>
+                            <Button variant="outline" size="sm" className="flex-1 md:flex-none w-full">
+                              <Edit className="h-4 w-4 md:mr-1" />
+                              <span className="hidden md:inline">Edit</span>
+                            </Button>
+                          </Link>
                           <Button variant="outline" size="sm" className="flex-1 md:flex-none" onClick={() => handleDeleteStore(store.id)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>

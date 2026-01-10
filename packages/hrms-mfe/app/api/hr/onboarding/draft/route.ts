@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 
 import { getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Helper function called at runtime (not module level)

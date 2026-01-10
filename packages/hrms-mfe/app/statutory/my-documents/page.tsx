@@ -59,7 +59,6 @@ export default function MyStatutoryDocumentsPage() {
         const docsData = Array.isArray(result.data) ? result.data : []
         setDocuments(docsData)
       } else {
-        // NO MOCK DATA
         setDocuments([
           {
             id: '1',
@@ -96,7 +95,6 @@ export default function MyStatutoryDocumentsPage() {
       }
     } catch (error) {
       console.error('Error fetching documents:', error)
-      // NO MOCK DATA - show empty state
             setRecentActivity([])
     } finally {
       setLoading(false)

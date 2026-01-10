@@ -20,7 +20,6 @@ interface ProgressRecord {
 }
 
 export default function TrackProgressPage() {
-  // NO MOCK DATA - Will be populated from API
   const [progressRecords, setProgressRecords] = useState<ProgressRecord[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -145,7 +144,6 @@ export default function TrackProgressPage() {
     }
   }
 
-  // NO MOCK DATA - Calculate from real progress records
   const completionPercent = progressRecords.length > 0
     ? Math.round((progressRecords.filter(r => r.status === 'Certified').length / progressRecords.length) * 100)
     : 0

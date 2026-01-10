@@ -9,7 +9,6 @@ import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Gift, Users, DollarSign, TrendingUp, Plus, Search, BarChart3, Settings, Bell, AlertTriangle, CheckCircle, Clock, Eye, Edit, Trash2, Download, Mail, MessageSquare, Smartphone, Laptop } from 'lucide-react'
 
 export default function BenefitsDashboardPage() {
-  // NO MOCK DATA - Will be populated from API
   const [benefitsStats, setBenefitsStats] = useState({
     totalEmployees: 0,
     activeBenefits: 0,

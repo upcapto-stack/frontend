@@ -24,7 +24,6 @@ function AttendanceDashboardContent() {
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7))
-  // NO MOCK DATA - Will be populated from API
   const [attendanceStats, setAttendanceStats] = useState({
     totalEmployees: 0,
     presentToday: 0,

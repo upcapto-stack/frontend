@@ -20,7 +20,9 @@ import {
   XCircle,
   AlertCircle,
   Building2,
-  Award
+  Award,
+  Camera,
+  Image as ImageIcon
 } from 'lucide-react'
 
 export default function AttendanceDetailPage() {
@@ -48,7 +50,11 @@ export default function AttendanceDetailPage() {
     notes: 'Regular working day',
     breakStart: '12:00 PM',
     breakEnd: '01:00 PM',
-    breakDuration: 1.0
+    breakDuration: 1.0,
+    checkInPhoto: null,
+    checkOutPhoto: null,
+    checkInLocation: null,
+    checkOutLocation: null
   })
 
   // Fetch attendance data
@@ -311,6 +317,77 @@ export default function AttendanceDetailPage() {
               </div>
             </div>
           </div>
+
+          {/* Photo Verification */}
+          {(attendance.checkInPhoto || attendance.checkOutPhoto) && (
+            <div className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 rounded-xl p-6">
+              <div className="flex items-center space-x-2 mb-4">
+                <Camera className="w-5 h-5 text-blue-600" />
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Photo Verification</h3>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Check In Photo */}
+                {attendance.checkInPhoto && (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2 text-green-600 mb-2">
+                      <LogIn className="w-4 h-4" />
+                      <p className="text-sm font-medium">Check In Photo</p>
+                    </div>
+                    <div className="relative rounded-lg overflow-hidden border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                      <img 
+                        src={attendance.checkInPhoto} 
+                        alt="Check In Photo" 
+                        className="w-full h-auto object-cover"
+                      />
+                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
+                        <p className="text-xs text-white font-medium">{attendance.checkIn}</p>
+                        {attendance.checkInLocation && (
+                          <div className="flex items-center space-x-1 text-xs text-white/80 mt-1">
+                            <MapPin className="w-3 h-3" />
+                            <span>Lat: {attendance.checkInLocation.latitude?.toFixed(4)}, Lng: {attendance.checkInLocation.longitude?.toFixed(4)}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Check Out Photo */}
+                {attendance.checkOutPhoto && (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2 text-red-600 mb-2">
+                      <LogOut className="w-4 h-4" />
+                      <p className="text-sm font-medium">Check Out Photo</p>
+                    </div>
+                    <div className="relative rounded-lg overflow-hidden border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+                      <img 
+                        src={attendance.checkOutPhoto} 
+                        alt="Check Out Photo" 
+                        className="w-full h-auto object-cover"
+                      />
+                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
+                        <p className="text-xs text-white font-medium">{attendance.checkOut}</p>
+                        {attendance.checkOutLocation && (
+                          <div className="flex items-center space-x-1 text-xs text-white/80 mt-1">
+                            <MapPin className="w-3 h-3" />
+                            <span>Lat: {attendance.checkOutLocation.latitude?.toFixed(4)}, Lng: {attendance.checkOutLocation.longitude?.toFixed(4)}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Placeholder if no photos */}
+                {!attendance.checkInPhoto && !attendance.checkOutPhoto && (
+                  <div className="col-span-2 text-center py-8 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg">
+                    <ImageIcon className="w-12 h-12 text-slate-400 mx-auto mb-2" />
+                    <p className="text-sm text-slate-500 dark:text-slate-400">No photos available for this attendance record</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Break Information */}
           {attendance.breakStart && attendance.breakEnd && (

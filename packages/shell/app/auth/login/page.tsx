@@ -262,20 +262,36 @@ export default function LoginPage() {
           
           // Strategy 3: If redirect path suggests HRMS (e.g., /hrms, /employees, etc.)
           // This is a fallback for when redirect path is relative
+          // BUT ONLY if different origin - same origin uses cookies!
           if (!shouldPassToken && hrmsUrl) {
-            const hrmsPaths = ['/hrms', '/employees', '/dashboard', '/roster', '/payroll', '/attendance']
-            const isHrmsPath = hrmsPaths.some(path => redirectUrl.includes(path))
-            console.log('🔍 [Shell Login] Strategy 3 - HRMS path check:', {
-              hrmsPaths,
-              redirectUrl,
-              isHrmsPath,
-              matchingPaths: hrmsPaths.filter(path => redirectUrl.includes(path))
-            })
-            if (isHrmsPath) {
-              shouldPassToken = true
-              console.log('✅ [Shell Login] Strategy 3 SUCCESS - HRMS path detected in redirect - passing token')
-            } else {
-              console.log('ℹ️ [Shell Login] Strategy 3 - No HRMS path match')
+            try {
+              const redirectUrlObj = redirectUrl.startsWith('http') 
+                ? new URL(redirectUrl) 
+                : new URL(redirectUrl, currentOrigin)
+              
+              // CRITICAL: Only pass token if truly different origin
+              if (redirectUrlObj.origin !== currentOrigin) {
+                const hrmsPaths = ['/hrms', '/employees', '/dashboard', '/roster', '/payroll', '/attendance']
+                const isHrmsPath = hrmsPaths.some(path => redirectUrl.includes(path))
+                console.log('🔍 [Shell Login] Strategy 3 - HRMS path check (cross-origin only):', {
+                  hrmsPaths,
+                  redirectUrl,
+                  isHrmsPath,
+                  redirectOrigin: redirectUrlObj.origin,
+                  currentOrigin,
+                  isDifferentOrigin: redirectUrlObj.origin !== currentOrigin
+                })
+                if (isHrmsPath) {
+                  shouldPassToken = true
+                  console.log('✅ [Shell Login] Strategy 3 SUCCESS - Cross-origin HRMS path detected - passing token')
+                } else {
+                  console.log('ℹ️ [Shell Login] Strategy 3 - No HRMS path match')
+                }
+              } else {
+                console.log('ℹ️ [Shell Login] Strategy 3 SKIPPED - Same origin (/dashboard on :3000) - using cookies, NOT URL tokens')
+              }
+            } catch (e) {
+              console.warn('⚠️ [Shell Login] Strategy 3 FAILED - URL parsing error:', e)
             }
           } else if (!hrmsUrl) {
             console.warn('⚠️ [Shell Login] Strategy 3 SKIPPED - NEXT_PUBLIC_HRMS_URL not configured')

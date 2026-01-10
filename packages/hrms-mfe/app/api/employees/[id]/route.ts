@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-// NO MOCK DATA - Real backend API only
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 import { getAuthHeader, createFetchOptions } from '@/lib/api-route-helpers'
 
 // API Configuration - Uses environment variables
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
-// NO MOCK DATA - Real backend API only
 
 // GET /api/employees/[id] - Get single employee by ID
 export async function GET(

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration - Uses environment variables
-// NO MOCK DATA - Real backend API only
 
 export async function GET(request: NextRequest) {
   try {

@@ -283,7 +283,6 @@ export default function EmployeeManagementPage() {
     hasPrev: false
   })
 
-  // NO MOCK DATA - Fetch from APIs
   const [departments, setDepartments] = useState<string[]>(['All Departments'])
   const [stores, setStores] = useState<string[]>(['All Stores'])
   const [statuses] = useState<string[]>(['All', 'ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED']) // Status enum - fixed

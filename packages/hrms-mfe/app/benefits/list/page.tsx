@@ -74,7 +74,6 @@ export default function BenefitsManagementPage() {
     fetchBenefits()
   }, [pagination.page, pagination.limit, searchTerm, selectedCategory, selectedStatus, selectedCost, selectedType])
 
-  // NO MOCK DATA - Fetch from APIs or use fixed enums
   const [categories, setCategories] = useState<string[]>(['All']) // Will be populated from benefits data
   const [statuses] = useState<string[]>(['All', 'Active', 'Inactive', 'Pending', 'Expired']) // Status enum - fixed
   const [costs] = useState<string[]>(['All', 'Under ₹500', '₹500-₹1000', '₹1000-₹2000', 'Above ₹2000']) // Cost ranges - fixed
