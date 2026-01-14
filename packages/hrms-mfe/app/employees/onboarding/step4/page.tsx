@@ -146,8 +146,8 @@ export default function OnboardingStep4Page() {
           }
           return doc
         }))
-      } else if (result.error === 'ENDPOINT_NOT_FOUND') {
-        // Handle 404 - show friendly message and allow continuation
+      } else if (result.error === 'ENDPOINT_NOT_FOUND' || result.error === 'SERVICE_UNAVAILABLE') {
+        // Handle 404/503 - show friendly message and allow continuation
         alert('⚠️ Document upload service is currently unavailable. You can skip document upload and continue with onboarding. Please contact administrator if you need to upload documents.')
         // Mark document as optional instead of failed
         setDocuments(prev => prev.map(doc => 
@@ -246,6 +246,17 @@ export default function OnboardingStep4Page() {
 
         console.log('✅ Document saved to localStorage:', docData)
       } else {
+        // Handle 503 Service Unavailable - allow continuation
+        if (result.error === 'SERVICE_UNAVAILABLE') {
+          alert('⚠️ Document upload service is currently unavailable. You can skip document upload and continue with onboarding.')
+          setDocuments(prev => prev.map(doc => 
+            doc.id === documentId 
+              ? { ...doc, status: 'optional' as const, fileName: fileToUpload.name, file: fileToUpload }
+              : doc
+          ))
+          return // Don't throw error, allow user to continue
+        }
+        
         // Revert status to pending on failure
         setDocuments(prev => prev.map(doc => {
           if (doc.id === documentId) {
@@ -256,7 +267,7 @@ export default function OnboardingStep4Page() {
           }
           return doc
         }))
-        throw new Error(result.error || 'Upload failed')
+        throw new Error(result.error || result.message || 'Upload failed')
       }
     } catch (error: any) {
       console.error('Error uploading document:', error)

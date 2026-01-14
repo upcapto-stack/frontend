@@ -36,10 +36,9 @@ export default function CreateDepartmentPage() {
     location: '',
     phone: '',
     email: '',
-    established: new Date().toISOString().split('T')[0],
     description: '',
-    budget: '',
-    status: 'Active' as 'Active' | 'Inactive'
+    budget: 0,
+    status: 'active' as 'active' | 'inactive'
   })
 
   // Fetch eligible managers on component mount
@@ -110,17 +109,16 @@ export default function CreateDepartmentPage() {
     setSuccess(false)
 
     try {
-      // Prepare data for API - using managerId instead of manager name
+      // Prepare data for API - using head field as per documentation
       const departmentData = {
         name: formData.name.trim(),
         code: formData.code.trim().toUpperCase(),
-        managerId: formData.managerId && formData.managerId !== 'none' ? formData.managerId : null, // Send Employee ID, not name
+        head: formData.managerId && formData.managerId !== 'none' ? formData.managerId : null, // Send Employee ID as "head"
         location: formData.location.trim() || null,
         phone: formData.phone.trim() || null,
         email: formData.email.trim() || null,
-        established: formData.established || null,
         description: formData.description.trim() || null,
-        budget: formData.budget.trim() || null,
+        budget: formData.budget ? Number(formData.budget) : null,
         status: formData.status
       }
 
@@ -129,9 +127,12 @@ export default function CreateDepartmentPage() {
 
       if (result) {
         setSuccess(true)
-        // Redirect after 1.5 seconds
+        // Redirect after 1.5 seconds with cache busting
         setTimeout(() => {
-          router.push('/hr/departments')
+          // Add timestamp to force page refresh
+          router.push('/hr/departments?refresh=' + Date.now())
+          // Force a hard navigation to ensure list refreshes
+          router.refresh()
         }, 1500)
       } else {
         setError(result.error || result.message || 'Failed to create department. Please try again.')
@@ -279,8 +280,8 @@ export default function CreateDepartmentPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Active">Active</SelectItem>
-                        <SelectItem value="Inactive">Inactive</SelectItem>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -335,23 +336,13 @@ export default function CreateDepartmentPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="established">Established Date</Label>
-                    <Input
-                      id="established"
-                      type="date"
-                      value={formData.established}
-                      onChange={(e) => handleInputChange('established', e.target.value)}
-                      className="bg-white dark:bg-gray-800"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
                     <Label htmlFor="budget">Budget</Label>
                     <Input
                       id="budget"
-                      value={formData.budget}
-                      onChange={(e) => handleInputChange('budget', e.target.value)}
-                      placeholder="e.g., ₹15,00,000"
+                      type="number"
+                      value={formData.budget || ''}
+                      onChange={(e) => handleInputChange('budget', e.target.value ? Number(e.target.value) : 0)}
+                      placeholder="e.g., 1500000"
                       className="bg-white dark:bg-gray-800"
                     />
                   </div>

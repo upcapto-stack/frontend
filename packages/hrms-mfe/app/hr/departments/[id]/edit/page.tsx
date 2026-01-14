@@ -39,10 +39,9 @@ export default function EditDepartmentPage() {
     location: '',
     phone: '',
     email: '',
-    established: new Date().toISOString().split('T')[0],
     description: '',
-    budget: '',
-    status: 'Active' as 'Active' | 'Inactive'
+    budget: 0,
+    status: 'active' as 'active' | 'inactive'
   })
 
   // Fetch department data and eligible managers on component mount
@@ -59,22 +58,47 @@ export default function EditDepartmentPage() {
   const fetchDepartment = async () => {
     try {
       setIsLoading(true)
-      const response = await apiClient.get(`/api/hr/departments/${deptId}`)
-      const result = response.data
       
-      if (result) {
-        const dept = result
+      let dept = null
+      
+      // Try direct API first
+      try {
+        const response = await apiClient.get(`/api/hr/departments/${deptId}`)
+        dept = response.data
+      } catch (error: any) {
+        // If 404, try fallback method
+        if (error.response?.status === 404) {
+          console.warn('⚠️ Department detail endpoint not available, fetching from list')
+          
+          // Fallback: Fetch all departments and find the one we need
+          const listResponse = await apiClient.get('/api/hr/departments', {
+            params: { limit: 200 }
+          })
+          const departments = listResponse.data.data || listResponse.data || []
+          dept = departments.find((d: any) => 
+            d.id === deptId || d._id === deptId
+          )
+          
+          if (dept) {
+            console.log('✅ Found department from list:', dept.name)
+          }
+        } else {
+          // Re-throw if not 404
+          throw error
+        }
+      }
+      
+      if (dept) {
         setFormData({
           name: dept.name || '',
           code: dept.code || '',
-          managerId: dept.managerId || dept.manager?.id || 'none',
+          managerId: dept.head?.id || dept.head || dept.managerId || dept.manager?.id || 'none',
           location: dept.location || '',
           phone: dept.phone || '',
           email: dept.email || '',
-          established: dept.established ? dept.established.split('T')[0] : new Date().toISOString().split('T')[0],
           description: dept.description || '',
-          budget: dept.budget || '',
-          status: dept.status || 'Active'
+          budget: dept.budget ? Number(dept.budget) : 0,
+          status: dept.status?.toLowerCase() || 'active'
         })
       } else {
         setError('Department not found')
@@ -150,17 +174,16 @@ export default function EditDepartmentPage() {
     setSuccess(false)
 
     try {
-      // Prepare data for API - using managerId instead of manager name
+      // Prepare data for API - using head field as per documentation
       const departmentData = {
         name: formData.name.trim(),
         code: formData.code.trim().toUpperCase(),
-        managerId: formData.managerId && formData.managerId !== 'none' ? formData.managerId : null,
+        head: formData.managerId && formData.managerId !== 'none' ? formData.managerId : null,
         location: formData.location.trim() || null,
         phone: formData.phone.trim() || null,
         email: formData.email.trim() || null,
-        established: formData.established || null,
         description: formData.description.trim() || null,
-        budget: formData.budget.trim() || null,
+        budget: formData.budget ? Number(formData.budget) : null,
         status: formData.status
       }
 
@@ -344,8 +367,8 @@ export default function EditDepartmentPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Active">Active</SelectItem>
-                        <SelectItem value="Inactive">Inactive</SelectItem>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="inactive">Inactive</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -400,23 +423,13 @@ export default function EditDepartmentPage() {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="established">Established Date</Label>
-                    <Input
-                      id="established"
-                      type="date"
-                      value={formData.established}
-                      onChange={(e) => handleInputChange('established', e.target.value)}
-                      className="bg-white dark:bg-gray-800"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
                     <Label htmlFor="budget">Budget</Label>
                     <Input
                       id="budget"
-                      value={formData.budget}
-                      onChange={(e) => handleInputChange('budget', e.target.value)}
-                      placeholder="e.g., ₹15,00,000"
+                      type="number"
+                      value={formData.budget || ''}
+                      onChange={(e) => handleInputChange('budget', e.target.value ? Number(e.target.value) : 0)}
+                      placeholder="e.g., 1500000"
                       className="bg-white dark:bg-gray-800"
                     />
                   </div>

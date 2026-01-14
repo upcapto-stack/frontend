@@ -601,6 +601,16 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
       }
     }
     
+    // Handle 503 (Service Unavailable)
+    if (response.status === 503 || data.error === 'SERVICE_UNAVAILABLE') {
+      return {
+        success: false,
+        error: 'SERVICE_UNAVAILABLE',
+        message: 'Document upload service is currently unavailable. You can skip document upload and continue with onboarding.',
+        data: null
+      }
+    }
+    
     if (response.ok && data.success) {
       return {
         success: true,
@@ -617,12 +627,21 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
   } catch (error: any) {
     console.error('Error uploading document:', error)
     
-    // Handle network errors and 404
+    // Handle network errors, 404, and 503
     if (error.message?.includes('404') || error.message?.includes('not found')) {
       return {
         success: false,
         error: 'ENDPOINT_NOT_FOUND',
         message: 'Document upload service is not available. Please contact administrator or skip document upload for now.',
+        data: null
+      }
+    }
+    
+    if (error.message?.includes('503') || error.message?.includes('Service Unavailable') || error.message?.includes('unavailable')) {
+      return {
+        success: false,
+        error: 'SERVICE_UNAVAILABLE',
+        message: 'Document upload service is currently unavailable. You can skip document upload and continue with onboarding.',
         data: null
       }
     }

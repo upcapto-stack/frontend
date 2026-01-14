@@ -149,6 +149,30 @@ export async function apiRequest<T = any>(
             localStorage.removeItem(key)
             sessionStorage.removeItem(key)
           })
+          
+          // Clear user data
+          localStorage.removeItem('user_data')
+          localStorage.removeItem('userData')
+          localStorage.removeItem('refresh_token')
+          
+          // Clear Zustand auth store if available
+          try {
+            const { useAuthStore } = require('@etelios/shared/stores')
+            const store = useAuthStore.getState()
+            if (store.clearAuth) {
+              store.clearAuth()
+            } else if (store.setAuth) {
+              store.setAuth(null, null, null)
+            }
+          } catch (e) {
+            // Auth store not available, continue
+          }
+          
+          // Redirect to shell login page
+          const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+          const loginUrl = `${shellUrl}/auth/login?redirect=${encodeURIComponent(window.location.href)}`
+          console.log('🔐 [apiRequest] 401 Unauthorized - redirecting to shell login:', loginUrl)
+          window.location.href = loginUrl
         }
         
         return {

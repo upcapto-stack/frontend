@@ -770,7 +770,18 @@ export default function OnboardingStep2Page() {
                               : `Store: ${formData.selected_store.name}`}
                           </p>
                           {formData.selected_store.address && (
-                            <p className="text-sm text-[#6B7280]">Address: {formData.selected_store.address}</p>
+                            <p className="text-sm text-[#6B7280]">
+                              Address: {(() => {
+                                const addr = formData.selected_store.address
+                                if (!addr) return 'N/A'
+                                if (typeof addr === 'string') return addr
+                                if (typeof addr === 'object') {
+                                  const parts = [addr.street, addr.city, addr.state, addr.zipCode].filter(Boolean)
+                                  return parts.length > 0 ? parts.join(', ') : 'N/A'
+                                }
+                                return 'N/A'
+                              })()}
+                            </p>
                           )}
                           {(formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office') && (
                             <p className="text-xs text-[#6B7280]">Enter work location details below manually.</p>

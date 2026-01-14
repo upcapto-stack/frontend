@@ -222,7 +222,7 @@ export async function safeFetch<T = any>(
       url: response.url
     })
     
-    // Handle 401 Unauthorized - redirect to login or show message
+    // Handle 401 Unauthorized - redirect to shell login
     if (response.status === 401) {
       console.error(`❌ [safeFetch:${requestId}] 401 Unauthorized:`, {
         url: fullUrl,
@@ -234,6 +234,30 @@ export async function safeFetch<T = any>(
       if (typeof window !== 'undefined') {
         localStorage.removeItem('access_token')
         localStorage.removeItem('accessToken')
+        localStorage.removeItem('auth_token')
+        localStorage.removeItem('token')
+        localStorage.removeItem('user_data')
+        localStorage.removeItem('userData')
+        localStorage.removeItem('refresh_token')
+        
+        // Clear Zustand auth store if available
+        try {
+          const { useAuthStore } = require('@etelios/shared/stores')
+          const store = useAuthStore.getState()
+          if (store.clearAuth) {
+            store.clearAuth()
+          } else if (store.setAuth) {
+            store.setAuth(null, null, null)
+          }
+        } catch (e) {
+          // Auth store not available, continue
+        }
+        
+        // Redirect to shell login page
+        const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+        const loginUrl = `${shellUrl}/auth/login?redirect=${encodeURIComponent(window.location.href)}`
+        console.log('🔐 [safeFetch] 401 Unauthorized - redirecting to shell login:', loginUrl)
+        window.location.href = loginUrl
       }
       
       return {

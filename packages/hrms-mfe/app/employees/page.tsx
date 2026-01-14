@@ -248,6 +248,23 @@ export default function EmployeeManagementPage() {
       }
     }
     
+    // Final check: If no token after all attempts, redirect to shell login
+    const finalTokenCheck = setTimeout(() => {
+      const store = useAuthStore.getState()
+      const finalToken = localStorage.getItem('access_token') || 
+                        localStorage.getItem('accessToken') ||
+                        localStorage.getItem('token') ||
+                        store.token
+      
+      if (!isValidToken(finalToken) && store.isReady && !store.isAuthenticated) {
+        console.warn('⚠️ [employees] No valid token found - redirecting to Shell login')
+        const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+        const loginUrl = `${shellUrl}/auth/login?redirect=${encodeURIComponent(window.location.href)}`
+        console.log('🔗 [employees] Redirecting to Shell login:', loginUrl)
+        window.location.href = loginUrl
+      }
+    }, 3000) // Wait 3 seconds for token transfer
+    
     // Check immediately and after delays
     checkToken()
     const timeout1 = setTimeout(checkToken, 100)
@@ -259,6 +276,7 @@ export default function EmployeeManagementPage() {
       clearTimeout(timeout1)
       clearTimeout(timeout2)
       clearTimeout(timeout3)
+      clearTimeout(finalTokenCheck)
     }
   }, [isAuthReady, setAuth])
   

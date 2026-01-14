@@ -23,6 +23,22 @@ import {
   XCircle
 } from 'lucide-react'
 
+// Helper function to format address (handles both string and object)
+const formatAddress = (address: any): string => {
+  if (!address) return 'N/A'
+  if (typeof address === 'string') return address
+  if (typeof address === 'object') {
+    const parts = [
+      address.street,
+      address.city,
+      address.state,
+      address.zipCode
+    ].filter(Boolean)
+    return parts.length > 0 ? parts.join(', ') : 'N/A'
+  }
+  return 'N/A'
+}
+
 // Store Management Page Component
 export default function StoreManagementPage() {
   const [stores, setStores] = useState([])
@@ -200,7 +216,7 @@ export default function StoreManagementPage() {
                     const statusBadge = getStatusBadge(store.status)
                     const StatusIcon = statusBadge.icon
                     return (
-                      <Card key={store.id} className="hover:shadow-lg transition-shadow">
+                      <Card key={store._id || store.id} className="hover:shadow-lg transition-shadow">
                         <CardContent className="pt-6">
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex items-center gap-3">
@@ -222,7 +238,7 @@ export default function StoreManagementPage() {
                             {store.address && (
                               <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                                 <MapPin className="h-4 w-4" />
-                                <span>{store.address}</span>
+                                <span>{formatAddress(store.address)}</span>
                               </div>
                             )}
                             {(store.city || store.state) && (

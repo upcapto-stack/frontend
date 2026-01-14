@@ -665,7 +665,7 @@ export default function HRMSDashboard() {
               if (Array.isArray(activitiesData) && activitiesData.length > 0) {
                 setRecentActivities(activitiesData)
               } else {
-                console.warn('Recent activities data is not an array or empty:', activitiesData)
+                // Empty activities - expected when backend API not available
                 setRecentActivities([])
               }
             } catch (error) {

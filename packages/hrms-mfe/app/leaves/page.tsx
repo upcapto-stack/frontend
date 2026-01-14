@@ -114,7 +114,7 @@ function LeavesPageContent() {
       params.append('page', currentPage.toString())
       params.append('limit', pageSize.toString())
 
-      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const { apiClient } = await import('@etelios/shared')
       const response = await apiClient.get('/api/attendance/leave', {
         params: Object.fromEntries(params)
       })
@@ -199,7 +199,7 @@ function LeavesPageContent() {
   const handleApprove = async (leaveId: string) => {
     setActionLoading(leaveId)
     try {
-      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const { apiClient } = await import('@etelios/shared')
       const response = await apiClient.post('/api/attendance/leave/approve', {
         requestId: leaveId,
         action: 'approve'
@@ -219,7 +219,7 @@ function LeavesPageContent() {
   const handleReject = async (leaveId: string) => {
     setActionLoading(leaveId)
     try {
-      const { apiClient } = await import('@etelios/shared/lib/api-client')
+      const { apiClient } = await import('@etelios/shared')
       const response = await apiClient.post('/api/attendance/leave/approve', {
         requestId: leaveId,
         action: 'reject'

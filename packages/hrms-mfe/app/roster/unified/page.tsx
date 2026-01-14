@@ -875,7 +875,7 @@ function DashboardScreen({
       <div className="lg:col-span-2 space-y-4 max-h-[75vh] overflow-y-auto pr-2">
         {stores.map((store) => (
           <div
-            key={store.id}
+            key={store._id || store.id}
             className="bg-white dark:bg-slate-800 rounded-xl shadow p-4 hover:shadow-md transition border border-gray-200 dark:border-slate-700"
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => onDrop(store.id)}

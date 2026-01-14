@@ -85,27 +85,95 @@ export async function POST(request: NextRequest) {
         } else {
           // Non-200 response
           let errorMessage = `Backend returned ${response.status}`
+          let errorCode = 'UPLOAD_FAILED'
+          
           if (contentType?.includes('application/json')) {
             try {
               const errorData = await response.json()
               errorMessage = errorData.error || errorData.message || errorMessage
+              
+              // Check for specific error types
+              if (response.status === 404) {
+                errorCode = 'ENDPOINT_NOT_FOUND'
+              } else if (response.status === 503) {
+                errorCode = 'SERVICE_UNAVAILABLE'
+              }
             } catch {
               // Ignore JSON parse errors
             }
+          } else {
+            // Non-JSON response
+            if (response.status === 404) {
+              errorCode = 'ENDPOINT_NOT_FOUND'
+              errorMessage = 'Document upload endpoint not found'
+            } else if (response.status === 503) {
+              errorCode = 'SERVICE_UNAVAILABLE'
+              errorMessage = 'Document upload service unavailable'
+            }
           }
-          console.error(`❌ Backend upload failed: ${errorMessage}`)
-          throw new Error(errorMessage)
+          
+          console.error(`❌ Backend upload failed: ${errorMessage} (${response.status})`)
+          
+          // Create error with code
+          const error = new Error(errorMessage) as any
+          error.code = errorCode
+          error.status = response.status
+          throw error
         }
       } catch (backendError: any) {
         console.error('⚠️ Backend API call failed:', backendError?.message || backendError)
-        // Backend API unavailable, return error
+        
+        // Check error code from thrown error
+        const errorCode = backendError?.code || backendError?.status
+        
+        // Check if it's a network error
+        const isNetworkError = backendError?.message?.includes('fetch') || 
+                               backendError?.message?.includes('ECONNREFUSED') ||
+                               backendError?.message?.includes('timeout') ||
+                               backendError?.message?.includes('NetworkError')
+        
+        // Check if backend returned 404 (endpoint not found)
+        const is404 = errorCode === 404 || 
+                     backendError?.status === 404 ||
+                     backendError?.message?.includes('404') ||
+                     backendError?.message?.includes('not found')
+        
+        // Check if backend returned 503
+        const is503 = errorCode === 503 || 
+                     backendError?.status === 503 ||
+                     backendError?.message?.includes('503') ||
+                     backendError?.message?.includes('Service Unavailable')
+        
+        // Determine final error code
+        let finalErrorCode = 'UPLOAD_FAILED'
+        let finalMessage = 'Backend API is unavailable. Please try again later.'
+        let finalStatus = 503
+        
+        if (is404) {
+          finalErrorCode = 'ENDPOINT_NOT_FOUND'
+          finalMessage = 'Document upload service is not available. You can skip document upload and continue with onboarding.'
+          finalStatus = 404
+        } else if (is503 || isNetworkError) {
+          finalErrorCode = 'SERVICE_UNAVAILABLE'
+          finalMessage = 'Document upload service is currently unavailable. You can skip document upload and continue with onboarding.'
+          finalStatus = 503
+        }
+        
+        // Backend API unavailable, return specific error code
         return NextResponse.json(
           {
             success: false,
-            error: 'Failed to upload document',
-            message: 'Backend API is unavailable. Please try again later.'
+            error: finalErrorCode,
+            message: finalMessage,
+            _debug: {
+              originalError: backendError?.message,
+              errorCode: errorCode,
+              isNetworkError,
+              is404,
+              is503
+            }
           },
-          { status: 503 }
+          { status: finalStatus }
         )
       }
   } catch (error) {

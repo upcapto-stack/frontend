@@ -23,6 +23,8 @@ import {
 } from 'lucide-react'
 import { useGlobalTheme } from './GlobalThemeProvider'
 import { handleBackToShell } from '@/lib/back-navigation'
+import { clearAuthToken } from '@/lib/api-auth'
+import { useAuthStore } from '@etelios/shared'
 
 interface NavbarProps {
   onMenuToggle: () => void
@@ -80,9 +82,27 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
   ]
 
   const handleLogout = () => {
+    // Clear all auth tokens from localStorage
+    clearAuthToken()
     localStorage.removeItem('userRole')
-    localStorage.removeItem('token')
-    router.push('/login')
+    localStorage.removeItem('user_data')
+    localStorage.removeItem('userData')
+    localStorage.removeItem('refresh_token')
+    
+    // Clear Zustand auth store
+    const store = useAuthStore.getState()
+    if (store.clearAuth) {
+      store.clearAuth()
+    } else {
+      // Fallback: manually clear auth state
+      store.setAuth(null, null, null)
+    }
+    
+    // Get shell URL and redirect to shell's login page
+    const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+    const loginUrl = `${shellUrl}/auth/login`
+    console.log('🔐 [HRMS] Logging out, redirecting to shell login:', loginUrl)
+    window.location.href = loginUrl
   }
 
   return (

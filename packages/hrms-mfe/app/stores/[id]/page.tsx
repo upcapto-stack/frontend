@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Building, MapPin, Phone, Mail, Users, DollarSign, Edit, Calendar } from 'lucide-react'
+import { ArrowLeft, Building, MapPin, Phone, Mail, Users, DollarSign, Edit, Calendar, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 
 export default function StoreViewPage() {
@@ -14,6 +14,7 @@ export default function StoreViewPage() {
   const storeId = params?.id as string
   const [store, setStore] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     const fetchStore = async () => {
@@ -34,6 +35,25 @@ export default function StoreViewPage() {
       fetchStore()
     }
   }, [storeId])
+
+  const handleDelete = async () => {
+    if (!confirm('Are you sure you want to delete this store? This action cannot be undone.')) {
+      return
+    }
+
+    setDeleting(true)
+    try {
+      const { apiUtils } = await import('@etelios/shared')
+      await apiUtils.delete(`/api/hr/stores/${storeId}`)
+      alert('Store deleted successfully!')
+      router.push('/stores')
+    } catch (error: any) {
+      console.error('Error deleting store:', error)
+      alert(error?.response?.data?.message || error?.message || 'Failed to delete store. Please try again.')
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -75,12 +95,23 @@ export default function StoreViewPage() {
                 Back to Stores
               </Button>
             </Link>
-            <Link href={`/stores/${storeId}/edit`}>
-              <Button className="flex items-center gap-2">
-                <Edit className="h-4 w-4" />
-                Edit Store
+            <div className="flex gap-2">
+              <Link href={`/stores/${storeId}/edit`}>
+                <Button className="flex items-center gap-2">
+                  <Edit className="h-4 w-4" />
+                  Edit Store
+                </Button>
+              </Link>
+              <Button 
+                variant="destructive" 
+                className="flex items-center gap-2"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                <Trash2 className="h-4 w-4" />
+                {deleting ? 'Deleting...' : 'Delete'}
               </Button>
-            </Link>
+            </div>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Store Details</h1>
         </div>

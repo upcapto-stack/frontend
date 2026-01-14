@@ -41,14 +41,41 @@ export default function DepartmentDetailPage() {
   const fetchDepartment = async () => {
     try {
       setLoading(true)
-      const response = await apiClient.get(`/api/hr/departments/${deptId}`)
-      const result = response.data
       
-      if (result) {
-        setDepartment(result)
-      } else {
-        setDepartment(null)
+      // Try direct API first
+      try {
+        const response = await apiClient.get(`/api/hr/departments/${deptId}`)
+        const result = response.data
+        
+        if (result) {
+          setDepartment(result)
+          return
+        }
+      } catch (error: any) {
+        // If 404, try fallback method
+        if (error.response?.status === 404) {
+          console.warn('⚠️ Department detail endpoint not available, fetching from list')
+          
+          // Fallback: Fetch all departments and find the one we need
+          const listResponse = await apiClient.get('/api/hr/departments', {
+            params: { limit: 200 }
+          })
+          const departments = listResponse.data.data || listResponse.data || []
+          const department = departments.find((d: any) => 
+            d.id === deptId || d._id === deptId
+          )
+          
+          if (department) {
+            console.log('✅ Found department from list:', department.name)
+            setDepartment(department)
+            return
+          }
+        }
+        // Re-throw if not 404 or department not found in list
+        throw error
       }
+      
+      setDepartment(null)
     } catch (error) {
       console.error('Error fetching department:', error)
       setDepartment(null)

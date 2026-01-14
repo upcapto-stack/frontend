@@ -158,31 +158,59 @@ export default function CompanyManagement() {
     setLoading(true)
     setError(null)
     try {
-      // Call backend API to create tenant/company
+      // Transform to match API documentation format
+      const subdomain = newCompany.code.toLowerCase().replace(/[^a-z0-9]/g, '')
+      
+      // Build address object (per documentation)
+      const addressObj: any = {}
+      if (newCompany.address.street) addressObj.street = newCompany.address.street
+      if (newCompany.address.city) addressObj.city = newCompany.address.city
+      if (newCompany.address.state) addressObj.state = newCompany.address.state
+      if (newCompany.address.country) addressObj.country = newCompany.address.country
+      
+      // Normalize plan value
+      let plan = 'Basic'
+      if (newCompany.subscriptionPlan === 'enterprise') plan = 'Enterprise'
+      else if (newCompany.subscriptionPlan === 'professional') plan = 'Professional'
+      else if (newCompany.subscriptionPlan === 'trial') plan = 'Trial'
+      
+      // Call backend API to create tenant/company (per documentation: POST /api/tenants)
+      const payload: any = {
+        name: newCompany.name.trim(),
+        email: newCompany.adminEmail.trim().toLowerCase(),
+        subdomain: subdomain,
+        phone: newCompany.adminPhone || undefined,
+        plan: plan,
+        primaryContact: newCompany.adminName || undefined,
+        primaryEmail: newCompany.adminEmail || undefined,
+        primaryPhone: newCompany.adminPhone || undefined,
+        timezone: 'Asia/Kolkata',
+        currency: 'INR',
+        language: 'en',
+        dateFormat: 'DD/MM/YYYY'
+      }
+      
+      // Add address if any fields exist
+      if (Object.keys(addressObj).length > 0) {
+        payload.address = addressObj
+      }
+      
+      // Remove undefined fields
+      Object.keys(payload).forEach(key => {
+        if (payload[key] === undefined) {
+          delete payload[key]
+        }
+      })
+      
+      console.log('📤 Creating tenant with payload:', payload)
+      
       const response = await fetch('/api/admin/tenants', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify({
-          name: newCompany.name,
-          domain: `${newCompany.code.toLowerCase()}.etelios.com`,
-          subdomain: newCompany.code.toLowerCase(),
-          email: newCompany.adminEmail,
-          phone: newCompany.adminPhone,
-          address: `${newCompany.address.street}, ${newCompany.address.city}`,
-          city: newCompany.address.city,
-          state: newCompany.address.state,
-          country: newCompany.address.country,
-          plan: newCompany.subscriptionPlan === 'enterprise' ? 'Enterprise' : 
-                newCompany.subscriptionPlan === 'professional' ? 'Professional' : 'Basic',
-          primaryContact: newCompany.adminName,
-          primaryEmail: newCompany.adminEmail,
-          primaryPhone: newCompany.adminPhone,
-          industry: newCompany.industry,
-          notes: `Company Code: ${newCompany.code}`
-        })
+        body: JSON.stringify(payload)
       })
 
       if (!response.ok) {

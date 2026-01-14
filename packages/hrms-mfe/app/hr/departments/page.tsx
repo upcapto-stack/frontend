@@ -46,6 +46,19 @@ export default function DepartmentsPage() {
     fetchDepartments()
   }, [])
 
+  // Also fetch when page becomes visible (handles back navigation)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        console.log('🔄 Page visible - refreshing departments')
+        fetchDepartments()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [])
+
   const fetchDepartments = async () => {
     try {
       setLoading(true)
@@ -207,62 +220,78 @@ export default function DepartmentsPage() {
 
   return (
     <AppLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center space-x-4">
+      <div className="space-y-4 sm:space-y-6 p-2 sm:p-4 md:p-6">
+        {/* Header - Mobile Optimized */}
+        <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="flex items-center space-x-2 sm:space-x-4">
             <Button
               variant="outline"
               size="sm"
               onClick={() => router.push('/')}
-              className="flex items-center space-x-2"
+              className="flex items-center space-x-1 sm:space-x-2 min-w-[70px] sm:min-w-auto"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back</span>
+              <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4" />
+              <span className="text-xs sm:text-sm">Back</span>
             </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white">🏢 Departments</h1>
-              <p className="text-gray-600 dark:text-gray-400">Manage organizational departments and structure</p>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white truncate">🏢 Departments</h1>
+              <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 hidden sm:block">Manage organizational departments and structure</p>
             </div>
           </div>
-          <div className="flex items-center space-x-2">
-            <Button variant="outline" onClick={handleReports}>
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Reports
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button 
+              variant="outline" 
+              onClick={() => fetchDepartments()} 
+              disabled={loading}
+              className="min-h-[40px] sm:min-h-auto"
+              title="Refresh departments list"
+            >
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Settings className="h-4 w-4" />
+              )}
+              <span className="hidden sm:inline ml-2">Refresh</span>
             </Button>
-            <Link href="/hr/departments/create">
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Department
+            <Button variant="outline" onClick={handleReports} className="flex-1 sm:flex-none min-h-[40px] sm:min-h-auto">
+              <BarChart3 className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline ml-1">Reports</span>
+            </Button>
+            <Link href="/hr/departments/create" className="flex-1 sm:flex-none">
+              <Button className="bg-blue-600 hover:bg-blue-700 text-white w-full min-h-[40px] sm:min-h-auto">
+                <Plus className="h-4 w-4 sm:mr-2" />
+                <span className="text-sm sm:text-base ml-1">Add</span>
               </Button>
             </Link>
           </div>
         </div>
 
-        {/* Department Statistics */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Department Statistics - Mobile Optimized */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
           {departmentStats.map((stat, index) => {
             const Icon = stat.icon
             return (
               <Card key={index} className="hover:shadow-lg transition-all duration-200 border-0 shadow-sm">
-                <CardContent className="p-6">
+                <CardContent className="p-3 sm:p-4 md:p-6">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className={`p-3 rounded-full ${stat.bgColor}`}>
-                        <Icon className={`h-6 w-6 ${stat.color}`} />
+                    <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
+                      <div className={`p-2 sm:p-3 rounded-full ${stat.bgColor} flex-shrink-0`}>
+                        <Icon className={`h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 ${stat.color}`} />
                       </div>
-                      <div>
-                        <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{stat.title}</p>
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white">{stat.value}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className={`text-xs font-medium ${
-                        stat.changeType === 'positive' ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {stat.change}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 truncate">{stat.title}</p>
+                        <p className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 dark:text-white truncate">{stat.value}</p>
                       </div>
                     </div>
+                    {stat.change && (
+                      <div className="text-right flex-shrink-0 ml-2">
+                        <div className={`text-xs font-medium ${
+                          stat.changeType === 'positive' ? 'text-green-600' : 'text-red-600'
+                        }`}>
+                          {stat.change}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -270,30 +299,30 @@ export default function DepartmentsPage() {
           })}
         </div>
 
-        {/* Search and Filters */}
+        {/* Search and Filters - Mobile Optimized */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center">
-              <Filter className="h-5 w-5 mr-2" />
+          <CardHeader className="p-3 sm:p-4 md:p-6">
+            <CardTitle className="flex items-center text-base sm:text-lg">
+              <Filter className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
               Search & Filters
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="relative">
+          <CardContent className="p-3 sm:p-4 md:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+              <div className="relative sm:col-span-2 md:col-span-1">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
                   placeholder="Search departments..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 h-10 sm:h-auto"
                 />
               </div>
               <div>
                 <select
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                  className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm sm:text-base h-10 sm:h-auto"
                 >
                   <option>All Status</option>
                   <option>Active</option>
@@ -301,110 +330,142 @@ export default function DepartmentsPage() {
                   <option>Pending</option>
                 </select>
               </div>
-              <div>
+              <div className="sm:col-span-2 md:col-span-1">
                 <Button 
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white h-10 sm:h-auto"
                   onClick={() => {
-                    // Filters are already applied automatically, this button can reset filters
                     setSearchTerm('')
                     setSelectedStatus('All Status')
                   }}
                 >
-                  Reset Filters
+                  <span className="text-sm sm:text-base">Reset Filters</span>
                 </Button>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Departments Grid */}
+        {/* Departments Grid - Mobile Optimized */}
         {loading ? (
-          <div className="flex justify-center items-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+          <div className="flex justify-center items-center py-8 sm:py-12">
+            <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-blue-500" />
           </div>
+        ) : filteredDepartments.length === 0 ? (
+          <Card>
+            <CardContent className="py-12 sm:py-16 text-center">
+              <div className="flex flex-col items-center space-y-3 sm:space-y-4">
+                <div className="p-4 sm:p-6 bg-gray-100 dark:bg-gray-800 rounded-full">
+                  <Building2 className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
+                </div>
+                <div className="space-y-1 sm:space-y-2">
+                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
+                    {searchTerm || selectedStatus !== 'All Status' ? 'No departments found' : 'No departments yet'}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto px-4">
+                    {searchTerm || selectedStatus !== 'All Status' 
+                      ? 'Try adjusting your search or filter criteria'
+                      : 'Get started by creating your first department'
+                    }
+                  </p>
+                </div>
+                {!searchTerm && selectedStatus === 'All Status' && (
+                  <Link href="/hr/departments/create">
+                    <Button className="bg-blue-600 hover:bg-blue-700 text-white mt-2 sm:mt-4">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Department
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
             {paginatedDepartments.map((dept) => (
             <Card key={dept.id} className="hover:shadow-lg transition-all duration-200 border-0 shadow-sm">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                      <Building2 className="h-6 w-6 text-blue-600" />
+              <CardHeader className="p-3 sm:p-4 md:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
+                    <div className="p-1.5 sm:p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex-shrink-0">
+                      <Building2 className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 text-blue-600" />
                     </div>
-                    <div>
-                      <h3 className="font-semibold text-gray-900 dark:text-white">{dept.name || 'Unnamed Department'}</h3>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{dept.code || 'N/A'}</p>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white truncate">{dept.name || 'Unnamed Department'}</h3>
+                      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">{dept.code || 'N/A'}</p>
                     </div>
                   </div>
                   <Button 
                     variant="ghost" 
                     size="sm"
                     onClick={(e) => handleMoreOptions(dept.id, e)}
+                    className="flex-shrink-0 h-8 w-8 p-0"
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Manager</span>
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.manager || dept.managerName || 'Not assigned'}</span>
+              <CardContent className="p-3 sm:p-4 md:p-6 pt-0">
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Manager</span>
+                    <span className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate max-w-[60%] text-right">{dept.manager || dept.managerName || 'Not assigned'}</span>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Employees</span>
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.employees || 0}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Employees</span>
+                    <span className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white">{dept.employees || 0}</span>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Budget</span>
-                    <span className="text-sm font-medium text-gray-900 dark:text-white">{dept.budget || 'N/A'}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Budget</span>
+                    <span className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate max-w-[60%] text-right">{dept.budget || 'N/A'}</span>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Status</span>
-                    {getStatusBadge(dept.status || 'Active')}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Status</span>
+                    <div className="scale-90 sm:scale-100">{getStatusBadge(dept.status || 'Active')}</div>
                   </div>
-                  <div className="flex items-center space-x-1 text-sm text-gray-600 dark:text-gray-400">
-                    <MapPin className="h-4 w-4" />
-                    <span>{dept.location || 'N/A'}</span>
+                  <div className="flex items-center space-x-1 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                    <MapPin className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span className="truncate">{dept.location || 'N/A'}</span>
                   </div>
-                  <div className="flex items-center space-x-1 text-sm text-gray-600 dark:text-gray-400">
-                    <Phone className="h-4 w-4" />
-                    <span>{dept.phone || 'N/A'}</span>
+                  <div className="flex items-center space-x-1 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                    <Phone className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span className="truncate">{dept.phone || 'N/A'}</span>
                   </div>
-                  <div className="flex items-center space-x-1 text-sm text-gray-600 dark:text-gray-400">
-                    <Mail className="h-4 w-4" />
-                    <span>{dept.email || 'N/A'}</span>
+                  <div className="flex items-center space-x-1 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                    <Mail className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+                    <span className="truncate">{dept.email || 'N/A'}</span>
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">{dept.description || 'No description'}</p>
-                  <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
-                    <div className="flex items-center space-x-2">
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{dept.description || 'No description'}</p>
+                  <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-gray-200 dark:border-gray-700 gap-2">
+                    <div className="flex items-center space-x-1 sm:space-x-2">
                       <Button 
                         variant="ghost" 
                         size="sm"
                         onClick={() => handleView(dept.id)}
                         title="View Department"
+                        className="h-8 w-8 p-0"
                       >
-                        <Eye className="h-4 w-4" />
+                        <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </Button>
                       <Link href={`/hr/departments/${dept.id}/edit`}>
-                        <Button variant="ghost" size="sm" title="Edit Department">
-                          <Edit className="h-4 w-4" />
+                        <Button variant="ghost" size="sm" title="Edit Department" className="h-8 w-8 p-0">
+                          <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         </Button>
                       </Link>
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="text-red-600 hover:text-red-700"
+                        className="text-red-600 hover:text-red-700 h-8 w-8 p-0"
                         onClick={() => handleDelete(dept.id, dept.name)}
                         title="Delete Department"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </Button>
                     </div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      {dept.established ? `Est. ${dept.established}` : ''}
-                    </div>
+                    {dept.established && (
+                      <div className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 truncate">
+                        Est. {dept.established}
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -413,10 +474,10 @@ export default function DepartmentsPage() {
           </div>
         )}
 
-        {/* Department List View */}
+        {/* Department List View - Desktop Only */}
         {!loading && (
           <>
-            <Card>
+            <Card className="hidden lg:block">
               <CardHeader>
                 <CardTitle className="flex items-center">
                   <Building2 className="h-5 w-5 mr-2" />
@@ -425,68 +486,69 @@ export default function DepartmentsPage() {
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto">
-                  <table className="w-full">
+                  <table className="w-full min-w-[800px]">
                     <thead>
                       <tr className="border-b border-gray-200 dark:border-gray-700">
-                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Department</th>
-                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Manager</th>
-                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Employees</th>
-                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Budget</th>
-                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Status</th>
-                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Location</th>
-                        <th className="text-left p-4 font-medium text-gray-700 dark:text-gray-300">Actions</th>
+                        <th className="text-left p-3 md:p-4 font-medium text-sm text-gray-700 dark:text-gray-300">Department</th>
+                        <th className="text-left p-3 md:p-4 font-medium text-sm text-gray-700 dark:text-gray-300">Manager</th>
+                        <th className="text-left p-3 md:p-4 font-medium text-sm text-gray-700 dark:text-gray-300">Employees</th>
+                        <th className="text-left p-3 md:p-4 font-medium text-sm text-gray-700 dark:text-gray-300">Budget</th>
+                        <th className="text-left p-3 md:p-4 font-medium text-sm text-gray-700 dark:text-gray-300">Status</th>
+                        <th className="text-left p-3 md:p-4 font-medium text-sm text-gray-700 dark:text-gray-300">Location</th>
+                        <th className="text-left p-3 md:p-4 font-medium text-sm text-gray-700 dark:text-gray-300">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {paginatedDepartments.map((dept) => (
                         <tr key={dept.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                          <td className="p-4">
-                            <div className="flex items-center space-x-3">
-                              <Building2 className="h-5 w-5 text-blue-600" />
-                              <div>
-                                <p className="font-medium text-gray-900 dark:text-white">{dept.name}</p>
-                                <p className="text-sm text-gray-600 dark:text-gray-400">{dept.code}</p>
+                          <td className="p-3 md:p-4">
+                            <div className="flex items-center space-x-2 md:space-x-3">
+                              <Building2 className="h-4 w-4 md:h-5 md:w-5 text-blue-600 flex-shrink-0" />
+                              <div className="min-w-0">
+                                <p className="font-medium text-sm md:text-base text-gray-900 dark:text-white truncate">{dept.name}</p>
+                                <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 truncate">{dept.code}</p>
                               </div>
                             </div>
                           </td>
-                          <td className="p-4">
+                          <td className="p-3 md:p-4">
                             <div className="flex items-center space-x-2">
-                              <User className="h-4 w-4 text-gray-500" />
-                              <span className="text-gray-900 dark:text-white">{dept.manager || dept.managerName || 'Not assigned'}</span>
+                              <User className="h-3 w-3 md:h-4 md:w-4 text-gray-500 flex-shrink-0" />
+                              <span className="text-sm md:text-base text-gray-900 dark:text-white truncate">{dept.manager || dept.managerName || 'Not assigned'}</span>
                             </div>
                           </td>
-                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.employees || 0}</td>
-                          <td className="p-4 text-gray-600 dark:text-gray-400">{dept.budget || 'N/A'}</td>
-                          <td className="p-4">{getStatusBadge(dept.status || 'Active')}</td>
-                          <td className="p-4">
+                          <td className="p-3 md:p-4 text-sm md:text-base text-gray-600 dark:text-gray-400">{dept.employees || 0}</td>
+                          <td className="p-3 md:p-4 text-sm md:text-base text-gray-600 dark:text-gray-400 truncate">{dept.budget || 'N/A'}</td>
+                          <td className="p-3 md:p-4">{getStatusBadge(dept.status || 'Active')}</td>
+                          <td className="p-3 md:p-4">
                             <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
-                              <MapPin className="h-4 w-4" />
-                              <span className="text-sm">{dept.location || 'N/A'}</span>
+                              <MapPin className="h-3 w-3 md:h-4 md:w-4 flex-shrink-0" />
+                              <span className="text-xs md:text-sm truncate">{dept.location || 'N/A'}</span>
                             </div>
                           </td>
-                          <td className="p-4">
-                            <div className="flex items-center space-x-2">
+                          <td className="p-3 md:p-4">
+                            <div className="flex items-center space-x-1 md:space-x-2">
                               <Button 
                                 variant="ghost" 
                                 size="sm"
                                 onClick={() => handleView(dept.id)}
                                 title="View Department"
+                                className="h-8 w-8 p-0"
                               >
-                                <Eye className="h-4 w-4" />
+                                <Eye className="h-3.5 w-3.5 md:h-4 md:w-4" />
                               </Button>
                               <Link href={`/hr/departments/${dept.id}/edit`}>
-                                <Button variant="ghost" size="sm" title="Edit Department">
-                                  <Edit className="h-4 w-4" />
+                                <Button variant="ghost" size="sm" title="Edit Department" className="h-8 w-8 p-0">
+                                  <Edit className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                 </Button>
                               </Link>
                               <Button 
                                 variant="ghost" 
                                 size="sm" 
-                                className="text-red-600 hover:text-red-700"
+                                className="text-red-600 hover:text-red-700 h-8 w-8 p-0"
                                 onClick={() => handleDelete(dept.id, dept.name)}
                                 title="Delete Department"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-3.5 w-3.5 md:h-4 md:w-4" />
                               </Button>
                             </div>
                           </td>
@@ -498,49 +560,96 @@ export default function DepartmentsPage() {
               </CardContent>
             </Card>
 
-            {/* Pagination */}
-            <Card>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Showing {startIndex + 1}-{Math.min(endIndex, filteredDepartments.length)} of {filteredDepartments.length} departments
-                  </p>
-                  <div className="flex items-center space-x-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      disabled={currentPage === 1}
-                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      Previous
-                    </Button>
-                    <div className="flex space-x-1">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                        <Button
-                          key={page}
-                          variant="outline"
-                          size="sm"
-                          className={currentPage === page ? 'bg-blue-600 text-white' : ''}
-                          onClick={() => setCurrentPage(page)}
-                        >
-                          {page}
-                        </Button>
-                      ))}
+            {/* Pagination - Mobile Optimized */}
+            {filteredDepartments.length > 0 && (
+              <Card>
+                <CardContent className="p-3 sm:p-4 md:p-6">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    {/* Showing text */}
+                    <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center sm:text-left">
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {filteredDepartments.length === 0 ? 0 : startIndex + 1}-{Math.min(endIndex, filteredDepartments.length)}
+                      </span>
+                      {' '}of{' '}
+                      <span className="font-medium text-gray-900 dark:text-white">
+                        {filteredDepartments.length}
+                      </span>
+                      {' '}departments
                     </div>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      disabled={currentPage === totalPages}
-                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                    >
-                      Next
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
+                    
+                    {/* Pagination controls */}
+                    {totalPages > 0 && (
+                      <div className="flex items-center gap-2 w-full sm:w-auto justify-center">
+                        {/* Previous button */}
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          disabled={currentPage === 1 || totalPages === 0}
+                          onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                          className="flex-1 sm:flex-none min-w-[80px] h-9 text-xs sm:text-sm"
+                        >
+                          <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                          <span>Prev</span>
+                        </Button>
+                        
+                        {/* Page numbers - Desktop only */}
+                        <div className="hidden sm:flex items-center gap-1">
+                          {totalPages > 0 && Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                            let page;
+                            if (totalPages <= 5) {
+                              page = i + 1;
+                            } else if (currentPage <= 3) {
+                              page = i + 1;
+                            } else if (currentPage >= totalPages - 2) {
+                              page = totalPages - 4 + i;
+                            } else {
+                              page = currentPage - 2 + i;
+                            }
+                            
+                            const isCurrentPage = currentPage === page;
+                            
+                            return (
+                              <Button
+                                key={page}
+                                variant={isCurrentPage ? "default" : "outline"}
+                                size="sm"
+                                className={`h-9 w-9 p-0 ${
+                                  isCurrentPage 
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700 border-blue-600' 
+                                    : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+                                }`}
+                                onClick={() => setCurrentPage(page)}
+                              >
+                                {page}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                        
+                        {/* Page indicator - Mobile only */}
+                        <div className="sm:hidden px-3 py-1.5 bg-gray-100 dark:bg-gray-800 rounded-md">
+                          <span className="text-xs font-semibold text-gray-900 dark:text-white">
+                            Page {currentPage} of {totalPages}
+                          </span>
+                        </div>
+                        
+                        {/* Next button */}
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          disabled={currentPage === totalPages || totalPages === 0}
+                          onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                          className="flex-1 sm:flex-none min-w-[80px] h-9 text-xs sm:text-sm"
+                        >
+                          <span>Next</span>
+                          <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 ml-1" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
           </>
         )}
       </div>

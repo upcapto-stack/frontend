@@ -10,6 +10,22 @@ import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Building, Plus, Edit, Eye, Trash2, Users, DollarSign, MapPin, Phone, Mail, Calendar, Search } from 'lucide-react'
 import Link from 'next/link'
 
+// Helper function to format address (handles both string and object)
+const formatAddress = (address: any): string => {
+  if (!address) return 'N/A'
+  if (typeof address === 'string') return address
+  if (typeof address === 'object') {
+    const parts = [
+      address.street,
+      address.city,
+      address.state,
+      address.zipCode
+    ].filter(Boolean)
+    return parts.length > 0 ? parts.join(', ') : 'N/A'
+  }
+  return 'N/A'
+}
+
 export default function StoreManagementPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [stores, setStores] = useState<any[]>([])
@@ -453,7 +469,7 @@ export default function StoreManagementPage() {
   }
 
   const handleDeleteStore = async (storeId: string) => {
-    if (!confirm('Are you sure you want to delete this store?')) {
+    if (!confirm('Are you sure you want to delete this store? This action cannot be undone.')) {
       return
     }
 
@@ -463,12 +479,15 @@ export default function StoreManagementPage() {
       const result = { success: true, data: response.data }
 
       if (result.success) {
-        setStores(stores.filter(s => s.id !== storeId))
+        // Filter by _id (MongoDB field) or id (fallback)
+        setStores(stores.filter(s => (s._id || s.id) !== storeId))
         alert('Store deleted successfully!')
+        // Refresh the list to ensure sync
+        fetchStores()
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting store:', error)
-      alert('Failed to delete store')
+      alert(error?.response?.data?.message || error?.message || 'Failed to delete store. Please try again.')
     }
   }
 
@@ -923,7 +942,7 @@ export default function StoreManagementPage() {
             ) : (
               <div className="space-y-4">
                 {filteredStores.map((store: any) => (
-                  <Card key={store.id}>
+                  <Card key={store._id || store.id}>
                     <CardContent className="pt-6">
                       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                         <div className="flex-1">
@@ -941,7 +960,7 @@ export default function StoreManagementPage() {
                             {store.address && (
                               <div className="flex items-start gap-2">
                                 <MapPin className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                                <span className="break-words">{typeof store.address === 'string' ? store.address : `${store.address.street || ''}, ${store.address.city || ''}, ${store.address.state || ''}`}</span>
+                                <span className="break-words">{formatAddress(store.address)}</span>
                               </div>
                             )}
                             {store.contact?.phone && (
@@ -977,7 +996,13 @@ export default function StoreManagementPage() {
                               <span className="hidden md:inline">Edit</span>
                             </Button>
                           </Link>
-                          <Button variant="outline" size="sm" className="flex-1 md:flex-none" onClick={() => handleDeleteStore(store.id)}>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="flex-1 md:flex-none" 
+                            onClick={() => handleDeleteStore(store._id || store.id)}
+                            title="Delete Store"
+                          >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
