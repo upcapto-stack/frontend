@@ -39,6 +39,9 @@ ARG NEXT_PUBLIC_FINANCIAL_URL
 ARG NEXT_PUBLIC_SALES_URL
 ARG NEXT_PUBLIC_ADMIN_URL
 ARG NEXT_PUBLIC_SHELL_URL
+# BUILD_ID for verification - passed from Azure Pipeline
+ARG BUILD_ID
+ARG BUILD_NUMBER
 
 # Set production environment
 ENV NODE_ENV=production
@@ -54,9 +57,31 @@ ENV NEXT_PUBLIC_SALES_URL=${NEXT_PUBLIC_SALES_URL}
 ENV NEXT_PUBLIC_ADMIN_URL=${NEXT_PUBLIC_ADMIN_URL}
 ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
 
+# Inject BUILD_ID for runtime verification
+ENV BUILD_ID=${BUILD_ID}
+ENV BUILD_NUMBER=${BUILD_NUMBER}
+
 # Build the application
 WORKDIR /app/packages/hrms-mfe
+
+# CRITICAL: Clear Next.js cache before build to ensure fresh build
+RUN rm -rf .next/cache 2>/dev/null || true && \
+    rm -rf .next/static 2>/dev/null || true && \
+    echo "🧹 Cleared Next.js cache before build" && \
+    echo "🏗️ Building with BUILD_ID=${BUILD_ID:-unknown}"
+
+# Run build - this will create fresh .next folder
 RUN pnpm run build
+
+# Verify build completed and log BUILD_ID
+RUN if [ -d ".next" ]; then \
+      echo "✅ Build completed successfully" && \
+      echo "📦 BUILD_ID=${BUILD_ID:-unknown}" && \
+      echo "🔢 BUILD_NUMBER=${BUILD_NUMBER:-unknown}"; \
+    else \
+      echo "❌ Build failed - .next folder not found" && \
+      exit 1; \
+    fi
 
 # Production image, copy all the files and run next
 FROM base AS runner
@@ -82,7 +107,14 @@ RUN if [ -d "./packages/hrms-mfe" ]; then \
     fi
 
 # Ensure .next folder exists (copy from builder if not already in standalone)
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next ./.next
+# CRITICAL: Copy only necessary .next files, exclude cache
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/server ./.next/server
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/BUILD_ID ./.next/BUILD_ID 2>/dev/null || true
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/routes-manifest.json ./.next/routes-manifest.json 2>/dev/null || true
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/prerender-manifest.json ./.next/prerender-manifest.json 2>/dev/null || true
+# Explicitly exclude cache directory
+RUN mkdir -p ./.next && echo "✅ Copied .next files (cache excluded)"
 
 # Copy public folder (standalone doesn't include public by default)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/public ./public
@@ -128,6 +160,23 @@ RUN if [ ! -d "./node_modules" ] || [ ! -f "./node_modules/next/package.json" ];
       echo "✓ next module found successfully"; \
     fi
 
+# Expose BUILD_ID and BUILD_NUMBER to runtime (from builder stage)
+ARG BUILD_ID
+ARG BUILD_NUMBER
+ENV BUILD_ID=${BUILD_ID}
+ENV BUILD_NUMBER=${BUILD_NUMBER}
+
+# Log BUILD_ID on container start for verification
+# Create startup script before switching to nextjs user
+RUN echo "#!/bin/sh" > /app/start.sh && \
+    echo "echo '🚀 Starting HRMS App Service...'" >> /app/start.sh && \
+    echo "echo '📦 BUILD_ID: '\${BUILD_ID:-unknown}" >> /app/start.sh && \
+    echo "echo '🔢 BUILD_NUMBER: '\${BUILD_NUMBER:-unknown}" >> /app/start.sh && \
+    echo "echo '🌐 PORT: '\${PORT:-3002}" >> /app/start.sh && \
+    echo "exec node server.js" >> /app/start.sh && \
+    chmod +x /app/start.sh && \
+    chown nextjs:nodejs /app/start.sh
+
 USER nextjs
 
 EXPOSE 3002
@@ -135,5 +184,5 @@ EXPOSE 3002
 ENV PORT=3002
 ENV HOSTNAME="0.0.0.0"
 
-# Run server.js from current directory
-CMD ["node", "server.js"]
+# Run server.js from current directory via startup script
+CMD ["/app/start.sh"]

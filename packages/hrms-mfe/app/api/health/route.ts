@@ -8,6 +8,8 @@ export async function GET() {
       timestamp: new Date().toISOString(),
       service: 'hrms',
       version: process.env.npm_package_version || '1.0.0',
+      buildId: process.env.BUILD_ID || process.env.BUILD_NUMBER || 'unknown',
+      buildNumber: process.env.BUILD_NUMBER || 'unknown',
       uptime: process.uptime(),
       environment: process.env.NODE_ENV || 'development',
       memory: {

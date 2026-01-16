@@ -33,8 +33,24 @@ const nextConfig = {
     },
   },
   // Ensure BUILD_ID is generated for production builds
+  // Use BUILD_ID from environment if available (from Docker build), otherwise generate
   generateBuildId: async () => {
+    // Use BUILD_ID from environment (passed from Azure Pipeline via Docker ARG)
+    if (process.env.BUILD_ID) {
+      return process.env.BUILD_ID;
+    }
+    // Use BUILD_NUMBER if BUILD_ID not available
+    if (process.env.BUILD_NUMBER) {
+      return `build-${process.env.BUILD_NUMBER}`;
+    }
+    // Fallback: generate timestamp-based ID
     return `build-${Date.now()}`;
+  },
+  
+  // Expose BUILD_ID to runtime via environment variable
+  env: {
+    BUILD_ID: process.env.BUILD_ID || process.env.BUILD_NUMBER || `build-${Date.now()}`,
+    BUILD_NUMBER: process.env.BUILD_NUMBER || 'unknown',
   },
   // Transpile shared package
   transpilePackages: ['@etelios/shared'],
