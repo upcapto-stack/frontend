@@ -1,3 +1,5 @@
+throw new Error("DOCKER SOURCE VERIFICATION TEST");
+
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -48,70 +50,90 @@ export default function HRMSDashboard() {
       origin: window.location.origin
     })
     
+    // PRIORITY 1: Secure code exchange (from Shell redirect)
+    // SECURITY: Use one-time code instead of token in URL
+    ;(async () => {
+      try {
+        const secureTokenTransfer = await import('@etelios/shared/lib/secure-token-transfer')
+        const { getCodeFromUrl, exchangeCodeForToken, removeCodeFromUrl } = secureTokenTransfer
+        const code = getCodeFromUrl()
+        
+        if (code) {
+          console.log('🔐 [HRMS] Secure code found in URL, exchanging for token...')
+          const { token: tokenFromCode, user: userFromCode, refreshToken: refreshTokenFromCode } = exchangeCodeForToken(code)
+          
+          if (tokenFromCode && tokenFromCode.length > 20 && !tokenFromCode.includes('mock') && !tokenFromCode.startsWith('mock-')) {
+            localStorage.setItem('access_token', tokenFromCode)
+            console.log('✅ [HRMS] PRIORITY 1 - Token received via secure code exchange')
+            
+            // Store refresh token if available
+            if (refreshTokenFromCode && !refreshTokenFromCode.includes('mock') && !refreshTokenFromCode.startsWith('mock-')) {
+              localStorage.setItem('refresh_token', refreshTokenFromCode)
+              console.log('✅ [HRMS] Refresh token received from secure code')
+            }
+            
+            // Store user data if available
+            if (userFromCode) {
+              localStorage.setItem('user_data', JSON.stringify(userFromCode))
+              localStorage.setItem('userData', JSON.stringify(userFromCode)) // Legacy support
+              setAuth(userFromCode, tokenFromCode, refreshTokenFromCode || '')
+              console.log('✅ [HRMS] Zustand store updated with token and user from secure code')
+            } else {
+              const minimalUser = {
+                id: 'temp',
+                email: 'loading@example.com',
+                name: 'Loading...',
+                role: 'employee',
+                permissions: []
+              }
+              setAuth(minimalUser, tokenFromCode, refreshTokenFromCode || '')
+              console.log('✅ [HRMS] Zustand store updated with token (minimal user)')
+            }
+            
+            // Remove code from URL immediately
+            removeCodeFromUrl()
+            return // Exit early - token found and stored
+          }
+        }
+      } catch (error) {
+        console.error('❌ [HRMS] Secure code exchange failed:', error)
+      }
+    })()
+    
+    // FALLBACK: Legacy token from URL params (for backward compatibility - INSECURE)
     const urlParams = new URLSearchParams(window.location.search)
     const tokenFromUrl = urlParams.get('token')
     const userFromUrl = urlParams.get('user')
     const refreshTokenFromUrl = urlParams.get('refreshToken')
     
-    console.log('🔍 [HRMS] URL params check:', {
-      hasToken: !!tokenFromUrl,
-      tokenLength: tokenFromUrl?.length || 0,
-      hasUser: !!userFromUrl,
-      hasRefreshToken: !!refreshTokenFromUrl,
-      allParams: Array.from(urlParams.entries())
-    })
-    
-    // PRIORITY 1: Token from URL params (from Shell redirect)
     if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock') && !tokenFromUrl.startsWith('mock-')) {
-      console.log('✅ [HRMS] PRIORITY 1 - Token received from URL params:', {
-        tokenLength: tokenFromUrl.length,
-        tokenPreview: tokenFromUrl.substring(0, 30) + '...',
-        hasUserParam: !!userFromUrl,
-        hasRefreshTokenParam: !!refreshTokenFromUrl
-      })
-      
-      // Store token in localStorage (standardized key: access_token)
+      console.warn('⚠️ [HRMS] Using legacy token from URL (INSECURE - should migrate to secure code)')
       localStorage.setItem('access_token', tokenFromUrl)
-      console.log('✅ [HRMS] Token stored in localStorage')
       
-      // CRITICAL: Get user data from URL params (passed by Shell)
-      // This is necessary because localStorage is origin-specific
       let user: any = null
       let refreshToken: string | null = null
       
-      const userDataEncoded = urlParams.get('user')
-      if (userDataEncoded) {
+      if (userFromUrl) {
         try {
-          const userDataDecoded = atob(decodeURIComponent(userDataEncoded))
+          const userDataDecoded = atob(decodeURIComponent(userFromUrl))
           user = JSON.parse(userDataDecoded)
-          console.log('✅ [HRMS] User data decoded from URL params:', user.email || user.name)
-          
-          // Store user data in localStorage for future use
           localStorage.setItem('user_data', JSON.stringify(user))
-          localStorage.setItem('userData', JSON.stringify(user)) // Legacy support
-          console.log('✅ [HRMS] User data stored in localStorage')
+          localStorage.setItem('userData', JSON.stringify(user))
         } catch (e) {
           console.error('❌ [HRMS] Error decoding user data from URL:', e)
         }
       }
       
-      // Get refresh token from URL params (already extracted on line 54)
       if (refreshTokenFromUrl && !refreshTokenFromUrl.includes('mock') && !refreshTokenFromUrl.startsWith('mock-')) {
         refreshToken = refreshTokenFromUrl
         localStorage.setItem('refresh_token', refreshToken)
-        console.log('✅ [HRMS] Refresh token received and stored from URL params')
       } else {
-        // Fallback to localStorage
         refreshToken = localStorage.getItem('refresh_token')
       }
       
-      // Update Zustand store with token and user
       if (user && user.email) {
         setAuth(user, tokenFromUrl, refreshToken || '')
-        console.log('✅ [HRMS] Zustand store updated with token and user from URL:', user.email)
       } else if (refreshToken) {
-        // No user data but have refresh token - create minimal user
-        console.warn('⚠️ [HRMS] No user data in URL, creating minimal user')
         const minimalUser = {
           id: 'temp',
           email: 'loading@example.com',
@@ -120,9 +142,6 @@ export default function HRMSDashboard() {
           permissions: []
         }
         setAuth(minimalUser, tokenFromUrl, refreshToken)
-        console.log('✅ [HRMS] Zustand store updated with token (minimal user)')
-      } else {
-        console.warn('⚠️ [HRMS] No user data or refreshToken found - token stored but user not set')
       }
       
       // Remove sensitive data from URL for security
@@ -131,7 +150,7 @@ export default function HRMSDashboard() {
       urlParams.delete('refreshToken')
       const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '')
       window.history.replaceState({}, '', newUrl)
-      console.log('🔒 [HRMS] Token and user data removed from URL for security')
+      console.log('🔒 [HRMS] Legacy token removed from URL for security')
       return // Exit early - token found and stored
     }
     

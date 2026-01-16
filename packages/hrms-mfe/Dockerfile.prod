@@ -70,6 +70,13 @@ RUN rm -rf .next/cache 2>/dev/null || true && \
     echo "🧹 Cleared Next.js cache before build" && \
     echo "🏗️ Building with BUILD_ID=${BUILD_ID:-unknown}"
 
+# ===== DOCKER BUILD SOURCE CHECK =====
+# TEMPORARY: Echo file contents to verify correct source is being used
+RUN echo "===== DOCKER BUILD SOURCE CHECK =====" && \
+    echo "Checking app/page.tsx first 20 lines:" && \
+    sed -n '1,20p' /app/packages/hrms-mfe/app/page.tsx || true && \
+    echo "===== END SOURCE CHECK ====="
+
 # Run build - this will create fresh .next folder
 RUN pnpm run build
 
