@@ -290,6 +290,7 @@ export default function EmployeeManagementPage() {
   const [selectedManager, setSelectedManager] = useState('')
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
+  const [bulkActionLoading, setBulkActionLoading] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [actualTotalRecords, setActualTotalRecords] = useState<number | null>(null) // Store actual total after first fetch
   const [pagination, setPagination] = useState({
@@ -689,6 +690,245 @@ export default function EmployeeManagementPage() {
     setCurrentPage(1)
   }
 
+  // Bulk Actions Handlers
+  const handleBulkActivate = async () => {
+    if (selectedEmployees.length === 0) {
+      alert('Please select at least one employee')
+      return
+    }
+
+    if (!confirm(`Are you sure you want to activate ${selectedEmployees.length} employee(s)?`)) {
+      return
+    }
+
+    setBulkActionLoading('activate')
+    try {
+      const response = await apiClient.post('/api/hr/employees/bulk-actions', {
+        action: 'activate',
+        employeeIds: selectedEmployees
+      })
+
+      if (response.data?.success) {
+        alert(`Successfully activated ${response.data.data?.updated || selectedEmployees.length} employee(s)`)
+        setSelectedEmployees([])
+        setSelectAll(false)
+        // Refresh employee list
+        const queryParams = new URLSearchParams()
+        queryParams.set('page', currentPage.toString())
+        queryParams.set('limit', '10')
+        if (searchTerm) queryParams.set('search', searchTerm)
+        if (selectedDepartment && selectedDepartment !== 'All Departments') queryParams.set('department', selectedDepartment)
+        if (selectedStatus && selectedStatus !== 'All') queryParams.set('status', selectedStatus)
+        if (selectedStore && selectedStore !== 'All Stores') queryParams.set('store', selectedStore)
+        if (selectedRole && selectedRole !== 'All Roles') queryParams.set('role', selectedRole)
+        if (selectedManager && selectedManager !== 'All Managers') queryParams.set('manager', selectedManager)
+        
+        const refreshResponse = await apiClient.get('/api/hr/employees', {
+          params: Object.fromEntries(queryParams)
+        })
+        const refreshResult = refreshResponse.data
+        const employeesList = Array.isArray(refreshResult) ? refreshResult : (refreshResult?.data || refreshResult?.employees || [])
+        setEmployees(employeesList)
+      } else {
+        alert(response.data?.error || 'Failed to activate employees')
+      }
+    } catch (error: any) {
+      console.error('Error activating employees:', error)
+      alert(error.response?.data?.error || error.response?.data?.message || 'Failed to activate employees')
+    } finally {
+      setBulkActionLoading(null)
+    }
+  }
+
+  const handleBulkDeactivate = async () => {
+    if (selectedEmployees.length === 0) {
+      alert('Please select at least one employee')
+      return
+    }
+
+    if (!confirm(`Are you sure you want to deactivate ${selectedEmployees.length} employee(s)?`)) {
+      return
+    }
+
+    setBulkActionLoading('deactivate')
+    try {
+      const response = await apiClient.post('/api/hr/employees/bulk-actions', {
+        action: 'deactivate',
+        employeeIds: selectedEmployees
+      })
+
+      if (response.data?.success) {
+        alert(`Successfully deactivated ${response.data.data?.updated || selectedEmployees.length} employee(s)`)
+        setSelectedEmployees([])
+        setSelectAll(false)
+        // Refresh employee list
+        const queryParams = new URLSearchParams()
+        queryParams.set('page', currentPage.toString())
+        queryParams.set('limit', '10')
+        if (searchTerm) queryParams.set('search', searchTerm)
+        if (selectedDepartment && selectedDepartment !== 'All Departments') queryParams.set('department', selectedDepartment)
+        if (selectedStatus && selectedStatus !== 'All') queryParams.set('status', selectedStatus)
+        if (selectedStore && selectedStore !== 'All Stores') queryParams.set('store', selectedStore)
+        if (selectedRole && selectedRole !== 'All Roles') queryParams.set('role', selectedRole)
+        if (selectedManager && selectedManager !== 'All Managers') queryParams.set('manager', selectedManager)
+        
+        const refreshResponse = await apiClient.get('/api/hr/employees', {
+          params: Object.fromEntries(queryParams)
+        })
+        const refreshResult = refreshResponse.data
+        const employeesList = Array.isArray(refreshResult) ? refreshResult : (refreshResult?.data || refreshResult?.employees || [])
+        setEmployees(employeesList)
+      } else {
+        alert(response.data?.error || 'Failed to deactivate employees')
+      }
+    } catch (error: any) {
+      console.error('Error deactivating employees:', error)
+      alert(error.response?.data?.error || error.response?.data?.message || 'Failed to deactivate employees')
+    } finally {
+      setBulkActionLoading(null)
+    }
+  }
+
+  const handleBulkExport = async () => {
+    if (selectedEmployees.length === 0) {
+      alert('Please select at least one employee')
+      return
+    }
+
+    setBulkActionLoading('export')
+    try {
+      // Get auth token for authorization header
+      const authStore = useAuthStore.getState()
+      const token = authStore.token || localStorage.getItem('access_token') || localStorage.getItem('accessToken')
+      
+      // Use fetch directly for blob response
+      const response = await fetch('/api/hr/employees/export', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
+        body: JSON.stringify({
+          employeeIds: selectedEmployees,
+          format: 'csv',
+          filters: {
+            department: selectedDepartment !== 'All Departments' ? selectedDepartment : undefined,
+            status: selectedStatus !== 'All' ? selectedStatus : undefined,
+            store: selectedStore !== 'All Stores' ? selectedStore : undefined,
+          }
+        }),
+        credentials: 'include',
+      })
+
+      if (response.ok) {
+        const contentType = response.headers.get('content-type') || ''
+        
+        if (contentType.includes('application/json')) {
+          // JSON response with download URL
+          const data = await response.json()
+          if (data.success && data.downloadUrl) {
+            window.open(data.downloadUrl, '_blank')
+            alert(`Export completed. Download started.`)
+          } else {
+            alert(data.error || 'Failed to export employees')
+          }
+        } else {
+          // Blob response (file download)
+          const blob = await response.blob()
+          const url = window.URL.createObjectURL(blob)
+          const link = document.createElement('a')
+          link.href = url
+          const contentDisposition = response.headers.get('content-disposition')
+          const filename = contentDisposition?.split('filename=')[1]?.replace(/"/g, '') || `employees_export_${new Date().toISOString().split('T')[0]}.csv`
+          link.download = filename
+          document.body.appendChild(link)
+          link.click()
+          document.body.removeChild(link)
+          window.URL.revokeObjectURL(url)
+          alert(`Successfully exported ${selectedEmployees.length} employee(s)`)
+        }
+      } else {
+        const errorData = await response.json().catch(() => ({}))
+        alert(errorData.error || 'Failed to export employees')
+      }
+    } catch (error: any) {
+      console.error('Error exporting employees:', error)
+      // Fallback: Generate CSV client-side
+      const selectedEmployeesData = employees.filter(emp => selectedEmployees.includes(emp.id))
+      const csvContent = generateCSV(selectedEmployeesData)
+      const blob = new Blob([csvContent], { type: 'text/csv' })
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `employees_export_${new Date().toISOString().split('T')[0]}.csv`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+      alert(`Exported ${selectedEmployees.length} employee(s) (fallback mode)`)
+    } finally {
+      setBulkActionLoading(null)
+    }
+  }
+
+  const handleBulkEmail = async () => {
+    if (selectedEmployees.length === 0) {
+      alert('Please select at least one employee')
+      return
+    }
+
+    const subject = prompt('Enter email subject:')
+    if (!subject) return
+
+    const message = prompt('Enter email message:')
+    if (!message) return
+
+    setBulkActionLoading('email')
+    try {
+      const response = await apiClient.post('/api/hr/employees/email', {
+        employeeIds: selectedEmployees,
+        subject,
+        message
+      })
+
+      if (response.data?.success) {
+        alert(`Email sent successfully to ${response.data.data?.sent || response.data.sent || selectedEmployees.length} employee(s)`)
+        if (response.data.data?.failed > 0 || response.data.failed > 0) {
+          alert(`Failed to send to ${response.data.data?.failed || response.data.failed} employee(s)`)
+        }
+      } else {
+        alert(response.data?.error || 'Failed to send email')
+      }
+    } catch (error: any) {
+      console.error('Error sending email:', error)
+      alert(error.response?.data?.error || error.response?.data?.message || 'Failed to send email')
+    } finally {
+      setBulkActionLoading(null)
+    }
+  }
+
+  // Helper function to generate CSV
+  const generateCSV = (employeesData: Employee[]): string => {
+    const headers = ['Employee ID', 'Name', 'Email', 'Phone', 'Department', 'Designation', 'Status', 'Store']
+    const rows = employeesData.map(emp => [
+      emp.employeeId || '',
+      emp.fullName || '',
+      emp.email || '',
+      emp.phone || '',
+      emp.department || '',
+      emp.designation || '',
+      emp.status || '',
+      emp.workLocation?.storeName || ''
+    ])
+    
+    const csvRows = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ]
+    
+    return csvRows.join('\n')
+  }
+
   const handleDeleteEmployee = async (employeeId: string) => {
     if (confirm('Are you sure you want to delete this employee?')) {
       try {
@@ -793,11 +1033,24 @@ export default function EmployeeManagementPage() {
               
               <Button 
                 variant="outline" 
-                onClick={() => alert('Send email to employees')}
-                className="w-full h-auto flex flex-col items-center justify-center p-4 sm:p-6 bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/50 dark:hover:bg-orange-900 border-orange-200 dark:border-orange-700 text-orange-600 dark:text-orange-400 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
+                onClick={() => {
+                  if (selectedEmployees.length === 0) {
+                    alert('Please select at least one employee first')
+                    return
+                  }
+                  handleBulkEmail()
+                }}
+                disabled={selectedEmployees.length === 0 || bulkActionLoading === 'email'}
+                className="w-full h-auto flex flex-col items-center justify-center p-4 sm:p-6 bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/50 dark:hover:bg-orange-900 border-orange-200 dark:border-orange-700 text-orange-600 dark:text-orange-400 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Mail className="w-5 h-5 sm:w-6 sm:h-6 mb-2" />
-                <span className="text-xs sm:text-sm font-medium text-center">Send Email</span>
+                {bulkActionLoading === 'email' ? (
+                  <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 mb-2 animate-spin" />
+                ) : (
+                  <Mail className="w-5 h-5 sm:w-6 sm:h-6 mb-2" />
+                )}
+                <span className="text-xs sm:text-sm font-medium text-center">
+                  {bulkActionLoading === 'email' ? 'Sending...' : 'Send Email'}
+                </span>
               </Button>
               
               <Link href="/attendance">
@@ -1198,50 +1451,62 @@ export default function EmployeeManagementPage() {
               <div className="flex flex-col space-y-3 sm:space-y-0 sm:flex-row sm:flex-wrap items-center justify-center gap-3 sm:gap-4">
                 <Button 
                   variant="outline" 
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2"
-                  onClick={() => {
-                    alert(`Deactivating ${selectedEmployees.length} employees`)
-                  }}
+                  disabled={bulkActionLoading === 'deactivate'}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2 disabled:opacity-50"
+                  onClick={handleBulkDeactivate}
                 >
-                  <UserX className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                  <span className="hidden sm:inline">Deactivate</span>
-                  <span className="sm:hidden">Deact</span>
+                  {bulkActionLoading === 'deactivate' ? (
+                    <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 mr-1 animate-spin" />
+                  ) : (
+                    <UserX className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                  )}
+                  <span className="hidden sm:inline">{bulkActionLoading === 'deactivate' ? 'Deactivating...' : 'Deactivate'}</span>
+                  <span className="sm:hidden">{bulkActionLoading === 'deactivate' ? '...' : 'Deact'}</span>
                 </Button>
                 
                 <Button 
                   variant="outline" 
-                  className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2"
-                  onClick={() => {
-                    alert(`Activating ${selectedEmployees.length} employees`)
-                  }}
+                  disabled={bulkActionLoading === 'activate'}
+                  className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2 disabled:opacity-50"
+                  onClick={handleBulkActivate}
                 >
-                  <UserCheck className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                  <span className="hidden sm:inline">Activate</span>
-                  <span className="sm:hidden">Act</span>
+                  {bulkActionLoading === 'activate' ? (
+                    <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 mr-1 animate-spin" />
+                  ) : (
+                    <UserCheck className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                  )}
+                  <span className="hidden sm:inline">{bulkActionLoading === 'activate' ? 'Activating...' : 'Activate'}</span>
+                  <span className="sm:hidden">{bulkActionLoading === 'activate' ? '...' : 'Act'}</span>
                 </Button>
                 
                 <Button 
                   variant="outline" 
-                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2"
-                  onClick={() => {
-                    alert('Exporting employee data...')
-                  }}
+                  disabled={bulkActionLoading === 'export'}
+                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2 disabled:opacity-50"
+                  onClick={handleBulkExport}
                 >
-                  <Download className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                  <span className="hidden sm:inline">Export</span>
-                  <span className="sm:hidden">Exp</span>
+                  {bulkActionLoading === 'export' ? (
+                    <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 mr-1 animate-spin" />
+                  ) : (
+                    <Download className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                  )}
+                  <span className="hidden sm:inline">{bulkActionLoading === 'export' ? 'Exporting...' : 'Export'}</span>
+                  <span className="sm:hidden">{bulkActionLoading === 'export' ? '...' : 'Exp'}</span>
                 </Button>
                 
                 <Button 
                   variant="outline" 
-                  className="text-purple-600 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2"
-                  onClick={() => {
-                    alert(`Sending email to ${selectedEmployees.length} employees`)
-                  }}
+                  disabled={bulkActionLoading === 'email'}
+                  className="text-purple-600 hover:text-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-xs sm:text-sm px-2 sm:px-3 py-2 disabled:opacity-50"
+                  onClick={handleBulkEmail}
                 >
-                  <Mail className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                  <span className="hidden sm:inline">Send Email</span>
-                  <span className="sm:hidden">Email</span>
+                  {bulkActionLoading === 'email' ? (
+                    <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 mr-1 animate-spin" />
+                  ) : (
+                    <Mail className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                  )}
+                  <span className="hidden sm:inline">{bulkActionLoading === 'email' ? 'Sending...' : 'Send Email'}</span>
+                  <span className="sm:hidden">{bulkActionLoading === 'email' ? '...' : 'Email'}</span>
                 </Button>
               </div>
             </CardContent>
