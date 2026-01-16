@@ -107,14 +107,17 @@ RUN if [ -d "./packages/hrms-mfe" ]; then \
     fi
 
 # Ensure .next folder exists (copy from builder if not already in standalone)
-# CRITICAL: Copy only necessary .next files, exclude cache
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/static ./.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/server ./.next/server
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/BUILD_ID ./.next/BUILD_ID 2>/dev/null || true
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/routes-manifest.json ./.next/routes-manifest.json 2>/dev/null || true
-COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next/prerender-manifest.json ./.next/prerender-manifest.json 2>/dev/null || true
-# Explicitly exclude cache directory
-RUN mkdir -p ./.next && echo "✅ Copied .next files (cache excluded)"
+# CRITICAL: Copy entire .next folder, then remove cache in RUN step
+# Docker COPY doesn't support shell operators, so we copy everything then clean up
+COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/.next ./.next
+
+# Remove cache directory to ensure fresh builds (cache excluded from final image)
+RUN if [ -d "./.next" ]; then \
+      rm -rf ./.next/cache 2>/dev/null || true && \
+      echo "✅ Copied .next files (cache excluded)"; \
+    else \
+      echo "⚠️ Warning: .next folder not found"; \
+    fi
 
 # Copy public folder (standalone doesn't include public by default)
 COPY --from=builder --chown=nextjs:nodejs /app/packages/hrms-mfe/public ./public
