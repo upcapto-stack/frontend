@@ -5,6 +5,8 @@ import { GlobalThemeProvider } from '@/components/GlobalThemeProvider'
 import { QueryProvider } from './providers/QueryProvider'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'HRMS - Human Resource Management System',
   description: 'Complete Human Resource Management System with Day/Night Mode',
