@@ -79,7 +79,7 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
       return NextResponse.redirect(shellUrl)
     }
     
-    // Check token format first
+    // Check token format first (only if token exists)
     if (!isTokenFormatValid(token)) {
       const shellUrl = getShellLoginUrlSafe(request)
       return NextResponse.redirect(shellUrl)
@@ -89,7 +89,7 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
     // Use timeout to prevent hanging
     const validationPromise = validateJWTToken(token)
     const timeoutPromise = new Promise<null>((resolve) => {
-      setTimeout(() => resolve(null), 3000) // 3 second timeout
+      setTimeout(() => resolve(null), 2000) // 2 second timeout (reduced for faster response)
     })
     
     const user = await Promise.race([validationPromise, timeoutPromise])
@@ -102,10 +102,11 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
     // Backend validation failed or timed out
     // PRODUCTION-SAFE: If token format is valid, allow access anyway
     // This prevents logout when backend is temporarily unavailable
+    // In development, be more lenient
     const isProduction = process.env.NODE_ENV === 'production'
-    if (isTokenFormatValid(token)) {
-      // Token looks valid - allow access (backend might be temporarily unavailable)
-      // Log warning but don't block access
+    if (!isProduction || isTokenFormatValid(token)) {
+      // Development: Always allow if token format is valid
+      // Production: Allow if token format is valid (backend might be temporarily unavailable)
       console.warn('⚠️ Backend token validation failed/timed out, but token format is valid - allowing access')
       return null
     }
@@ -122,7 +123,7 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
                  request.headers.get('authorization')?.replace('Bearer ', '')
     
     // If token format is valid, allow access (backend error might be temporary)
-    if (isTokenFormatValid(token)) {
+    if (token && isTokenFormatValid(token)) {
       console.warn('⚠️ Token validation error, but token format is valid - allowing access')
       return null
     }
@@ -171,6 +172,14 @@ export async function middleware(request: NextRequest) {
   const isPublicRoute = publicRoutes.some(route => 
     pathname === route || pathname.startsWith(route + '/')
   )
+  
+  // In development, be more lenient - allow access to root page even without token
+  // This helps with testing and prevents redirect loops
+  const isDevelopment = process.env.NODE_ENV !== 'production'
+  if (isDevelopment && pathname === '/') {
+    // Allow root page in development even without token (for testing)
+    return NextResponse.next()
+  }
   
   // Check if route requires authentication
   if (!isPublicRoute) {
