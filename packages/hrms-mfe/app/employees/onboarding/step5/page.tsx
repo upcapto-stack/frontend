@@ -321,6 +321,9 @@ export default function OnboardingStep5Page() {
                        registerResult.message?.includes('duplicate') ||
                        registerResult.error?.includes('Conflict')) {
               errorMsg = 'An employee with this email or employee ID already exists. Please use a different email or employee ID.'
+              // If employee already exists, skip employee creation step
+              debugInfo.skipEmployeeCreation = true
+              debugInfo.skipReason = 'Employee already exists from registration'
             } else if (registerResult.message?.includes('validation') || registerResult.error?.includes('validation')) {
               errorMsg = `Registration validation failed: ${registerResult.message || registerResult.error}. Please check all required fields.`
             }
@@ -336,6 +339,17 @@ export default function OnboardingStep5Page() {
             alert(`❌ Registration Failed\n\n${errorMsg}\n\nPlease check the information and try again, or contact support if the issue persists.`)
           } else {
             console.log('✅ Registration successful:', registerResult.data)
+            
+            // Check if registration already created employee record
+            // If backend returns employee ID/data, it means employee was already created
+            if (registerResult.data?.id || registerResult.data?.employeeId || registerResult.data?.employee_id) {
+              const registeredEmployeeId = registerResult.data.id || registerResult.data.employeeId || registerResult.data.employee_id
+              console.log('ℹ️ Registration already created employee record:', registeredEmployeeId)
+              debugInfo.skipEmployeeCreation = true
+              debugInfo.skipReason = 'Employee already created during registration'
+              debugInfo.actualEmployeeId = registeredEmployeeId
+              warnings.push('Employee was already created during registration. Skipping duplicate employee creation.')
+            }
           }
         } catch (error: any) {
           const errorDetails = {
@@ -375,7 +389,19 @@ export default function OnboardingStep5Page() {
       }
 
       // Step 2: Create employee record with all work details
-      if (onboardingData.basicInfo && onboardingData.workDetails) {
+      // SKIP if registration already created employee (to avoid duplicates)
+      if (debugInfo.skipEmployeeCreation) {
+        console.log('⏭️ Skipping employee creation - already created during registration:', {
+          reason: debugInfo.skipReason,
+          employeeId: debugInfo.actualEmployeeId
+        })
+        debugInfo.steps.employeeCreation = {
+          skipped: true,
+          reason: debugInfo.skipReason,
+          employeeId: debugInfo.actualEmployeeId,
+          timestamp: new Date().toISOString()
+        }
+      } else if (onboardingData.basicInfo && onboardingData.workDetails) {
         try {
           console.log('👤 Step 2: Creating employee record...', {
             name: onboardingData.basicInfo.name,
@@ -916,8 +942,7 @@ export default function OnboardingStep5Page() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {/* Only 5 Core Roles - No Mapping Needed */}
-                            <SelectItem value="superadmin">Super Admin</SelectItem>
+                            {/* Only core tenant roles (platform Super Admin is not allowed here) */}
                             <SelectItem value="admin">Admin</SelectItem>
                             <SelectItem value="hr">HR</SelectItem>
                             <SelectItem value="manager">Manager</SelectItem>

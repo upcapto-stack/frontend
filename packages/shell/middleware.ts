@@ -867,6 +867,31 @@ export async function middleware(request: NextRequest) {
     if (user.role === 'module-owner' || user.role === 'module_owner' || user.role === 'ModuleOwner' || user.role === 'MOC') {
       user.role = 'moc'
     }
+
+    // FORCE PASSWORD CHANGE: If backend indicates the user must change password on first login,
+    // redirect to the change-password page and prevent access to other routes until changed.
+    // Backend may use different field names; check common variants.
+    const mustChangePassword = !!(
+      user.force_change_on_first_login ||
+      user.forceChange ||
+      user.mustChangePassword ||
+      user.force_change ||
+      user.force_change_password
+    )
+
+    // Allow access to the change-password page itself and public auth routes
+    const changePasswordPaths = ['/auth/change-password', '/auth/login', '/auth/logout']
+    if (mustChangePassword) {
+      // If user is already on change-password page or API route for changing password, allow
+      const isOnChangePasswordPath = changePasswordPaths.some(p => pathname === p || pathname.startsWith(p + '/'))
+      const isApiChangePassword = pathname.startsWith('/api/auth/change-password')
+      if (!isOnChangePasswordPath && !isApiChangePassword) {
+        // Preserve original requested URL so we can return after successful change
+        const redirectUrl = new URL('/auth/change-password', request.url)
+        redirectUrl.searchParams.set('returnUrl', request.url)
+        return NextResponse.redirect(redirectUrl)
+      }
+    }
     
     // Check if user has access to the requested route
     const allowedRoutes = roleRoutes[user.role as keyof typeof roleRoutes] || []

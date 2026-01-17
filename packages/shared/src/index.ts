@@ -53,6 +53,8 @@ export { classifyError, isNetworkError, isRetryableError } from './lib/api-error
 
 // Export token transfer utilities
 export { getTokenBroadcastChannel, receiveTokenFromMFE, transferTokenToMFE } from './lib/token-transfer';
+export { getShellLoginUrl, redirectToShellLogin, validateJWTToken, isTokenFormatValid } from './lib/auth-redirect';
+export { storeTokenWithCode, exchangeCodeForToken, removeCodeFromUrl, hasCodeInUrl, getCodeFromUrl } from './lib/secure-token-transfer';
 export type { ClassifiedError } from './lib/api-error-classifier';
 
 // Export migration helpers

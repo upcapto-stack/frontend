@@ -35,6 +35,29 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
+
+    // Safety: disallow creation of platform-level super-admins via UI/API calls
+    // Super-admins must be created via a seed process. Allow only when an
+    // explicit seed header is present or the server env flag is enabled.
+    const requestedRole = (body?.role || body?.user?.role || '').toString()
+    const normalizedRole = requestedRole.toLowerCase().replace(/_/g, '-')
+    const seedHeader = (request.headers.get('x-seed-creation') || '').toString().toLowerCase()
+    const allowSeed = process.env.ALLOW_SEED_SUPERADMIN === 'true' || seedHeader === 'true' || seedHeader === '1'
+
+    if (normalizedRole === 'super-admin' || normalizedRole === 'superadmin') {
+      if (!allowSeed) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'FORBIDDEN',
+            message: 'Creation of super-admin accounts via the application is forbidden. Super-admin must be seeded using an admin-only seed process.'
+          },
+          { status: 403 }
+        )
+      }
+      // If allowed (seed), log an audit hint
+      console.warn('⚠️ Super-admin creation allowed via seed header or env flag')
+    }
     const possibleEndpoints = [`${ADMIN_API_URL}/users`, `${BACKEND_API_URL}/admin/users`, `${API_BASE_URL}/api/admin/users`]
     let response: Response | null = null
     for (const backendUrl of possibleEndpoints) {

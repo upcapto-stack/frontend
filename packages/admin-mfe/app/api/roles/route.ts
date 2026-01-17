@@ -5,7 +5,10 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const ADMIN_API_URL = `${BACKEND_API_URL}/admin`
 
-// GET /api/admin/roles - Get all roles
+// GET /api/admin/roles - Get all roles (READ-ONLY)
+// NOTE: Platform Admin can only VIEW roles, not create/edit/delete them
+// Role management is tenant-operational and must be done by tenant admins
+// This endpoint should be used with tenantId filter to view roles of a specific company
 export async function GET(request: NextRequest) {
   try {
     // Try to fetch from backend API
@@ -77,8 +80,22 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/admin/roles - Create role
+// POST /api/admin/roles - REMOVED: Platform Admin cannot create tenant roles
+// Tenant roles must be managed by tenant admins within their own tenant context
 export async function POST(request: NextRequest) {
+  return NextResponse.json(
+    { 
+      success: false, 
+      error: 'FORBIDDEN',
+      message: 'Platform Admin cannot create tenant roles. Role management is tenant-operational and must be performed by tenant admins.'
+    },
+    { status: 403 }
+  )
+}
+
+// OLD POST HANDLER - REMOVED FOR PLATFORM ADMIN
+/*
+export async function POST_OLD(request: NextRequest) {
   try {
     const body = await request.json()
     
@@ -163,4 +180,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+*/
 

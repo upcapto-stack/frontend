@@ -44,21 +44,29 @@ class ApiClient {
     this.adminURL = ADMIN_API_URL
   }
 
-  private async request(url: string, options: RequestInit = {}) {
+  private async request(url: string, options: RequestInit = {}, explicitTenantId?: string) {
     const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
     
     // If URL is relative (starts with /), use it as is (for Admin MFE's own API routes)
     // Otherwise, prepend adminURL for backend API calls
     const fullUrl = url.startsWith('/') ? url : `${this.adminURL}${url.startsWith('/') ? url : `/${url}`}`
     
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Authorization': token ? `Bearer ${token}` : '',
+      ...(options.headers as Record<string, string> || {}),
+    }
+
+    // Only add tenantId if explicitly provided (when viewing a specific company)
+    // Platform Admin operates WITHOUT tenant context by default
+    if (explicitTenantId) {
+      headers['X-Tenant-Id'] = explicitTenantId
+      headers['X-Company-Id'] = explicitTenantId
+    }
+    
     const config: RequestInit = {
       ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : '',
-        'X-Tenant-Id': localStorage.getItem('tenantId') || '',
-        ...options.headers,
-      },
+      headers,
     }
 
     try {
@@ -100,8 +108,9 @@ class ApiClient {
     return this.request(`/api/tenants?${queryParams.toString()}`)
   }
 
-  async getTenant(id: string) {
-    return this.request(`${this.adminURL}/tenants/${id}`)
+  async getTenant(id: string, explicitTenantId?: string) {
+    // When viewing a specific company, pass explicitTenantId for READ-ONLY context
+    return this.request(`${this.adminURL}/tenants/${id}`, {}, explicitTenantId)
   }
 
   async createTenant(data: Record<string, unknown>) {

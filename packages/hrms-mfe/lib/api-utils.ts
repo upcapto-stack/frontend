@@ -222,16 +222,85 @@ export async function safeFetch<T = any>(
       url: response.url
     })
     
-    // Handle 401 Unauthorized - redirect to shell login
+    // Handle 401 Unauthorized - Try token refresh first before clearing
     if (response.status === 401) {
-      console.error(`❌ [safeFetch:${requestId}] 401 Unauthorized:`, {
+      console.warn(`⚠️ [safeFetch:${requestId}] 401 Unauthorized - attempting token refresh:`, {
         url: fullUrl,
         hasToken: !!authToken,
         tokenPreview: authToken ? `${authToken.substring(0, 20)}...` : 'none'
       })
       
-      // Clear invalid token
+      // Try to refresh token before clearing
       if (typeof window !== 'undefined') {
+        try {
+          const { useAuthStore } = require('@etelios/shared/stores')
+          const store = useAuthStore.getState()
+          const refreshToken = store.refreshToken || localStorage.getItem('refresh_token')
+          
+          // Only attempt refresh if we have a refresh token and auth is ready
+          if (refreshToken && store.isReady) {
+            console.log('🔄 [safeFetch] Attempting token refresh...')
+            
+            const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://98.70.245.87'
+            const refreshEndpoint = API_BASE_URL.includes('/api') 
+              ? `${API_BASE_URL}/auth/refresh`
+              : `${API_BASE_URL}/api/auth/refresh`
+            
+            try {
+              const refreshResponse = await fetch(refreshEndpoint, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ refreshToken }),
+                credentials: 'include',
+              })
+              
+              if (refreshResponse.ok) {
+                const refreshData = await refreshResponse.json()
+                if (refreshData.accessToken) {
+                  // Update tokens
+                  const newToken = refreshData.accessToken
+                  localStorage.setItem('access_token', newToken)
+                  if (store.setToken) {
+                    store.setToken(newToken)
+                  } else if (store.setAuth && store.user) {
+                    store.setAuth(store.user, newToken, refreshToken)
+                  }
+                  console.log('✅ [safeFetch] Token refreshed successfully, retrying original request')
+                  
+                  // Retry original request with new token
+                  const retryHeaders = {
+                    ...headers,
+                    'Authorization': `Bearer ${newToken}`
+                  }
+                  
+                  const retryResponse = await fetch(fullUrl, {
+                    ...options,
+                    headers: retryHeaders
+                  })
+                  
+                  if (retryResponse.ok) {
+                    const retryData = await retryResponse.json()
+                    return {
+                      success: true,
+                      data: retryData.data || retryData,
+                      message: retryData.message,
+                    }
+                  }
+                }
+              }
+            } catch (refreshError) {
+              console.error('❌ [safeFetch] Token refresh failed:', refreshError)
+            }
+          }
+        } catch (e) {
+          console.error('❌ [safeFetch] Error during token refresh attempt:', e)
+        }
+        
+        // Only clear tokens if refresh failed or no refresh token available
+        console.error(`❌ [safeFetch:${requestId}] Token refresh failed or unavailable - clearing tokens and redirecting`)
+        
         localStorage.removeItem('access_token')
         localStorage.removeItem('accessToken')
         localStorage.removeItem('auth_token')
@@ -254,10 +323,8 @@ export async function safeFetch<T = any>(
         }
         
         // Redirect to shell login page
-        const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
-        const loginUrl = `${shellUrl}/auth/login?redirect=${encodeURIComponent(window.location.href)}`
-        console.log('🔐 [safeFetch] 401 Unauthorized - redirecting to shell login:', loginUrl)
-        window.location.href = loginUrl
+        const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
+        redirectToShellLogin()
       }
       
       return {

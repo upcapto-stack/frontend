@@ -31,12 +31,14 @@ export default function AdminDashboard() {
     }
     
     // Get user role from localStorage or session
+    // Normalize role naming: use 'super-admin' (with hyphen) consistently
     const role = localStorage.getItem('userRole') || 'super-admin'
-    setUserRole(role)
+    const normalizedRole = role.toLowerCase().replace('_', '-')
+    setUserRole(normalizedRole)
     
     // Build the dashboard URL
     let newDashboardUrl: string
-    switch (role) {
+    switch (normalizedRole) {
       case 'super-admin':
         newDashboardUrl = `${SHELL_URL}/admin/super-admin`
         break
@@ -174,24 +176,8 @@ export default function AdminDashboard() {
 
         {/* Quick Access */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg transition-all duration-300 hover:shadow-xl">
-            <div className="mb-4">
-              <h3 className="text-xl font-bold text-gray-900 mb-2">User Management</h3>
-              <p className="text-sm text-gray-600">Manage users and permissions</p>
-            </div>
-            <div className="flex flex-col gap-3">
-              <a href="/users" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
-                👥 User Management
-              </a>
-              <a href="/roles" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
-                🛡️ Role Management
-              </a>
-              <a href="/permissions" className="w-full px-4 py-2 border border-gray-300 bg-white rounded-md text-sm font-medium text-gray-700 flex items-center gap-2 transition-all duration-300 hover:bg-gray-50 hover:border-gray-400 no-underline">
-                🔐 Permissions
-              </a>
-            </div>
-          </div>
-
+          {/* REMOVED: User Management section - Platform Admin should NOT manage tenant users/roles */}
+          
           <div className="bg-white/80 backdrop-blur-sm border border-gray-200/20 rounded-xl p-6 shadow-lg transition-all duration-300 hover:shadow-xl">
             <div className="mb-4">
               <h3 className="text-xl font-bold text-gray-900 mb-2">System Settings</h3>

@@ -19,6 +19,8 @@ export { PermissionWrapper } from './components/auth/PermissionWrapper';
 export { default as apiClient, apiUtils, checkAPIHealth } from './lib/api-client';
 export { classifyError, isNetworkError, isRetryableError } from './lib/api-error-classifier';
 export { getTokenBroadcastChannel, receiveTokenFromMFE, transferTokenToMFE } from './lib/token-transfer';
+export { getShellLoginUrl, redirectToShellLogin, validateJWTToken, isTokenFormatValid } from './lib/auth-redirect';
+export { storeTokenWithCode, exchangeCodeForToken, removeCodeFromUrl, hasCodeInUrl, getCodeFromUrl } from './lib/secure-token-transfer';
 export type { ClassifiedError } from './lib/api-error-classifier';
 export { getAuthToken, getUser, getRefreshToken, isAuthenticated, waitForAuthReady } from './lib/migration-helpers';
 export * from './components/layout';

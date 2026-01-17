@@ -7,7 +7,7 @@ import { Button } from '../ui/button'
 import { Badge } from '../ui/badge'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
 import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
-import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, Storefront, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck as ClipboardCheckIcon, Monitor, ScanLine } from 'lucide-react'
+import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, Calendar, FileText, Building2, Settings, BarChart3, TrendingUp, Shield, UserCheck, Clock, Mail, Phone, Globe, Heart, Briefcase, Database, Zap, Target, PieChart, Activity, ChevronDown, ChevronRight, Home, LogOut, Bell, MessageSquare, User, Crown, Server, Info, Check, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, PieChart as PieChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Phone as PhoneIcon, Shield as ShieldIcon, Database as DatabaseIcon, Server as ServerIcon, Crown as CrownIcon, Target as TargetIcon, Zap as ZapIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, LayoutDashboard as LayoutDashboardIcon, MessageSquare as MessageSquareIcon, Info as InfoIcon, Check as CheckIcon, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserPlus, UsersRound, Building, Storefront, TrendingDown, ArrowUp, ArrowDown, Award, BookOpen, ClipboardList, FolderOpen, BarChart, LineChart, Calculator, Layers, Grid, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, ClipboardCheck, UserCircle, Star, Gift, CalendarDays, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck as ClipboardCheckIcon, Monitor, ScanLine, FileCheck } from 'lucide-react'
 
 interface AdminSidebarProps {
   isOpen: boolean
@@ -571,11 +571,17 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       color: 'text-orange-400',
       bgColor: 'bg-orange-50 dark:bg-orange-900/20',
       items: [
-        { name: 'All Tenants', path: '/tenant-admin', icon: Building2 },
-        { name: 'Tenant Details', path: '/tenant-admin/details', icon: Globe },
-        { name: 'Branch Management', path: '/tenant/branches', icon: Store },
-        { name: 'Branding', path: '/tenant-admin/branding', icon: Heart },
-        { name: 'Billing', path: '/tenant-admin/billing', icon: DollarSign }
+        { name: 'Company Dashboard', path: '/tenant-admin', icon: Building2 },
+        { name: 'Settings', path: '/tenant-admin/settings', icon: Settings },
+        { name: 'User Management', path: '/tenant-admin/settings/users', icon: Users },
+        { name: 'Role Management', path: '/tenant-admin/settings/roles', icon: Shield },
+        { name: 'Branch Management', path: '/tenant-admin/settings/branches', icon: Store },
+        { name: 'Branding', path: '/tenant-admin/settings/branding', icon: Heart },
+        { name: 'Billing', path: '/tenant-admin/settings/billing', icon: DollarSign },
+        { name: 'Analytics', path: '/tenant-admin/settings/analytics', icon: BarChart3 },
+        { name: 'Security', path: '/tenant-admin/settings/security', icon: Shield },
+        { name: 'Compliance', path: '/tenant-admin/settings/compliance', icon: FileCheck },
+        { name: 'Usage & Limits', path: '/tenant-admin/settings/usage', icon: TrendingUp }
       ]
     },
     {

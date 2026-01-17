@@ -119,14 +119,10 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
         reconnectionAttempts: 3, // Reduced attempts to avoid console spam
         timeout: 20000,
         forceNew: false,
-        autoConnect: false, // Don't connect immediately
-        // Suppress console errors from Socket.IO library
-        // These are internal errors that we handle in our error handlers
-        logger: process.env.NODE_ENV === 'development' ? {
-          error: () => {}, // Suppress error logs
-          warn: () => {},  // Suppress warning logs
-          debug: () => {}  // Suppress debug logs
-        } : undefined
+        autoConnect: false // Don't connect immediately
+        // Note: console suppression for engine.io/socket.io is handled globally
+        // in this hook's console.error override; do not use the unsupported
+        // 'logger' option here because it's not part of the typed options.
       })
 
       // Attach error handlers BEFORE connecting

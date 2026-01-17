@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Palette, Upload, Save, RotateCcw, Eye, Download, Image, Type, Layout, ArrowLeft, Check, X, Plus, Trash2, Settings, X as XIcon, Settings as SettingsIcon, Eye as EyeIcon, Trash2 as TrashIcon, Plus as PlusIcon, Download as DownloadIcon, Upload as UploadIcon, Check as CheckIcon } from 'lucide-react'
 
@@ -70,47 +71,9 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
     fetchBranding()
   }, [resolvedParams.id])
 
-  const handleSave = async () => {
-    setSaving(true)
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    setSaving(false)
-    // Handle save logic here
-  }
-
-  const handleReset = () => {
-    if (branding) {
-      setBranding({
-        ...branding,
-        primaryColor: '#3B82F6',
-        secondaryColor: '#1E40AF',
-        accentColor: '#10B981',
-        backgroundColor: '#FFFFFF',
-        textColor: '#1F2937',
-        fontFamily: 'Inter',
-        fontSize: '16px',
-        borderRadius: '8px',
-        shadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-        customCSS: ''
-      })
-    }
-  }
-
-  const handleColorChange = (field: keyof BrandingSettings, value: string) => {
-    if (branding) {
-      setBranding({ ...branding, [field]: value })
-    }
-  }
-
-  const handleLogoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (file && branding) {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        setBranding({ ...branding, logo: e.target?.result as string })
-      }
-      reader.readAsDataURL(file)
-    }
-  }
+  // REMOVED: handleSave, handleReset, handleColorChange, handleLogoUpload
+  // Platform Admin can only VIEW tenant branding, not edit it
+  // Branding management is tenant-operational and must be done by tenant admins
 
   const tabs = [
     { id: 'colors', label: 'Colors', icon: Palette },
@@ -172,11 +135,16 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-white">
-                Branding & Theme Management
-              </h1>
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                  Branding & Theme (READ-ONLY)
+                </h1>
+                <Badge className="bg-yellow-500/20 text-yellow-300 border-yellow-500/50">
+                  VIEW ONLY
+                </Badge>
+              </div>
               <p className="text-gray-200 mt-2">
-                Customize colors, logos, and styling for this tenant
+                Platform Admin can only VIEW tenant branding. Branding customization is tenant-operational and must be done by tenant admins.
               </p>
             </div>
             <div className="flex items-center space-x-3">
@@ -188,31 +156,7 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                 <Eye className="h-4 w-4" />
                 <span>{previewMode ? 'Exit Preview' : 'Preview'}</span>
               </Button>
-              <Button
-                variant="outline"
-                onClick={handleReset}
-                className="flex items-center space-x-2"
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span>Reset</span>
-              </Button>
-              <Button
-                onClick={handleSave}
-                disabled={saving}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                {saving ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    Save Changes
-                  </>
-                )}
-              </Button>
+              {/* REMOVED: Save and Reset buttons - Platform Admin cannot edit tenant branding */}
             </div>
           </div>
         </div>
@@ -259,13 +203,15 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                         <input
                           type="color"
                           value={branding.primaryColor}
-                          onChange={(e) => handleColorChange('primaryColor', e.target.value)}
-                          className="w-12 h-10 rounded border border-white/30 cursor-pointer"
+                          disabled
+                          readOnly
+                          className="w-12 h-10 rounded border border-white/30 cursor-not-allowed opacity-60"
                         />
                         <Input
                           value={branding.primaryColor}
-                          onChange={(e) => handleColorChange('primaryColor', e.target.value)}
-                          className="flex-1 bg-white/20 border-white/30 text-white"
+                          disabled
+                          readOnly
+                          className="flex-1 bg-white/20 border-white/30 text-white opacity-60 cursor-not-allowed"
                         />
                       </div>
                     </div>
@@ -276,13 +222,15 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                         <input
                           type="color"
                           value={branding.secondaryColor}
-                          onChange={(e) => handleColorChange('secondaryColor', e.target.value)}
-                          className="w-12 h-10 rounded border border-white/30 cursor-pointer"
+                          disabled
+                          readOnly
+                          className="w-12 h-10 rounded border border-white/30 cursor-not-allowed opacity-60"
                         />
                         <Input
                           value={branding.secondaryColor}
-                          onChange={(e) => handleColorChange('secondaryColor', e.target.value)}
-                          className="flex-1 bg-white/20 border-white/30 text-white"
+                          disabled
+                          readOnly
+                          className="flex-1 bg-white/20 border-white/30 text-white opacity-60 cursor-not-allowed"
                         />
                       </div>
                     </div>
@@ -293,13 +241,15 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                         <input
                           type="color"
                           value={branding.accentColor}
-                          onChange={(e) => handleColorChange('accentColor', e.target.value)}
-                          className="w-12 h-10 rounded border border-white/30 cursor-pointer"
+                          disabled
+                          readOnly
+                          className="w-12 h-10 rounded border border-white/30 cursor-not-allowed opacity-60"
                         />
                         <Input
                           value={branding.accentColor}
-                          onChange={(e) => handleColorChange('accentColor', e.target.value)}
-                          className="flex-1 bg-white/20 border-white/30 text-white"
+                          disabled
+                          readOnly
+                          className="flex-1 bg-white/20 border-white/30 text-white opacity-60 cursor-not-allowed"
                         />
                       </div>
                     </div>
@@ -310,13 +260,15 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                         <input
                           type="color"
                           value={branding.backgroundColor}
-                          onChange={(e) => handleColorChange('backgroundColor', e.target.value)}
-                          className="w-12 h-10 rounded border border-white/30 cursor-pointer"
+                          disabled
+                          readOnly
+                          className="w-12 h-10 rounded border border-white/30 cursor-not-allowed opacity-60"
                         />
                         <Input
                           value={branding.backgroundColor}
-                          onChange={(e) => handleColorChange('backgroundColor', e.target.value)}
-                          className="flex-1 bg-white/20 border-white/30 text-white"
+                          disabled
+                          readOnly
+                          className="flex-1 bg-white/20 border-white/30 text-white opacity-60 cursor-not-allowed"
                         />
                       </div>
                     </div>
@@ -326,8 +278,8 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                     <Label className="text-sm font-medium text-gray-200">Theme Mode</Label>
                     <select
                       value={branding.theme}
-                      onChange={(e) => handleColorChange('theme', e.target.value)}
-                      className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white/20 text-white"
+                      disabled
+                      className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm bg-white/20 text-white opacity-60 cursor-not-allowed"
                     >
                       <option value="light">Light Mode</option>
                       <option value="dark">Dark Mode</option>
@@ -357,9 +309,12 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                           <input
                             type="file"
                             accept="image/*"
-                            onChange={handleLogoUpload}
-                            className="block w-full text-sm text-gray-200 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                            disabled
+                            className="block w-full text-sm text-gray-200 opacity-60 cursor-not-allowed file:opacity-60 file:cursor-not-allowed"
                           />
+                          <p className="text-xs text-yellow-300 mt-1">
+                            ⚠️ READ-ONLY: Platform Admin cannot upload logos
+                          </p>
                           <p className="text-xs text-gray-200 mt-1">
                             Recommended: 200x200px, PNG or SVG format
                           </p>
@@ -383,18 +338,12 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                           <input
                             type="file"
                             accept="image/*"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0]
-                              if (file) {
-                                const reader = new FileReader()
-                                reader.onload = (e) => {
-                                  setBranding({ ...branding, favicon: e.target?.result as string })
-                                }
-                                reader.readAsDataURL(file)
-                              }
-                            }}
-                            className="block w-full text-sm text-gray-200 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                            disabled
+                            className="block w-full text-sm text-gray-200 opacity-60 cursor-not-allowed file:opacity-60 file:cursor-not-allowed"
                           />
+                          <p className="text-xs text-yellow-300 mt-1">
+                            ⚠️ READ-ONLY: Platform Admin cannot upload favicons
+                          </p>
                           <p className="text-xs text-gray-200 mt-1">
                             Recommended: 32x32px, ICO or PNG format
                           </p>
@@ -415,8 +364,8 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                       <Label className="text-sm font-medium text-gray-200">Font Family</Label>
                       <select
                         value={branding.fontFamily}
-                        onChange={(e) => handleColorChange('fontFamily', e.target.value)}
-                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white/20 text-white"
+                        disabled
+                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm bg-white/20 text-white opacity-60 cursor-not-allowed"
                       >
                         <option value="Inter">Inter</option>
                         <option value="Roboto">Roboto</option>
@@ -431,8 +380,8 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                       <Label className="text-sm font-medium text-gray-200">Base Font Size</Label>
                       <select
                         value={branding.fontSize}
-                        onChange={(e) => handleColorChange('fontSize', e.target.value)}
-                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white/20 text-white"
+                        disabled
+                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm bg-white/20 text-white opacity-60 cursor-not-allowed"
                       >
                         <option value="14px">Small (14px)</option>
                         <option value="16px">Medium (16px)</option>
@@ -454,8 +403,8 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                       <Label className="text-sm font-medium text-gray-200">Border Radius</Label>
                       <select
                         value={branding.borderRadius}
-                        onChange={(e) => handleColorChange('borderRadius', e.target.value)}
-                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white/20 text-white"
+                        disabled
+                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm bg-white/20 text-white opacity-60 cursor-not-allowed"
                       >
                         <option value="0px">None</option>
                         <option value="4px">Small</option>
@@ -469,8 +418,8 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                       <Label className="text-sm font-medium text-gray-200">Shadow</Label>
                       <select
                         value={branding.shadow}
-                        onChange={(e) => handleColorChange('shadow', e.target.value)}
-                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white/20 text-white"
+                        disabled
+                        className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm bg-white/20 text-white opacity-60 cursor-not-allowed"
                       >
                         <option value="none">None</option>
                         <option value="0 1px 3px rgba(0, 0, 0, 0.1)">Small</option>
@@ -492,9 +441,10 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                     <Label className="text-sm font-medium text-gray-200">Custom Styles</Label>
                     <textarea
                       value={branding.customCSS}
-                      onChange={(e) => handleColorChange('customCSS', e.target.value)}
+                      disabled
+                      readOnly
                       rows={10}
-                      className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white/20 text-white font-mono text-sm"
+                      className="mt-2 block w-full px-3 py-2 border border-white/30 rounded-md shadow-sm bg-white/20 text-white font-mono text-sm opacity-60 cursor-not-allowed"
                       placeholder="/* Add your custom CSS here */
 .tenant-header {
   background-color: var(--primary-color);

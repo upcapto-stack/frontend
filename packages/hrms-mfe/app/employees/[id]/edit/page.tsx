@@ -571,26 +571,21 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                   <Input
                     id="fullName"
                     value={employee.fullName}
-                    onChange={(e) => handleInputChange('fullName', e.target.value)}
+                    onChange={(e) => {
+                      const fullName = e.target.value
+                      handleInputChange('fullName', fullName)
+                      // Auto-split full name into firstName and lastName for backend compatibility
+                      const nameParts = fullName.trim().split(/\s+/)
+                      if (nameParts.length > 0) {
+                        handleInputChange('firstName', nameParts[0])
+                        handleInputChange('lastName', nameParts.slice(1).join(' ') || '')
+                      } else {
+                        handleInputChange('firstName', '')
+                        handleInputChange('lastName', '')
+                      }
+                    }}
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="firstName" className="text-sm font-medium text-gray-700 dark:text-gray-300">First Name</Label>
-                  <Input
-                    id="firstName"
-                    value={employee.firstName}
-                    onChange={(e) => handleInputChange('firstName', e.target.value)}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="lastName" className="text-sm font-medium text-gray-700 dark:text-gray-300">Last Name</Label>
-                  <Input
-                    id="lastName"
-                    value={employee.lastName}
-                    onChange={(e) => handleInputChange('lastName', e.target.value)}
-                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    placeholder="Enter full name"
                   />
                 </div>
                 <div>

@@ -62,29 +62,35 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                               localStorage.getItem('token')
                 
                 if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
-                  // Token exists - add to URL params if not already present
-                  if (!urlObj.searchParams.has('token')) {
-                    urlObj.searchParams.set('token', token)
-                    
-                    // Also add user data if available
+                  // SECURITY: Use secure code instead of token
+                  try {
+                    const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
                     const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-                    if (userData && !urlObj.searchParams.has('user')) {
+                    const refreshToken = localStorage.getItem('refresh_token')
+                    
+                    let user: any = null
+                    if (userData) {
                       try {
-                        const user = JSON.parse(userData)
-                        const userDataEncoded = btoa(JSON.stringify(user))
-                        urlObj.searchParams.set('user', userDataEncoded)
+                        user = JSON.parse(userData)
                       } catch (e) {
-                        console.warn('[Sidebar] Failed to encode user data:', e)
+                        // Ignore parse errors
                       }
                     }
                     
-                    // Also add refresh token if available
-                    const refreshToken = localStorage.getItem('refresh_token')
-                    if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') && !urlObj.searchParams.has('refreshToken')) {
-                      urlObj.searchParams.set('refreshToken', refreshToken)
-                    }
+                    const code = storeTokenWithCode(
+                      token,
+                      user,
+                      refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') ? refreshToken : undefined
+                    )
                     
-                    updatedItem.href = urlObj.toString()
+                    if (!urlObj.searchParams.has('code')) {
+                      urlObj.searchParams.set('code', code)
+                      updatedItem.href = urlObj.toString()
+                      console.log('🔐 [Sidebar] Secure code added to URL (token not exposed)')
+                    }
+                  } catch (error) {
+                    console.error('❌ [Sidebar] Failed to use secure code:', error)
+                    // Don't add token to URL for security
                   }
                 }
               }
@@ -606,30 +612,35 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                                       localStorage.getItem('token')
                         
                         if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
-                          // Token exists - add to URL params
-                          const separator = urlObj.search ? '&' : '?'
-                          urlObj.search += `${separator}token=${encodeURIComponent(token)}`
-                          
-                          // Also add user data if available
-                          const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-                          if (userData) {
-                            try {
-                              const user = JSON.parse(userData)
-                              const userDataEncoded = btoa(JSON.stringify(user))
-                              urlObj.search += `&user=${encodeURIComponent(userDataEncoded)}`
-                            } catch (e) {
-                              console.warn('[Sidebar] Failed to encode user data:', e)
+                          // SECURITY: Use secure code instead of token
+                          try {
+                            const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
+                            const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                            const refreshToken = localStorage.getItem('refresh_token')
+                            
+                            let user: any = null
+                            if (userData) {
+                              try {
+                                user = JSON.parse(userData)
+                              } catch (e) {
+                                // Ignore parse errors
+                              }
                             }
+                            
+                            const code = storeTokenWithCode(
+                              token,
+                              user,
+                              refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') ? refreshToken : undefined
+                            )
+                            
+                            const separator = urlObj.search ? '&' : '?'
+                            urlObj.search += `${separator}code=${encodeURIComponent(code)}`
+                            finalUrl = urlObj.toString()
+                            console.log('🔐 [Sidebar] Secure code added to HRMS URL (token not exposed)')
+                          } catch (error) {
+                            console.error('❌ [Sidebar] Failed to use secure code:', error)
+                            // Don't add token to URL for security
                           }
-                          
-                          // Also add refresh token if available
-                          const refreshToken = localStorage.getItem('refresh_token')
-                          if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
-                            urlObj.search += `&refreshToken=${encodeURIComponent(refreshToken)}`
-                          }
-                          
-                          finalUrl = urlObj.toString()
-                          console.log('✅ [Sidebar] Token added to HRMS URL dynamically')
                         }
                       }
                     }

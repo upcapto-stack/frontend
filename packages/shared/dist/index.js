@@ -33,6 +33,8 @@ export { default as apiClient, apiUtils, checkAPIHealth } from './lib/api-client
 export { classifyError, isNetworkError, isRetryableError } from './lib/api-error-classifier';
 // Export token transfer utilities
 export { getTokenBroadcastChannel, receiveTokenFromMFE, transferTokenToMFE } from './lib/token-transfer';
+export { getShellLoginUrl, redirectToShellLogin, validateJWTToken, isTokenFormatValid } from './lib/auth-redirect';
+export { storeTokenWithCode, exchangeCodeForToken, removeCodeFromUrl, hasCodeInUrl, getCodeFromUrl } from './lib/secure-token-transfer';
 // Export migration helpers
 export { getAuthToken, getUser, getRefreshToken, isAuthenticated, waitForAuthReady } from './lib/migration-helpers';
 // Export layout

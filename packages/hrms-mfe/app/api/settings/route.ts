@@ -42,9 +42,26 @@ export async function GET(request: NextRequest) {
             }
             
             const data = JSON.parse(text)
+            
+            // Parse backend response - handle different response structures
+            let settingsData = null
+            if (data.data) {
+              // If backend returns { data: { ... } }
+              settingsData = data.data
+            } else if (data.settings) {
+              // If backend returns { settings: { ... } }
+              settingsData = data.settings
+            } else if (category && data[category]) {
+              // If backend returns { general: { ... }, employee: { ... } }
+              settingsData = data[category]
+            } else {
+              // Direct data object
+              settingsData = data
+            }
+            
             return NextResponse.json({
               success: true,
-              data: data.data || data
+              data: settingsData || {}
             })
           }
         } catch (error) {
@@ -118,9 +135,20 @@ export async function POST(request: NextRequest) {
             }
             
             const data = JSON.parse(text)
+            
+            // Parse backend response for save operation
+            let savedData = null
+            if (data.data) {
+              savedData = data.data
+            } else if (data.settings) {
+              savedData = data.settings
+            } else {
+              savedData = data
+            }
+            
             return NextResponse.json({
               success: true,
-              data: data.data || data,
+              data: savedData || {},
               message: data.message || 'Settings saved successfully'
             })
           }
@@ -195,9 +223,20 @@ export async function PUT(request: NextRequest) {
             }
             
             const data = JSON.parse(text)
+            
+            // Parse backend response for update operation
+            let updatedData = null
+            if (data.data) {
+              updatedData = data.data
+            } else if (data.settings) {
+              updatedData = data.settings
+            } else {
+              updatedData = data
+            }
+            
             return NextResponse.json({
               success: true,
-              data: data.data || data,
+              data: updatedData || {},
               message: data.message || 'Settings updated successfully'
             })
           }

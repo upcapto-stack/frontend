@@ -25,6 +25,8 @@
     "./lib/api-error-classifier": "./src/lib/api-error-classifier.ts",
     "./lib/cross-module-navigation": "./src/lib/cross-module-navigation.ts",
     "./lib/token-transfer": "./src/lib/token-transfer.ts",
+    "./lib/auth-redirect": "./src/lib/auth-redirect.ts",
+    "./lib/secure-token-transfer": "./src/lib/secure-token-transfer.ts",
     "./lib/rbac": "./src/lib/rbac.ts",
     "./config/routes": "./src/config/routes.ts",
     "./lib/rate-limiter": "./src/lib/rate-limiter.ts",

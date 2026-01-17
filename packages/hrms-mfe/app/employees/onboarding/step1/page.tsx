@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
@@ -43,6 +43,205 @@ export default function OnboardingStep1Page() {
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
 
+  // State for city dropdown
+  const [citySearch, setCitySearch] = useState('')
+  const [showCityDropdown, setShowCityDropdown] = useState(false)
+  const [filteredCities, setFilteredCities] = useState<string[]>([])
+
+  // State for pincode auto-fetch
+  const [isFetchingPincode, setIsFetchingPincode] = useState(false)
+  const [pincodeError, setPincodeError] = useState<string | null>(null)
+  const fetchingPincodeRef = useRef(false)
+
+  // State for tenant company name
+  const [companyName, setCompanyName] = useState<string>('ETELIOS')
+  const [isLoadingCompany, setIsLoadingCompany] = useState(true)
+
+  // Sync citySearch with formData.city when formData changes externally
+  useEffect(() => {
+    if (formData.current_address.city && formData.current_address.city !== citySearch) {
+      setCitySearch(formData.current_address.city)
+    }
+  }, [formData.current_address.city])
+
+  // Update filtered cities when state or search changes
+  useEffect(() => {
+    if (formData.current_address.state && citiesByState[formData.current_address.state]) {
+      const cities = citiesByState[formData.current_address.state]
+      if (citySearch.trim()) {
+        const filtered = cities.filter(city => 
+          city.toLowerCase().includes(citySearch.toLowerCase())
+        )
+        setFilteredCities(filtered)
+      } else {
+        setFilteredCities(cities)
+      }
+    } else {
+      setFilteredCities([])
+    }
+  }, [formData.current_address.state, citySearch])
+
+  // Auto-fetch pincode when city and state are both filled
+  useEffect(() => {
+    // Skip if already fetching or pincode already exists
+    if (fetchingPincodeRef.current || formData.current_address.pincode) {
+      return
+    }
+    
+    // Only fetch if city and state are filled
+    if (!formData.current_address.city || !formData.current_address.state) {
+      return
+    }
+    
+    const fetchPincode = async () => {
+      fetchingPincodeRef.current = true
+      setIsFetchingPincode(true)
+      setPincodeError(null)
+      
+      try {
+        // Use India Post API or similar free API
+        // Format: city, state, India
+        const city = formData.current_address.city.trim()
+        const state = formData.current_address.state.trim()
+        
+        // Try multiple API endpoints
+        const apiEndpoints = [
+          `https://api.postalpincode.in/postoffice/${encodeURIComponent(city)}`,
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(`${city}, ${state}, India`)}&limit=1`
+        ]
+        
+        let pincodeFound = false
+        
+        // Try first API (India Post API)
+        try {
+          const response = await fetch(apiEndpoints[0], {
+            method: 'GET',
+            headers: {
+              'Accept': 'application/json'
+            },
+            signal: AbortSignal.timeout(5000)
+          })
+          
+          if (response.ok) {
+            const data = await response.json()
+            if (data && data[0] && data[0].Status === 'Success' && data[0].PostOffice && data[0].PostOffice.length > 0) {
+              // Get the first matching post office pincode
+              const pincode = data[0].PostOffice[0].Pincode
+              if (pincode && /^\d{6}$/.test(pincode)) {
+                handleInputChange('current_address.pincode', pincode)
+                pincodeFound = true
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('India Post API failed, trying alternative:', e)
+        }
+        
+        // If first API failed, try OpenStreetMap Nominatim API
+        if (!pincodeFound) {
+          try {
+            const response = await fetch(apiEndpoints[1], {
+              method: 'GET',
+              headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'EteliosHRMS/1.0'
+              },
+              signal: AbortSignal.timeout(5000)
+            })
+            
+            if (response.ok) {
+              const data = await response.json()
+              if (data && data.length > 0 && data[0].address) {
+                // Look for postal_code in address
+                const postalCode = data[0].address.postcode || data[0].address.postal_code
+                if (postalCode && /^\d{6}$/.test(postalCode)) {
+                  handleInputChange('current_address.pincode', postalCode)
+                  pincodeFound = true
+                }
+              }
+            }
+          } catch (e) {
+            console.warn('OpenStreetMap API failed:', e)
+          }
+        }
+        
+        if (!pincodeFound) {
+          setPincodeError('Pincode not found automatically. Please enter manually.')
+        }
+      } catch (error) {
+        console.error('Error fetching pincode:', error)
+        setPincodeError('Failed to fetch pincode. Please enter manually.')
+      } finally {
+        fetchingPincodeRef.current = false
+        setIsFetchingPincode(false)
+      }
+    }
+    
+    // Debounce the API call
+    const timeoutId = setTimeout(() => {
+      fetchPincode()
+    }, 1000) // Wait 1 second after user stops typing
+    
+    return () => {
+      clearTimeout(timeoutId)
+      // Reset ref if component unmounts or dependencies change
+      fetchingPincodeRef.current = false
+    }
+  }, [formData.current_address.city, formData.current_address.state, formData.current_address.pincode])
+
+  // Fetch tenant company name
+  useEffect(() => {
+    const fetchCompanyName = async () => {
+      try {
+        setIsLoadingCompany(true)
+        // Try to get company name from API
+        const response = await fetch('/api/tenant/company', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          credentials: 'include'
+        })
+        
+        if (response.ok) {
+          const data = await response.json()
+          const name = data.data?.name || data.name || ''
+          if (name) {
+            // Generate prefix from company name (uppercase, remove spaces and special chars)
+            const prefix = name
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, '')
+              .substring(0, 10) // Limit to 10 characters
+            setCompanyName(prefix || 'ETELIOS')
+          }
+        }
+      } catch (error) {
+        console.warn('Failed to fetch company name, using default:', error)
+        // Try to get from user object or localStorage as fallback
+        try {
+          const userData = localStorage.getItem('user_data')
+          if (userData) {
+            const user = JSON.parse(userData)
+            const name = user?.companyName || (user as any)?.company?.name || ''
+            if (name) {
+              const prefix = name
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, '')
+                .substring(0, 10)
+              setCompanyName(prefix || 'ETELIOS')
+            }
+          }
+        } catch (e) {
+          console.warn('Could not get company name from localStorage')
+        }
+      } finally {
+        setIsLoadingCompany(false)
+      }
+    }
+    
+    fetchCompanyName()
+  }, [])
+
   useEffect(() => {
     // Load saved data
     const savedData = localStorage.getItem('onboarding-data')
@@ -51,28 +250,34 @@ export default function OnboardingStep1Page() {
         const data = JSON.parse(savedData)
         if (data.basicInfo) {
           setFormData(data.basicInfo)
+          // Set city search to saved city value
+          if (data.basicInfo.current_address?.city) {
+            setCitySearch(data.basicInfo.current_address.city)
+          }
         }
       } catch (e) {
         console.error('Error loading saved data:', e)
       }
     }
 
-    // Auto-generate Employee ID and Code
-    if (!formData.employee_id || employeeIdMode === 'auto') {
-      const timestamp = Date.now().toString().slice(-6)
-      setFormData(prev => ({
-        ...prev,
-        employee_id: `EMP-${new Date().getFullYear()}-${timestamp.padStart(3, '0')}`
-      }))
+    // Auto-generate Employee ID and Code (only after company name is loaded)
+    if (!isLoadingCompany) {
+      if (!formData.employee_id || employeeIdMode === 'auto') {
+        const timestamp = Date.now().toString().slice(-6)
+        setFormData(prev => ({
+          ...prev,
+          employee_id: `EMP-${new Date().getFullYear()}-${timestamp.padStart(3, '0')}`
+        }))
+      }
+      if (!formData.code || codeMode === 'auto') {
+        const timestamp = Date.now().toString().slice(-6)
+        setFormData(prev => ({
+          ...prev,
+          code: `${companyName}-SALES-${timestamp.padStart(3, '0')}`
+        }))
+      }
     }
-    if (!formData.code || codeMode === 'auto') {
-      const timestamp = Date.now().toString().slice(-6)
-      setFormData(prev => ({
-        ...prev,
-        code: `ETELIOS-SALES-${timestamp.padStart(3, '0')}`
-      }))
-    }
-  }, [])
+  }, [isLoadingCompany, companyName])
 
   const handleInputChange = (field: string, value: string) => {
     if (field.includes('.')) {
@@ -220,41 +425,50 @@ export default function OnboardingStep1Page() {
     // Handle different input scenarios
     if (numbers.length === 0) return ''
     
+    // Limit to maximum 10 digits (or 12 if starting with 91)
+    let finalNumbers = numbers
+    
+    // If starts with 91, allow up to 12 digits
+    if (numbers.startsWith('91')) {
+      if (numbers.length > 12) {
+        // Prevent input beyond 12 digits
+        finalNumbers = numbers.slice(0, 12)
+      }
+      // If exactly 12 digits, format it
+      if (finalNumbers.length === 12) {
+        const phoneNumber = finalNumbers.slice(2)
+        return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
+      }
+      // If less than 12 but more than 2, return as is (user is still typing)
+      return finalNumbers
+    }
+    
+    // For numbers not starting with 91, limit to 10 digits maximum
+    // CRITICAL: Prevent input beyond 10 digits
+    if (numbers.length > 10) {
+      finalNumbers = numbers.slice(0, 10)
+    }
+    
     // For partial input (less than 10 digits), just return the numbers (for better UX while typing)
-    if (numbers.length < 10) {
-      return numbers
+    if (finalNumbers.length < 10) {
+      return finalNumbers
     }
     
-    // If starts with 91 and has 12 digits total (91 + 10 digit number)
-    if (numbers.startsWith('91') && numbers.length === 12) {
-      const phoneNumber = numbers.slice(2)
-      return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
-    }
-    
-    // If it's a 10-digit number (most common case)
-    if (numbers.length === 10 && /^[6-9]/.test(numbers)) {
-      return `+91 ${numbers.slice(0, 5)} ${numbers.slice(5)}`
+    // If it's a 10-digit number starting with 6-9 (most common case)
+    if (finalNumbers.length === 10 && /^[6-9]/.test(finalNumbers)) {
+      return `+91 ${finalNumbers.slice(0, 5)} ${finalNumbers.slice(5)}`
     }
     
     // If it's 11 digits and starts with 0 (remove leading 0)
-    if (numbers.length === 11 && numbers.startsWith('0')) {
-      const phoneNumber = numbers.slice(1)
-      if (/^[6-9]/.test(phoneNumber)) {
+    if (finalNumbers.length === 11 && finalNumbers.startsWith('0')) {
+      const phoneNumber = finalNumbers.slice(1)
+      if (/^[6-9]/.test(phoneNumber) && phoneNumber.length === 10) {
         return `+91 ${phoneNumber.slice(0, 5)} ${phoneNumber.slice(5)}`
       }
     }
     
-    // If more than 10 digits but not 12, truncate to 10
-    if (numbers.length > 10 && numbers.length !== 12) {
-      const truncated = numbers.slice(0, 10)
-      if (/^[6-9]/.test(truncated)) {
-        return `+91 ${truncated.slice(0, 5)} ${truncated.slice(5)}`
-      }
-      return truncated
-    }
-    
-    // If none of the above, return just the numbers (allow user to continue typing)
-    return numbers
+    // If none of the above, return just the numbers (but limited to 10)
+    return finalNumbers
   }
 
   const progress = (() => {
@@ -269,14 +483,88 @@ export default function OnboardingStep1Page() {
     return Math.round((filled.length / required.length) * 100)
   })()
 
+  // All Indian States and Union Territories
   const indianStates = [
-    'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-    'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
-    'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
-    'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
-    'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
-    'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
+    // States (A-Z)
+    'Andhra Pradesh',
+    'Arunachal Pradesh',
+    'Assam',
+    'Bihar',
+    'Chhattisgarh',
+    'Goa',
+    'Gujarat',
+    'Haryana',
+    'Himachal Pradesh',
+    'Jharkhand',
+    'Karnataka',
+    'Kerala',
+    'Madhya Pradesh',
+    'Maharashtra',
+    'Manipur',
+    'Meghalaya',
+    'Mizoram',
+    'Nagaland',
+    'Odisha',
+    'Punjab',
+    'Rajasthan',
+    'Sikkim',
+    'Tamil Nadu',
+    'Telangana',
+    'Tripura',
+    'Uttar Pradesh',
+    'Uttarakhand',
+    'West Bengal',
+    // Union Territories
+    'Andaman and Nicobar Islands',
+    'Chandigarh',
+    'Dadra and Nagar Haveli and Daman and Diu',
+    'Delhi',
+    'Jammu and Kashmir',
+    'Ladakh',
+    'Lakshadweep',
+    'Puducherry'
   ]
+
+  // Popular cities by state (for autocomplete suggestions)
+  const citiesByState: Record<string, string[]> = {
+    'Andhra Pradesh': ['Hyderabad', 'Visakhapatnam', 'Vijayawada', 'Guntur', 'Nellore', 'Rajahmundry', 'Kurnool', 'Tirupati', 'Kakinada', 'Kadapa'],
+    'Arunachal Pradesh': ['Itanagar', 'Naharlagun', 'Pasighat', 'Tawang', 'Bomdila', 'Ziro', 'Along', 'Tezu', 'Daporijo', 'Anini'],
+    'Assam': ['Guwahati', 'Silchar', 'Dibrugarh', 'Jorhat', 'Nagaon', 'Tinsukia', 'Tezpur', 'Bongaigaon', 'Dhubri', 'Sivasagar'],
+    'Bihar': ['Patna', 'Gaya', 'Bhagalpur', 'Muzaffarpur', 'Darbhanga', 'Purnia', 'Arrah', 'Katihar', 'Munger', 'Chapra'],
+    'Chhattisgarh': ['Raipur', 'Bhilai', 'Bilaspur', 'Durg', 'Korba', 'Raigarh', 'Jagdalpur', 'Ambikapur', 'Rajnandgaon', 'Dhamtari'],
+    'Goa': ['Panaji', 'Margao', 'Vasco da Gama', 'Mapusa', 'Ponda', 'Mormugao', 'Bicholim', 'Curchorem', 'Valpoi', 'Canacona'],
+    'Gujarat': ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Bhavnagar', 'Jamnagar', 'Gandhinagar', 'Anand', 'Bharuch', 'Mehsana'],
+    'Haryana': ['Gurgaon', 'Faridabad', 'Panipat', 'Ambala', 'Yamunanagar', 'Rohtak', 'Hisar', 'Karnal', 'Sonipat', 'Panchkula'],
+    'Himachal Pradesh': ['Shimla', 'Mandi', 'Solan', 'Dharamshala', 'Kullu', 'Chamba', 'Bilaspur', 'Una', 'Hamirpur', 'Kangra'],
+    'Jharkhand': ['Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro', 'Hazaribagh', 'Deoghar', 'Giridih', 'Ramgarh', 'Medininagar', 'Chaibasa'],
+    'Karnataka': ['Bangalore', 'Mysore', 'Hubli', 'Mangalore', 'Belgaum', 'Gulbarga', 'Davangere', 'Bellary', 'Bijapur', 'Shimoga'],
+    'Kerala': ['Thiruvananthapuram', 'Kochi', 'Kozhikode', 'Thrissur', 'Kollam', 'Alappuzha', 'Palakkad', 'Kannur', 'Kottayam', 'Malappuram'],
+    'Madhya Pradesh': ['Bhopal', 'Indore', 'Gwalior', 'Jabalpur', 'Ujjain', 'Raipur', 'Sagar', 'Satna', 'Ratlam', 'Rewa'],
+    'Maharashtra': ['Mumbai', 'Pune', 'Nagpur', 'Nashik', 'Aurangabad', 'Solapur', 'Thane', 'Kalyan', 'Vasai', 'Amravati'],
+    'Manipur': ['Imphal', 'Thoubal', 'Bishnupur', 'Churachandpur', 'Ukhrul', 'Kakching', 'Senapati', 'Tamenglong', 'Jiribam', 'Kangpokpi'],
+    'Meghalaya': ['Shillong', 'Tura', 'Jowai', 'Nongpoh', 'Nongstoin', 'Williamnagar', 'Baghmara', 'Resubelpara', 'Mairang', 'Mawkyrwat'],
+    'Mizoram': ['Aizawl', 'Lunglei', 'Saiha', 'Champhai', 'Kolasib', 'Serchhip', 'Lawngtlai', 'Mamit', 'Hnahthial', 'Khawzawl'],
+    'Nagaland': ['Kohima', 'Dimapur', 'Mokokchung', 'Tuensang', 'Wokha', 'Zunheboto', 'Phek', 'Mon', 'Kiphire', 'Longleng'],
+    'Odisha': ['Bhubaneswar', 'Cuttack', 'Rourkela', 'Berhampur', 'Sambalpur', 'Puri', 'Baleshwar', 'Baripada', 'Jharsuguda', 'Bhadrak'],
+    'Punjab': ['Ludhiana', 'Amritsar', 'Jalandhar', 'Patiala', 'Bathinda', 'Mohali', 'Hoshiarpur', 'Batala', 'Pathankot', 'Moga'],
+    'Rajasthan': ['Jaipur', 'Jodhpur', 'Kota', 'Bikaner', 'Ajmer', 'Udaipur', 'Bhilwara', 'Alwar', 'Bharatpur', 'Sikar'],
+    'Sikkim': ['Gangtok', 'Namchi', 'Mangan', 'Gyalshing', 'Singtam', 'Rangpo', 'Jorethang', 'Ravangla', 'Pakyong', 'Soreng'],
+    'Tamil Nadu': ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem', 'Tirunelveli', 'Erode', 'Vellore', 'Thanjavur', 'Dindigul'],
+    'Telangana': ['Hyderabad', 'Warangal', 'Nizamabad', 'Karimnagar', 'Ramagundam', 'Khammam', 'Mahbubnagar', 'Nalgonda', 'Adilabad', 'Siddipet'],
+    'Tripura': ['Agartala', 'Udaipur', 'Dharmanagar', 'Kailasahar', 'Belonia', 'Khowai', 'Ambassa', 'Kumarghat', 'Sabroom', 'Teliamura'],
+    'Uttar Pradesh': ['Lucknow', 'Kanpur', 'Agra', 'Varanasi', 'Meerut', 'Allahabad', 'Bareilly', 'Aligarh', 'Moradabad', 'Saharanpur'],
+    'Uttarakhand': ['Dehradun', 'Haridwar', 'Roorkee', 'Haldwani', 'Rudrapur', 'Kashipur', 'Rishikesh', 'Nainital', 'Mussoorie', 'Almora'],
+    'West Bengal': ['Kolkata', 'Howrah', 'Durgapur', 'Asansol', 'Siliguri', 'Bardhaman', 'Malda', 'Kharagpur', 'Ranaghat', 'Jalpaiguri'],
+    // Union Territories
+    'Andaman and Nicobar Islands': ['Port Blair', 'Diglipur', 'Mayabunder', 'Rangat', 'Car Nicobar', 'Hut Bay', 'Bamboo Flat', 'Garacharma', 'Bakultala', 'Prothrapur'],
+    'Chandigarh': ['Chandigarh', 'Sector 17', 'Sector 35', 'Sector 22', 'Sector 43', 'Manimajra', 'Industrial Area', 'Sector 18', 'Sector 19', 'Sector 20'],
+    'Dadra and Nagar Haveli and Daman and Diu': ['Silvassa', 'Daman', 'Diu', 'Naroli', 'Vapi', 'Amli', 'Kadaiya', 'Masat', 'Rakholi', 'Khanvel'],
+    'Delhi': ['New Delhi', 'Delhi', 'Noida', 'Gurgaon', 'Faridabad', 'Ghaziabad', 'Dwarka', 'Rohini', 'Pitampura', 'Laxmi Nagar'],
+    'Jammu and Kashmir': ['Srinagar', 'Jammu', 'Anantnag', 'Baramulla', 'Sopore', 'Kathua', 'Udhampur', 'Rajouri', 'Poonch', 'Kupwara'],
+    'Ladakh': ['Leh', 'Kargil', 'Nubra', 'Zanskar', 'Drass', 'Padum', 'Diskit', 'Hemis', 'Alchi', 'Lamayuru'],
+    'Lakshadweep': ['Kavaratti', 'Agatti', 'Amini', 'Andrott', 'Kadmat', 'Kalpeni', 'Kiltan', 'Minicoy', 'Chetlat', 'Bitra'],
+    'Puducherry': ['Puducherry', 'Karaikal', 'Mahe', 'Yanam', 'Ozhukarai', 'Villianur', 'Bahour', 'Nettapakkam', 'Ariyankuppam', 'Mannadipet']
+  }
 
   return (
     <AppLayout>
@@ -331,12 +619,15 @@ export default function OnboardingStep1Page() {
                           onClick={() => {
                             setEmployeeIdMode('auto')
                             const timestamp = Date.now().toString().slice(-6)
+                            // Generate prefix from company name for Employee ID
+                            const companyPrefix = companyName.substring(0, 3) // Use first 3 chars
                             setFormData(prev => ({
                               ...prev,
-                              employee_id: `EMP-${new Date().getFullYear()}-${timestamp.padStart(3, '0')}`
+                              employee_id: `${companyPrefix}-${new Date().getFullYear()}-${timestamp.padStart(3, '0')}`
                             }))
                           }}
                           className="text-xs"
+                          disabled={isLoadingCompany}
                         >
                           Auto-Generate
                         </Button>
@@ -356,7 +647,7 @@ export default function OnboardingStep1Page() {
                         onChange={(e) => handleInputChange('employee_id', e.target.value)}
                         disabled={employeeIdMode === 'auto'}
                         className={`flex-1 ${errors.employee_id ? 'border-[#EF4444]' : ''}`}
-                        placeholder="EMP-2024-001"
+                        placeholder={isLoadingCompany ? "Loading..." : `${companyName.substring(0, 3)}-2024-001`}
                       />
                     </div>
                     {errors.employee_id && <p className="text-sm text-[#EF4444]">{errors.employee_id}</p>}
@@ -377,10 +668,11 @@ export default function OnboardingStep1Page() {
                           const timestamp = Date.now().toString().slice(-6)
                           setFormData(prev => ({
                             ...prev,
-                            code: `ETELIOS-SALES-${timestamp.padStart(3, '0')}`
+                            code: `${companyName}-SALES-${timestamp.padStart(3, '0')}`
                           }))
                         }}
                         className="text-xs"
+                        disabled={isLoadingCompany}
                       >
                         Auto-Generate
                       </Button>
@@ -390,7 +682,7 @@ export default function OnboardingStep1Page() {
                         onChange={(e) => handleInputChange('code', e.target.value)}
                         disabled={codeMode === 'auto'}
                         className={`flex-1 ${errors.code ? 'border-[#EF4444]' : ''}`}
-                        placeholder="ETELIOS-SALES-001"
+                        placeholder={`${companyName}-SALES-001`}
                       />
                     </div>
                     {errors.code && <p className="text-sm text-[#EF4444]">{errors.code}</p>}
@@ -472,6 +764,12 @@ export default function OnboardingStep1Page() {
                         // Prevent non-numeric input
                         if (!/[0-9]/.test(e.key) && !e.ctrlKey && !e.metaKey) {
                           e.preventDefault()
+                          return
+                        }
+                        // Prevent input if already 10 digits (extract digits from current value)
+                        const currentDigits = formData.phone.replace(/\D/g, '')
+                        if (currentDigits.length >= 10 && /[0-9]/.test(e.key)) {
+                          e.preventDefault()
                         }
                       }}
                       className={errors.phone ? 'border-[#EF4444]' : ''}
@@ -525,19 +823,57 @@ export default function OnboardingStep1Page() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div className="space-y-2">
+                      <div className="space-y-2 relative">
                         <Label htmlFor="city" className="text-[#111827]">
                           City <span className="text-[#EF4444]">*</span>
                         </Label>
-                        <Input
-                          id="city"
-                          value={formData.current_address.city}
-                          onChange={(e) => handleInputChange('current_address.city', e.target.value)}
-                          className={errors['current_address.city'] ? 'border-[#EF4444]' : ''}
-                          placeholder="Mumbai"
-                        />
+                        <div className="relative">
+                          <Input
+                            id="city"
+                            value={citySearch}
+                            onChange={(e) => {
+                              const value = e.target.value
+                              setCitySearch(value)
+                              handleInputChange('current_address.city', value)
+                              setShowCityDropdown(true)
+                            }}
+                            onFocus={() => {
+                              if (formData.current_address.state) {
+                                setShowCityDropdown(true)
+                              }
+                            }}
+                            onBlur={() => {
+                              // Delay to allow click on dropdown item
+                              setTimeout(() => setShowCityDropdown(false), 200)
+                            }}
+                            className={errors['current_address.city'] ? 'border-[#EF4444]' : ''}
+                            placeholder={formData.current_address.state ? "Type to search city..." : "Select state first"}
+                            disabled={!formData.current_address.state}
+                          />
+                          {showCityDropdown && filteredCities.length > 0 && formData.current_address.state && (
+                            <div className="absolute z-50 w-full mt-1 bg-white border border-[#E5E7EB] rounded-md shadow-lg max-h-60 overflow-auto">
+                              {filteredCities.map((city) => (
+                                <button
+                                  key={city}
+                                  type="button"
+                                  onClick={() => {
+                                    setCitySearch(city)
+                                    handleInputChange('current_address.city', city)
+                                    setShowCityDropdown(false)
+                                  }}
+                                  className="w-full text-left px-4 py-2 hover:bg-[#F3F4F6] text-sm text-[#111827]"
+                                >
+                                  {city}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                         {errors['current_address.city'] && (
                           <p className="text-sm text-[#EF4444]">{errors['current_address.city']}</p>
+                        )}
+                        {formData.current_address.state && filteredCities.length === 0 && citySearch && (
+                          <p className="text-xs text-[#6B7280]">City not found in list. You can type custom city name.</p>
                         )}
                       </div>
 
@@ -547,12 +883,18 @@ export default function OnboardingStep1Page() {
                         </Label>
                         <Select
                           value={formData.current_address.state}
-                          onValueChange={(value) => handleInputChange('current_address.state', value)}
+                          onValueChange={(value) => {
+                            handleInputChange('current_address.state', value)
+                            // Reset city when state changes
+                            setCitySearch('')
+                            handleInputChange('current_address.city', '')
+                            setShowCityDropdown(false)
+                          }}
                         >
                           <SelectTrigger className={errors['current_address.state'] ? 'border-[#EF4444]' : ''}>
                             <SelectValue placeholder="Select State" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="max-h-[300px]">
                             {indianStates.map((state) => (
                               <SelectItem key={state} value={state}>
                                 {state}
@@ -568,17 +910,39 @@ export default function OnboardingStep1Page() {
                       <div className="space-y-2">
                         <Label htmlFor="pincode" className="text-[#111827]">
                           Pincode <span className="text-[#EF4444]">*</span>
+                          {isFetchingPincode && (
+                            <span className="ml-2 text-xs text-[#2563EB]">(Auto-fetching...)</span>
+                          )}
                         </Label>
-                        <Input
-                          id="pincode"
-                          value={formData.current_address.pincode}
-                          onChange={(e) => handleInputChange('current_address.pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
-                          className={errors['current_address.pincode'] ? 'border-[#EF4444]' : ''}
-                          placeholder="400001"
-                          maxLength={6}
-                        />
+                        <div className="relative">
+                          <Input
+                            id="pincode"
+                            value={formData.current_address.pincode}
+                            onChange={(e) => {
+                              handleInputChange('current_address.pincode', e.target.value.replace(/\D/g, '').slice(0, 6))
+                              setPincodeError(null) // Clear error when user types
+                            }}
+                            className={errors['current_address.pincode'] ? 'border-[#EF4444]' : ''}
+                            placeholder={isFetchingPincode ? "Fetching..." : "400001"}
+                            maxLength={6}
+                            disabled={isFetchingPincode}
+                          />
+                          {isFetchingPincode && (
+                            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-[#2563EB]"></div>
+                            </div>
+                          )}
+                        </div>
+                        {pincodeError && !isFetchingPincode && (
+                          <p className="text-xs text-[#F59E0B]">{pincodeError}</p>
+                        )}
                         {errors['current_address.pincode'] && (
                           <p className="text-sm text-[#EF4444]">{errors['current_address.pincode']}</p>
+                        )}
+                        {formData.current_address.city && formData.current_address.state && !formData.current_address.pincode && !isFetchingPincode && (
+                          <p className="text-xs text-[#6B7280]">
+                            Pincode will be auto-fetched based on city and state
+                          </p>
                         )}
                       </div>
                     </div>
@@ -644,8 +1008,30 @@ export default function OnboardingStep1Page() {
                     </Label>
                     <Input
                       id="emergency_contact.phone"
+                      type="tel"
                       value={formData.emergency_contact.phone}
-                      onChange={(e) => handleInputChange('emergency_contact.phone', e.target.value)}
+                      onChange={(e) => {
+                        const newValue = formatPhone(e.target.value, formData.emergency_contact.phone)
+                        handleInputChange('emergency_contact.phone', newValue)
+                      }}
+                      onKeyDown={(e) => {
+                        // Allow backspace, delete, arrow keys, and other navigation keys
+                        if (e.key === 'Backspace' || e.key === 'Delete' || 
+                            e.key.startsWith('Arrow') || e.key === 'Home' || e.key === 'End' ||
+                            (e.ctrlKey && (e.key === 'a' || e.key === 'c' || e.key === 'v' || e.key === 'x'))) {
+                          return // Allow these keys
+                        }
+                        // Prevent non-numeric input
+                        if (!/[0-9]/.test(e.key) && !e.ctrlKey && !e.metaKey) {
+                          e.preventDefault()
+                          return
+                        }
+                        // Prevent input if already 10 digits (extract digits from current value)
+                        const currentDigits = formData.emergency_contact.phone.replace(/\D/g, '')
+                        if (currentDigits.length >= 10 && /[0-9]/.test(e.key)) {
+                          e.preventDefault()
+                        }
+                      }}
                       placeholder="Enter 10-digit mobile number"
                       className={errors['emergency_contact.phone'] ? 'border-[#EF4444]' : ''}
                     />

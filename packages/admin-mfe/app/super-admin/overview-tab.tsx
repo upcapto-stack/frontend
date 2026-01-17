@@ -434,14 +434,17 @@ export default function OverviewTab({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Button 
               className="h-20 flex-col space-y-2 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
-              onClick={() => router.push('/tenants/new')}
+              onClick={() => router.push('/platform/companies/new')}
             >
               <Building2 className="h-6 w-6" />
               <span className="text-xs">Add Tenant</span>
             </Button>
             <Button 
               className="h-20 flex-col space-y-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700"
-              onClick={() => router.push('/users')}
+              // REMOVED: User management - Platform Admin cannot manage tenant users
+              onClick={() => {}}
+              disabled
+              className="opacity-50 cursor-not-allowed"
             >
               <Users className="h-6 w-6" />
               <span className="text-xs">Manage Users</span>

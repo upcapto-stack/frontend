@@ -58,11 +58,102 @@ export async function POST(request: NextRequest) {
         if (response.ok) {
           const result = await response.json()
           console.log('✅ Successfully changed password at backend endpoint')
-          return NextResponse.json({
+
+          // Extract auth-related fields if present so client can store new tokens
+          let authResponse: any = null
+          if (result.success && result.data) {
+            authResponse = {
+              user: result.data.user,
+              accessToken: result.data.accessToken || result.data.token || result.data.access_token,
+              refreshToken: result.data.refreshToken || result.data.refresh_token,
+              expiresIn: result.data.expiresIn || result.data.expires_in || 3600
+            }
+          } else if (result.user && (result.accessToken || result.token || result.access_token)) {
+            authResponse = {
+              user: result.user,
+              accessToken: result.accessToken || result.token || result.access_token,
+              refreshToken: result.refreshToken || result.refresh_token,
+              expiresIn: result.expiresIn || result.expires_in || 3600
+            }
+          } else {
+            authResponse = {
+              user: result.user || result.data || result,
+              accessToken: result.accessToken || result.token || result.access_token,
+              refreshToken: result.refreshToken || result.refresh_token,
+              expiresIn: result.expiresIn || result.expires_in || 3600
+            }
+          }
+
+          // Build JSON response
+          const jsonResponse = NextResponse.json({
             success: true,
             data: result.data || result,
-            message: result.message || 'Password changed successfully'
+            message: result.message || 'Password changed successfully',
+            accessToken: authResponse.accessToken,
+            refreshToken: authResponse.refreshToken,
+            user: authResponse.user ? {
+              id: authResponse.user.id || authResponse.user._id,
+              email: authResponse.user.email,
+              role: authResponse.user.role,
+              name: authResponse.user.name || authResponse.user.fullName
+            } : undefined
           })
+
+          // If we have tokens, set HttpOnly cookies like /api/auth/login does
+          if (authResponse.accessToken) {
+            const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+            const host = request.headers.get('host') || ''
+            const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1')
+            const isSecure = (process.env.NEXT_PUBLIC_COOKIE_SECURE === 'true' || isProduction) && !isLocalhost
+            let cookieDomain: string | undefined = undefined
+            if (!isLocalhost && isProduction) {
+              const domain = process.env.NEXT_PUBLIC_COOKIE_DOMAIN
+              if (domain) cookieDomain = domain.startsWith('.') ? domain : `.${domain}`
+            }
+            const sameSite = isLocalhost ? 'Lax' : (isProduction ? 'Strict' : 'Lax')
+            const maxAge = 7 * 24 * 60 * 60
+
+            const cookieOptions: {
+              path: string
+              maxAge: number
+              sameSite: 'lax' | 'strict' | 'none'
+              secure: boolean
+              httpOnly: boolean
+              domain?: string
+            } = {
+              path: '/',
+              maxAge,
+              sameSite: sameSite as 'lax' | 'strict' | 'none',
+              secure: isSecure,
+              httpOnly: true
+            }
+            if (cookieDomain) cookieOptions.domain = cookieDomain
+
+            jsonResponse.cookies.set('access_token', authResponse.accessToken, cookieOptions)
+
+            // Non-HttpOnly verification cookie for localhost/dev
+            if (!isProduction || isLocalhost) {
+              jsonResponse.cookies.set('access_token_check', 'set', {
+                path: '/',
+                maxAge: 60,
+                sameSite: sameSite as 'lax' | 'strict' | 'none',
+                secure: isSecure,
+                httpOnly: false
+              })
+            }
+
+            if (authResponse.refreshToken) {
+              jsonResponse.cookies.set('refresh_token', authResponse.refreshToken, {
+                path: '/',
+                maxAge: 30 * 24 * 60 * 60,
+                sameSite: sameSite as 'lax' | 'strict' | 'none',
+                secure: isSecure,
+                httpOnly: true
+              })
+            }
+          }
+
+          return jsonResponse
         } else {
           const errorData = await response.json().catch(() => ({}))
           if (errorData.error || errorData.message) {

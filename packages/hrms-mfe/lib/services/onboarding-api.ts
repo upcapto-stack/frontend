@@ -350,9 +350,13 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
     ? (data.systemAccess?.role_name || transformedData.roleName || 'employee')
     : undefined
   
-  // CRITICAL: Backend expects 'doj' not 'joining_date', and lastName might be required
-  // If lastName is empty, use firstName as lastName to avoid validation error
-  const finalLastName = transformedData.lastName || transformedData.firstName || 'User'
+  // CRITICAL: Backend expects 'doj' not 'joining_date'
+  // If name has only one word (like "sam"), lastName should be empty, not duplicate firstName
+  // Transformer already handles name splitting correctly:
+  // - Single word "sam" → firstName="sam", lastName=""
+  // - Multiple words "sam kumar" → firstName="sam", lastName="kumar"
+  // Don't duplicate firstName as lastName for single word names
+  const finalLastName = transformedData.lastName || ''
   
   // CRITICAL: Transform address to backend format
   // Backend expects: currentAddress: { lines: [], city, state, pincode }
@@ -384,8 +388,8 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
   const requestBody: any = {
     employeeId: employeeId,
     code: employeeId, // CRITICAL: Backend expects 'code' field (same as employeeId)
-    firstName: transformedData.firstName,
-    lastName: finalLastName, // FIXED: Ensure lastName is never empty
+    firstName: transformedData.firstName || data.basic_info.name, // Use full name if firstName not available
+    lastName: finalLastName, // Empty if single word name, otherwise use transformed lastName
     fullName: transformedData.fullName || data.basic_info.name,
     email: transformedData.email,
     phone: transformedData.phone,

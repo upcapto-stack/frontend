@@ -294,13 +294,11 @@ apiClient.interceptors.response.use((response) => {
                 return apiClient(originalRequest);
             }
             else {
-                // Refresh failed, redirect to login
+                // Refresh failed, redirect to Shell login
                 // CRITICAL: Only logout if auth is ready (prevents race condition)
                 if (store.isReady && store.isAuthenticated) {
-                    store.logout();
-                    if (typeof window !== 'undefined') {
-                        window.location.href = '/auth/login';
-                    }
+                    const { redirectToShellLogin } = require('./auth-redirect');
+                    redirectToShellLogin();
                 }
             }
         }
@@ -309,11 +307,8 @@ apiClient.interceptors.response.use((response) => {
             // CRITICAL: Only logout if auth is ready AND explicitly authenticated
             // Rule: Logout ONLY when auth state is explicitly unauthenticated
             if (store.isReady && store.isAuthenticated) {
-                // Clear auth state first (logout) before redirecting
-                store.logout();
-                if (typeof window !== 'undefined') {
-                    window.location.href = '/auth/login';
-                }
+                const { redirectToShellLogin } = require('./auth-redirect');
+                redirectToShellLogin();
             }
         }
     }

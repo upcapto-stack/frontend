@@ -119,6 +119,13 @@ export default function UserRegistrationPage() {
     setIsLoading(true)
     
     try {
+      // Guard: Do not allow registering a platform-level super-admin from UI
+      const normalizedRole = (formData.role || '').toLowerCase().replace(/_/g, '-')
+      if (normalizedRole === 'super-admin' || normalizedRole === 'superadmin') {
+        setErrors({ general: 'Creation of platform super-admin accounts is restricted. Use the seeded platform setup.' })
+        setIsLoading(false)
+        return
+      }
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000))
       alert('User registered successfully!')

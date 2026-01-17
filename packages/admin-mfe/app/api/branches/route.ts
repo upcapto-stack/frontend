@@ -5,7 +5,10 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const HR_API_URL = `${BACKEND_API_URL}/hr`
 
-// GET /api/branches - Get all branches
+// GET /api/branches - Get all branches (READ-ONLY)
+// NOTE: Platform Admin can only VIEW branches, not create/edit/delete them
+// Branch management is tenant-operational and must be done by tenant admins
+// This endpoint requires tenantId filter to view branches of a specific company
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
@@ -104,8 +107,22 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST /api/branches - Create new branch
+// POST /api/branches - REMOVED: Platform Admin cannot create tenant branches
+// Tenant branches must be managed by tenant admins within their own tenant context
 export async function POST(request: NextRequest) {
+  return NextResponse.json(
+    { 
+      success: false, 
+      error: 'FORBIDDEN',
+      message: 'Platform Admin cannot create tenant branches. Branch management is tenant-operational and must be performed by tenant admins.'
+    },
+    { status: 403 }
+  )
+}
+
+// OLD POST HANDLER - REMOVED FOR PLATFORM ADMIN
+/*
+export async function POST_OLD(request: NextRequest) {
   try {
     const body = await request.json()
 
@@ -201,4 +218,5 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+*/
 

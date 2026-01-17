@@ -305,42 +305,61 @@ export default function HRSettingsPage() {
 
   const fetchAllSettings = async () => {
     try {
-      // Fetch all settings categories
+      setIsLoading(true)
+      // Fetch all settings categories from backend API
       const categories = ['general', 'employee', 'organization', 'notifications', 'security', 'payroll', 'attendance']
       
       for (const category of categories) {
-        const response = await apiClient.get('/api/settings', {
-          params: { category }
-        })
-        const result = { success: true, data: response.data }
-        if (result.success && result.data) {
-          switch (category) {
-            case 'general':
-              setGeneralSettings(prev => ({ ...prev, ...result.data }))
-              break
-            case 'employee':
-              setEmployeeSettings(prev => ({ ...prev, ...result.data }))
-              break
-            case 'organization':
-              setOrganizationSettings(prev => ({ ...prev, ...result.data }))
-              break
-            case 'notifications':
-              setNotificationSettings(prev => ({ ...prev, ...result.data }))
-              break
-            case 'security':
-              setSecuritySettings(prev => ({ ...prev, ...result.data }))
-              break
-            case 'payroll':
-              setPayrollSettings(prev => ({ ...prev, ...result.data }))
-              break
-            case 'attendance':
-              setAttendanceSettings(prev => ({ ...prev, ...result.data }))
-              break
+        try {
+          const response = await apiClient.get('/api/settings', {
+            params: { category }
+          })
+          const result = { success: true, data: response.data }
+          
+          if (result.success && result.data) {
+            // Parse backend response - handle both direct data and nested data structure
+            const settingsData = result.data.data || result.data
+            
+            switch (category) {
+              case 'general':
+                setGeneralSettings(prev => ({
+                  ...prev,
+                  ...settingsData
+                }))
+                break
+              case 'employee':
+                setEmployeeSettings(prev => ({ ...prev, ...settingsData }))
+                break
+              case 'organization':
+                setOrganizationSettings(prev => ({ ...prev, ...settingsData }))
+                break
+              case 'notifications':
+                setNotificationSettings(prev => ({ ...prev, ...settingsData }))
+                break
+              case 'security':
+                setSecuritySettings(prev => ({ ...prev, ...settingsData }))
+                break
+              case 'payroll':
+                setPayrollSettings(prev => ({ ...prev, ...settingsData }))
+                break
+              case 'attendance':
+                setAttendanceSettings(prev => ({ ...prev, ...settingsData }))
+                break
+            }
           }
+        } catch (categoryError) {
+          console.warn(`Failed to fetch ${category} settings:`, categoryError)
+          // Continue fetching other categories even if one fails
         }
       }
     } catch (error) {
       console.error('Error fetching settings:', error)
+      setSettingsMessage({ 
+        type: 'error', 
+        text: 'Failed to load settings from backend. Please refresh the page.' 
+      })
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -418,22 +437,32 @@ export default function HRSettingsPage() {
       }
 
       // Save to backend (for all other categories except attendance)
+      // General settings and other categories are saved via backend API
       const response = await apiClient.post('/api/settings', {
         category,
         settings: settingsToSave
       })
-      const result = { success: true, data: response.data }
-
-      if (result.success) {
+      
+      const result = response.data || {}
+      
+      if (result.success !== false) {
         setSettingsMessage({ 
           type: 'success', 
-          text: `${category.charAt(0).toUpperCase() + category.slice(1)} settings saved successfully!` 
+          text: result.message || `${category.charAt(0).toUpperCase() + category.slice(1)} settings saved successfully!` 
         })
         setTimeout(() => setSettingsMessage(null), 5000)
+        
+        // Optionally refresh settings after save to ensure sync
+        if (category === 'general') {
+          // Refresh general settings from backend
+          setTimeout(() => {
+            fetchAllSettings()
+          }, 500)
+        }
       } else {
         setSettingsMessage({ 
           type: 'error', 
-          text: result.error || 'Failed to save settings' 
+          text: result.error || result.message || 'Failed to save settings' 
         })
         setTimeout(() => setSettingsMessage(null), 5000)
       }

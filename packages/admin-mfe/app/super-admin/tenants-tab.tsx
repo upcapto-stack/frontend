@@ -412,12 +412,9 @@ export default function TenantsTab({
                   <div className="flex items-center space-x-2">
                     <Button size="sm" variant="outline" onClick={() => handleViewTenant(tenant)}>
                       <Eye className="h-3 w-3 mr-1" />
-                      View
+                      View Details
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleEditTenant(tenant)}>
-                      <Edit className="h-3 w-3 mr-1" />
-                      Edit
-                    </Button>
+                    {/* REMOVED: Edit button - Platform Admin cannot edit company details */}
                   </div>
                   <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700" onClick={() => handleDeleteTenant(tenant)}>
                     <Trash2 className="h-3 w-3" />
@@ -493,9 +490,7 @@ export default function TenantsTab({
                           <Button size="sm" variant="outline" onClick={() => handleViewTenant(tenant)}>
                             <Eye className="h-3 w-3" />
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => handleEditTenant(tenant)}>
-                            <Edit className="h-3 w-3" />
-                          </Button>
+                          {/* REMOVED: Edit button - Platform Admin cannot edit company details */}
                           <Button size="sm" variant="outline" className="text-red-600 hover:text-red-700" onClick={() => handleDeleteTenant(tenant)}>
                             <Trash2 className="h-3 w-3" />
                           </Button>

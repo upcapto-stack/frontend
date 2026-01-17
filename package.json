@@ -26,6 +26,8 @@
     "install:all": "pnpm install",
     "check:docker": "./check-docker-before-push.sh",
     "analyze": "ANALYZE=true turbo run build"
+    ,
+    "seed:superadmin": "node scripts/seed-superadmin.js"
   },
   "packageManager": "pnpm@8.0.0",
   "dependencies": {

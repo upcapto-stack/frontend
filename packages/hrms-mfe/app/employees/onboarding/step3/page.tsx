@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
 import { DatePicker } from '@etelios/shared/components/ui'
-import { ArrowLeft, ArrowRight, Save, Shield, CreditCard, Building, Info } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Save, Shield, CreditCard, Building, Info, Upload, CheckCircle2, X, FileText } from 'lucide-react'
 import Link from 'next/link'
+import { uploadDocument } from '@/lib/services/onboarding-api'
 
 export default function OnboardingStep3Page() {
   const router = useRouter()
@@ -33,7 +34,11 @@ export default function OnboardingStep3Page() {
       employer_name: '',
       from_date: '',
       to_date: '',
-      form_16_available: false
+      form_16_available: false,
+      form_16_file: null as File | null,
+      form_16_uploaded: false,
+      form_16_fileName: '',
+      form_16_uploadStatus: 'pending' as 'pending' | 'uploading' | 'uploaded' | 'error'
     },
     declaration: {
       information_true: false,
@@ -42,6 +47,7 @@ export default function OnboardingStep3Page() {
   })
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
+  const [uploadingForm16, setUploadingForm16] = useState(false)
 
   useEffect(() => {
     // Load saved data
@@ -193,6 +199,82 @@ export default function OnboardingStep3Page() {
 
   const formatIFSC = (value: string) => {
     return value.replace(/[^A-Z0-9]/g, '').toUpperCase().slice(0, 11)
+  }
+
+  const handleForm16FileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      // Validate file type (PDF, JPG, PNG)
+      const validTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']
+      if (!validTypes.includes(file.type)) {
+        alert('Please upload a PDF, JPG, or PNG file')
+        return
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('File size should be less than 5MB')
+        return
+      }
+      handleInputChange('previous_employment.form_16_file', file)
+      handleInputChange('previous_employment.form_16_fileName', file.name)
+      handleInputChange('previous_employment.form_16_uploadStatus', 'pending')
+      handleInputChange('previous_employment.form_16_uploaded', false)
+    }
+  }
+
+  const handleForm16Upload = async () => {
+    const file = formData.previous_employment.form_16_file
+    if (!file) {
+      alert('Please select a file first')
+      return
+    }
+
+    setUploadingForm16(true)
+    handleInputChange('previous_employment.form_16_uploadStatus', 'uploading')
+
+    try {
+      // Get employee ID from onboarding data
+      const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
+      const employeeId = savedData.basicInfo?.employee_id || savedData.basicInfo?.code || `EMP-${Date.now()}`
+
+      // Prepare document data for API
+      const documentData = {
+        document_type: 'FORM_16',
+        file: file,
+        category: 'STATUTORY' as const,
+        compliance_required: true
+      }
+
+      // Call API to upload document
+      const result = await uploadDocument(employeeId, documentData)
+
+      if (result.success) {
+        handleInputChange('previous_employment.form_16_uploaded', true)
+        handleInputChange('previous_employment.form_16_uploadStatus', 'uploaded')
+        alert('Form 16 uploaded successfully!')
+      } else {
+        handleInputChange('previous_employment.form_16_uploadStatus', 'error')
+        alert(result.error || 'Failed to upload Form 16. Please try again.')
+      }
+    } catch (error: any) {
+      console.error('Error uploading Form 16:', error)
+      handleInputChange('previous_employment.form_16_uploadStatus', 'error')
+      alert('Failed to upload Form 16. Please try again.')
+    } finally {
+      setUploadingForm16(false)
+    }
+  }
+
+  const handleRemoveForm16 = () => {
+    handleInputChange('previous_employment.form_16_file', null)
+    handleInputChange('previous_employment.form_16_fileName', '')
+    handleInputChange('previous_employment.form_16_uploaded', false)
+    handleInputChange('previous_employment.form_16_uploadStatus', 'pending')
+    // Reset file input
+    const fileInput = document.getElementById('form16_file') as HTMLInputElement
+    if (fileInput) {
+      fileInput.value = ''
+    }
   }
 
   const progress = (() => {
@@ -458,7 +540,13 @@ export default function OnboardingStep3Page() {
                             type="radio"
                             name="form_16"
                             checked={formData.previous_employment.form_16_available === true}
-                            onChange={() => handleInputChange('previous_employment.form_16_available', true)}
+                            onChange={() => {
+                              handleInputChange('previous_employment.form_16_available', true)
+                              // Reset file when switching to No
+                              if (formData.previous_employment.form_16_available === false) {
+                                handleRemoveForm16()
+                              }
+                            }}
                             className="w-4 h-4"
                           />
                           <span className="text-sm">Yes</span>
@@ -468,13 +556,106 @@ export default function OnboardingStep3Page() {
                             type="radio"
                             name="form_16"
                             checked={formData.previous_employment.form_16_available === false}
-                            onChange={() => handleInputChange('previous_employment.form_16_available', false)}
+                            onChange={() => {
+                              handleInputChange('previous_employment.form_16_available', false)
+                              // Remove file when switching to No
+                              handleRemoveForm16()
+                            }}
                             className="w-4 h-4"
                           />
                           <span className="text-sm">No</span>
                         </label>
                       </div>
                     </div>
+
+                    {/* Form 16 Upload Section */}
+                    {formData.previous_employment.form_16_available && (
+                      <div className="space-y-3 p-4 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md">
+                        <Label className="text-[#111827] font-medium">Upload Form 16</Label>
+                        <p className="text-xs text-[#6B7280]">Upload Form 16 document (PDF, JPG, or PNG, max 5MB)</p>
+                        
+                        {!formData.previous_employment.form_16_file ? (
+                          <div className="space-y-2">
+                            <label
+                              htmlFor="form16_file"
+                              className="flex items-center justify-center gap-2 px-4 py-2 border-2 border-dashed border-[#D1D5DB] rounded-md cursor-pointer hover:border-[#2563EB] transition-colors"
+                            >
+                              <Upload className="w-4 h-4 text-[#6B7280]" />
+                              <span className="text-sm text-[#6B7280]">Choose File</span>
+                            </label>
+                            <input
+                              id="form16_file"
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              onChange={handleForm16FileSelect}
+                              className="hidden"
+                            />
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between p-3 bg-white border border-[#E5E7EB] rounded-md">
+                              <div className="flex items-center gap-3 flex-1">
+                                <FileText className="w-5 h-5 text-[#6B7280]" />
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-[#111827] truncate">
+                                    {formData.previous_employment.form_16_fileName}
+                                  </p>
+                                  <p className="text-xs text-[#6B7280]">
+                                    {(formData.previous_employment.form_16_file?.size || 0) / 1024} KB
+                                  </p>
+                                </div>
+                                {formData.previous_employment.form_16_uploadStatus === 'uploaded' && (
+                                  <CheckCircle2 className="w-5 h-5 text-green-600" />
+                                )}
+                                {formData.previous_employment.form_16_uploadStatus === 'error' && (
+                                  <X className="w-5 h-5 text-red-600" />
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {formData.previous_employment.form_16_uploadStatus !== 'uploaded' && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={handleForm16Upload}
+                                    disabled={uploadingForm16 || formData.previous_employment.form_16_uploadStatus === 'uploading'}
+                                    className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                                  >
+                                    {uploadingForm16 || formData.previous_employment.form_16_uploadStatus === 'uploading' ? (
+                                      <>Uploading...</>
+                                    ) : (
+                                      <>
+                                        <Upload className="w-4 h-4 mr-1" />
+                                        Upload
+                                      </>
+                                    )}
+                                  </Button>
+                                )}
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={handleRemoveForm16}
+                                  disabled={uploadingForm16}
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            </div>
+                            {formData.previous_employment.form_16_uploadStatus === 'uploaded' && (
+                              <p className="text-xs text-green-600 flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Form 16 uploaded successfully
+                              </p>
+                            )}
+                            {formData.previous_employment.form_16_uploadStatus === 'error' && (
+                              <p className="text-xs text-red-600">
+                                Upload failed. Please try again.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 

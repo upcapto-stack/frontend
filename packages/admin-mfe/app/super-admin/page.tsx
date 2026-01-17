@@ -31,7 +31,7 @@ import {
 // Import tab components
 import OverviewTab from './overview-tab'
 import TenantsTab from './tenants-tab'
-import UsersTab from './users-tab'
+// REMOVED: UsersTab - Platform Admin should NOT manage tenant users
 import AnalyticsTab from './analytics-tab'
 import SystemTab from './system-tab'
 import SecurityTab from './security-tab'
@@ -122,17 +122,19 @@ export default function SuperAdminDashboard() {
   useEffect(() => {
     const checkAuth = () => {
       const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+      // Normalize role naming: use 'super-admin' (with hyphen) consistently
       const userRole = localStorage.getItem('userRole') || localStorage.getItem('user_role')
+      const normalizedRole = userRole?.toLowerCase().replace('_', '-')
       
       // Require proper authentication - no demo credentials
-      if (!token || (userRole !== 'super-admin' && userRole !== 'super_admin')) {
+      if (!token || normalizedRole !== 'super-admin') {
         console.error('⚠️ Admin MFE: Authentication required')
         setAuthChecked(true)
         // Redirect to login or show error
         return
       }
       
-      console.log('✅ Admin MFE: Authentication verified', { userRole })
+      console.log('✅ Admin MFE: Authentication verified', { userRole: normalizedRole })
       setAuthChecked(true)
     }
     
@@ -156,15 +158,17 @@ export default function SuperAdminDashboard() {
 
   // Navigation handlers with proper routing
   const handleAddTenant = () => {
-    router.push('/tenants/new')
+    router.push('/platform/companies/new')
   }
 
   const handleViewTenant = (tenant: Tenant) => {
-    router.push(`/tenants/${tenant.id}`)
+    router.push(`/platform/companies/${tenant.id}/overview`)
   }
 
   const handleEditTenant = (tenant: Tenant) => {
-    router.push(`/tenants/${tenant.id}/edit`)
+    // REMOVED: Platform Admin cannot edit tenant details
+    // Tenant details editing is tenant-operational
+    router.push(`/platform/companies/${tenant.id}/overview`)
   }
 
   const handleDeleteTenant = async (tenant: Tenant) => {
@@ -299,7 +303,7 @@ export default function SuperAdminDashboard() {
         {/* Main Content */}
         <div className="px-6 lg:px-8 py-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-6 lg:grid-cols-8 bg-gradient-to-r from-slate-800/90 via-slate-700/90 to-slate-800/90 backdrop-blur-sm border border-slate-600/50 shadow-xl rounded-2xl p-2">
+            <TabsList className="grid w-full grid-cols-5 lg:grid-cols-7 bg-gradient-to-r from-slate-800/90 via-slate-700/90 to-slate-800/90 backdrop-blur-sm border border-slate-600/50 shadow-xl rounded-2xl p-2">
               <TabsTrigger value="overview" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-purple-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
                 <BarChart3 className="h-4 w-4" />
                 <span className="hidden sm:inline">Overview</span>
@@ -308,10 +312,7 @@ export default function SuperAdminDashboard() {
                 <Building2 className="h-4 w-4" />
                 <span className="hidden sm:inline">Tenants</span>
               </TabsTrigger>
-              <TabsTrigger value="users" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
-                <Users className="h-4 w-4" />
-                <span className="hidden sm:inline">Users</span>
-              </TabsTrigger>
+              {/* REMOVED: Users tab - Platform Admin should NOT manage tenant users */}
               <TabsTrigger value="analytics" className="flex items-center space-x-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-600 data-[state=active]:text-white text-slate-300 hover:text-white transition-all duration-200 rounded-xl">
                 <PieChart className="h-4 w-4" />
                 <span className="hidden sm:inline">Analytics</span>
@@ -371,9 +372,7 @@ export default function SuperAdminDashboard() {
               />
             </TabsContent>
 
-            <TabsContent value="users" className="space-y-6">
-              <UsersTab />
-            </TabsContent>
+            {/* REMOVED: Users tab content - Platform Admin should NOT manage tenant users */}
 
             <TabsContent value="analytics" className="space-y-6">
               <AnalyticsTab />

@@ -306,29 +306,34 @@ export default function LoginPage() {
           })
           
           if (shouldPassToken) {
-            const separator = redirectUrl.includes('?') ? '&' : '?'
-            redirectUrl = `${redirectUrl}${separator}token=${encodeURIComponent(accessToken)}`
-            
-            // CRITICAL: Also pass user data in URL params for cross-origin transfer
-            // HRMS needs this to populate its own localStorage and Zustand store
-            // Base64 encode to avoid URL encoding issues
-            if (user) {
-              try {
-                const userDataEncoded = btoa(JSON.stringify(user))
-                redirectUrl = `${redirectUrl}&user=${encodeURIComponent(userDataEncoded)}`
-                console.log('✅ User data added to redirect URL for cross-port transfer')
-              } catch (e) {
-                console.error('❌ Failed to encode user data for URL:', e)
+            // SECURITY: Use one-time code instead of token in URL
+            try {
+              const { storeTokenWithCode } = await import('@etelios/shared/lib/secure-token-transfer')
+              const code = storeTokenWithCode(accessToken, user, refreshToken || undefined)
+              
+              const separator = redirectUrl.includes('?') ? '&' : '?'
+              redirectUrl = `${redirectUrl}${separator}code=${encodeURIComponent(code)}`
+              
+              console.log('🔐 [Shell Login] Secure code generated and added to redirect URL (token not exposed)')
+            } catch (error) {
+              console.error('❌ [Shell Login] Failed to use secure token transfer, falling back to direct token (INSECURE):', error)
+              // Fallback: Use direct token (INSECURE - should not happen in production)
+              if (process.env.NODE_ENV === 'development') {
+                const separator = redirectUrl.includes('?') ? '&' : '?'
+                redirectUrl = `${redirectUrl}${separator}token=${encodeURIComponent(accessToken)}`
+                if (user) {
+                  try {
+                    const userDataEncoded = btoa(JSON.stringify(user))
+                    redirectUrl = `${redirectUrl}&user=${encodeURIComponent(userDataEncoded)}`
+                  } catch (e) {
+                    console.error('❌ Failed to encode user data for URL:', e)
+                  }
+                }
+                if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+                  redirectUrl = `${redirectUrl}&refreshToken=${encodeURIComponent(refreshToken)}`
+                }
               }
             }
-            
-            // Also pass refresh token if available
-            if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
-              redirectUrl = `${redirectUrl}&refreshToken=${encodeURIComponent(refreshToken)}`
-              console.log('✅ Refresh token added to redirect URL')
-            }
-            
-            console.log('✅ Token and user data added to redirect URL for cross-port transfer:', redirectUrl.substring(0, 150) + '...')
           } else {
             console.log('ℹ️ Token not added to redirect URL (same origin or not HRMS)')
           }

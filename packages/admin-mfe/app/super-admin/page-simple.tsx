@@ -12,9 +12,11 @@ export default function SuperAdminDashboard() {
   useEffect(() => {
     const checkAuth = () => {
       const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+      // Normalize role naming: use 'super-admin' (with hyphen) consistently
       const userRole = localStorage.getItem('userRole') || localStorage.getItem('user_role')
+      const normalizedRole = userRole?.toLowerCase().replace('_', '-')
       
-      if (!token || (userRole !== 'super-admin' && userRole !== 'super_admin')) {
+      if (!token || normalizedRole !== 'super-admin') {
         console.log('🔒 Admin MFE: Unauthorized access, redirecting to login')
         let shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
         if (!shellUrl) {
@@ -29,7 +31,7 @@ export default function SuperAdminDashboard() {
         return
       }
       
-      console.log('✅ Admin MFE: Authentication verified', { userRole })
+      console.log('✅ Admin MFE: Authentication verified', { userRole: normalizedRole })
       setAuthChecked(true)
       setLoading(false)
     }

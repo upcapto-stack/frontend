@@ -1,60 +1,97 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-export function middleware(request: NextRequest) {
+// Import shared auth utilities
+async function validateTokenAndRedirect(request: NextRequest): Promise<NextResponse | null> {
+  try {
+    const { validateJWTToken, getShellLoginUrl } = await import('@etelios/shared/lib/auth-redirect')
+    
+    // Get token from cookies or headers
+    const token = request.cookies.get('access_token')?.value || 
+                 request.cookies.get('auth-token')?.value ||
+                 request.headers.get('authorization')?.replace('Bearer ', '')
+    
+    if (!token) {
+      const shellUrl = getShellLoginUrl(request.url)
+      return NextResponse.redirect(shellUrl)
+    }
+    
+    // Reject mock tokens
+    if (token.startsWith('mock_access_token_') || token.startsWith('mock_')) {
+      const shellUrl = getShellLoginUrl(request.url)
+      return NextResponse.redirect(shellUrl)
+    }
+    
+    // Validate token with backend
+    const user = await validateJWTToken(token)
+    
+    if (!user) {
+      const shellUrl = getShellLoginUrl(request.url)
+      return NextResponse.redirect(shellUrl)
+    }
+    
+    // Check if user is super-admin (required for Admin MFE)
+    const userRole = user.role || user.userRole
+    const normalizedRole = userRole?.toLowerCase().replace('_', '-')
+    
+    if (normalizedRole !== 'super-admin') {
+      const shellUrl = getShellLoginUrl(request.url)
+      return NextResponse.redirect(shellUrl)
+    }
+    
+    return null // Token is valid and user is super-admin, continue
+  } catch (error) {
+    console.error('Token validation error:', error)
+    const { getShellLoginUrl } = await import('@etelios/shared/lib/auth-redirect')
+    const shellUrl = getShellLoginUrl(request.url)
+    return NextResponse.redirect(shellUrl)
+  }
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   
   // Protected routes that require super-admin access
+  // NOTE: /users, /roles, /organizations, /tenant/* routes removed - these are tenant-operational
+  // NOTE: /tenants routes redirect to /platform/companies
   const protectedRoutes = [
     '/super-admin',
-    '/tenants', 
+    '/tenants', // Redirects to /platform/companies
+    '/platform', // New platform routes
     '/system',
     '/security',
     '/analytics',
     '/reports',
-    '/users',
-    '/roles',
-    '/employees',
+    // REMOVED: '/users' - tenant-operational
+    // REMOVED: '/roles' - tenant-operational
     '/settings',
     '/audit',
-    '/organizations',
+    // REMOVED: '/organizations' - tenant-operational
     '/domain-mapping',
     '/theme-manager',
     '/theme-customizer',
     '/tenant-branding',
     '/activity-log',
     '/login-analytics',
-    '/integration',
-    '/tenant'
+    '/integration'
+    // REMOVED: '/tenant' - tenant-operational
+  ]
+  
+  // Public routes that don't require authentication
+  const publicRoutes = [
+    '/',
   ]
   
   // Check if current path requires authentication
-  const requiresAuth = protectedRoutes.some(route => pathname.startsWith(route))
+  const requiresAuth = protectedRoutes.some(route => pathname.startsWith(route)) &&
+                       !publicRoutes.some(route => pathname === route || pathname.startsWith(route + '/'))
   
   if (requiresAuth) {
-    // Get authentication data from cookies/headers
-    const token = request.cookies.get('auth-token')?.value || 
-                 request.cookies.get('access_token')?.value ||
-                 request.headers.get('authorization')?.replace('Bearer ', '')
-    
-    const userRole = request.cookies.get('userRole')?.value ||
-                    request.cookies.get('user_role')?.value
-    
-    // Temporarily disable authentication for testing
-    if (!token || (userRole !== 'super-admin' && userRole !== 'super_admin')) {
-      console.log('⚠️ Admin MFE: No authentication found, allowing access for testing', { 
-        pathname, 
-        token: token ? 'present' : 'missing', 
-        userRole 
-      })
-      
-      // Allow access for testing - comment out redirect
-      // const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
-      // const loginUrl = `${shellUrl}/auth/login`
-      // const returnUrl = encodeURIComponent(request.url)
-      // return NextResponse.redirect(`${loginUrl}?returnUrl=${returnUrl}`)
+    const redirectResponse = await validateTokenAndRedirect(request)
+    if (redirectResponse) {
+      return redirectResponse
     }
     
-    console.log('✅ Admin MFE: Authorized access', { pathname, userRole })
+    console.log('✅ Admin MFE: Authorized access', { pathname })
   }
   
   // Allow request to proceed

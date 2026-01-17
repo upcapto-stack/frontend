@@ -54,26 +54,58 @@ const nextConfig = {
       };
     }
     
-    // Fix for ChunkLoadError
-    config.optimization = {
-      ...config.optimization,
-      splitChunks: {
-        chunks: 'all',
-        cacheGroups: {
-          default: {
-            minChunks: 1,
-            priority: -20,
-            reuseExistingChunk: true,
-          },
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: 'vendors',
-            priority: -10,
-            chunks: 'all',
+    // Fix for "self is not defined" in server-side rendering
+    if (isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        net: false,
+        tls: false,
+      };
+    }
+    
+    // Fix for "self is not defined" - exclude problematic vendors from server bundle
+    if (isServer) {
+      // Make vendors external for server-side to avoid self reference
+      config.externals = config.externals || [];
+      if (Array.isArray(config.externals)) {
+        config.externals.push({
+          './vendors': 'commonjs ./vendors',
+        });
+      } else if (typeof config.externals === 'object') {
+        config.externals['./vendors'] = 'commonjs ./vendors';
+      }
+    }
+    
+    // Fix for ChunkLoadError and self is not defined
+    if (!isServer) {
+      // Only configure splitChunks for client-side
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: {
+          chunks: 'all',
+          cacheGroups: {
+            default: {
+              minChunks: 1,
+              priority: -20,
+              reuseExistingChunk: true,
+            },
+            vendor: {
+              test: /[\\/]node_modules[\\/]/,
+              name: 'vendors',
+              priority: -10,
+              chunks: 'all',
+            },
           },
         },
-      },
-    };
+      };
+    } else {
+      // Server-side: disable chunk splitting to avoid self reference issues
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: false,
+      };
+    }
 
     // Module Federation configuration - disabled due to App Directory limitation
     // App Directory is not supported by nextjs-mf, so we disable it completely
