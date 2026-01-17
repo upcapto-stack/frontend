@@ -60,7 +60,8 @@ const nextConfig = {
     return [
       {
         // HTML pages - no cache to ensure fresh content
-        source: '/:path*',
+        // Exclude API routes and static files
+        source: '/:path((?!api|_next/static|_next/image|favicon.ico).*)',
         headers: [
           {
             key: 'Cache-Control',
@@ -83,6 +84,16 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        // API routes - no cache
+        source: '/api/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, no-store, must-revalidate',
           },
         ],
       },
