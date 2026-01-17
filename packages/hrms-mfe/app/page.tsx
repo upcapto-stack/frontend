@@ -1,7 +1,5 @@
 'use client'
 
-throw new Error("HRMS SOURCE TEST – SHOULD FAIL");
-
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
