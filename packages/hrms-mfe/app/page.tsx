@@ -1,5 +1,3 @@
-throw new Error("DOCKER SOURCE VERIFICATION TEST");
-
 'use client'
 
 import { useEffect, useState } from 'react'
