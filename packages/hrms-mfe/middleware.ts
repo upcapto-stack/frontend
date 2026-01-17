@@ -52,6 +52,17 @@ function isTokenFormatValid(token: string): boolean {
   return true
 }
 
+function getCookieOptions(request: NextRequest) {
+  const isProduction = process.env.NODE_ENV === 'production'
+  const host = request.headers.get('host') || ''
+  const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1')
+  const isSecure = (process.env.NEXT_PUBLIC_COOKIE_SECURE === 'true' || isProduction) && !isLocalhost
+  const sameSite: 'lax' | 'strict' | 'none' = isLocalhost ? 'lax' : (isProduction ? 'strict' : 'lax')
+  // 7 days (token refresh handles real expiry)
+  const maxAge = 7 * 24 * 60 * 60
+  return { isProduction, isLocalhost, isSecure, sameSite, maxAge }
+}
+
 /**
  * Validate token and redirect if invalid
  * PRODUCTION-SAFE: Allows access if token looks valid even if backend validation fails
@@ -67,6 +78,54 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
                  request.cookies.get('auth-token')?.value ||
                  request.headers.get('authorization')?.replace('Bearer ', '')
     
+    // CRITICAL (production): if token is coming via URL params (cross-origin entry),
+    // persist it to an HttpOnly cookie immediately in middleware so subsequent navigations
+    // don't look like "logout" (middleware can't read localStorage).
+    if (!token) {
+      const tokenFromUrl = request.nextUrl.searchParams.get('token')
+      const refreshTokenFromUrl = request.nextUrl.searchParams.get('refreshToken')
+
+      if (tokenFromUrl && isTokenFormatValid(tokenFromUrl)) {
+        const cleanUrl = new URL(request.nextUrl.toString())
+        cleanUrl.searchParams.delete('token')
+        cleanUrl.searchParams.delete('user')
+        cleanUrl.searchParams.delete('refreshToken')
+
+        const { isProduction, isLocalhost, isSecure, sameSite, maxAge } = getCookieOptions(request)
+
+        const res = NextResponse.redirect(cleanUrl)
+        res.cookies.set('access_token', tokenFromUrl, {
+          path: '/',
+          httpOnly: true,
+          secure: isSecure,
+          sameSite,
+          maxAge,
+        })
+        if (refreshTokenFromUrl && isTokenFormatValid(refreshTokenFromUrl)) {
+          res.cookies.set('refresh_token', refreshTokenFromUrl, {
+            path: '/',
+            httpOnly: true,
+            secure: isSecure,
+            sameSite,
+            maxAge: 30 * 24 * 60 * 60,
+          })
+        }
+
+        // Optional debug marker for local/dev only
+        if (!isProduction || isLocalhost) {
+          res.cookies.set('access_token_check', 'set', {
+            path: '/',
+            httpOnly: false,
+            secure: isSecure,
+            sameSite,
+            maxAge: 60,
+          })
+        }
+
+        return res
+      }
+    }
+
     // In development, be more lenient - allow access if no token (for testing)
     const isDevelopment = process.env.NODE_ENV !== 'production'
     if (!token) {
