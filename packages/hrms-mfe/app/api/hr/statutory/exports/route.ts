@@ -30,6 +30,7 @@ const mockExports = [
 export async function GET(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
+    const HR_API_URL = getHrApiUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const possibleEndpoints = [
         `${HR_API_URL}/statutory/exports`,

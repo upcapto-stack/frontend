@@ -4,6 +4,7 @@ import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-h
 export async function POST(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
+    const HR_API_URL = getHrApiUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const body = await request.json()
     const { exportId } = body
