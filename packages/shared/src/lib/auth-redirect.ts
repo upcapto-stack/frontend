@@ -9,7 +9,27 @@
  * @returns Shell login URL with returnUrl parameter
  */
 export function getShellLoginUrl(currentUrl?: string): string {
-  const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
+  // Get shell URL from environment variable
+  let shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || ''
+  
+  // Validate shell URL - check if it's a valid URL and not a literal string like $(NEXT_PUBLIC_SHELL_URL)
+  if (!shellUrl || 
+      shellUrl.includes('$(') || 
+      shellUrl.includes('${') || 
+      shellUrl.trim() === '' ||
+      !shellUrl.startsWith('http://') && !shellUrl.startsWith('https://')) {
+    // Use fallback URL
+    if (process.env.NODE_ENV === 'production') {
+      // In production, try to construct from current request if available
+      // Fallback to a default production URL
+      shellUrl = 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
+    } else {
+      shellUrl = 'http://localhost:3000'
+    }
+  }
+  
+  // Remove trailing slash if present
+  shellUrl = shellUrl.replace(/\/$/, '')
   
   if (currentUrl) {
     const returnUrl = encodeURIComponent(currentUrl)
