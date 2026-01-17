@@ -8,6 +8,11 @@ import { NotificationProvider } from '@/context/NotificationContext'
 import { QueryProvider } from './providers/QueryProvider'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 
+// Shell is an authenticated app; pages and API routes depend on request cookies/headers.
+// Marking the root layout as dynamic prevents Next.js from attempting static generation
+// during `next build`, which can trigger Dynamic Server Usage errors.
+export const dynamic = 'force-dynamic'
+
 // Load Poppins font using Next.js font optimization
 const poppins = Poppins({
   subsets: ['latin'],

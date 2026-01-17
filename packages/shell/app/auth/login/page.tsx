@@ -1,5 +1,4 @@
 'use client'
-export const dynamic = 'force-dynamic'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -52,8 +51,13 @@ export default function LoginPage() {
     
     if (!formData.email) {
       newErrors.email = 'Email is required'
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Email is invalid'
+    } else {
+      // Support both email and employee-id style logins.
+      // If it looks like an email, validate basic email structure; otherwise allow it.
+      const looksLikeEmail = formData.email.includes('@')
+      if (looksLikeEmail && !/\S+@\S+\.\S+/.test(formData.email)) {
+        newErrors.email = 'Email is invalid'
+      }
     }
     
     if (!formData.password) {

@@ -279,22 +279,18 @@ export default function HRMSDashboard() {
         // CRITICAL: Only redirect if auth is ready AND explicitly unauthenticated
         // This prevents redirect during hydration, token transfer, or when user is authenticated
         // Rule: Logout/redirect ONLY when auth state is explicitly unauthenticated
-        // In development, be more lenient - don't redirect immediately
+        // In development, disable redirect entirely to allow testing
         const isDevelopment = process.env.NODE_ENV !== 'production'
         
         if (!hasValidToken && store.isReady && !store.isAuthenticated) {
-          // In development, wait longer before redirecting (allows for manual testing)
+          // In development, don't redirect - allow access for testing
           if (isDevelopment) {
-            console.warn('⚠️ [HRMS DEV] No valid tokens found - will redirect in 5 seconds (dev mode leniency)')
-            setTimeout(() => {
-              const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
-              const loginUrl = `${shellUrl}/auth/login?redirect=${encodeURIComponent(window.location.href)}`
-              console.log('🔗 [HRMS] Redirecting to Shell login:', loginUrl)
-              window.location.href = loginUrl
-            }, 5000) // 5 second delay in development
-            return // Don't redirect immediately
+            console.warn('⚠️ [HRMS DEV] No valid tokens found, but allowing access in development mode')
+            console.warn('⚠️ [HRMS DEV] This allows testing without login. In production, this would redirect to Shell login.')
+            return // Don't redirect in development
           }
           
+          // Production: Redirect to Shell login
           console.warn('⚠️ [HRMS] No valid tokens found after waiting - redirecting to Shell login')
           console.warn('⚠️ [HRMS] Token check at timeout:', {
             finalToken: !!finalToken,

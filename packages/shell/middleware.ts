@@ -146,8 +146,15 @@ async function validateJWTToken(token: string): Promise<any> {
       return null
     }
     
+    // Normalize API base URL:
+    // - Some envs provide host-only (e.g. http://98.70.245.87)
+    // - Others provide /api already (e.g. http://98.70.245.87/api)
+    // Backend auth profile lives under /api/auth/profile.
+    const apiRoot = apiBaseUrl.replace(/\/$/, '')
+    const apiWithApiPrefix = apiRoot.endsWith('/api') ? apiRoot : `${apiRoot}/api`
+
     // Use SINGLE endpoint only - /auth/profile
-    const authEndpoint = `${apiBaseUrl.replace(/\/$/, '')}/auth/profile`
+    const authEndpoint = `${apiWithApiPrefix}/auth/profile`
     
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 5000)

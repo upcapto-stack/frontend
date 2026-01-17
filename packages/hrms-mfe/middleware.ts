@@ -67,8 +67,16 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
                  request.cookies.get('auth-token')?.value ||
                  request.headers.get('authorization')?.replace('Bearer ', '')
     
-    // No token - redirect to login
+    // In development, be more lenient - allow access if no token (for testing)
+    const isDevelopment = process.env.NODE_ENV !== 'production'
     if (!token) {
+      if (isDevelopment) {
+        // Development: Allow access without token (for testing)
+        // This prevents redirect loops when token is in localStorage but not cookies
+        console.warn('⚠️ [DEV] No token in cookies, but allowing access in development mode')
+        return null
+      }
+      // Production: Redirect to login if no token
       const shellUrl = getShellLoginUrlSafe(request)
       return NextResponse.redirect(shellUrl)
     }
