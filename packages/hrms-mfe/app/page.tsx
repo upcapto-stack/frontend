@@ -90,6 +90,23 @@ export default function HRMSDashboard() {
             
             // Remove code from URL immediately
             removeCodeFromUrl()
+
+            // CRITICAL (production): persist token for middleware by setting HttpOnly cookie on HRMS origin
+            try {
+              await fetch('/api/auth/sync-token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                  accessToken: tokenFromCode,
+                  refreshToken: refreshTokenFromCode || undefined,
+                }),
+              })
+              console.log('🍪 [HRMS] Synced token to HttpOnly cookie')
+            } catch (e) {
+              console.warn('⚠️ [HRMS] Failed to sync token cookie (non-fatal):', e)
+            }
+
             return // Exit early - token found and stored
           }
         }
@@ -331,6 +348,35 @@ export default function HRMSDashboard() {
         clearTimeout(redirectTimeout)
         console.log('🧹 [HRMS] Redirect timeout cancelled')
       }
+
+      // CRITICAL: set HttpOnly cookie for middleware, then remove URL params to avoid token leakage
+      ;(async () => {
+        try {
+          await fetch('/api/auth/sync-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              accessToken: tokenFromUrl,
+              refreshToken: refreshToken || undefined,
+            }),
+          })
+          console.log('🍪 [HRMS] Synced token to HttpOnly cookie (legacy URL token)')
+        } catch (e) {
+          console.warn('⚠️ [HRMS] Failed to sync token cookie (legacy URL token):', e)
+        } finally {
+          try {
+            const url = new URL(window.location.href)
+            url.searchParams.delete('token')
+            url.searchParams.delete('user')
+            url.searchParams.delete('refreshToken')
+            window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash)
+            console.log('🔒 [HRMS] Removed legacy token params from URL')
+          } catch {
+            // ignore
+          }
+        }
+      })()
     }
   }, [setAuth, isAuthReady]) // Added isAuthReady to dependencies
   

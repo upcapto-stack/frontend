@@ -44,55 +44,46 @@ export function buildMicroserviceUrlWithToken(
                     localStorage.getItem('token')
       
       if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
-        // SECURITY: Use secure code instead of token in URL
-        try {
-          const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
-          const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-          const refreshToken = localStorage.getItem('refresh_token')
-          
-          let user: any = null
-          if (userData) {
-            try {
-              user = JSON.parse(userData)
-            } catch (e) {
-              console.warn('[microservice-urls-with-token] Failed to parse user data:', e)
-            }
-          }
-          
-          const code = storeTokenWithCode(
-            token,
-            user,
-            refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') ? refreshToken : undefined
-          )
-          
-          const separator = urlObj.search ? '&' : '?'
-          urlObj.search += `${separator}code=${encodeURIComponent(code)}`
-          
-          console.log('🔐 [microservice-urls-with-token] Secure code added to HRMS URL (token not exposed)')
-          return urlObj.toString()
-        } catch (error) {
-          console.error('❌ [microservice-urls-with-token] Failed to use secure code, falling back to direct token (INSECURE):', error)
-          // Fallback: Use direct token (INSECURE - should not happen in production)
-          if (process.env.NODE_ENV === 'development') {
-            const separator = urlObj.search ? '&' : '?'
-            urlObj.search += `${separator}token=${encodeURIComponent(token)}`
-            const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-            if (userData) {
-              try {
-                const user = JSON.parse(userData)
-                const userDataEncoded = btoa(JSON.stringify(user))
-                urlObj.search += `&user=${encodeURIComponent(userDataEncoded)}`
-              } catch (e) {
-                console.warn('[microservice-urls-with-token] Failed to encode user data:', e)
-              }
-            }
-            const refreshToken = localStorage.getItem('refresh_token')
-            if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
-              urlObj.search += `&refreshToken=${encodeURIComponent(refreshToken)}`
-            }
+        // IMPORTANT:
+        // Secure code transfer uses sessionStorage and only works same-origin.
+        // HRMS is usually a different origin in production, so we must use URL token once,
+        // and HRMS will immediately sync it into an HttpOnly cookie + remove URL params.
+        const isCrossOrigin = urlObj.origin !== window.location.origin
+
+        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        const refreshToken = localStorage.getItem('refresh_token')
+
+        if (!isCrossOrigin) {
+          // Same-origin: can use secure code
+          try {
+            const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
+            const user = userData ? JSON.parse(userData) : null
+            const code = storeTokenWithCode(
+              token,
+              user,
+              refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')
+                ? refreshToken
+                : undefined
+            )
+            urlObj.searchParams.set('code', code)
             return urlObj.toString()
+          } catch (e) {
+            // fall through to token param
           }
         }
+
+        // Cross-origin (production-safe operational fix): pass token once
+        urlObj.searchParams.set('token', token)
+        if (userData) {
+          try {
+            const user = JSON.parse(userData)
+            urlObj.searchParams.set('user', btoa(JSON.stringify(user)))
+          } catch {}
+        }
+        if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+          urlObj.searchParams.set('refreshToken', refreshToken)
+        }
+        return urlObj.toString()
       } else {
         console.warn('⚠️ [microservice-urls-with-token] No valid token found in localStorage')
       }
