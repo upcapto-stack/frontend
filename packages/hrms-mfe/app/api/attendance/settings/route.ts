@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// Force dynamic rendering (uses request.headers)
+export const dynamic = 'force-dynamic'
+
 // Mock database - In real implementation, this would be connected to actual database
 let attendanceSettings = {
   workingHours: {

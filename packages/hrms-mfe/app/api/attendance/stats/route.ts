@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
+
+// Force dynamic rendering (uses request.headers)
+export const dynamic = 'force-dynamic'
+
 // API Configuration
 // GET /api/attendance/stats - Get attendance statistics
 export async function GET(request: NextRequest) {

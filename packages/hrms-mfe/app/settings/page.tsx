@@ -41,7 +41,8 @@ import {
   Zap
 } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { apiClient, getErrorMessage } from '@etelios/shared'
+import { apiClient } from '@etelios/shared'
+import { getErrorMessage } from '@/lib/api-utils'
 
 export default function HRSettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
