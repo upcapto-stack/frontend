@@ -72,6 +72,8 @@ ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
 # Build the application
 # Change to package directory and run build
 # pnpm will resolve workspace dependencies from root (/app)
+# Increase Node.js heap memory limit to prevent out of memory errors
+ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /app/packages/financial-mfe
 RUN pnpm run build
 

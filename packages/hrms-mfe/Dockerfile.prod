@@ -78,6 +78,8 @@ RUN rm -rf .next/cache 2>/dev/null || true && \
     echo "🏗️ Building with BUILD_ID=${BUILD_ID:-unknown}"
 
 # Run build - this will create fresh .next folder
+# Increase Node.js heap memory limit to prevent out of memory errors
+ENV NODE_OPTIONS=--max-old-space-size=4096
 RUN pnpm run build
 
 # Verify build completed and log BUILD_ID
