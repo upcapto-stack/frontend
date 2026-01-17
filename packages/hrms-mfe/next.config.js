@@ -54,6 +54,41 @@ const nextConfig = {
   },
   // Transpile shared package
   transpilePackages: ['@etelios/shared'],
+  
+  // Cache headers configuration
+  async headers() {
+    return [
+      {
+        // HTML pages - no cache to ensure fresh content
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, no-store, must-revalidate, max-age=0',
+          },
+          {
+            key: 'Pragma',
+            value: 'no-cache',
+          },
+          {
+            key: 'Expires',
+            value: '0',
+          },
+        ],
+      },
+      {
+        // Static assets - long cache (content-hashed, so safe)
+        source: '/_next/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+    ];
+  },
+  
   // Rewrites to handle all routes
   async rewrites() {
     return [
