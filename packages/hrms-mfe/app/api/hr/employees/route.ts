@@ -9,11 +9,16 @@ import { getAuthHeader, createFetchOptions, handleApiError } from '@/lib/api-rou
  * Proxies to backend API
  */
 export async function POST(request: NextRequest) {
+  // Declare variables outside try block so they're accessible in catch block
+  let HR_API_URL: string
+  let backendUrl: string
+  
   try {
     const body = await request.json()
     
     // Get HR API URL at runtime (environment variables available at runtime)
-    const HR_API_URL = getHrApiUrl()
+    HR_API_URL = getHrApiUrl()
+    backendUrl = `${HR_API_URL}/employees`
     
     // Get and normalize auth header
     const authHeader = getAuthHeader(request)
@@ -23,13 +28,13 @@ export async function POST(request: NextRequest) {
       // Don't fail - let backend decide if auth is required
     }
     
-    console.log(`[API Proxy] POST ${HR_API_URL}/employees`, {
+    console.log(`[API Proxy] POST ${backendUrl}`, {
       hasAuth: !!authHeader,
       authPreview: authHeader ? `${authHeader.substring(0, 20)}...` : 'none'
     })
     
     // Forward request to backend with standardized options (includes auth header and credentials)
-    const response = await fetch(`${HR_API_URL}/employees`, {
+    const response = await fetch(backendUrl, {
       method: 'POST',
       ...createFetchOptions(request),
       body: JSON.stringify(body),
@@ -151,15 +156,19 @@ export async function POST(request: NextRequest) {
  * Proxies to backend API
  */
 export async function GET(request: NextRequest) {
+  // Declare variables outside try block so they're accessible in catch block
+  let HR_API_URL: string
+  let url: string
+  
   try {
     const { searchParams } = new URL(request.url)
     const queryString = searchParams.toString()
     
     // Get HR API URL at runtime (environment variables available at runtime)
-    const HR_API_URL = getHrApiUrl()
+    HR_API_URL = getHrApiUrl()
     
     // Forward request to backend with standardized options
-    const url = queryString ? `${HR_API_URL}/employees?${queryString}` : `${HR_API_URL}/employees`
+    url = queryString ? `${HR_API_URL}/employees?${queryString}` : `${HR_API_URL}/employees`
     
     console.log(`[API Proxy] GET ${url}`, {
       hasAuth: !!getAuthHeader(request)
