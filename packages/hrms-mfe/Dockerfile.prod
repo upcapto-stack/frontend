@@ -12,17 +12,24 @@ COPY packages/hrms-mfe/package.json ./packages/hrms-mfe/
 COPY packages/shared/package.json ./packages/shared/
 
 # Install dependencies with cache mount for faster builds
-# Install pnpm 9.12.0 directly using npm to ensure correct version
+# Install pnpm 9.12.0 with retry logic to handle network issues
 # Skip Cypress binary download in production builds (not needed)
 ENV CYPRESS_INSTALL_BINARY=0
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    npm install -g pnpm@9.12.0 && \
+    for i in 1 2 3 4 5; do \
+        npm install -g pnpm@9.12.0 && break || \
+        (echo "Attempt $i failed, retrying in $((i*2)) seconds..." && sleep $((i*2))); \
+    done && \
     pnpm install --frozen-lockfile --prod=false
 
 # Rebuild the source code only when needed
 FROM base AS builder
 RUN apk add --no-cache libc6-compat
-RUN npm install -g pnpm@9.12.0
+# Install pnpm with retry logic to handle network issues
+RUN for i in 1 2 3 4 5; do \
+        npm install -g pnpm@9.12.0 && break || \
+        (echo "Attempt $i failed, retrying in $((i*2)) seconds..." && sleep $((i*2))); \
+    done
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
