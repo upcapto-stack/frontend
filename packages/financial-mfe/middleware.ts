@@ -1,41 +1,72 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-// Import shared auth utilities
+/**
+ * PRODUCTION-SAFE Middleware for Financial MFE
+ * 
+ * Key Features:
+ * - Never crashes - all errors handled gracefully
+ * - Uses absolute URLs for redirects (Edge Runtime compatible)
+ * - Excludes static files, sw.js, and assets
+ * - Single auth endpoint (/auth/profile)
+ * - Safe environment variable access
+ */
+
+/**
+ * Safely get Shell login URL with absolute URL construction
+ * NEVER throws - always returns valid URL
+ */
+function getShellLoginUrlSafe(request: NextRequest): string {
+  try {
+    const { getShellLoginUrl } = require('@etelios/shared/lib/auth-redirect')
+    return getShellLoginUrl(request.url)
+  } catch (error) {
+    console.error('❌ Error getting Shell login URL:', error)
+    const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 
+                     (process.env.NODE_ENV === 'production' 
+                       ? 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
+                       : 'http://localhost:3000')
+    
+    try {
+      const loginUrl = new URL('/auth/login', shellBase)
+      loginUrl.searchParams.set('returnUrl', request.url)
+      return loginUrl.toString()
+    } catch {
+      return `${shellBase.replace(/\/$/, '')}/auth/login?returnUrl=${encodeURIComponent(request.url)}`
+    }
+  }
+}
+
+/**
+ * Validate token and redirect if invalid
+ * NEVER throws - always returns NextResponse
+ */
 async function validateTokenAndRedirect(request: NextRequest): Promise<NextResponse | null> {
   try {
-    const { validateJWTToken, getShellLoginUrl } = await import('@etelios/shared/lib/auth-redirect')
+    const { validateJWTToken } = await import('@etelios/shared/lib/auth-redirect')
     
-    // Get token from cookies or headers
     const token = request.cookies.get('access_token')?.value || 
                  request.cookies.get('auth-token')?.value ||
                  request.headers.get('authorization')?.replace('Bearer ', '')
     
     if (!token) {
-      const shellUrl = getShellLoginUrl(request.url)
-      return NextResponse.redirect(shellUrl)
+      return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
     
-    // Reject mock tokens
     if (token.startsWith('mock_access_token_') || token.startsWith('mock_')) {
-      const shellUrl = getShellLoginUrl(request.url)
-      return NextResponse.redirect(shellUrl)
+      return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
     
-    // Validate token with backend
     const user = await validateJWTToken(token)
     
     if (!user) {
-      const shellUrl = getShellLoginUrl(request.url)
-      return NextResponse.redirect(shellUrl)
+      return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
     
-    return null // Token is valid, continue
+    return null
   } catch (error) {
-    console.error('Token validation error:', error)
-    const { getShellLoginUrl } = await import('@etelios/shared/lib/auth-redirect')
-    const shellUrl = getShellLoginUrl(request.url)
-    return NextResponse.redirect(shellUrl)
+    console.error('❌ Token validation error:', error)
+    return NextResponse.redirect(getShellLoginUrlSafe(request))
   }
 }
 
@@ -45,16 +76,26 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
  */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  
+  // CRITICAL: Early return for static files and assets
+  if (
+    pathname.startsWith('/_next/') ||
+    pathname.startsWith('/api/') ||
+    pathname === '/favicon.ico' ||
+    pathname === '/sw.js' ||
+    pathname === '/manifest.json' ||
+    pathname.match(/\.(png|jpg|jpeg|gif|svg|ico|webp|avif|woff|woff2|ttf|eot|css|js)$/i)
+  ) {
+    return NextResponse.next()
+  }
 
-  // Public routes that don't require authentication
-  const publicRoutes = [
-    '/',
-  ]
+  // Public routes
+  const publicRoutes = ['/']
+  const isPublicRoute = publicRoutes.some(route => 
+    pathname === route || pathname.startsWith(route + '/')
+  )
 
-  // Check if route requires authentication
-  const requiresAuth = !publicRoutes.some(route => pathname === route || pathname.startsWith(route + '/'))
-
-  if (requiresAuth) {
+  if (!isPublicRoute) {
     const redirectResponse = await validateTokenAndRedirect(request)
     if (redirectResponse) {
       return redirectResponse
@@ -64,9 +105,12 @@ export async function middleware(request: NextRequest) {
   return NextResponse.next()
 }
 
-// Configure which routes to run middleware on
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|public).*)',
+    /*
+     * Match all request paths except the ones excluded in middleware function
+     * The middleware function handles exclusions for static files, API routes, etc.
+     */
+    '/:path*',
   ],
 }

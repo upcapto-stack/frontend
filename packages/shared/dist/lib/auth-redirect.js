@@ -1,19 +1,74 @@
 /**
  * Shared utility for redirecting to Shell login page
  * Used across all microservices when token validation fails or 401 errors occur
+ *
+ * PRODUCTION-SAFE: Edge Runtime compatible, never throws, always returns valid URLs
  */
 /**
+ * Safely get Shell URL from environment variable
+ * Returns absolute URL, never throws
+ */
+function getShellUrlBase() {
+    // Edge Runtime: process.env is available but must be accessed safely
+    const envShellUrl = process.env.NEXT_PUBLIC_SHELL_URL || '';
+    // Validate shell URL - check if it's a valid URL and not a literal string
+    if (!envShellUrl ||
+        envShellUrl.includes('$(') ||
+        envShellUrl.includes('${') ||
+        envShellUrl.trim() === '' ||
+        (!envShellUrl.startsWith('http://') && !envShellUrl.startsWith('https://'))) {
+        // Use production fallback
+        if (process.env.NODE_ENV === 'production') {
+            return 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net';
+        }
+        // Development fallback
+        return 'http://localhost:3000';
+    }
+    // Remove trailing slash
+    return envShellUrl.replace(/\/$/, '');
+}
+/**
  * Get Shell login URL with return URL
+ * ALWAYS returns absolute URL using new URL() for Edge Runtime compatibility
  * @param currentUrl - Current page URL to return to after login
- * @returns Shell login URL with returnUrl parameter
+ * @returns Shell login URL with returnUrl parameter (absolute URL)
  */
 export function getShellLoginUrl(currentUrl) {
-    const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000';
-    if (currentUrl) {
-        const returnUrl = encodeURIComponent(currentUrl);
-        return `${shellUrl}/auth/login?returnUrl=${returnUrl}`;
+    try {
+        const shellBase = getShellUrlBase();
+        // Build absolute URL using new URL() - required for Edge Runtime
+        const loginPath = '/auth/login';
+        const loginUrl = new URL(loginPath, shellBase);
+        if (currentUrl) {
+            // Validate currentUrl before encoding
+            try {
+                // If currentUrl is already absolute, use it directly
+                // If relative, make it absolute using shellBase as base
+                let absoluteCurrentUrl;
+                try {
+                    // Try to parse as absolute URL
+                    new URL(currentUrl);
+                    absoluteCurrentUrl = currentUrl;
+                }
+                catch {
+                    // Relative URL - make it absolute
+                    absoluteCurrentUrl = new URL(currentUrl, shellBase).toString();
+                }
+                loginUrl.searchParams.set('returnUrl', absoluteCurrentUrl);
+            }
+            catch (urlError) {
+                // If URL construction fails, skip returnUrl parameter
+                console.warn('⚠️ Failed to construct returnUrl, skipping:', urlError);
+            }
+        }
+        return loginUrl.toString();
     }
-    return `${shellUrl}/auth/login`;
+    catch (error) {
+        // Fallback: return basic login URL if URL construction fails
+        console.error('❌ Error constructing Shell login URL:', error);
+        const shellBase = getShellUrlBase();
+        return `${shellBase}/auth/login`;
+    }
 }
 /**
  * Redirect to Shell login page
@@ -90,18 +145,22 @@ export function isTokenFormatValid(token) {
 }
 /**
  * Validate JWT token with backend
+ * PRODUCTION-SAFE: Uses single endpoint, never throws, handles errors gracefully
  * @param token - JWT token to validate
  * @returns User object if valid, null otherwise
  */
 export async function validateJWTToken(token) {
     try {
-        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production';
-        const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-        if (!apiBaseUrl || apiBaseUrl === '') {
-            console.warn('⚠️  NEXT_PUBLIC_API_BASE_URL is not set. Skipping token validation.');
+        // Edge Runtime: process.env is available
+        const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+        if (!apiBaseUrl || apiBaseUrl.trim() === '') {
+            // No backend configured - fail safe
+            const isProduction = process.env.NODE_ENV === 'production';
             if (!isProduction) {
+                // Development: allow access with mock user
                 return { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
             }
+            // Production: deny access if backend not configured
             return null;
         }
         // Reject mock tokens
@@ -109,58 +168,47 @@ export async function validateJWTToken(token) {
             console.error('❌ SECURITY: Mock tokens are not allowed');
             return null;
         }
+        // Use SINGLE endpoint only - /auth/profile (primary endpoint)
+        // Remove fallback guessing - backend should have this endpoint
+        const authEndpoint = `${apiBaseUrl.replace(/\/$/, '')}/auth/profile`;
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-        // Try multiple endpoints
-        const possibleEndpoints = [
-            `${apiBaseUrl}/auth/profile`,
-            `${apiBaseUrl}/auth/me`,
-            `${apiBaseUrl}/auth/verify-token`,
-        ];
-        let response = null;
-        for (const endpoint of possibleEndpoints) {
-            try {
-                response = await fetch(endpoint, {
-                    method: 'GET',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`,
-                        'Accept': 'application/json',
-                    },
-                    signal: controller.signal,
-                });
-                if (response.ok) {
-                    clearTimeout(timeoutId);
-                    const result = await response.json();
-                    const user = result.data || result.user || result;
-                    return user;
-                }
+        try {
+            const response = await fetch(authEndpoint, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/json',
+                },
+                signal: controller.signal,
+            });
+            if (response.ok) {
+                clearTimeout(timeoutId);
+                const result = await response.json();
+                const user = result.data || result.user || result;
+                return user || null;
             }
-            catch (error) {
-                continue;
-            }
-        }
-        clearTimeout(timeoutId);
-        if (!response || !response.ok) {
-            console.warn('⚠️  Backend token validation failed. Status:', response?.status || 'No response');
-            // In development, if backend validation fails but token looks valid, allow access
-            if (!isProduction && isTokenFormatValid(token)) {
-                console.warn('⚠️  Development mode: Backend validation failed but token looks valid - allowing access');
-                return { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
-            }
+            // Non-200 response - token invalid or expired
+            clearTimeout(timeoutId);
             return null;
         }
-        const result = await response.json();
-        const user = result.data || result.user || result;
-        return user;
+        catch (fetchError) {
+            clearTimeout(timeoutId);
+            // Network error or timeout - fail safe
+            const isProduction = process.env.NODE_ENV === 'production';
+            if (!isProduction && isTokenFormatValid(token)) {
+                // Development: allow access if token looks valid
+                console.warn('⚠️ Backend unavailable, allowing access in development');
+                return { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
+            }
+            // Production: deny access on network errors
+            return null;
+        }
     }
     catch (error) {
-        console.error('JWT validation error:', error);
-        const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production';
-        if (!isProduction) {
-            console.warn('⚠️  Development mode: JWT validation error, allowing access');
-            return { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
-        }
+        // Catch-all: never throw, always return null on error
+        console.error('❌ JWT validation error:', error);
         return null;
     }
 }
