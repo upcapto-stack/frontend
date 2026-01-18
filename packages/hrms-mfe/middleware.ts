@@ -78,31 +78,66 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
                  request.cookies.get('auth-token')?.value ||
                  request.headers.get('authorization')?.replace('Bearer ', '')
     
+    // Debug logging for production troubleshooting
+    console.log('🔍 [HRMS Middleware] Token check:', {
+      pathname: request.nextUrl.pathname,
+      hasTokenInCookie: !!request.cookies.get('access_token')?.value,
+      hasAuthToken: !!request.cookies.get('auth-token')?.value,
+      hasAuthHeader: !!request.headers.get('authorization'),
+      hasTokenInUrl: !!request.nextUrl.searchParams.get('token'),
+      hasCodeInUrl: !!request.nextUrl.searchParams.get('code'),
+      cookieNames: Array.from(request.cookies.getAll().map(c => c.name)),
+    })
+    
     // CRITICAL (production): if token is coming via URL params (cross-origin entry),
     // persist it to an HttpOnly cookie immediately in middleware so subsequent navigations
     // don't look like "logout" (middleware can't read localStorage).
     if (!token) {
+      // Check for both direct token and secure code parameter
       const tokenFromUrl = request.nextUrl.searchParams.get('token')
+      const codeFromUrl = request.nextUrl.searchParams.get('code')
       const refreshTokenFromUrl = request.nextUrl.searchParams.get('refreshToken')
+      
+      let actualToken = tokenFromUrl
+      let actualRefreshToken = refreshTokenFromUrl
+      
+      // If code parameter exists, retrieve token from secure storage
+      if (codeFromUrl && !tokenFromUrl) {
+        try {
+          const { retrieveTokenWithCode } = await import('@etelios/shared/lib/secure-token-transfer')
+          const tokenData = retrieveTokenWithCode(codeFromUrl)
+          
+          if (tokenData) {
+            actualToken = tokenData.accessToken
+            actualRefreshToken = tokenData.refreshToken
+            console.log('✅ [HRMS Middleware] Token retrieved from secure code')
+          } else {
+            console.warn('⚠️ [HRMS Middleware] Code parameter present but token retrieval failed')
+          }
+        } catch (error) {
+          console.error('❌ [HRMS Middleware] Error retrieving token from code:', error)
+        }
+      }
 
-      if (tokenFromUrl && isTokenFormatValid(tokenFromUrl)) {
+      if (actualToken && isTokenFormatValid(actualToken)) {
         const cleanUrl = new URL(request.nextUrl.toString())
         cleanUrl.searchParams.delete('token')
+        cleanUrl.searchParams.delete('code')
         cleanUrl.searchParams.delete('user')
         cleanUrl.searchParams.delete('refreshToken')
 
         const { isProduction, isLocalhost, isSecure, sameSite, maxAge } = getCookieOptions(request)
 
         const res = NextResponse.redirect(cleanUrl)
-        res.cookies.set('access_token', tokenFromUrl, {
+        res.cookies.set('access_token', actualToken, {
           path: '/',
           httpOnly: true,
           secure: isSecure,
           sameSite,
           maxAge,
         })
-        if (refreshTokenFromUrl && isTokenFormatValid(refreshTokenFromUrl)) {
-          res.cookies.set('refresh_token', refreshTokenFromUrl, {
+        if (actualRefreshToken && isTokenFormatValid(actualRefreshToken)) {
+          res.cookies.set('refresh_token', actualRefreshToken, {
             path: '/',
             httpOnly: true,
             secure: isSecure,
@@ -121,7 +156,8 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
             maxAge: 60,
           })
         }
-
+        
+        console.log('✅ [HRMS Middleware] Token stored in cookie, redirecting to clean URL')
         return res
       }
     }
