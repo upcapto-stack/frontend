@@ -55,10 +55,20 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                     apiEmployee.status === 'pending' ? 'Pending' :
                     'N/A',
             salary: apiEmployee.salary || 'N/A',
+            annual_ctc: apiEmployee.annual_ctc || 'N/A',
+            salary_breakdown: apiEmployee.salary_breakdown || {
+              basic: 'N/A',
+              hra: 'N/A',
+              special_allowance: 'N/A',
+              pf_employer: 'N/A',
+              gratuity: 'N/A',
+              other_allowances: 'N/A'
+            },
             
             // Dates
             doj: apiEmployee.doj ? new Date(apiEmployee.doj).toLocaleDateString('en-IN') : 'N/A',
             dob: apiEmployee.dob ? new Date(apiEmployee.dob).toLocaleDateString('en-IN') : 'N/A',
+            gender: apiEmployee.gender || 'N/A',
             confirmationDate: apiEmployee.confirmationDate ? new Date(apiEmployee.confirmationDate).toLocaleDateString('en-IN') : 'N/A',
             
             // Reporting
@@ -206,8 +216,27 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg hover:shadow-xl transition-all duration-300 mb-4 sm:mb-6">
           <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-4 sm:space-y-0 sm:space-x-6">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-xl sm:text-2xl text-white font-bold mx-auto sm:mx-0">
-                {employee.avatar}
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-xl sm:text-2xl text-white font-bold mx-auto sm:mx-0 overflow-hidden">
+                {employee.avatar && (employee.avatar.startsWith('http') || employee.avatar.startsWith('/')) ? (
+                  <img 
+                    src={employee.avatar} 
+                    alt={employee.fullName}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      // Fallback to initials if image fails to load
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'none';
+                      if (target.nextSibling) {
+                        (target.nextSibling as HTMLElement).style.display = 'flex';
+                      }
+                    }}
+                  />
+                ) : null}
+                <span className={employee.avatar && (employee.avatar.startsWith('http') || employee.avatar.startsWith('/')) ? 'hidden' : 'flex items-center justify-center w-full h-full'}>
+                  {employee.fullName ? 
+                    employee.fullName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) 
+                    : '👤'}
+                </span>
               </div>
               <div className="flex-1 w-full">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
@@ -281,6 +310,10 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                     <span className="text-sm sm:text-base font-medium break-words">{employee.dob}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Gender:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{employee.gender}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Employee ID:</span>
                     <span className="text-sm sm:text-base font-medium break-words">{employee.employeeId}</span>
                   </div>
@@ -323,6 +356,57 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                   <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Salary:</span>
                     <span className="text-sm sm:text-base font-medium break-words">₹{employee.salary}</span>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              {/* Salary & Compensation */}
+              <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+                <CardHeader className="p-4 sm:p-6">
+                  <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                    <DollarSign className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span>Salary & Compensation</span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Annual CTC:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">₹{employee.annual_ctc}</span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                    <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Monthly Gross:</span>
+                    <span className="text-sm sm:text-base font-medium break-words">
+                      ₹{employee.annual_ctc !== 'N/A' ? (parseFloat(employee.annual_ctc) / 12).toFixed(2) : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Salary Breakdown (Annual):</p>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-xs sm:text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Basic:</span>
+                        <span className="font-medium">₹{employee.salary_breakdown.basic}</span>
+                      </div>
+                      <div className="flex justify-between text-xs sm:text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">HRA:</span>
+                        <span className="font-medium">₹{employee.salary_breakdown.hra}</span>
+                      </div>
+                      <div className="flex justify-between text-xs sm:text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Special Allowance:</span>
+                        <span className="font-medium">₹{employee.salary_breakdown.special_allowance}</span>
+                      </div>
+                      <div className="flex justify-between text-xs sm:text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">PF Employer:</span>
+                        <span className="font-medium">₹{employee.salary_breakdown.pf_employer}</span>
+                      </div>
+                      <div className="flex justify-between text-xs sm:text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Gratuity:</span>
+                        <span className="font-medium">₹{employee.salary_breakdown.gratuity}</span>
+                      </div>
+                      <div className="flex justify-between text-xs sm:text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">Other Allowances:</span>
+                        <span className="font-medium">₹{employee.salary_breakdown.other_allowances}</span>
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>

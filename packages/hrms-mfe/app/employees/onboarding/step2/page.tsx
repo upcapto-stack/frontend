@@ -37,6 +37,15 @@ export default function OnboardingStep2Page() {
     employee_status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE' | 'ON_LEAVE' | 'TERMINATED',
     category: '',
     base_salary: '',
+    annual_ctc: '',
+    salary_breakdown: {
+      basic: '',
+      hra: '',
+      special_allowance: '',
+      pf_employer: '',
+      gratuity: '',
+      other_allowances: ''
+    },
     target_sales: '',
     pf_applicable: false,
     esic_applicable: false,
@@ -960,14 +969,136 @@ export default function OnboardingStep2Page() {
               </CardContent>
             </Card>
 
-            {/* Salary & Compensation (if applicable) */}
-            {(formData.department === 'Sales' || formData.category === 'SALES') && (
-              <Card className="border-[#E5E7EB] shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-xl text-[#111827]">Salary & Compensation</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
+            {/* Salary & Compensation (for all employees) */}
+            <Card className="border-[#E5E7EB] shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-xl text-[#111827]">Salary & Compensation</CardTitle>
+                <CardDescription className="text-sm text-[#6B7280]">
+                  Annual CTC and salary breakdown details
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Annual CTC */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-[#111827]">
+                      Annual CTC (Cost to Company) <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <div className="flex gap-2">
+                      <span className="self-center text-[#6B7280]">₹</span>
+                      <Input
+                        type="number"
+                        value={formData.annual_ctc}
+                        onChange={(e) => handleInputChange('annual_ctc', e.target.value)}
+                        placeholder="Enter annual CTC"
+                        className="flex-1"
+                      />
+                    </div>
+                    <p className="text-xs text-[#6B7280]">Total annual cost to company</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-[#111827]">Monthly Gross Salary</Label>
+                    <div className="flex gap-2">
+                      <span className="self-center text-[#6B7280]">₹</span>
+                      <Input
+                        type="text"
+                        value={formData.annual_ctc ? (parseFloat(formData.annual_ctc) / 12).toFixed(2) : '0'}
+                        disabled
+                        className="flex-1 bg-gray-50"
+                      />
+                    </div>
+                    <p className="text-xs text-[#6B7280]">Auto-calculated from CTC</p>
+                  </div>
+                </div>
+
+                {/* Salary Breakdown */}
+                <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
+                  <Label className="text-[#111827] font-semibold">Salary Breakdown (Annual)</Label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-sm text-[#6B7280]">Basic Salary</Label>
+                      <div className="flex gap-2">
+                        <span className="self-center text-[#6B7280]">₹</span>
+                        <Input
+                          type="number"
+                          value={formData.salary_breakdown.basic}
+                          onChange={(e) => handleInputChange('salary_breakdown.basic', e.target.value)}
+                          placeholder="Enter basic"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm text-[#6B7280]">House Rent Allowance</Label>
+                      <div className="flex gap-2">
+                        <span className="self-center text-[#6B7280]">₹</span>
+                        <Input
+                          type="number"
+                          value={formData.salary_breakdown.hra}
+                          onChange={(e) => handleInputChange('salary_breakdown.hra', e.target.value)}
+                          placeholder="Enter HRA"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm text-[#6B7280]">Special Allowance</Label>
+                      <div className="flex gap-2">
+                        <span className="self-center text-[#6B7280]">₹</span>
+                        <Input
+                          type="number"
+                          value={formData.salary_breakdown.special_allowance}
+                          onChange={(e) => handleInputChange('salary_breakdown.special_allowance', e.target.value)}
+                          placeholder="Enter allowance"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm text-[#6B7280]">PF Employer Contribution</Label>
+                      <div className="flex gap-2">
+                        <span className="self-center text-[#6B7280]">₹</span>
+                        <Input
+                          type="number"
+                          value={formData.salary_breakdown.pf_employer}
+                          onChange={(e) => handleInputChange('salary_breakdown.pf_employer', e.target.value)}
+                          placeholder="Enter PF contribution"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm text-[#6B7280]">Gratuity</Label>
+                      <div className="flex gap-2">
+                        <span className="self-center text-[#6B7280]">₹</span>
+                        <Input
+                          type="number"
+                          value={formData.salary_breakdown.gratuity}
+                          onChange={(e) => handleInputChange('salary_breakdown.gratuity', e.target.value)}
+                          placeholder="Enter gratuity"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm text-[#6B7280]">Other Allowances</Label>
+                      <div className="flex gap-2">
+                        <span className="self-center text-[#6B7280]">₹</span>
+                        <Input
+                          type="number"
+                          value={formData.salary_breakdown.other_allowances}
+                          onChange={(e) => handleInputChange('salary_breakdown.other_allowances', e.target.value)}
+                          placeholder="Enter other allowances"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sales specific fields */}
+                {(formData.department === 'Sales' || formData.category === 'SALES') && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#E5E7EB]">
                     <div className="space-y-2">
                       <Label className="text-[#111827]">Category</Label>
                       <Select
@@ -986,19 +1117,6 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">Base Salary</Label>
-                      <div className="flex gap-2">
-                        <Input
-                          type="number"
-                          value={formData.base_salary}
-                          onChange={(e) => handleInputChange('base_salary', e.target.value)}
-                          placeholder="Enter amount"
-                        />
-                        <span className="self-center text-[#6B7280]">₹</span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
                       <Label className="text-[#111827]">Target Sales</Label>
                       <div className="flex gap-2">
                         <Input
@@ -1011,40 +1129,52 @@ export default function OnboardingStep2Page() {
                       </div>
                     </div>
                   </div>
+                )}
 
-                  <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
-                    <Label className="text-[#111827]">Statutory Applicability</Label>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          checked={formData.pf_applicable}
-                          onCheckedChange={(checked) => handleInputChange('pf_applicable', checked)}
-                        />
-                        <Label className="text-sm">PF Applicable</Label>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          checked={formData.esic_applicable}
-                          onCheckedChange={(checked) => handleInputChange('esic_applicable', checked)}
-                        />
-                        <Label className="text-sm">ESIC Applicable</Label>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          checked={formData.pt_applicable}
-                          onCheckedChange={(checked) => handleInputChange('pt_applicable', checked)}
-                        />
-                        <Label className="text-sm">PT Applicable</Label>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Checkbox
-                          checked={formData.tds_applicable}
-                          onCheckedChange={(checked) => handleInputChange('tds_applicable', checked)}
-                        />
-                        <Label className="text-sm">TDS Applicable</Label>
-                      </div>
+                {/* Statutory Applicability */}
+                <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
+                  <Label className="text-[#111827] font-semibold">Statutory Applicability</Label>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        checked={formData.pf_applicable}
+                        onCheckedChange={(checked) => handleInputChange('pf_applicable', checked)}
+                      />
+                      <Label className="text-sm">PF Applicable</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        checked={formData.esic_applicable}
+                        onCheckedChange={(checked) => handleInputChange('esic_applicable', checked)}
+                      />
+                      <Label className="text-sm">ESIC Applicable</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        checked={formData.pt_applicable}
+                        onCheckedChange={(checked) => handleInputChange('pt_applicable', checked)}
+                      />
+                      <Label className="text-sm">PT Applicable</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        checked={formData.tds_applicable}
+                        onCheckedChange={(checked) => handleInputChange('tds_applicable', checked)}
+                      />
+                      <Label className="text-sm">TDS Applicable</Label>
                     </div>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Incentive Slabs for Sales */}
+            {(formData.department === 'Sales' || formData.category === 'SALES') && (
+              <Card className="border-[#E5E7EB] shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-xl text-[#111827]">Incentive Slabs</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">

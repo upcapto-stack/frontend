@@ -21,6 +21,7 @@ export default function OnboardingStep1Page() {
     name: '',
     father_name: '',
     date_of_birth: '',
+    gender: '',
     email: '',
     phone: '',
     aadhar_number: '',
@@ -125,7 +126,10 @@ export default function OnboardingStep1Page() {
           if (response.ok) {
             const data = await response.json()
             if (data && data[0] && data[0].Status === 'Success' && data[0].PostOffice && data[0].PostOffice.length > 0) {
-              // Get the first matching post office pincode
+              // WARNING: This picks the FIRST pincode which may be incorrect for large cities
+              // Cities like Mumbai, Delhi, Bangalore have 100+ pincodes
+              // TODO: Show multiple options to user or let them enter manually
+              // Current behavior: Picks first post office's pincode (may be wrong!)
               const pincode = data[0].PostOffice[0].Pincode
               if (pincode && /^\d{6}$/.test(pincode)) {
                 handleInputChange('current_address.pincode', pincode)
@@ -166,7 +170,10 @@ export default function OnboardingStep1Page() {
         }
         
         if (!pincodeFound) {
-          setPincodeError('Pincode not found automatically. Please enter manually.')
+          setPincodeError('Pincode not found automatically. Please enter manually for accuracy.')
+        } else {
+          // Show info message that auto-filled pincode should be verified
+          setPincodeError('⚠️ Please verify pincode - auto-filled value may not be accurate for your area')
         }
       } catch (error) {
         console.error('Error fetching pincode:', error)
@@ -333,6 +340,7 @@ export default function OnboardingStep1Page() {
       }
     }
     if (!formData.date_of_birth) newErrors.date_of_birth = 'Date of Birth is required'
+    if (!formData.gender) newErrors.gender = 'Gender is required'
     if (!formData.current_address.address_line_1) newErrors['current_address.address_line_1'] = 'Address Line 1 is required'
     if (!formData.current_address.city) newErrors['current_address.city'] = 'City is required'
     if (!formData.current_address.state) newErrors['current_address.state'] = 'State is required'
@@ -725,6 +733,30 @@ export default function OnboardingStep1Page() {
                     className="w-full"
                   />
 
+                  {/* Gender */}
+                  <div className="space-y-2">
+                    <Label htmlFor="gender" className="text-[#111827]">
+                      Gender <span className="text-[#EF4444]">*</span>
+                    </Label>
+                    <Select 
+                      value={formData.gender} 
+                      onValueChange={(value) => handleInputChange('gender', value)}
+                    >
+                      <SelectTrigger 
+                        id="gender"
+                        className={errors.gender ? 'border-[#EF4444]' : ''}
+                      >
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Male">Male</SelectItem>
+                        <SelectItem value="Female">Female</SelectItem>
+                        <SelectItem value="Other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.gender && <p className="text-sm text-[#EF4444]">{errors.gender}</p>}
+                  </div>
+
                   {/* Email */}
                   <div className="space-y-2">
                     <Label htmlFor="email" className="text-[#111827]">
@@ -941,7 +973,7 @@ export default function OnboardingStep1Page() {
                         )}
                         {formData.current_address.city && formData.current_address.state && !formData.current_address.pincode && !isFetchingPincode && (
                           <p className="text-xs text-[#6B7280]">
-                            Pincode will be auto-fetched based on city and state
+                            Pincode will be auto-filled. Please verify accuracy for your specific area.
                           </p>
                         )}
                       </div>

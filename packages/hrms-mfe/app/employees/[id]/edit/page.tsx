@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
-import { ArrowLeft, Save, X, Search } from 'lucide-react'
+import { ArrowLeft, Save, X, Search, FileText, Download } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
 
 // Complete employee state matching backend API spec
@@ -35,10 +35,20 @@ interface EmployeeState {
   grade_band: string
   status: string
   salary: string
+  annual_ctc: string
+  salary_breakdown: {
+    basic: string
+    hra: string
+    special_allowance: string
+    pf_employer: string
+    gratuity: string
+    other_allowances: string
+  }
   
   // Dates
   doj: string
   dob: string
+  gender: string
   confirmationDate: string
   
   // Reporting
@@ -101,6 +111,8 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [uploadingDocuments, setUploadingDocuments] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({})
   
   // Stores and Managers for dropdowns
   const [stores, setStores] = useState<any[]>([])
@@ -127,8 +139,18 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
     grade_band: '',
     status: '',
     salary: '',
+    annual_ctc: '',
+    salary_breakdown: {
+      basic: '',
+      hra: '',
+      special_allowance: '',
+      pf_employer: '',
+      gratuity: '',
+      other_allowances: ''
+    },
     doj: '',
     dob: '',
+    gender: '',
     confirmationDate: '',
     reportingManager: '',
     reportingManagerName: '',
@@ -168,7 +190,8 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
       from_date: '',
       to_date: '',
       form_16_available: false
-    }
+    },
+    documents: []
   })
 
   // Fetch stores and managers on mount
@@ -241,9 +264,19 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     apiEmployee.status === 'pending' ? 'Pending' :
                     'Active',
             salary: apiEmployee.salary || '',
+            annual_ctc: apiEmployee.annual_ctc || '',
+            salary_breakdown: {
+              basic: apiEmployee.salary_breakdown?.basic || '',
+              hra: apiEmployee.salary_breakdown?.hra || '',
+              special_allowance: apiEmployee.salary_breakdown?.special_allowance || '',
+              pf_employer: apiEmployee.salary_breakdown?.pf_employer || '',
+              gratuity: apiEmployee.salary_breakdown?.gratuity || '',
+              other_allowances: apiEmployee.salary_breakdown?.other_allowances || ''
+            },
             
             doj: apiEmployee.doj?.split('T')[0] || '',
             dob: apiEmployee.dob?.split('T')[0] || '',
+            gender: apiEmployee.gender || '',
             confirmationDate: apiEmployee.confirmationDate?.split('T')[0] || '',
             
             reportingManager: apiEmployee.reportingManager || '',
@@ -292,7 +325,9 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
               from_date: apiEmployee.previousEmployment?.from_date?.split('T')[0] || '',
               to_date: apiEmployee.previousEmployment?.to_date?.split('T')[0] || '',
               form_16_available: apiEmployee.previousEmployment?.form_16_available || false
-            }
+            },
+            
+            documents: apiEmployee.documents || []
           }
           
           setEmployee(transformedEmployee)
@@ -375,6 +410,67 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
     setShowManagerDropdown(false)
   }
 
+  // Document Upload Handler
+  const handleDocumentUpload = async (file: File, documentType: string, category: string = 'OTHER') => {
+    if (!file) return null
+
+    try {
+      setUploadingDocuments(true)
+      setUploadProgress(prev => ({ ...prev, [documentType]: 0 }))
+
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('employee_id', resolvedParams.id)
+      formData.append('document_type', documentType)
+      formData.append('category', category)
+      formData.append('compliance_required', 'true')
+
+      const response = await fetch('/api/documents/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        console.log(`✅ ${documentType} uploaded successfully:`, result.data)
+        setUploadProgress(prev => ({ ...prev, [documentType]: 100 }))
+        
+        // Add uploaded document to employee documents list
+        setEmployee(prev => ({
+          ...prev,
+          documents: [...(prev.documents || []), result.data]
+        }))
+        
+        // Show success message
+        setTimeout(() => {
+          setUploadProgress(prev => {
+            const newProgress = { ...prev }
+            delete newProgress[documentType]
+            return newProgress
+          })
+        }, 2000)
+
+        return result.data
+      } else {
+        throw new Error(result.message || result.error || 'Upload failed')
+      }
+    } catch (err: any) {
+      console.error(`❌ Error uploading ${documentType}:`, err)
+      setUploadProgress(prev => {
+        const newProgress = { ...prev }
+        delete newProgress[documentType]
+        return newProgress
+      })
+      // Don't throw - allow continuing with other uploads
+      alert(`Failed to upload ${documentType}: ${err.message}`)
+      return null
+    } finally {
+      setUploadingDocuments(false)
+    }
+  }
+
   const filteredManagers = managers.filter(m => 
     (m.fullName || m.name || '').toLowerCase().includes(managerSearch.toLowerCase()) ||
     (m.employeeId || '').toLowerCase().includes(managerSearch.toLowerCase())
@@ -409,10 +505,20 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                 employee.status === 'Pending' ? 'pending' :
                 (typeof employee.status === 'string' ? employee.status.toLowerCase().replace(/_/g, '-') : 'active'),
         salary: employee.salary,
+        annual_ctc: employee.annual_ctc,
+        salary_breakdown: {
+          basic: employee.salary_breakdown.basic,
+          hra: employee.salary_breakdown.hra,
+          special_allowance: employee.salary_breakdown.special_allowance,
+          pf_employer: employee.salary_breakdown.pf_employer,
+          gratuity: employee.salary_breakdown.gratuity,
+          other_allowances: employee.salary_breakdown.other_allowances
+        },
         
         // Dates
         doj: employee.doj,
         dob: employee.dob,
+        gender: employee.gender,
         confirmationDate: employee.confirmationDate,
         
         // Reporting
@@ -627,6 +733,19 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
+                <div>
+                  <Label htmlFor="gender" className="text-sm font-medium text-gray-700 dark:text-gray-300">Gender</Label>
+                  <Select value={employee.gender} onValueChange={(value) => handleInputChange('gender', value)}>
+                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                      <SelectValue placeholder="Select gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Male">Male</SelectItem>
+                      <SelectItem value="Female">Female</SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -730,7 +849,7 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                   />
                 </div>
                 <div>
-                  <Label htmlFor="salary" className="text-sm font-medium text-gray-700 dark:text-gray-300">Salary</Label>
+                  <Label htmlFor="salary" className="text-sm font-medium text-gray-700 dark:text-gray-300">Monthly Salary (Old Field)</Label>
                   <Input
                     id="salary"
                     value={employee.salary}
@@ -738,6 +857,144 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     placeholder="50000"
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Salary & Compensation */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                💰 Salary & Compensation
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Annual CTC and salary breakdown details
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              {/* Annual CTC */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <Label htmlFor="annual_ctc" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Annual CTC (Cost to Company) <span className="text-red-500">*</span>
+                  </Label>
+                  <div className="flex gap-2 mt-1">
+                    <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                    <Input
+                      id="annual_ctc"
+                      type="number"
+                      value={employee.annual_ctc}
+                      onChange={(e) => handleInputChange('annual_ctc', e.target.value)}
+                      placeholder="Enter annual CTC"
+                      className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">Total annual cost to company</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Monthly Gross Salary</Label>
+                  <div className="flex gap-2 mt-1">
+                    <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                    <Input
+                      type="text"
+                      value={employee.annual_ctc ? (parseFloat(employee.annual_ctc) / 12).toFixed(2) : '0'}
+                      disabled
+                      className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-gray-50 dark:bg-gray-700 border-2 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">Auto-calculated from CTC</p>
+                </div>
+              </div>
+
+              {/* Salary Breakdown */}
+              <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <Label className="text-base font-semibold text-gray-900 dark:text-white">Salary Breakdown (Annual)</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div>
+                    <Label className="text-sm text-gray-600 dark:text-gray-400">Basic Salary</Label>
+                    <div className="flex gap-2 mt-1">
+                      <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                      <Input
+                        type="number"
+                        value={employee.salary_breakdown.basic}
+                        onChange={(e) => handleInputChange('salary_breakdown.basic', e.target.value)}
+                        placeholder="Enter basic"
+                        className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm text-gray-600 dark:text-gray-400">House Rent Allowance</Label>
+                    <div className="flex gap-2 mt-1">
+                      <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                      <Input
+                        type="number"
+                        value={employee.salary_breakdown.hra}
+                        onChange={(e) => handleInputChange('salary_breakdown.hra', e.target.value)}
+                        placeholder="Enter HRA"
+                        className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm text-gray-600 dark:text-gray-400">Special Allowance</Label>
+                    <div className="flex gap-2 mt-1">
+                      <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                      <Input
+                        type="number"
+                        value={employee.salary_breakdown.special_allowance}
+                        onChange={(e) => handleInputChange('salary_breakdown.special_allowance', e.target.value)}
+                        placeholder="Enter allowance"
+                        className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm text-gray-600 dark:text-gray-400">PF Employer Contribution</Label>
+                    <div className="flex gap-2 mt-1">
+                      <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                      <Input
+                        type="number"
+                        value={employee.salary_breakdown.pf_employer}
+                        onChange={(e) => handleInputChange('salary_breakdown.pf_employer', e.target.value)}
+                        placeholder="Enter PF contribution"
+                        className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm text-gray-600 dark:text-gray-400">Gratuity</Label>
+                    <div className="flex gap-2 mt-1">
+                      <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                      <Input
+                        type="number"
+                        value={employee.salary_breakdown.gratuity}
+                        onChange={(e) => handleInputChange('salary_breakdown.gratuity', e.target.value)}
+                        placeholder="Enter gratuity"
+                        className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm text-gray-600 dark:text-gray-400">Other Allowances</Label>
+                    <div className="flex gap-2 mt-1">
+                      <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
+                      <Input
+                        type="number"
+                        value={employee.salary_breakdown.other_allowances}
+                        onChange={(e) => handleInputChange('salary_breakdown.other_allowances', e.target.value)}
+                        placeholder="Enter other allowances"
+                        className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -1185,20 +1442,281 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                       className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                     />
                   </div>
-                  <div className="sm:col-span-2 flex items-center space-x-2">
-                    <Checkbox
-                      id="form16Available"
-                      checked={employee.previousEmployment.form_16_available}
-                      onCheckedChange={(checked) => 
-                        handleInputChange('previousEmployment.form_16_available', checked === true)
-                      }
-                    />
-                    <Label htmlFor="form16Available" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                      Form 16 available from previous employer
-                    </Label>
+                  <div className="sm:col-span-2 space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="form16Available"
+                        checked={employee.previousEmployment.form_16_available}
+                        onCheckedChange={(checked) => 
+                          handleInputChange('previousEmployment.form_16_available', checked === true)
+                        }
+                      />
+                      <Label htmlFor="form16Available" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Form 16 available from previous employer
+                      </Label>
+                    </div>
+                    
+                    {employee.previousEmployment.form_16_available && (
+                      <div className="pl-6 border-l-2 border-blue-400">
+                        <Label htmlFor="form16Upload" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Upload Form 16 (PDF only)
+                        </Label>
+                        <Input
+                          id="form16Upload"
+                          type="file"
+                          accept=".pdf"
+                          className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0]
+                            if (file) {
+                              console.log('Form 16 file selected:', file.name)
+                              await handleDocumentUpload(file, 'FORM_16', 'TAX_DOCUMENT')
+                            }
+                          }}
+                        />
+                        <p className="mt-1 text-xs text-gray-500">Maximum file size: 5MB</p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Documents Upload */}
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                📄 Documents
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Upload employee documents (Aadhar, PAN, Education Certificates, etc.)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 space-y-4 sm:space-y-6">
+              {/* Existing Documents */}
+              {employee.documents && employee.documents.length > 0 && (
+                <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-6">
+                  <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-3 flex items-center">
+                    <FileText className="w-4 h-4 mr-2" />
+                    Uploaded Documents ({employee.documents.length})
+                  </h4>
+                  <div className="space-y-2">
+                    {employee.documents.map((doc: any, index: number) => (
+                      <div key={index} className="flex items-center justify-between bg-white dark:bg-gray-800 p-3 rounded-lg border border-blue-100 dark:border-gray-700">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                            {doc.document_type || doc.type || 'Document'}
+                          </p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {doc.file_name || doc.name || 'Unknown file'}
+                            {doc.file_size && ` • ${(doc.file_size / 1024).toFixed(1)} KB`}
+                            {doc.uploaded_at && ` • Uploaded: ${new Date(doc.uploaded_at).toLocaleDateString('en-IN')}`}
+                          </p>
+                        </div>
+                        <div className="flex items-center space-x-2 ml-4">
+                          {doc.url && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-xs"
+                              onClick={() => window.open(doc.url, '_blank')}
+                            >
+                              <Download className="w-3 h-3 mr-1" />
+                              View
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                            onClick={async () => {
+                              if (confirm(`Delete ${doc.document_type || 'this document'}?`)) {
+                                // TODO: API call to delete document
+                                console.log('Delete document:', doc.id)
+                                // Remove from local state
+                                setEmployee(prev => ({
+                                  ...prev,
+                                  documents: prev.documents.filter((_: any, i: number) => i !== index)
+                                }))
+                              }
+                            }}
+                          >
+                            <X className="w-3 h-3 mr-1" />
+                            Delete
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Upload New Documents */}
+              <div>
+                <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Upload New Documents</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  {/* Aadhar Card */}
+                <div>
+                  <Label htmlFor="aadharUpload" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Aadhar Card (PDF/Image)
+                  </Label>
+                  <Input
+                    id="aadharUpload"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (file) {
+                        console.log('Aadhar file selected:', file.name)
+                        await handleDocumentUpload(file, 'AADHAR', 'IDENTITY_PROOF')
+                      }
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">PDF or Image (Max 5MB)</p>
+                  {uploadProgress['AADHAR'] !== undefined && (
+                    <div className="mt-2">
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
+                          style={{ width: `${uploadProgress['AADHAR']}%` }}
+                        ></div>
+                      </div>
+                      <p className="text-xs text-blue-600 mt-1">Uploading... {uploadProgress['AADHAR']}%</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* PAN Card */}
+                <div>
+                  <Label htmlFor="panUpload" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    PAN Card (PDF/Image)
+                  </Label>
+                  <Input
+                    id="panUpload"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (file) {
+                        console.log('PAN file selected:', file.name)
+                        await handleDocumentUpload(file, 'PAN', 'TAX_DOCUMENT')
+                      }
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">PDF or Image (Max 5MB)</p>
+                </div>
+
+                {/* Education Certificates */}
+                <div>
+                  <Label htmlFor="educationUpload" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Education Certificates (PDF)
+                  </Label>
+                  <Input
+                    id="educationUpload"
+                    type="file"
+                    accept=".pdf"
+                    multiple
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    onChange={async (e) => {
+                      const files = e.target.files
+                      if (files) {
+                        console.log('Education certificates selected:', Array.from(files).map(f => f.name))
+                        // Upload all files sequentially
+                        for (let i = 0; i < files.length; i++) {
+                          await handleDocumentUpload(files[i], `EDUCATION_${i + 1}`, 'EDUCATION')
+                        }
+                      }
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Multiple PDFs allowed (Max 5MB each)</p>
+                </div>
+
+                {/* Experience Letters */}
+                <div>
+                  <Label htmlFor="experienceUpload" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Experience/Relieving Letters (PDF)
+                  </Label>
+                  <Input
+                    id="experienceUpload"
+                    type="file"
+                    accept=".pdf"
+                    multiple
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    onChange={async (e) => {
+                      const files = e.target.files
+                      if (files) {
+                        console.log('Experience letters selected:', Array.from(files).map(f => f.name))
+                        // Upload all files sequentially
+                        for (let i = 0; i < files.length; i++) {
+                          await handleDocumentUpload(files[i], `EXPERIENCE_${i + 1}`, 'EXPERIENCE_LETTER')
+                        }
+                      }
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Multiple PDFs allowed (Max 5MB each)</p>
+                </div>
+
+                {/* Bank Proof (Cancelled Cheque/Passbook) */}
+                <div>
+                  <Label htmlFor="bankProofUpload" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Bank Proof (Cancelled Cheque/Passbook)
+                  </Label>
+                  <Input
+                    id="bankProofUpload"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (file) {
+                        console.log('Bank proof selected:', file.name)
+                        await handleDocumentUpload(file, 'BANK_PROOF', 'BANK_DOCUMENT')
+                      }
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">PDF or Image (Max 5MB)</p>
+                </div>
+
+                {/* Other Documents */}
+                <div>
+                  <Label htmlFor="otherUpload" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Other Documents
+                  </Label>
+                  <Input
+                    id="otherUpload"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png"
+                    multiple
+                    className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    onChange={async (e) => {
+                      const files = e.target.files
+                      if (files) {
+                        console.log('Other documents selected:', Array.from(files).map(f => f.name))
+                        // Upload all files sequentially
+                        for (let i = 0; i < files.length; i++) {
+                          await handleDocumentUpload(files[i], `OTHER_${i + 1}`, 'OTHER')
+                        }
+                      }
+                    }}
+                  />
+                  <p className="mt-1 text-xs text-gray-500">Multiple files allowed (Max 5MB each)</p>
+                </div>
+              </div>
+              </div>
+
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">📌 Document Upload Guidelines:</h4>
+                <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1 list-disc list-inside">
+                  <li>All documents should be clear and readable</li>
+                  <li>Maximum file size: 5MB per file</li>
+                  <li>Accepted formats: PDF, JPG, PNG</li>
+                  <li>Ensure all personal information is visible</li>
+                  <li>Documents will be verified by HR team</li>
+                </ul>
+              </div>
             </CardContent>
           </Card>
 
