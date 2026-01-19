@@ -1,9 +1,24 @@
+/**
+ * @file BackButton Component - Intent-Based Navigation
+ * @purpose Smart back navigation using Navigation SDK
+ * 
+ * FORENSIC ANALYSIS FIX:
+ * - Section 4.4: BackButton component unaware of Shell
+ * - Section 11 Bug #4: Returns HRMS root instead of Shell
+ * 
+ * NEW BEHAVIOR:
+ * - Internal HRMS navigation: Uses pathname manipulation
+ * - At HRMS root: Navigates back to Shell source using Navigation SDK
+ * - NEVER uses router.back() (blind browser history)
+ */
+
 'use client'
 
 import { useRouter, usePathname } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from './ui/button'
 import Link from 'next/link'
+import { createMFENavigator } from '@etelios/shared/lib/navigation-sdk'
 
 interface BackButtonProps {
   href?: string
@@ -42,23 +57,22 @@ export default function BackButton({
     )
   }
 
-  // Auto-detect parent route based on current path
-  const getParentRoute = () => {
+  // FORENSIC ANALYSIS FIX: Use Navigation SDK for intelligent back navigation
+  const handleBack = () => {
     const segments = pathname.split('/').filter(Boolean)
     
-    // Remove last segment to get parent
+    // If we're deep in HRMS, navigate to parent route (internal navigation)
     if (segments.length > 1) {
       segments.pop()
-      return '/' + segments.join('/')
+      const parentRoute = '/' + segments.join('/')
+      router.push(parentRoute)
+      return
     }
     
-    // Default to HRMS dashboard if at root or single segment
-    return '/'
-  }
-
-  const handleBack = () => {
-    const parentRoute = getParentRoute()
-    router.push(parentRoute)
+    // If we're at HRMS root, navigate back to Shell using Navigation SDK
+    // This preserves the actual source URL from navigation context
+    const navigator = createMFENavigator('hrms')
+    navigator.backToSource()
   }
 
   return (

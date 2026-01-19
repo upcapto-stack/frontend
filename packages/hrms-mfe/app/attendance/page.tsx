@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/Modal'
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, AlertTriangle, UserCheck, UserX, Plus, Edit, Settings, BarChart3, Search, Filter, Download, Mail, Bell, MapPin, Calendar, Eye, CalendarDays, Timer, DollarSign, LogIn, LogOut, TrendingUp, Camera, X, RotateCcw } from 'lucide-react'
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 function AttendanceDashboardContent() {

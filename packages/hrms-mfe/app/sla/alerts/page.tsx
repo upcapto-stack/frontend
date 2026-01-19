@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/Modal'
 import { Label } from '@/components/ui/label'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 import { 
   AlertTriangle, 
   Clock, 

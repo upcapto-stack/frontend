@@ -369,17 +369,17 @@ export default function OnboardingStep4Page() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'uploaded': return 'text-[#10B981]'
-      case 'pending': return 'text-[#F59E0B]'
-      case 'required': return 'text-[#EF4444]'
-      default: return 'text-[#6B7280]'
+      case 'pending': return 'text-amber-500 dark:text-amber-400'
+      case 'required': return 'text-red-500 dark:text-red-400'
+      default: return 'text-gray-600 dark:text-gray-400'
     }
   }
 
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'uploaded': return <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-      case 'pending': return <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
-      case 'required': return <AlertTriangle className="w-4 h-4 text-[#EF4444]" />
+      case 'pending': return <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+      case 'required': return <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
       default: return null
     }
   }
@@ -395,7 +395,7 @@ export default function OnboardingStep4Page() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {/* Header */}
           <div className="mb-6">
@@ -407,20 +407,20 @@ export default function OnboardingStep4Page() {
                 </Button>
               </Link>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 4: Document Upload</h1>
-            <p className="text-[#6B7280]">Upload required documents and files</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Step 4: Document Upload</h1>
+            <p className="text-gray-600 dark:text-gray-400">Upload required documents and files</p>
           </div>
 
           {/* Progress Bar */}
-          <Card className="mb-6 border-[#E5E7EB]">
+          <Card className="mb-6 border-gray-200 dark:border-gray-700">
             <CardContent className="p-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#111827] font-medium">Step 4 Progress</span>
-                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                  <span className="text-gray-900 dark:text-gray-100 font-medium">Step 4 Progress</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-semibold">{progress}%</span>
                 </div>
                 <Progress value={progress} className="h-2" />
-                <p className="text-xs text-[#6B7280] mt-1">
+                <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                   Uploaded: {uploadedCount}/{requiredCount} required documents
                 </p>
               </div>
@@ -429,20 +429,20 @@ export default function OnboardingStep4Page() {
 
           <div className="space-y-6">
             {/* Required Documents */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xl text-[#111827]">Required Documents</CardTitle>
+                <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Required Documents</CardTitle>
                 <CardDescription>Upload all required documents to proceed</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 {documents.filter(d => d.status === 'required' || d.status === 'uploaded').map((doc) => (
-                  <div key={doc.id} className="space-y-3 p-4 border border-[#E5E7EB] rounded-lg">
+                  <div key={doc.id} className="space-y-3 p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <FileText className="w-5 h-5 text-[#6B7280]" />
+                        <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                         <div>
-                          <Label className="text-[#111827] font-semibold">
-                            {doc.type} {doc.id === 'photo' && <span className="text-[#EF4444]">*</span>}
+                          <Label className="text-gray-900 dark:text-gray-100 font-semibold">
+                            {doc.type} {doc.id === 'photo' && <span className="text-red-500 dark:text-red-400">*</span>}
                           </Label>
                           <div className="flex items-center gap-2 mt-1">
                             {getStatusIcon(doc.status)}
@@ -456,11 +456,11 @@ export default function OnboardingStep4Page() {
                     </div>
 
                     {doc.fileName && (
-                      <div className="bg-[#F9FAFB] p-3 rounded border border-[#E5E7EB]">
+                      <div className="bg-gray-50 dark:bg-gray-800 dark:bg-gray-900 p-3 rounded border border-gray-200 dark:border-gray-700">
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className="text-sm font-medium text-[#111827]">{doc.fileName}</p>
-                            <p className="text-xs text-[#6B7280]">
+                            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{doc.fileName}</p>
+                            <p className="text-xs text-gray-600 dark:text-gray-400">
                               {(doc.fileSize! / 1024 / 1024).toFixed(2)} MB
                               {doc.uploadDate && ` • Uploaded: ${new Date(doc.uploadDate).toLocaleDateString()}`}
                             </p>
@@ -469,7 +469,7 @@ export default function OnboardingStep4Page() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDelete(doc.id)}
-                            className="text-[#EF4444]"
+                            className="text-red-500 dark:text-red-400"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -504,7 +504,7 @@ export default function OnboardingStep4Page() {
                           onClick={() => handleUpload(doc.id)}
                           disabled={uploading === doc.id}
                           size="sm"
-                          className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                          className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white"
                         >
                           {uploading === doc.id ? 'Uploading...' : 'Upload'}
                         </Button>
@@ -520,25 +520,25 @@ export default function OnboardingStep4Page() {
                         </Button>
                       )}
                     </div>
-                    <p className="text-xs text-[#6B7280]">
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
                       Allowed Formats: PDF, JPG, PNG (Max: {doc.id === 'pan' ? '2' : '5'} MB)
                     </p>
 
                     {doc.id === 'photo' && (
-                      <div className="mt-4 p-4 bg-[#F9FAFB] rounded border border-[#E5E7EB]">
+                      <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-800 dark:bg-gray-900 rounded border border-gray-200 dark:border-gray-700">
                         <div className="flex items-center gap-4">
                           {doc.fileName ? (
                             <div className="w-24 h-24 bg-gray-200 rounded flex items-center justify-center">
                               <FileText className="w-8 h-8 text-gray-400" />
                             </div>
                           ) : (
-                            <div className="w-24 h-24 border-2 border-dashed border-[#E5E7EB] rounded flex items-center justify-center">
-                              <span className="text-xs text-[#6B7280]">Photo Preview</span>
+                            <div className="w-24 h-24 border-2 border-dashed border-gray-200 dark:border-gray-700 rounded flex items-center justify-center">
+                              <span className="text-xs text-gray-600 dark:text-gray-400">Photo Preview</span>
                             </div>
                           )}
                           <div className="flex-1">
-                            <p className="text-sm font-medium text-[#111827] mb-2">Requirements:</p>
-                            <ul className="text-xs text-[#6B7280] space-y-1">
+                            <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">Requirements:</p>
+                            <ul className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
                               <li>• White background</li>
                               <li>• Size: 2x2 inches (51x51 mm)</li>
                               <li>• Format: JPG, PNG</li>
@@ -577,19 +577,19 @@ export default function OnboardingStep4Page() {
             </Card>
 
             {/* Optional Documents */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xl text-[#111827]">Optional Documents</CardTitle>
+                <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Optional Documents</CardTitle>
                 <CardDescription>Additional documents (not mandatory)</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {documents.filter(d => d.status === 'optional').map((doc) => (
-                  <div key={doc.id} className="flex items-center justify-between p-3 border border-[#E5E7EB] rounded-lg">
+                  <div key={doc.id} className="flex items-center justify-between p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
                     <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-[#6B7280]" />
+                      <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                       <div>
-                        <Label className="text-[#111827]">{doc.type}</Label>
-                        <span className="text-xs text-[#6B7280] ml-2">(Optional)</span>
+                        <Label className="text-gray-900 dark:text-gray-100">{doc.type}</Label>
+                        <span className="text-xs text-gray-600 dark:text-gray-400 ml-2">(Optional)</span>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -613,7 +613,7 @@ export default function OnboardingStep4Page() {
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDelete(doc.id)}
-                          className="text-[#EF4444]"
+                          className="text-red-500 dark:text-red-400"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -625,15 +625,15 @@ export default function OnboardingStep4Page() {
             </Card>
 
             {/* Upload Progress Summary */}
-            <Card className="border-[#E5E7EB] shadow-sm bg-[#F9FAFB]">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm bg-gray-50 dark:bg-gray-800 dark:bg-gray-900">
               <CardHeader>
-                <CardTitle className="text-lg text-[#111827]">Document Upload Progress</CardTitle>
+                <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Document Upload Progress</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-[#111827]">Uploaded: {uploadedCount}/{requiredCount} required documents</span>
-                    <span className="text-sm font-semibold text-[#2563EB]">{progress}%</span>
+                    <span className="text-sm text-gray-900 dark:text-gray-100">Uploaded: {uploadedCount}/{requiredCount} required documents</span>
+                    <span className="text-sm font-semibold text-blue-600 dark:text-blue-400">{progress}%</span>
                   </div>
                   <Progress value={progress} className="h-2" />
                   <div className="space-y-2 mt-4">
@@ -642,9 +642,9 @@ export default function OnboardingStep4Page() {
                         {doc.status === 'uploaded' ? (
                           <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
                         ) : (
-                          <AlertTriangle className="w-4 h-4 text-[#F59E0B]" />
+                          <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                         )}
-                        <span className={doc.status === 'uploaded' ? 'text-[#10B981]' : 'text-[#F59E0B]'}>
+                        <span className={doc.status === 'uploaded' ? 'text-[#10B981]' : 'text-amber-500 dark:text-amber-400'}>
                           {doc.type} {doc.status === 'uploaded' ? '' : '(Pending)'}
                         </span>
                       </div>
@@ -677,7 +677,7 @@ export default function OnboardingStep4Page() {
               </Button>
               <Button
                 onClick={handleNext}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center gap-2"
+                className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white flex items-center gap-2"
               >
                 Next
                 <ArrowRight className="w-4 h-4" />

@@ -22,7 +22,7 @@ import {
   ArrowLeft
 } from 'lucide-react'
 import { useGlobalTheme } from './GlobalThemeProvider'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 import { clearAuthToken } from '@/lib/api-auth'
 import { useAuthStore } from '@etelios/shared'
 

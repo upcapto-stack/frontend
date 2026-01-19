@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { StatusBadge, SLAIndicator, SLAChip } from '@etelios/shared/components/jts'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task, SLAStatus } from '@/lib/types/task.types'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 import { 
   ArrowLeft,
   Clock,

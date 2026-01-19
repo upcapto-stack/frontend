@@ -576,7 +576,7 @@ export default function OnboardingStep1Page() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {/* Header */}
           <div className="mb-6">
@@ -588,17 +588,17 @@ export default function OnboardingStep1Page() {
                 </Button>
               </Link>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 1: Basic Information</h1>
-            <p className="text-[#6B7280]">Enter personal details and contact information</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Step 1: Basic Information</h1>
+            <p className="text-gray-600 dark:text-gray-400">Enter personal details and contact information</p>
           </div>
 
           {/* Progress Bar */}
-          <Card className="mb-6 border-[#E5E7EB]">
+          <Card className="mb-6 border-gray-200 dark:border-gray-700">
             <CardContent className="p-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#111827] font-medium">Step 1 Progress</span>
-                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                  <span className="text-gray-900 dark:text-gray-100 font-medium">Step 1 Progress</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-semibold">{progress}%</span>
                 </div>
                 <Progress value={progress} className="h-2" />
               </div>
@@ -608,15 +608,15 @@ export default function OnboardingStep1Page() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Main Form */}
             <div className="lg:col-span-2 space-y-6">
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-xl text-[#111827]">Personal Details</CardTitle>
+                  <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Personal Details</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Employee ID */}
                   <div className="space-y-2">
-                    <Label htmlFor="employee_id" className="text-[#111827]">
-                      Employee ID <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="employee_id" className="text-gray-900 dark:text-gray-100">
+                      Employee ID <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <div className="flex gap-2">
                       <div className="flex gap-2 flex-1">
@@ -654,17 +654,17 @@ export default function OnboardingStep1Page() {
                         value={formData.employee_id}
                         onChange={(e) => handleInputChange('employee_id', e.target.value)}
                         disabled={employeeIdMode === 'auto'}
-                        className={`flex-1 ${errors.employee_id ? 'border-[#EF4444]' : ''}`}
+                        className={`flex-1 ${errors.employee_id ? 'border-red-500 dark:border-red-400' : ''}`}
                         placeholder={isLoadingCompany ? "Loading..." : `${companyName.substring(0, 3)}-2024-001`}
                       />
                     </div>
-                    {errors.employee_id && <p className="text-sm text-[#EF4444]">{errors.employee_id}</p>}
+                    {errors.employee_id && <p className="text-sm text-red-500 dark:text-red-400">{errors.employee_id}</p>}
                   </div>
 
                   {/* Code */}
                   <div className="space-y-2">
-                    <Label htmlFor="code" className="text-[#111827]">
-                      Code <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="code" className="text-gray-900 dark:text-gray-100">
+                      Code <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <div className="flex gap-2">
                       <Button
@@ -689,31 +689,31 @@ export default function OnboardingStep1Page() {
                         value={formData.code}
                         onChange={(e) => handleInputChange('code', e.target.value)}
                         disabled={codeMode === 'auto'}
-                        className={`flex-1 ${errors.code ? 'border-[#EF4444]' : ''}`}
+                        className={`flex-1 ${errors.code ? 'border-red-500 dark:border-red-400' : ''}`}
                         placeholder={`${companyName}-SALES-001`}
                       />
                     </div>
-                    {errors.code && <p className="text-sm text-[#EF4444]">{errors.code}</p>}
+                    {errors.code && <p className="text-sm text-red-500 dark:text-red-400">{errors.code}</p>}
                   </div>
 
                   {/* Full Name */}
                   <div className="space-y-2">
-                    <Label htmlFor="name" className="text-[#111827]">
-                      Full Name <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="name" className="text-gray-900 dark:text-gray-100">
+                      Full Name <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="name"
                       value={formData.name}
                       onChange={(e) => handleInputChange('name', e.target.value)}
-                      className={errors.name ? 'border-[#EF4444]' : ''}
+                      className={errors.name ? 'border-red-500 dark:border-red-400' : ''}
                       placeholder="Rajesh Kumar"
                     />
-                    {errors.name && <p className="text-sm text-[#EF4444]">{errors.name}</p>}
+                    {errors.name && <p className="text-sm text-red-500 dark:text-red-400">{errors.name}</p>}
                   </div>
 
                   {/* Father Name */}
                   <div className="space-y-2">
-                    <Label htmlFor="father_name" className="text-[#111827]">Father Name</Label>
+                    <Label htmlFor="father_name" className="text-gray-900 dark:text-gray-100">Father Name</Label>
                     <Input
                       id="father_name"
                       value={formData.father_name}
@@ -735,8 +735,8 @@ export default function OnboardingStep1Page() {
 
                   {/* Gender */}
                   <div className="space-y-2">
-                    <Label htmlFor="gender" className="text-[#111827]">
-                      Gender <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="gender" className="text-gray-900 dark:text-gray-100">
+                      Gender <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Select 
                       value={formData.gender} 
@@ -744,7 +744,7 @@ export default function OnboardingStep1Page() {
                     >
                       <SelectTrigger 
                         id="gender"
-                        className={errors.gender ? 'border-[#EF4444]' : ''}
+                        className={errors.gender ? 'border-red-500 dark:border-red-400' : ''}
                       >
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
@@ -754,29 +754,29 @@ export default function OnboardingStep1Page() {
                         <SelectItem value="Other">Other</SelectItem>
                       </SelectContent>
                     </Select>
-                    {errors.gender && <p className="text-sm text-[#EF4444]">{errors.gender}</p>}
+                    {errors.gender && <p className="text-sm text-red-500 dark:text-red-400">{errors.gender}</p>}
                   </div>
 
                   {/* Email */}
                   <div className="space-y-2">
-                    <Label htmlFor="email" className="text-[#111827]">
-                      Email Address <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="email" className="text-gray-900 dark:text-gray-100">
+                      Email Address <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="email"
                       type="email"
                       value={formData.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
-                      className={errors.email ? 'border-[#EF4444]' : ''}
+                      className={errors.email ? 'border-red-500 dark:border-red-400' : ''}
                       placeholder="rajesh.kumar@company.com"
                     />
-                    {errors.email && <p className="text-sm text-[#EF4444]">{errors.email}</p>}
+                    {errors.email && <p className="text-sm text-red-500 dark:text-red-400">{errors.email}</p>}
                   </div>
 
                   {/* Phone */}
                   <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-[#111827]">
-                      Phone Number <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="phone" className="text-gray-900 dark:text-gray-100">
+                      Phone Number <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="phone"
@@ -804,15 +804,15 @@ export default function OnboardingStep1Page() {
                           e.preventDefault()
                         }
                       }}
-                      className={errors.phone ? 'border-[#EF4444]' : ''}
+                      className={errors.phone ? 'border-red-500 dark:border-red-400' : ''}
                       placeholder="Enter 10-digit mobile number"
                     />
-                    {errors.phone && <p className="text-sm text-[#EF4444]">{errors.phone}</p>}
+                    {errors.phone && <p className="text-sm text-red-500 dark:text-red-400">{errors.phone}</p>}
                   </div>
 
                   {/* Aadhar Number */}
                   <div className="space-y-2">
-                    <Label htmlFor="aadhar_number" className="text-[#111827]">Aadhar Number</Label>
+                    <Label htmlFor="aadhar_number" className="text-gray-900 dark:text-gray-100">Aadhar Number</Label>
                     <Input
                       id="aadhar_number"
                       value={formData.aadhar_number}
@@ -821,31 +821,31 @@ export default function OnboardingStep1Page() {
                       placeholder="XXXX XXXX XXXX"
                       className="font-mono"
                     />
-                    <p className="text-xs text-[#6B7280]">Format: XXXX XXXX XXXX (12 digits)</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">Format: XXXX XXXX XXXX (12 digits)</p>
                   </div>
 
                   {/* Current Address */}
-                  <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
-                    <h3 className="text-lg font-semibold text-[#111827]">Current Address</h3>
+                  <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Current Address</h3>
                     
                     <div className="space-y-2">
-                      <Label htmlFor="address_line_1" className="text-[#111827]">
-                        Address Line 1 <span className="text-[#EF4444]">*</span>
+                      <Label htmlFor="address_line_1" className="text-gray-900 dark:text-gray-100">
+                        Address Line 1 <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
                         id="address_line_1"
                         value={formData.current_address.address_line_1}
                         onChange={(e) => handleInputChange('current_address.address_line_1', e.target.value)}
-                        className={errors['current_address.address_line_1'] ? 'border-[#EF4444]' : ''}
+                        className={errors['current_address.address_line_1'] ? 'border-red-500 dark:border-red-400' : ''}
                         placeholder="Street address"
                       />
                       {errors['current_address.address_line_1'] && (
-                        <p className="text-sm text-[#EF4444]">{errors['current_address.address_line_1']}</p>
+                        <p className="text-sm text-red-500 dark:text-red-400">{errors['current_address.address_line_1']}</p>
                       )}
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="address_line_2" className="text-[#111827]">Address Line 2</Label>
+                      <Label htmlFor="address_line_2" className="text-gray-900 dark:text-gray-100">Address Line 2</Label>
                       <Input
                         id="address_line_2"
                         value={formData.current_address.address_line_2}
@@ -856,8 +856,8 @@ export default function OnboardingStep1Page() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="space-y-2 relative">
-                        <Label htmlFor="city" className="text-[#111827]">
-                          City <span className="text-[#EF4444]">*</span>
+                        <Label htmlFor="city" className="text-gray-900 dark:text-gray-100">
+                          City <span className="text-red-500 dark:text-red-400">*</span>
                         </Label>
                         <div className="relative">
                           <Input
@@ -878,12 +878,12 @@ export default function OnboardingStep1Page() {
                               // Delay to allow click on dropdown item
                               setTimeout(() => setShowCityDropdown(false), 200)
                             }}
-                            className={errors['current_address.city'] ? 'border-[#EF4444]' : ''}
+                            className={errors['current_address.city'] ? 'border-red-500 dark:border-red-400' : ''}
                             placeholder={formData.current_address.state ? "Type to search city..." : "Select state first"}
                             disabled={!formData.current_address.state}
                           />
                           {showCityDropdown && filteredCities.length > 0 && formData.current_address.state && (
-                            <div className="absolute z-50 w-full mt-1 bg-white border border-[#E5E7EB] rounded-md shadow-lg max-h-60 overflow-auto">
+                            <div className="absolute z-50 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg max-h-60 overflow-auto">
                               {filteredCities.map((city) => (
                                 <button
                                   key={city}
@@ -893,7 +893,7 @@ export default function OnboardingStep1Page() {
                                     handleInputChange('current_address.city', city)
                                     setShowCityDropdown(false)
                                   }}
-                                  className="w-full text-left px-4 py-2 hover:bg-[#F3F4F6] text-sm text-[#111827]"
+                                  className="w-full text-left px-4 py-2 hover:bg-gray-100 dark:bg-gray-700 text-sm text-gray-900 dark:text-gray-100"
                                 >
                                   {city}
                                 </button>
@@ -902,16 +902,16 @@ export default function OnboardingStep1Page() {
                           )}
                         </div>
                         {errors['current_address.city'] && (
-                          <p className="text-sm text-[#EF4444]">{errors['current_address.city']}</p>
+                          <p className="text-sm text-red-500 dark:text-red-400">{errors['current_address.city']}</p>
                         )}
                         {formData.current_address.state && filteredCities.length === 0 && citySearch && (
-                          <p className="text-xs text-[#6B7280]">City not found in list. You can type custom city name.</p>
+                          <p className="text-xs text-gray-600 dark:text-gray-400">City not found in list. You can type custom city name.</p>
                         )}
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="state" className="text-[#111827]">
-                          State <span className="text-[#EF4444]">*</span>
+                        <Label htmlFor="state" className="text-gray-900 dark:text-gray-100">
+                          State <span className="text-red-500 dark:text-red-400">*</span>
                         </Label>
                         <Select
                           value={formData.current_address.state}
@@ -923,7 +923,7 @@ export default function OnboardingStep1Page() {
                             setShowCityDropdown(false)
                           }}
                         >
-                          <SelectTrigger className={errors['current_address.state'] ? 'border-[#EF4444]' : ''}>
+                          <SelectTrigger className={errors['current_address.state'] ? 'border-red-500 dark:border-red-400' : ''}>
                             <SelectValue placeholder="Select State" />
                           </SelectTrigger>
                           <SelectContent className="max-h-[300px]">
@@ -935,15 +935,15 @@ export default function OnboardingStep1Page() {
                           </SelectContent>
                         </Select>
                         {errors['current_address.state'] && (
-                          <p className="text-sm text-[#EF4444]">{errors['current_address.state']}</p>
+                          <p className="text-sm text-red-500 dark:text-red-400">{errors['current_address.state']}</p>
                         )}
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="pincode" className="text-[#111827]">
-                          Pincode <span className="text-[#EF4444]">*</span>
+                        <Label htmlFor="pincode" className="text-gray-900 dark:text-gray-100">
+                          Pincode <span className="text-red-500 dark:text-red-400">*</span>
                           {isFetchingPincode && (
-                            <span className="ml-2 text-xs text-[#2563EB]">(Auto-fetching...)</span>
+                            <span className="ml-2 text-xs text-blue-600 dark:text-blue-400">(Auto-fetching...)</span>
                           )}
                         </Label>
                         <div className="relative">
@@ -954,7 +954,7 @@ export default function OnboardingStep1Page() {
                               handleInputChange('current_address.pincode', e.target.value.replace(/\D/g, '').slice(0, 6))
                               setPincodeError(null) // Clear error when user types
                             }}
-                            className={errors['current_address.pincode'] ? 'border-[#EF4444]' : ''}
+                            className={errors['current_address.pincode'] ? 'border-red-500 dark:border-red-400' : ''}
                             placeholder={isFetchingPincode ? "Fetching..." : "400001"}
                             maxLength={6}
                             disabled={isFetchingPincode}
@@ -966,13 +966,13 @@ export default function OnboardingStep1Page() {
                           )}
                         </div>
                         {pincodeError && !isFetchingPincode && (
-                          <p className="text-xs text-[#F59E0B]">{pincodeError}</p>
+                          <p className="text-xs text-amber-500 dark:text-amber-400">{pincodeError}</p>
                         )}
                         {errors['current_address.pincode'] && (
-                          <p className="text-sm text-[#EF4444]">{errors['current_address.pincode']}</p>
+                          <p className="text-sm text-red-500 dark:text-red-400">{errors['current_address.pincode']}</p>
                         )}
                         {formData.current_address.city && formData.current_address.state && !formData.current_address.pincode && !isFetchingPincode && (
-                          <p className="text-xs text-[#6B7280]">
+                          <p className="text-xs text-gray-600 dark:text-gray-400">
                             Pincode will be auto-filled. Please verify accuracy for your specific area.
                           </p>
                         )}
@@ -983,40 +983,40 @@ export default function OnboardingStep1Page() {
               </Card>
 
               {/* Emergency Contact */}
-              <Card className="bg-white/90 border-[#E5E7EB] shadow-sm">
-                <CardHeader className="pb-3 border-b border-[#E5E7EB]">
-                  <CardTitle className="flex items-center space-x-2 text-lg text-[#111827]">
-                    <Phone className="h-5 w-5 text-[#DC2626]" />
+              <Card className="bg-white/90 dark:bg-gray-800/90 border-gray-200 dark:border-gray-700 shadow-sm">
+                <CardHeader className="pb-3 border-b border-gray-200 dark:border-gray-700">
+                  <CardTitle className="flex items-center space-x-2 text-lg text-gray-900 dark:text-gray-100">
+                    <Phone className="h-5 w-5 text-red-600 dark:text-red-500" />
                     <span>Emergency Contact</span>
                   </CardTitle>
-                  <CardDescription className="text-[#6B7280]">Contact person in case of emergency</CardDescription>
+                  <CardDescription className="text-gray-600 dark:text-gray-400">Contact person in case of emergency</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="emergency_contact.name" className="text-[#111827]">
-                      Contact Name <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="emergency_contact.name" className="text-gray-900 dark:text-gray-100">
+                      Contact Name <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="emergency_contact.name"
                       value={formData.emergency_contact.name}
                       onChange={(e) => handleInputChange('emergency_contact.name', e.target.value)}
                       placeholder="Enter emergency contact name"
-                      className={errors['emergency_contact.name'] ? 'border-[#EF4444]' : ''}
+                      className={errors['emergency_contact.name'] ? 'border-red-500 dark:border-red-400' : ''}
                     />
                     {errors['emergency_contact.name'] && (
-                      <p className="text-sm text-[#EF4444]">{errors['emergency_contact.name']}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors['emergency_contact.name']}</p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="emergency_contact.relationship" className="text-[#111827]">
-                      Relationship <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="emergency_contact.relationship" className="text-gray-900 dark:text-gray-100">
+                      Relationship <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Select
                       value={formData.emergency_contact.relationship}
                       onValueChange={(value) => handleInputChange('emergency_contact.relationship', value)}
                     >
-                      <SelectTrigger className={errors['emergency_contact.relationship'] ? 'border-[#EF4444]' : ''}>
+                      <SelectTrigger className={errors['emergency_contact.relationship'] ? 'border-red-500 dark:border-red-400' : ''}>
                         <SelectValue placeholder="Select relationship" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1030,13 +1030,13 @@ export default function OnboardingStep1Page() {
                       </SelectContent>
                     </Select>
                     {errors['emergency_contact.relationship'] && (
-                      <p className="text-sm text-[#EF4444]">{errors['emergency_contact.relationship']}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors['emergency_contact.relationship']}</p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="emergency_contact.phone" className="text-[#111827]">
-                      Contact Number <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="emergency_contact.phone" className="text-gray-900 dark:text-gray-100">
+                      Contact Number <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="emergency_contact.phone"
@@ -1065,12 +1065,12 @@ export default function OnboardingStep1Page() {
                         }
                       }}
                       placeholder="Enter 10-digit mobile number"
-                      className={errors['emergency_contact.phone'] ? 'border-[#EF4444]' : ''}
+                      className={errors['emergency_contact.phone'] ? 'border-red-500 dark:border-red-400' : ''}
                     />
                     {errors['emergency_contact.phone'] && (
-                      <p className="text-sm text-[#EF4444]">{errors['emergency_contact.phone']}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors['emergency_contact.phone']}</p>
                     )}
-                    <p className="text-xs text-[#6B7280]">10-digit mobile number starting with 6-9</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">10-digit mobile number starting with 6-9</p>
                   </div>
                 </CardContent>
               </Card>
@@ -1097,7 +1097,7 @@ export default function OnboardingStep1Page() {
                   </Button>
                   <Button
                     onClick={handleNext}
-                    className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center gap-2"
+                    className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white flex items-center gap-2"
                   >
                     Next
                     <ArrowRight className="w-4 h-4" />
@@ -1109,41 +1109,41 @@ export default function OnboardingStep1Page() {
             {/* Sidebar */}
             <div className="lg:col-span-1 space-y-6">
               {/* Quick Reference */}
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-lg text-[#111827] flex items-center gap-2">
+                  <CardTitle className="text-lg text-gray-900 dark:text-gray-100 flex items-center gap-2">
                     <Info className="w-5 h-5" />
                     Required Fields
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <ul className="space-y-2 text-sm text-[#6B7280]">
+                  <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
                     <li className="flex items-center gap-2">
-                      <span className="text-[#EF4444]">•</span>
+                      <span className="text-red-500 dark:text-red-400">•</span>
                       <span>Employee ID</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-[#EF4444]">•</span>
+                      <span className="text-red-500 dark:text-red-400">•</span>
                       <span>Code</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-[#EF4444]">•</span>
+                      <span className="text-red-500 dark:text-red-400">•</span>
                       <span>Full Name</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-[#EF4444]">•</span>
+                      <span className="text-red-500 dark:text-red-400">•</span>
                       <span>Email</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-[#EF4444]">•</span>
+                      <span className="text-red-500 dark:text-red-400">•</span>
                       <span>Phone</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-[#EF4444]">•</span>
+                      <span className="text-red-500 dark:text-red-400">•</span>
                       <span>Date of Birth</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <span className="text-[#EF4444]">•</span>
+                      <span className="text-red-500 dark:text-red-400">•</span>
                       <span>Address Details</span>
                     </li>
                   </ul>
@@ -1151,22 +1151,22 @@ export default function OnboardingStep1Page() {
               </Card>
 
               {/* Preview */}
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-lg text-[#111827]">Preview</CardTitle>
+                  <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Preview</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
                   <div>
-                    <span className="text-[#6B7280]">Employee ID:</span>
-                    <p className="text-[#111827] font-medium">{formData.employee_id || 'Not set'}</p>
+                    <span className="text-gray-600 dark:text-gray-400">Employee ID:</span>
+                    <p className="text-gray-900 dark:text-gray-100 font-medium">{formData.employee_id || 'Not set'}</p>
                   </div>
                   <div>
-                    <span className="text-[#6B7280]">Name:</span>
-                    <p className="text-[#111827] font-medium">{formData.name || 'Not set'}</p>
+                    <span className="text-gray-600 dark:text-gray-400">Name:</span>
+                    <p className="text-gray-900 dark:text-gray-100 font-medium">{formData.name || 'Not set'}</p>
                   </div>
                   <div>
-                    <span className="text-[#6B7280]">Status:</span>
-                    <p className="text-[#111827] font-medium">Draft</p>
+                    <span className="text-gray-600 dark:text-gray-400">Status:</span>
+                    <p className="text-gray-900 dark:text-gray-100 font-medium">Draft</p>
                   </div>
                 </CardContent>
               </Card>

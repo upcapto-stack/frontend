@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 import { 
   Star, 
   Users, 

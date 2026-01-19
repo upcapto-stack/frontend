@@ -570,11 +570,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             } else if (item.href) {
               // Check if it's an external URL (starts with http:// or https://)
               if (item.href.startsWith('http://') || item.href.startsWith('https://')) {
-                // For employee view pages, navigate in same window
-                // Store shell dashboard URL as referrer (not current URL)
+                // FORENSIC ANALYSIS FIX: Section 7 - Preserve ACTUAL source URL
+                // Use Navigation SDK for proper context passing
                 if (typeof window !== 'undefined') {
-                  // Get shell URL and user role to determine correct dashboard
-                  const SHELL_URL = process.env.NEXT_PUBLIC_SHELL_URL || window.location.origin.replace(/:\d+$/, ':3000')
+                  // Import Navigation SDK
+                  const { ShellNavigationCoordinator } = require('@etelios/shared/lib/navigation-sdk')
+                  
+                  // Get user role for context
                   let userRole = 'employee'
                   try {
                     const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
@@ -585,72 +587,62 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                       userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
                     }
                   } catch {}
-                  const role = userRole.toLowerCase()
-                  let dashboardUrl = `${SHELL_URL}/dashboard`
-                  if (role === 'super-admin' || role === 'superadmin') {
-                    const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-                    dashboardUrl = adminMfeUrl ? `${adminMfeUrl}/super-admin` : `${SHELL_URL}/tenant-admin`
-                  } else if (role === 'admin' || role === 'tenant-admin') {
-                    dashboardUrl = `${SHELL_URL}/tenant-admin`
-                  }
-                  sessionStorage.setItem('hrms_referrer', dashboardUrl)
-                  sessionStorage.setItem('financial_referrer', dashboardUrl)
-                  // Don't log URLs to prevent exposing sensitive environment variables
                   
-                  // CRITICAL: Add token to HRMS URLs dynamically
-                  let finalUrl = item.href
+                  // REMOVED: sessionStorage cross-origin usage (NEVER works)
+                  // sessionStorage.setItem('hrms_referrer', dashboardUrl)
+                  // sessionStorage.setItem('financial_referrer', dashboardUrl)
+                  
+                  // Determine target module from URL
+                  let targetModule: 'hrms' | 'crm' | 'sales' | 'financial' | 'inventory' | 'admin' = 'hrms'
                   try {
                     const urlObj = new URL(item.href)
-                    const hrmsUrl = getHRMSUrl()
-                    if (hrmsUrl) {
-                      const hrmsUrlObj = new URL(hrmsUrl)
-                      // If target is HRMS (different origin), add token
-                      if (urlObj.origin === hrmsUrlObj.origin) {
-                        // Get token from localStorage
-                        const token = localStorage.getItem('access_token') || 
-                                      localStorage.getItem('accessToken') ||
-                                      localStorage.getItem('token')
-                        
-                        if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
-                          // SECURITY: Use secure code instead of token
-                          try {
-                            const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
-                            const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-                            const refreshToken = localStorage.getItem('refresh_token')
-                            
-                            let user: any = null
-                            if (userData) {
-                              try {
-                                user = JSON.parse(userData)
-                              } catch (e) {
-                                // Ignore parse errors
-                              }
-                            }
-                            
-                            const code = storeTokenWithCode(
-                              token,
-                              user,
-                              refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') ? refreshToken : undefined
-                            )
-                            
-                            const separator = urlObj.search ? '&' : '?'
-                            urlObj.search += `${separator}code=${encodeURIComponent(code)}`
-                            finalUrl = urlObj.toString()
-                            console.log('🔐 [Sidebar] Secure code added to HRMS URL (token not exposed)')
-                          } catch (error) {
-                            console.error('❌ [Sidebar] Failed to use secure code:', error)
-                            // Don't add token to URL for security
-                          }
-                        }
-                      }
+                    const pathname = urlObj.pathname
+                    
+                    if (urlObj.origin === process.env.NEXT_PUBLIC_HRMS_URL || pathname.startsWith('/employees') || pathname.startsWith('/hr')) {
+                      targetModule = 'hrms'
+                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_CRM_URL) {
+                      targetModule = 'crm'
+                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_SALES_URL) {
+                      targetModule = 'sales'
+                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_FINANCIAL_URL) {
+                      targetModule = 'financial'
+                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_INVENTORY_URL) {
+                      targetModule = 'inventory'
+                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_ADMIN_URL) {
+                      targetModule = 'admin'
                     }
                   } catch (e) {
-                    console.warn('[Sidebar] Failed to add token to URL:', e)
+                    // Default to HRMS if parsing fails
                   }
                   
-                  // Navigate in same window - window.location.href always navigates in same window
-                  // This will NOT open a new tab unless user is holding Ctrl/Cmd or middle-clicking
-                  window.location.href = finalUrl
+                  // Use Navigation SDK for cross-app navigation
+                  // This preserves ACTUAL source URL, not constructed dashboard
+                  // Note: navigateToMFE is async but we don't await (fire and forget)
+                  try {
+                    const urlObj = new URL(item.href)
+                    const targetPath = urlObj.pathname + urlObj.search + urlObj.hash
+                    
+                    // Call async navigation (fire and forget - it will redirect)
+                    ShellNavigationCoordinator.navigateToMFE(
+                      targetModule,
+                      targetPath,
+                      {
+                        userRole,
+                        metadata: {
+                          source: 'sidebar_menu',
+                          menuItem: item.label,
+                        },
+                      }
+                    ).catch(error => {
+                      console.error('❌ [Sidebar] Navigation SDK failed, falling back:', error)
+                      // Fallback to direct navigation
+                      window.location.href = item.href
+                    })
+                  } catch (error) {
+                    console.error('❌ [Sidebar] Navigation setup failed, falling back:', error)
+                    // Fallback to direct navigation
+                    window.location.href = item.href
+                  }
                 }
               } else {
                 // Navigate within shell

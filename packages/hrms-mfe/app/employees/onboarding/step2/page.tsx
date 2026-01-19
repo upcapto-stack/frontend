@@ -579,7 +579,7 @@ export default function OnboardingStep2Page() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {/* Header */}
           <div className="mb-6">
@@ -591,17 +591,17 @@ export default function OnboardingStep2Page() {
                 </Button>
               </Link>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 2: Work Details</h1>
-            <p className="text-[#6B7280]">Enter employment information and work location</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Step 2: Work Details</h1>
+            <p className="text-gray-600 dark:text-gray-400">Enter employment information and work location</p>
           </div>
 
           {/* Progress Bar */}
-          <Card className="mb-6 border-[#E5E7EB]">
+          <Card className="mb-6 border-gray-200 dark:border-gray-700">
             <CardContent className="p-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#111827] font-medium">Step 2 Progress</span>
-                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                  <span className="text-gray-900 dark:text-gray-100 font-medium">Step 2 Progress</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-semibold">{progress}%</span>
                 </div>
                 <Progress value={progress} className="h-2" />
               </div>
@@ -610,15 +610,15 @@ export default function OnboardingStep2Page() {
 
           <div className="space-y-6">
             {/* Work Information */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xl text-[#111827]">Work Information</CardTitle>
+                <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Work Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="designation" className="text-[#111827]">
-                      Designation <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="designation" className="text-gray-900 dark:text-gray-100">
+                      Designation <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <div className="relative">
                       <Input
@@ -626,7 +626,7 @@ export default function OnboardingStep2Page() {
                         list="designation-suggestions"
                         value={formData.designation}
                         onChange={(e) => handleInputChange('designation', e.target.value)}
-                        className={errors.designation ? 'border-[#EF4444]' : ''}
+                        className={errors.designation ? 'border-red-500 dark:border-red-400' : ''}
                         placeholder="Type designation (e.g., Sales Manager, ASM, Store Executive)"
                       />
                       <datalist id="designation-suggestions">
@@ -635,15 +635,15 @@ export default function OnboardingStep2Page() {
                         ))}
                       </datalist>
                     </div>
-                    {errors.designation && <p className="text-sm text-[#EF4444]">{errors.designation}</p>}
-                    <p className="text-xs text-[#6B7280]">
+                    {errors.designation && <p className="text-sm text-red-500 dark:text-red-400">{errors.designation}</p>}
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
                       Type your designation manually or select from suggestions. Different companies use different designations.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="department" className="text-[#111827]">
-                      Department <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="department" className="text-gray-900 dark:text-gray-100">
+                      Department <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Select
                       value={formData.department}
@@ -655,7 +655,7 @@ export default function OnboardingStep2Page() {
                       }}
                       disabled={loadingData}
                     >
-                      <SelectTrigger className={errors.department ? 'border-[#EF4444]' : ''}>
+                      <SelectTrigger className={errors.department ? 'border-red-500 dark:border-red-400' : ''}>
                         <SelectValue placeholder={loadingData ? "Loading departments..." : "Select Department"} />
                       </SelectTrigger>
                       <SelectContent>
@@ -664,9 +664,9 @@ export default function OnboardingStep2Page() {
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.department && <p className="text-sm text-[#EF4444]">{errors.department}</p>}
+                    {errors.department && <p className="text-sm text-red-500 dark:text-red-400">{errors.department}</p>}
                     {loadingData && (
-                      <p className="text-xs text-[#6B7280] flex items-center">
+                      <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center">
                         <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                         Loading departments...
                       </p>
@@ -674,14 +674,14 @@ export default function OnboardingStep2Page() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="role_family" className="text-[#111827]">
-                      Role Family <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="role_family" className="text-gray-900 dark:text-gray-100">
+                      Role Family <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Select
                       value={formData.role_family}
                       onValueChange={(value) => handleInputChange('role_family', value)}
                     >
-                      <SelectTrigger className={errors.role_family ? 'border-[#EF4444]' : ''}>
+                      <SelectTrigger className={errors.role_family ? 'border-red-500 dark:border-red-400' : ''}>
                         <SelectValue placeholder="Select Role Family" />
                       </SelectTrigger>
                       <SelectContent>
@@ -690,12 +690,12 @@ export default function OnboardingStep2Page() {
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.role_family && <p className="text-sm text-[#EF4444]">{errors.role_family}</p>}
+                    {errors.role_family && <p className="text-sm text-red-500 dark:text-red-400">{errors.role_family}</p>}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="grade_band" className="text-[#111827]">
-                      Grade Band <span className="text-[#6B7280] text-xs">(Optional)</span>
+                    <Label htmlFor="grade_band" className="text-gray-900 dark:text-gray-100">
+                      Grade Band <span className="text-gray-600 dark:text-gray-400 text-xs">(Optional)</span>
                     </Label>
                     <div className="relative">
                       <Input
@@ -711,7 +711,7 @@ export default function OnboardingStep2Page() {
                         ))}
                       </datalist>
                     </div>
-                    <p className="text-xs text-[#6B7280]">
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
                       Enter grade band manually. Different companies use different band structures (M1-M5, E1-E5, A-D, L1-L7, etc.)
                     </p>
                   </div>
@@ -732,20 +732,20 @@ export default function OnboardingStep2Page() {
                     disabled
                     className="w-full"
                   />
-                  <p className="text-xs text-[#6B7280]">Auto-calculated: 6 months from joining date</p>
+                  <p className="text-xs text-gray-600 dark:text-gray-400">Auto-calculated: 6 months from joining date</p>
                 </div>
 
                 {/* Store Selection - Optional */}
-                <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
+                <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                   <div className="space-y-2">
-                    <Label className="text-[#111827]">
-                      Work Location Type <span className="text-[#6B7280] text-xs">(Optional)</span>
+                    <Label className="text-gray-900 dark:text-gray-100">
+                      Work Location Type <span className="text-gray-600 dark:text-gray-400 text-xs">(Optional)</span>
                     </Label>
                     <Select
                       value={formData.store_id || 'none'}
                       onValueChange={handleStoreSelect}
                     >
-                      <SelectTrigger className={errors.store_id ? 'border-[#EF4444]' : ''}>
+                      <SelectTrigger className={errors.store_id ? 'border-red-500 dark:border-red-400' : ''}>
                         <SelectValue placeholder="Select work location type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -763,23 +763,23 @@ export default function OnboardingStep2Page() {
                         )}
                       </SelectContent>
                     </Select>
-                    {errors.store_id && <p className="text-sm text-[#EF4444]">{errors.store_id}</p>}
-                    <p className="text-xs text-[#6B7280]">
+                    {errors.store_id && <p className="text-sm text-red-500 dark:text-red-400">{errors.store_id}</p>}
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
                       Select store for store employees, or "Backoffice"/"Office" for non-store employees. Select "None" to enter work location manually.
                     </p>
                   </div>
 
                   {formData.selected_store && formData.selected_store.id !== 'none' && (
-                    <Card className="bg-[#F9FAFB] border-[#E5E7EB]">
+                    <Card className="bg-gray-50 dark:bg-gray-800 dark:bg-gray-900 border-gray-200 dark:border-gray-700">
                       <CardContent className="p-4">
                         <div className="space-y-2">
-                          <p className="font-semibold text-[#111827]">
+                          <p className="font-semibold text-gray-900 dark:text-gray-100">
                             {formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office' 
                               ? `Location Type: ${formData.selected_store.name}` 
                               : `Store: ${formData.selected_store.name}`}
                           </p>
                           {formData.selected_store.address && (
-                            <p className="text-sm text-[#6B7280]">
+                            <p className="text-sm text-gray-600 dark:text-gray-400">
                               Address: {(() => {
                                 const addr = formData.selected_store.address
                                 if (!addr) return 'N/A'
@@ -793,7 +793,7 @@ export default function OnboardingStep2Page() {
                             </p>
                           )}
                           {(formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office') && (
-                            <p className="text-xs text-[#6B7280]">Enter work location details below manually.</p>
+                            <p className="text-xs text-gray-600 dark:text-gray-400">Enter work location details below manually.</p>
                           )}
                           <Button
                             variant="outline"
@@ -809,51 +809,51 @@ export default function OnboardingStep2Page() {
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">
-                        Work Location City <span className="text-[#EF4444]">*</span>
+                      <Label className="text-gray-900 dark:text-gray-100">
+                        Work Location City <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
                         value={formData.work_location_city}
                         onChange={(e) => handleInputChange('work_location_city', e.target.value)}
-                        className={errors.work_location_city ? 'border-[#EF4444]' : ''}
+                        className={errors.work_location_city ? 'border-red-500 dark:border-red-400' : ''}
                         disabled={!!formData.selected_store && formData.selected_store.id !== 'backoffice' && formData.selected_store.id !== 'office' && formData.selected_store.id !== 'none'}
                       />
-                      {errors.work_location_city && <p className="text-sm text-[#EF4444]">{errors.work_location_city}</p>}
+                      {errors.work_location_city && <p className="text-sm text-red-500 dark:text-red-400">{errors.work_location_city}</p>}
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">
-                        Work Location State <span className="text-[#EF4444]">*</span>
+                      <Label className="text-gray-900 dark:text-gray-100">
+                        Work Location State <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
                         value={formData.work_location_state}
                         onChange={(e) => handleInputChange('work_location_state', e.target.value)}
-                        className={errors.work_location_state ? 'border-[#EF4444]' : ''}
+                        className={errors.work_location_state ? 'border-red-500 dark:border-red-400' : ''}
                         disabled={!!formData.selected_store && formData.selected_store.id !== 'backoffice' && formData.selected_store.id !== 'office' && formData.selected_store.id !== 'none'}
                       />
-                      {errors.work_location_state && <p className="text-sm text-[#EF4444]">{errors.work_location_state}</p>}
+                      {errors.work_location_state && <p className="text-sm text-red-500 dark:text-red-400">{errors.work_location_state}</p>}
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">
-                        Work Location Pincode <span className="text-[#EF4444]">*</span>
+                      <Label className="text-gray-900 dark:text-gray-100">
+                        Work Location Pincode <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
                         value={formData.work_location_pincode}
                         onChange={(e) => handleInputChange('work_location_pincode', e.target.value)}
-                        className={errors.work_location_pincode ? 'border-[#EF4444]' : ''}
+                        className={errors.work_location_pincode ? 'border-red-500 dark:border-red-400' : ''}
                         disabled={!!formData.selected_store && formData.selected_store.id !== 'backoffice' && formData.selected_store.id !== 'office' && formData.selected_store.id !== 'none'}
                       />
-                      {errors.work_location_pincode && <p className="text-sm text-[#EF4444]">{errors.work_location_pincode}</p>}
+                      {errors.work_location_pincode && <p className="text-sm text-red-500 dark:text-red-400">{errors.work_location_pincode}</p>}
                     </div>
                   </div>
                 </div>
 
                 {/* Reporting Manager - Optional */}
-                <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
+                <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                   <div className="space-y-2">
-                    <Label htmlFor="reporting_manager_id" className="text-[#111827]">
-                      Reporting Manager <span className="text-[#6B7280] text-xs">(Optional)</span>
+                    <Label htmlFor="reporting_manager_id" className="text-gray-900 dark:text-gray-100">
+                      Reporting Manager <span className="text-gray-600 dark:text-gray-400 text-xs">(Optional)</span>
                     </Label>
                     <Select
                       value={formData.reporting_manager_id || 'none'}
@@ -861,7 +861,7 @@ export default function OnboardingStep2Page() {
                       disabled={!formData.department}
                     >
                       <SelectTrigger 
-                        className={errors.reporting_manager_id ? 'border-[#EF4444]' : ''}
+                        className={errors.reporting_manager_id ? 'border-red-500 dark:border-red-400' : ''}
                         onClick={() => {
                           console.log('🔍 Reporting Manager Select clicked:', {
                             department: formData.department,
@@ -932,22 +932,22 @@ export default function OnboardingStep2Page() {
                         ) : null}
                       </SelectContent>
                     </Select>
-                    {errors.reporting_manager_id && <p className="text-sm text-[#EF4444]">{errors.reporting_manager_id}</p>}
+                    {errors.reporting_manager_id && <p className="text-sm text-red-500 dark:text-red-400">{errors.reporting_manager_id}</p>}
                     {suggestedManager && !formData.reporting_manager_id && (
                       <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center">
                         💡 Suggested: {suggestedManager.name} (Department Manager)
                       </p>
                     )}
-                    <p className="text-xs text-[#6B7280]">
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
                       Select a reporting manager from the same department. Leave empty for top-level employees (CEO, Directors, etc.)
                     </p>
                   </div>
                 </div>
 
                 {/* Employee Status */}
-                <div className="space-y-2 pt-4 border-t border-[#E5E7EB]">
-                  <Label className="text-[#111827]">
-                    Employee Status <span className="text-[#EF4444]">*</span>
+                <div className="space-y-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <Label className="text-gray-900 dark:text-gray-100">
+                    Employee Status <span className="text-red-500 dark:text-red-400">*</span>
                   </Label>
                   <div className="flex flex-wrap gap-4">
                     {(['ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED'] as const).map((status) => (
@@ -958,22 +958,22 @@ export default function OnboardingStep2Page() {
                           value={status}
                           checked={formData.employee_status === status}
                           onChange={(e) => handleInputChange('employee_status', e.target.value)}
-                          className="w-4 h-4 text-[#2563EB]"
+                          className="w-4 h-4 text-blue-600 dark:text-blue-400"
                         />
-                        <span className="text-sm text-[#111827]">{status}</span>
+                        <span className="text-sm text-gray-900 dark:text-gray-100">{status}</span>
                       </label>
                     ))}
                   </div>
-                  {errors.employee_status && <p className="text-sm text-[#EF4444]">{errors.employee_status}</p>}
+                  {errors.employee_status && <p className="text-sm text-red-500 dark:text-red-400">{errors.employee_status}</p>}
                 </div>
               </CardContent>
             </Card>
 
             {/* Salary & Compensation (for all employees) */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xl text-[#111827]">Salary & Compensation</CardTitle>
-                <CardDescription className="text-sm text-[#6B7280]">
+                <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Salary & Compensation</CardTitle>
+                <CardDescription className="text-sm text-gray-600 dark:text-gray-400">
                   Annual CTC and salary breakdown details
                 </CardDescription>
               </CardHeader>
@@ -981,11 +981,11 @@ export default function OnboardingStep2Page() {
                 {/* Annual CTC */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-[#111827]">
-                      Annual CTC (Cost to Company) <span className="text-[#EF4444]">*</span>
+                    <Label className="text-gray-900 dark:text-gray-100">
+                      Annual CTC (Cost to Company) <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <div className="flex gap-2">
-                      <span className="self-center text-[#6B7280]">₹</span>
+                      <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                       <Input
                         type="number"
                         value={formData.annual_ctc}
@@ -994,32 +994,32 @@ export default function OnboardingStep2Page() {
                         className="flex-1"
                       />
                     </div>
-                    <p className="text-xs text-[#6B7280]">Total annual cost to company</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">Total annual cost to company</p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-[#111827]">Monthly Gross Salary</Label>
+                    <Label className="text-gray-900 dark:text-gray-100">Monthly Gross Salary</Label>
                     <div className="flex gap-2">
-                      <span className="self-center text-[#6B7280]">₹</span>
+                      <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                       <Input
                         type="text"
                         value={formData.annual_ctc ? (parseFloat(formData.annual_ctc) / 12).toFixed(2) : '0'}
                         disabled
-                        className="flex-1 bg-gray-50"
+                        className="flex-1 bg-gray-50 dark:bg-gray-800 dark:bg-gray-800"
                       />
                     </div>
-                    <p className="text-xs text-[#6B7280]">Auto-calculated from CTC</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">Auto-calculated from CTC</p>
                   </div>
                 </div>
 
                 {/* Salary Breakdown */}
-                <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
-                  <Label className="text-[#111827] font-semibold">Salary Breakdown (Annual)</Label>
+                <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <Label className="text-gray-900 dark:text-gray-100 font-semibold">Salary Breakdown (Annual)</Label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-sm text-[#6B7280]">Basic Salary</Label>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Basic Salary</Label>
                       <div className="flex gap-2">
-                        <span className="self-center text-[#6B7280]">₹</span>
+                        <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                         <Input
                           type="number"
                           value={formData.salary_breakdown.basic}
@@ -1030,9 +1030,9 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-sm text-[#6B7280]">House Rent Allowance</Label>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">House Rent Allowance</Label>
                       <div className="flex gap-2">
-                        <span className="self-center text-[#6B7280]">₹</span>
+                        <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                         <Input
                           type="number"
                           value={formData.salary_breakdown.hra}
@@ -1043,9 +1043,9 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-sm text-[#6B7280]">Special Allowance</Label>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Special Allowance</Label>
                       <div className="flex gap-2">
-                        <span className="self-center text-[#6B7280]">₹</span>
+                        <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                         <Input
                           type="number"
                           value={formData.salary_breakdown.special_allowance}
@@ -1056,9 +1056,9 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-sm text-[#6B7280]">PF Employer Contribution</Label>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">PF Employer Contribution</Label>
                       <div className="flex gap-2">
-                        <span className="self-center text-[#6B7280]">₹</span>
+                        <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                         <Input
                           type="number"
                           value={formData.salary_breakdown.pf_employer}
@@ -1069,9 +1069,9 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-sm text-[#6B7280]">Gratuity</Label>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Gratuity</Label>
                       <div className="flex gap-2">
-                        <span className="self-center text-[#6B7280]">₹</span>
+                        <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                         <Input
                           type="number"
                           value={formData.salary_breakdown.gratuity}
@@ -1082,9 +1082,9 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-sm text-[#6B7280]">Other Allowances</Label>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Other Allowances</Label>
                       <div className="flex gap-2">
-                        <span className="self-center text-[#6B7280]">₹</span>
+                        <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                         <Input
                           type="number"
                           value={formData.salary_breakdown.other_allowances}
@@ -1098,9 +1098,9 @@ export default function OnboardingStep2Page() {
 
                 {/* Sales specific fields */}
                 {(formData.department === 'Sales' || formData.category === 'SALES') && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#E5E7EB]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">Category</Label>
+                      <Label className="text-gray-900 dark:text-gray-100">Category</Label>
                       <Select
                         value={formData.category}
                         onValueChange={(value) => handleInputChange('category', value)}
@@ -1117,7 +1117,7 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">Target Sales</Label>
+                      <Label className="text-gray-900 dark:text-gray-100">Target Sales</Label>
                       <div className="flex gap-2">
                         <Input
                           type="number"
@@ -1125,15 +1125,15 @@ export default function OnboardingStep2Page() {
                           onChange={(e) => handleInputChange('target_sales', e.target.value)}
                           placeholder="Enter target"
                         />
-                        <span className="self-center text-[#6B7280]">₹</span>
+                        <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                       </div>
                     </div>
                   </div>
                 )}
 
                 {/* Statutory Applicability */}
-                <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
-                  <Label className="text-[#111827] font-semibold">Statutory Applicability</Label>
+                <div className="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <Label className="text-gray-900 dark:text-gray-100 font-semibold">Statutory Applicability</Label>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="flex items-center gap-2">
                       <Checkbox
@@ -1170,15 +1170,15 @@ export default function OnboardingStep2Page() {
 
             {/* Incentive Slabs for Sales */}
             {(formData.department === 'Sales' || formData.category === 'SALES') && (
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-xl text-[#111827]">Incentive Slabs</CardTitle>
+                  <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Incentive Slabs</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">PAN Number</Label>
+                      <Label className="text-gray-900 dark:text-gray-100">PAN Number</Label>
                       <Input
                         value={formData.pan_number}
                         onChange={(e) => handleInputChange('pan_number', e.target.value.toUpperCase())}
@@ -1188,7 +1188,7 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">State (for Tax Calculation)</Label>
+                      <Label className="text-gray-900 dark:text-gray-100">State (for Tax Calculation)</Label>
                       <Select
                         value={formData.tax_state}
                         onValueChange={(value) => handleInputChange('tax_state', value)}
@@ -1205,11 +1205,11 @@ export default function OnboardingStep2Page() {
                     </div>
                   </div>
 
-                  <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
-                    <Label className="text-[#111827]">Leave Entitlements</Label>
+                  <div className="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <Label className="text-gray-900 dark:text-gray-100">Leave Entitlements</Label>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-2">
-                        <Label className="text-sm text-[#6B7280]">Casual Leave</Label>
+                        <Label className="text-sm text-gray-600 dark:text-gray-400">Casual Leave</Label>
                         <Input
                           type="number"
                           value={formData.leave_entitlements.casual_leave}
@@ -1217,7 +1217,7 @@ export default function OnboardingStep2Page() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-sm text-[#6B7280]">Sick Leave</Label>
+                        <Label className="text-sm text-gray-600 dark:text-gray-400">Sick Leave</Label>
                         <Input
                           type="number"
                           value={formData.leave_entitlements.sick_leave}
@@ -1225,7 +1225,7 @@ export default function OnboardingStep2Page() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-sm text-[#6B7280]">Privilege Leave</Label>
+                        <Label className="text-sm text-gray-600 dark:text-gray-400">Privilege Leave</Label>
                         <Input
                           type="number"
                           value={formData.leave_entitlements.privilege_leave}
@@ -1243,9 +1243,9 @@ export default function OnboardingStep2Page() {
                   </div>
 
                   {/* Incentive Slabs */}
-                  <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
+                  <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                     <div className="flex items-center justify-between">
-                      <Label className="text-[#111827]">Incentive Slabs (for Sales employees)</Label>
+                      <Label className="text-gray-900 dark:text-gray-100">Incentive Slabs (for Sales employees)</Label>
                       <Button
                         variant="outline"
                         size="sm"
@@ -1258,15 +1258,15 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     {formData.incentive_slabs.map((slab, index) => (
-                      <Card key={index} className="bg-[#F9FAFB] border-[#E5E7EB]">
+                      <Card key={index} className="bg-gray-50 dark:bg-gray-800 dark:bg-gray-900 border-gray-200 dark:border-gray-700">
                         <CardContent className="p-4">
                           <div className="flex items-center justify-between mb-4">
-                            <h4 className="font-semibold text-[#111827]">Slab {index + 1}</h4>
+                            <h4 className="font-semibold text-gray-900 dark:text-gray-100">Slab {index + 1}</h4>
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => removeIncentiveSlab(index)}
-                              className="text-[#EF4444]"
+                              className="text-red-500 dark:text-red-400"
                             >
                               <X className="w-4 h-4" />
                             </Button>
@@ -1346,7 +1346,7 @@ export default function OnboardingStep2Page() {
               </Button>
               <Button
                 onClick={handleNext}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center gap-2"
+                className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white flex items-center gap-2"
               >
                 Next
                 <ArrowRight className="w-4 h-4" />

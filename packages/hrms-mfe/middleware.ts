@@ -102,13 +102,15 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
       let actualRefreshToken = refreshTokenFromUrl
       
       // If code parameter exists, retrieve token from secure storage
+      // FIX: Function is named exchangeCodeForToken, not retrieveTokenWithCode
+      // FORENSIC ANALYSIS: Section 11 - Bug #1: Function Does Not Exist
       if (codeFromUrl && !tokenFromUrl) {
         try {
-          const { retrieveTokenWithCode } = await import('@etelios/shared/lib/secure-token-transfer')
-          const tokenData = retrieveTokenWithCode(codeFromUrl)
+          const { exchangeCodeForToken } = await import('@etelios/shared/lib/secure-token-transfer')
+          const tokenData = exchangeCodeForToken(codeFromUrl)
           
-          if (tokenData) {
-            actualToken = tokenData.accessToken
+          if (tokenData && tokenData.token) {
+            actualToken = tokenData.token
             actualRefreshToken = tokenData.refreshToken
             console.log('✅ [HRMS Middleware] Token retrieved from secure code')
           } else {
@@ -120,15 +122,14 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
       }
 
       if (actualToken && isTokenFormatValid(actualToken)) {
-        const cleanUrl = new URL(request.nextUrl.toString())
-        cleanUrl.searchParams.delete('token')
-        cleanUrl.searchParams.delete('code')
-        cleanUrl.searchParams.delete('user')
-        cleanUrl.searchParams.delete('refreshToken')
-
+        // FORENSIC ANALYSIS FIX: Section 5 & 11 Bug #3
+        // DO NOT redirect here - it creates stale history entries
+        // Instead, set cookies and let request proceed
+        // Client-side NavigationContextHandler will clean URL with replaceState
+        
         const { isProduction, isLocalhost, isSecure, sameSite, maxAge } = getCookieOptions(request)
 
-        const res = NextResponse.redirect(cleanUrl)
+        const res = NextResponse.next()
         res.cookies.set('access_token', actualToken, {
           path: '/',
           httpOnly: true,
@@ -157,7 +158,7 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
           })
         }
         
-        console.log('✅ [HRMS Middleware] Token stored in cookie, redirecting to clean URL')
+        console.log('✅ [HRMS Middleware] Token stored in cookie, proceeding (client will clean URL)')
         return res
       }
     }

@@ -257,7 +257,7 @@ Note:
           <div className="mb-4 sm:mb-6 lg:mb-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
               <Link href="/employees">
-                <Button variant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
+                <Button variant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
                   <ArrowLeft className="w-4 h-4" />
                   <span className="hidden sm:inline">Back to Employees</span>
                   <span className="sm:hidden">Back</span>
@@ -554,7 +554,7 @@ Note:
                       {previewData.map((record) => (
                         <tr 
                           key={record.id} 
-                          className={`border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 ${
+                          className={`border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-800/50 ${
                             record.status === 'Error' ? 'bg-red-50/50 dark:bg-red-900/10' : ''
                           }`}
                         >

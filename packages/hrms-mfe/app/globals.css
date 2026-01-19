@@ -367,6 +367,48 @@ body {
   color: #9ca3af;
 }
 
+/* Date Input Dark Mode Fix */
+input[type="date"] {
+  color-scheme: light;
+}
+
+.dark input[type="date"] {
+  color-scheme: dark;
+  background-color: rgb(3 7 18) !important;
+  color: rgb(249 250 251) !important;
+  border-color: rgb(31 41 55) !important;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0);
+  cursor: pointer;
+}
+
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
+
+/* Date input inner elements */
+.dark input[type="date"]::-webkit-datetime-edit {
+  color: rgb(249 250 251);
+}
+
+.dark input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  background-color: transparent;
+}
+
+.dark input[type="date"]::-webkit-datetime-edit-text {
+  color: rgb(156 163 175);
+  padding: 0 0.25rem;
+}
+
+.dark input[type="date"]::-webkit-datetime-edit-month-field,
+.dark input[type="date"]::-webkit-datetime-edit-day-field,
+.dark input[type="date"]::-webkit-datetime-edit-year-field {
+  color: rgb(249 250 251);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .hero h1 {

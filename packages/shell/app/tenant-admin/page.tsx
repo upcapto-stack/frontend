@@ -464,12 +464,41 @@ export default function TenantAdminDashboard() {
     return null
   }
 
-  const handleRouteClick = (route: string) => {
+  const handleRouteClick = async (route: string) => {
     const microserviceUrl = getMicroserviceUrl(route)
     if (microserviceUrl) {
-      // Check if it's HRMS URL (for referrer tracking)
+      // Check if it's HRMS URL - use Navigation SDK
       if (microserviceUrl.includes('/hr') || microserviceUrl.includes('hrms') || route.startsWith('/hr') || route.startsWith('/attendance') || route.startsWith('/leaves')) {
-        sessionStorage.setItem('hrms_referrer', window.location.href)
+        try {
+          const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
+          
+          // Get user role
+          let userRole = 'employee'
+          try {
+            const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+            if (userStr) {
+              const user = JSON.parse(userStr)
+              userRole = user.role || 'employee'
+            }
+          } catch {}
+          
+          // Navigate using SDK - preserves actual source URL
+          await ShellNavigationCoordinator.navigateToMFE(
+            'hrms',
+            route.startsWith('/hr') ? route.substring(3) : '/',
+            {
+              userRole,
+              metadata: {
+                source: 'tenant_admin_quick_action',
+                route,
+              },
+            }
+          )
+          return // Exit early - SDK handles navigation
+        } catch (error) {
+          console.error('❌ Navigation SDK failed:', error)
+          // Fallback to old method below
+        }
       }
       
       // CRITICAL: Add token to HRMS URLs dynamically

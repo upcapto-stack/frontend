@@ -1,10 +1,13 @@
 'use client'
+import { Suspense } from 'react'
+
 
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import { useState } from 'react'
 import './globals.css'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
+import { NavigationContextHandler } from '@/components/NavigationContextHandler'
 import { 
   Menu, 
   X, 
@@ -217,6 +220,9 @@ export default function InventoryLayout({
   return (
     <html lang="en" className={darkMode ? 'dark' : ''} suppressHydrationWarning>
       <body className={`${inter.className} ${darkMode ? 'dark:bg-gray-900' : 'bg-gray-50'}`} suppressHydrationWarning>
+        <Suspense fallback={null}>
+          <NavigationContextHandler />
+        </Suspense>
         <HiddenAdminAccess />
         <div className="min-h-screen flex">
           {/* Sidebar */}

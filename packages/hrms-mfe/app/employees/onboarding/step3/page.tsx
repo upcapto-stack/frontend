@@ -288,7 +288,7 @@ export default function OnboardingStep3Page() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {/* Header */}
           <div className="mb-6">
@@ -300,17 +300,17 @@ export default function OnboardingStep3Page() {
                 </Button>
               </Link>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 3: Statutory Information</h1>
-            <p className="text-[#6B7280]">Enter statutory and bank account details</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Step 3: Statutory Information</h1>
+            <p className="text-gray-600 dark:text-gray-400">Enter statutory and bank account details</p>
           </div>
 
           {/* Progress Bar */}
-          <Card className="mb-6 border-[#E5E7EB]">
+          <Card className="mb-6 border-gray-200 dark:border-gray-700">
             <CardContent className="p-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#111827] font-medium">Step 3 Progress</span>
-                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                  <span className="text-gray-900 dark:text-gray-100 font-medium">Step 3 Progress</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-semibold">{progress}%</span>
                 </div>
                 <Progress value={progress} className="h-2" />
               </div>
@@ -319,9 +319,9 @@ export default function OnboardingStep3Page() {
 
           <div className="space-y-6">
             {/* Statutory Details */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xl text-[#111827] flex items-center gap-2">
+                <CardTitle className="text-xl text-gray-900 dark:text-gray-100 flex items-center gap-2">
                   <Shield className="w-5 h-5" />
                   Statutory Details
                 </CardTitle>
@@ -329,7 +329,7 @@ export default function OnboardingStep3Page() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="uan" className="text-[#111827]">
+                    <Label htmlFor="uan" className="text-gray-900 dark:text-gray-100">
                       UAN (Universal Account Number)
                     </Label>
                     <Input
@@ -339,45 +339,45 @@ export default function OnboardingStep3Page() {
                       placeholder="Enter 12-digit UAN"
                       maxLength={12}
                     />
-                    <p className="text-xs text-[#6B7280] flex items-center gap-1">
+                    <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center gap-1">
                       <Info className="w-3 h-3" />
                       UAN is required for PF contributions
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="esi_number" className="text-[#111827]">ESI Number</Label>
+                    <Label htmlFor="esi_number" className="text-gray-900 dark:text-gray-100">ESI Number</Label>
                     <Input
                       id="esi_number"
                       value={formData.esi_number}
                       onChange={(e) => handleInputChange('esi_number', formatESI(e.target.value))}
                       placeholder="Enter 15-digit ESI Number"
                       maxLength={15}
-                      className={errors.esi_number ? 'border-[#EF4444]' : ''}
+                      className={errors.esi_number ? 'border-red-500 dark:border-red-400' : ''}
                     />
                     {errors.esi_number && (
-                      <p className="text-sm text-[#EF4444]">{errors.esi_number}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors.esi_number}</p>
                     )}
-                    <p className="text-xs text-[#6B7280] flex items-center gap-1">
+                    <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center gap-1">
                       <Info className="w-3 h-3" />
                       ESI is required if salary is below ₹21,000. Must be exactly 15 digits.
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="aadhar_masked" className="text-[#111827]">Aadhar Number (Masked Display)</Label>
+                    <Label htmlFor="aadhar_masked" className="text-gray-900 dark:text-gray-100">Aadhar Number (Masked Display)</Label>
                     <Input
                       id="aadhar_masked"
                       value={formData.aadhar_masked}
                       disabled
-                      className="bg-gray-50 font-mono"
+                      className="bg-gray-50 dark:bg-gray-800 font-mono"
                       placeholder="XXXX XXXX 1234"
                     />
-                    <p className="text-xs text-[#6B7280]">Aadhar number from Step 1 (masked for security)</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">Aadhar number from Step 1 (masked for security)</p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="pan_number" className="text-[#111827]">PAN Number</Label>
+                    <Label htmlFor="pan_number" className="text-gray-900 dark:text-gray-100">PAN Number</Label>
                     <Input
                       id="pan_number"
                       value={formData.pan_number}
@@ -386,7 +386,7 @@ export default function OnboardingStep3Page() {
                       maxLength={10}
                       className="uppercase"
                     />
-                    <p className="text-xs text-[#6B7280] flex items-center gap-1">
+                    <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center gap-1">
                       <Info className="w-3 h-3" />
                       Format: 5 letters + 4 digits + 1 letter
                     </p>
@@ -396,9 +396,9 @@ export default function OnboardingStep3Page() {
             </Card>
 
             {/* Bank Account Details */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xl text-[#111827] flex items-center gap-2">
+                <CardTitle className="text-xl text-gray-900 dark:text-gray-100 flex items-center gap-2">
                   <CreditCard className="w-5 h-5" />
                   Bank Account Details
                 </CardTitle>
@@ -406,56 +406,56 @@ export default function OnboardingStep3Page() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="account_number" className="text-[#111827]">
-                      Account Number <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="account_number" className="text-gray-900 dark:text-gray-100">
+                      Account Number <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="account_number"
                       value={formData.bank_account.account_number}
                       onChange={(e) => handleInputChange('bank_account.account_number', e.target.value.replace(/\D/g, ''))}
-                      className={errors['bank_account.account_number'] ? 'border-[#EF4444]' : ''}
+                      className={errors['bank_account.account_number'] ? 'border-red-500 dark:border-red-400' : ''}
                       placeholder="Enter account number"
                     />
                     {errors['bank_account.account_number'] && (
-                      <p className="text-sm text-[#EF4444]">{errors['bank_account.account_number']}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors['bank_account.account_number']}</p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="ifsc_code" className="text-[#111827]">
-                      IFSC Code <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="ifsc_code" className="text-gray-900 dark:text-gray-100">
+                      IFSC Code <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="ifsc_code"
                       value={formData.bank_account.ifsc_code}
                       onChange={(e) => handleInputChange('bank_account.ifsc_code', formatIFSC(e.target.value))}
-                      className={`uppercase ${errors['bank_account.ifsc_code'] ? 'border-[#EF4444]' : ''}`}
+                      className={`uppercase ${errors['bank_account.ifsc_code'] ? 'border-red-500 dark:border-red-400' : ''}`}
                       placeholder="ABCD0123456"
                       maxLength={11}
                     />
                     {errors['bank_account.ifsc_code'] && (
-                      <p className="text-sm text-[#EF4444]">{errors['bank_account.ifsc_code']}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors['bank_account.ifsc_code']}</p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="bank_name" className="text-[#111827]">
-                      Bank Name <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="bank_name" className="text-gray-900 dark:text-gray-100">
+                      Bank Name <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Input
                       id="bank_name"
                       value={formData.bank_account.bank_name}
                       onChange={(e) => handleInputChange('bank_account.bank_name', e.target.value)}
-                      className={errors['bank_account.bank_name'] ? 'border-[#EF4444]' : ''}
+                      className={errors['bank_account.bank_name'] ? 'border-red-500 dark:border-red-400' : ''}
                       placeholder="Enter bank name"
                     />
                     {errors['bank_account.bank_name'] && (
-                      <p className="text-sm text-[#EF4444]">{errors['bank_account.bank_name']}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors['bank_account.bank_name']}</p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="branch_name" className="text-[#111827]">Branch Name</Label>
+                    <Label htmlFor="branch_name" className="text-gray-900 dark:text-gray-100">Branch Name</Label>
                     <Input
                       id="branch_name"
                       value={formData.bank_account.branch_name}
@@ -465,8 +465,8 @@ export default function OnboardingStep3Page() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="account_type" className="text-[#111827]">
-                      Account Type <span className="text-[#EF4444]">*</span>
+                    <Label htmlFor="account_type" className="text-gray-900 dark:text-gray-100">
+                      Account Type <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
                     <Select
                       value={formData.bank_account.account_type}
@@ -487,9 +487,9 @@ export default function OnboardingStep3Page() {
             </Card>
 
             {/* Previous Employment Details */}
-            <Card className="border-[#E5E7EB] shadow-sm">
+            <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-xl text-[#111827]">Tax Information</CardTitle>
+                <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Tax Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center gap-2">
@@ -504,9 +504,9 @@ export default function OnboardingStep3Page() {
                 </div>
 
                 {formData.previous_employment.has_previous_employment && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6 border-l-2 border-[#E5E7EB]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pl-6 border-l-2 border-gray-200 dark:border-gray-700">
                     <div className="space-y-2">
-                      <Label htmlFor="employer_name" className="text-[#111827]">Previous Employer Name</Label>
+                      <Label htmlFor="employer_name" className="text-gray-900 dark:text-gray-100">Previous Employer Name</Label>
                       <Input
                         id="employer_name"
                         value={formData.previous_employment.employer_name}
@@ -533,7 +533,7 @@ export default function OnboardingStep3Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[#111827]">Form 16 Available?</Label>
+                      <Label className="text-gray-900 dark:text-gray-100">Form 16 Available?</Label>
                       <div className="flex gap-4">
                         <label className="flex items-center gap-2 cursor-pointer">
                           <input
@@ -570,9 +570,9 @@ export default function OnboardingStep3Page() {
 
                     {/* Form 16 Upload Section */}
                     {formData.previous_employment.form_16_available && (
-                      <div className="space-y-3 p-4 bg-[#F9FAFB] border border-[#E5E7EB] rounded-md">
-                        <Label className="text-[#111827] font-medium">Upload Form 16</Label>
-                        <p className="text-xs text-[#6B7280]">Upload Form 16 document (PDF, JPG, or PNG, max 5MB)</p>
+                      <div className="space-y-3 p-4 bg-gray-50 dark:bg-gray-800 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-md">
+                        <Label className="text-gray-900 dark:text-gray-100 font-medium">Upload Form 16</Label>
+                        <p className="text-xs text-gray-600 dark:text-gray-400">Upload Form 16 document (PDF, JPG, or PNG, max 5MB)</p>
                         
                         {!formData.previous_employment.form_16_file ? (
                           <div className="space-y-2">
@@ -580,8 +580,8 @@ export default function OnboardingStep3Page() {
                               htmlFor="form16_file"
                               className="flex items-center justify-center gap-2 px-4 py-2 border-2 border-dashed border-[#D1D5DB] rounded-md cursor-pointer hover:border-[#2563EB] transition-colors"
                             >
-                              <Upload className="w-4 h-4 text-[#6B7280]" />
-                              <span className="text-sm text-[#6B7280]">Choose File</span>
+                              <Upload className="w-4 h-4 text-gray-600 dark:text-gray-400" />
+                              <span className="text-sm text-gray-600 dark:text-gray-400">Choose File</span>
                             </label>
                             <input
                               id="form16_file"
@@ -593,14 +593,14 @@ export default function OnboardingStep3Page() {
                           </div>
                         ) : (
                           <div className="space-y-3">
-                            <div className="flex items-center justify-between p-3 bg-white border border-[#E5E7EB] rounded-md">
+                            <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md">
                               <div className="flex items-center gap-3 flex-1">
-                                <FileText className="w-5 h-5 text-[#6B7280]" />
+                                <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-medium text-[#111827] truncate">
+                                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                                     {formData.previous_employment.form_16_fileName}
                                   </p>
-                                  <p className="text-xs text-[#6B7280]">
+                                  <p className="text-xs text-gray-600 dark:text-gray-400">
                                     {(formData.previous_employment.form_16_file?.size || 0) / 1024} KB
                                   </p>
                                 </div>
@@ -618,7 +618,7 @@ export default function OnboardingStep3Page() {
                                     size="sm"
                                     onClick={handleForm16Upload}
                                     disabled={uploadingForm16 || formData.previous_employment.form_16_uploadStatus === 'uploading'}
-                                    className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white"
+                                    className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white"
                                   >
                                     {uploadingForm16 || formData.previous_employment.form_16_uploadStatus === 'uploading' ? (
                                       <>Uploading...</>
@@ -660,8 +660,8 @@ export default function OnboardingStep3Page() {
                 )}
 
                 {/* Declaration */}
-                <div className="space-y-3 pt-4 border-t border-[#E5E7EB]">
-                  <Label className="text-[#111827]">Declaration</Label>
+                <div className="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <Label className="text-gray-900 dark:text-gray-100">Declaration</Label>
                   <div className="space-y-2">
                     <div className="flex items-start gap-2">
                       <Checkbox
@@ -686,7 +686,7 @@ export default function OnboardingStep3Page() {
                       </Label>
                     </div>
                     {errors.declaration && (
-                      <p className="text-sm text-[#EF4444]">{errors.declaration}</p>
+                      <p className="text-sm text-red-500 dark:text-red-400">{errors.declaration}</p>
                     )}
                   </div>
                 </div>
@@ -716,7 +716,7 @@ export default function OnboardingStep3Page() {
               </Button>
               <Button
                 onClick={handleNext}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center gap-2"
+                className="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white flex items-center gap-2"
               >
                 Next
                 <ArrowRight className="w-4 h-4" />

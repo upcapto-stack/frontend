@@ -19,7 +19,7 @@ import {
   Target
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)

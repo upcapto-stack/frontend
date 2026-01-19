@@ -32,7 +32,7 @@ import {
   XCircle as RemoveIcon,
   Calendar
 } from 'lucide-react'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 import { apiClient } from '@etelios/shared'
 // Import auth helpers (replaces localStorage reads)
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'

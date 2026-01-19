@@ -27,6 +27,8 @@
     "./lib/token-transfer": "./src/lib/token-transfer.ts",
     "./lib/auth-redirect": "./src/lib/auth-redirect.ts",
     "./lib/secure-token-transfer": "./src/lib/secure-token-transfer.ts",
+    "./lib/navigation-sdk": "./src/lib/navigation-sdk.ts",
+    "./lib/backend-token-exchange": "./src/lib/backend-token-exchange.ts",
     "./lib/rbac": "./src/lib/rbac.ts",
     "./config/routes": "./src/config/routes.ts",
     "./lib/rate-limiter": "./src/lib/rate-limiter.ts",

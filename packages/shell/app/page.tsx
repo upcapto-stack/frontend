@@ -342,15 +342,14 @@ export default function Home() {
                   <Button 
                     variant="outline" 
                     className="h-24 flex flex-col space-y-2 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:border-blue-500 transition-all border-gray-200 dark:border-gray-700"
-                    onClick={() => {
+                    onClick={async () => {
                       const HRMS_URL = getHRMSUrl()
                       if (HRMS_URL) {
                         try {
-                          const currentUrl = new URL(window.location.href)
-                          const hrmsUrl = new URL(HRMS_URL, window.location.origin)
+                          // USE NAVIGATION SDK FOR PROPER CONTEXT PASSING
+                          const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
                           
-                          // Store shell dashboard URL as referrer (not current URL)
-                          const SHELL_URL = getShellUrl()
+                          // Get user role for context
                           let userRole = 'employee'
                           try {
                             const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
@@ -361,25 +360,23 @@ export default function Home() {
                               userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
                             }
                           } catch {}
-                          const role = userRole.toLowerCase()
-                          let dashboardUrl = `${SHELL_URL}/dashboard`
-                          if (role === 'super-admin' || role === 'superadmin') {
-                            const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-                            dashboardUrl = adminMfeUrl ? `${adminMfeUrl}/super-admin` : `${SHELL_URL}/tenant-admin`
-                          } else if (role === 'admin' || role === 'tenant-admin') {
-                            dashboardUrl = `${SHELL_URL}/tenant-admin`
-                          }
-                          sessionStorage.setItem('hrms_referrer', dashboardUrl)
                           
-                          if (currentUrl.origin === hrmsUrl.origin) {
-                            // Same origin - use router.push
-                            router.push(hrmsUrl.pathname || '/hrms')
-                          } else {
-                            // Different origin - use window.location.href
-                            window.location.href = HRMS_URL
-                          }
-                        } catch {
-                          console.error('❌ HRMS URL not configured properly')
+                          // Navigate using SDK - this preserves ACTUAL source URL
+                          await ShellNavigationCoordinator.navigateToMFE(
+                            'hrms',
+                            '/',
+                            {
+                              userRole,
+                              metadata: {
+                                source: 'home_page_quick_access_button',
+                                buttonType: 'hrms_quick_access',
+                              },
+                            }
+                          )
+                        } catch (error) {
+                          console.error('❌ Navigation SDK failed, falling back:', error)
+                          // Fallback to direct navigation
+                          window.location.href = HRMS_URL
                         }
                       } else {
                         console.error('❌ HRMS URL not configured properly')
@@ -506,25 +503,42 @@ export default function Home() {
                     <div
                       key={index}
                       className="group p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-lg transition-all cursor-pointer"
-                      onClick={() => {
+                      onClick={async () => {
                         if (feature.name === 'HRMS Module') {
                           const HRMS_URL = getHRMSUrl()
                           if (HRMS_URL) {
                             try {
-                              const currentUrl = new URL(window.location.href)
-                              const hrmsUrl = new URL(HRMS_URL, window.location.origin)
+                              // USE NAVIGATION SDK FOR PROPER CONTEXT PASSING
+                              const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
                               
-                              if (currentUrl.origin === hrmsUrl.origin) {
-                                // Same origin - use router.push
-                                sessionStorage.setItem('hrms_referrer', window.location.href)
-                                router.push(hrmsUrl.pathname || '/hrms')
-                              } else {
-                                // Different origin - use window.location.href
-                                sessionStorage.setItem('hrms_referrer', window.location.href)
-                                window.location.href = HRMS_URL
-                              }
-                            } catch {
-                              console.error('❌ HRMS URL not configured properly')
+                              // Get user role for context
+                              let userRole = 'employee'
+                              try {
+                                const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+                                if (userStr) {
+                                  const user = JSON.parse(userStr)
+                                  userRole = user.role || 'employee'
+                                } else {
+                                  userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+                                }
+                              } catch {}
+                              
+                              // Navigate using SDK - this preserves ACTUAL source URL
+                              await ShellNavigationCoordinator.navigateToMFE(
+                                'hrms',
+                                '/',
+                                {
+                                  userRole,
+                                  metadata: {
+                                    source: 'home_page_feature_card',
+                                    featureName: feature.name,
+                                  },
+                                }
+                              )
+                            } catch (error) {
+                              console.error('❌ Navigation SDK failed, falling back:', error)
+                              // Fallback to direct navigation
+                              window.location.href = HRMS_URL
                             }
                           } else {
                             console.error('❌ HRMS URL not configured properly')

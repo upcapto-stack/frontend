@@ -65,8 +65,8 @@ export function DatePicker({
       <div className="relative">
         <Calendar 
           className={cn(
-            "absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400",
-            !disabled && "cursor-pointer hover:text-gray-600"
+            "absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500",
+            !disabled && "cursor-pointer hover:text-gray-600 dark:hover:text-gray-300"
           )}
           onClick={handleCalendarClick}
         />
@@ -81,7 +81,7 @@ export function DatePicker({
           min={min}
           max={max}
           className={cn(
-            'pl-10 cursor-pointer',
+            'pl-10 cursor-pointer date-input-light dark:date-input-dark',
             error && 'border-red-500 focus:border-red-500 focus:ring-red-500'
           )}
         />

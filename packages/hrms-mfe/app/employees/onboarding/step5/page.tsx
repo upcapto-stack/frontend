@@ -798,7 +798,7 @@ export default function OnboardingStep5Page() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-[#F9FAFB]">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-800 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {/* Header */}
           <div className="mb-6">
@@ -810,17 +810,17 @@ export default function OnboardingStep5Page() {
                 </Button>
               </Link>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#111827] mb-2">Step 5: Review & Submit</h1>
-            <p className="text-[#6B7280]">Review information and complete onboarding process</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Step 5: Review & Submit</h1>
+            <p className="text-gray-600 dark:text-gray-400">Review information and complete onboarding process</p>
           </div>
 
           {/* Progress Bar */}
-          <Card className="mb-6 border-[#E5E7EB]">
+          <Card className="mb-6 border-gray-200 dark:border-gray-700">
             <CardContent className="p-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[#111827] font-medium">Overall Progress</span>
-                  <span className="text-[#2563EB] font-semibold">{progress}%</span>
+                  <span className="text-gray-900 dark:text-gray-100 font-medium">Overall Progress</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-semibold">{progress}%</span>
                 </div>
                 <Progress value={progress} className="h-2" />
               </div>
@@ -831,9 +831,9 @@ export default function OnboardingStep5Page() {
             {/* Main Content */}
             <div className="lg:col-span-2 space-y-6">
               {/* Employee Summary */}
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-xl text-[#111827] flex items-center gap-2">
+                  <CardTitle className="text-xl text-gray-900 dark:text-gray-100 flex items-center gap-2">
                     <User className="w-5 h-5" />
                     Employee Summary
                   </CardTitle>
@@ -841,52 +841,52 @@ export default function OnboardingStep5Page() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Employee ID</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.basicInfo?.employee_id || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Employee ID</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.basicInfo?.employee_id || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Employee Code</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.basicInfo?.code || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Employee Code</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.basicInfo?.code || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Full Name</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.basicInfo?.name || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Full Name</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.basicInfo?.name || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Email</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.basicInfo?.email || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Email</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.basicInfo?.email || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Phone</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.basicInfo?.phone || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Phone</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.basicInfo?.phone || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Designation</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.workDetails?.designation || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Designation</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.workDetails?.designation || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Department</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.workDetails?.department || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Department</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.workDetails?.department || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Store</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.workDetails?.selected_store?.name || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Store</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.workDetails?.selected_store?.name || 'Not set'}</p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Joining Date</Label>
-                      <p className="text-[#111827] font-medium">
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Joining Date</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">
                         {onboardingData.workDetails?.joining_date 
                           ? new Date(onboardingData.workDetails.joining_date).toLocaleDateString()
                           : 'Not set'}
                       </p>
                     </div>
                     <div>
-                      <Label className="text-sm text-[#6B7280]">Status</Label>
-                      <p className="text-[#111827] font-medium">{onboardingData.workDetails?.employee_status || 'Not set'}</p>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Status</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.workDetails?.employee_status || 'Not set'}</p>
                     </div>
                   </div>
                   
-                  <div className="flex gap-2 pt-4 border-t border-[#E5E7EB]">
+                  <div className="flex gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
                     <Button variant="outline" size="sm">Edit Information</Button>
                     <Button variant="outline" size="sm">View All Details</Button>
                   </div>
@@ -894,16 +894,16 @@ export default function OnboardingStep5Page() {
               </Card>
 
               {/* System Access Configuration */}
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-xl text-[#111827] flex items-center gap-2">
+                  <CardTitle className="text-xl text-gray-900 dark:text-gray-100 flex items-center gap-2">
                     <Settings className="w-5 h-5" />
                     System Access Configuration
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-2">
-                    <Label className="text-[#111827]">Create System Account</Label>
+                    <Label className="text-gray-900 dark:text-gray-100">Create System Account</Label>
                     <div className="flex items-center gap-4">
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
@@ -931,14 +931,14 @@ export default function OnboardingStep5Page() {
                   {systemAccess.create_system_account && (
                     <>
                       <div className="space-y-2">
-                        <Label htmlFor="role_name" className="text-[#111827]">
-                          Role Assignment <span className="text-[#EF4444]">*</span>
+                        <Label htmlFor="role_name" className="text-gray-900 dark:text-gray-100">
+                          Role Assignment <span className="text-red-500 dark:text-red-400">*</span>
                         </Label>
                         <Select
                           value={systemAccess.role_name}
                           onValueChange={(value) => handleSystemAccessChange('role_name', value)}
                         >
-                          <SelectTrigger className={errors.role_name ? 'border-[#EF4444]' : ''}>
+                          <SelectTrigger className={errors.role_name ? 'border-red-500 dark:border-red-400' : ''}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -949,15 +949,15 @@ export default function OnboardingStep5Page() {
                             <SelectItem value="employee">Employee</SelectItem>
                           </SelectContent>
                         </Select>
-                        {errors.role_name && <p className="text-sm text-[#EF4444]">{errors.role_name}</p>}
-                        <p className="text-xs text-[#6B7280] mt-1">
+                        {errors.role_name && <p className="text-sm text-red-500 dark:text-red-400">{errors.role_name}</p>}
+                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                           Select one of the 5 core roles. No mapping needed - role is sent directly to backend.
                         </p>
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="default_password" className="text-[#111827]">
-                          Default Password <span className="text-[#EF4444]">*</span>
+                        <Label htmlFor="default_password" className="text-gray-900 dark:text-gray-100">
+                          Default Password <span className="text-red-500 dark:text-red-400">*</span>
                         </Label>
                         <div className="flex gap-2">
                           <Input
@@ -965,7 +965,7 @@ export default function OnboardingStep5Page() {
                             type="password"
                             value={systemAccess.default_password}
                             onChange={(e) => handleSystemAccessChange('default_password', e.target.value)}
-                            className={`flex-1 ${errors.default_password ? 'border-[#EF4444]' : ''}`}
+                            className={`flex-1 ${errors.default_password ? 'border-red-500 dark:border-red-400' : ''}`}
                             placeholder="Enter password"
                           />
                           <Button
@@ -986,8 +986,8 @@ export default function OnboardingStep5Page() {
                             Generate Random
                           </Button>
                         </div>
-                        {errors.default_password && <p className="text-sm text-[#EF4444]">{errors.default_password}</p>}
-                        <div className="text-xs text-[#6B7280] mt-2 space-y-1">
+                        {errors.default_password && <p className="text-sm text-red-500 dark:text-red-400">{errors.default_password}</p>}
+                        <div className="text-xs text-gray-600 dark:text-gray-400 mt-2 space-y-1">
                           <p>Password Requirements:</p>
                           <ul className="list-disc list-inside ml-2">
                             <li>Minimum 8 characters</li>
@@ -1000,7 +1000,7 @@ export default function OnboardingStep5Page() {
                       </div>
 
                       <div className="space-y-2">
-                        <Label className="text-[#111827]">Password Options</Label>
+                        <Label className="text-gray-900 dark:text-gray-100">Password Options</Label>
                         <div className="space-y-2">
                           <div className="flex items-center gap-2">
                             <Checkbox
@@ -1026,11 +1026,11 @@ export default function OnboardingStep5Page() {
                         </div>
                       </div>
 
-                      <div className="space-y-4 pt-4 border-t border-[#E5E7EB]">
-                        <Label className="text-[#111827]">Notification Settings</Label>
+                      <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <Label className="text-gray-900 dark:text-gray-100">Notification Settings</Label>
                         <div className="space-y-3">
                           <div>
-                            <Label className="text-sm text-[#6B7280] mb-2 block">Email Notifications:</Label>
+                            <Label className="text-sm text-gray-600 dark:text-gray-400 mb-2 block">Email Notifications:</Label>
                             <div className="space-y-2 ml-4">
                               {Object.entries(systemAccess.notifications)
                                 .filter(([key]) => key.startsWith('email_'))
@@ -1048,7 +1048,7 @@ export default function OnboardingStep5Page() {
                             </div>
                           </div>
                           <div>
-                            <Label className="text-sm text-[#6B7280] mb-2 block">SMS Notifications:</Label>
+                            <Label className="text-sm text-gray-600 dark:text-gray-400 mb-2 block">SMS Notifications:</Label>
                             <div className="space-y-2 ml-4">
                               {Object.entries(systemAccess.notifications)
                                 .filter(([key]) => key.startsWith('sms_'))
@@ -1089,42 +1089,42 @@ export default function OnboardingStep5Page() {
               </Card>
 
               {/* Validation Summary */}
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-lg text-[#111827]">Validation Summary</CardTitle>
+                  <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Validation Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span className="text-sm text-[#111827]">All required fields filled</span>
+                    <span className="text-sm text-gray-900 dark:text-gray-100">All required fields filled</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span className="text-sm text-[#111827]">Email validation passed</span>
+                    <span className="text-sm text-gray-900 dark:text-gray-100">Email validation passed</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span className="text-sm text-[#111827]">Phone number validation passed</span>
+                    <span className="text-sm text-gray-900 dark:text-gray-100">Phone number validation passed</span>
                   </div>
                   <div className="flex items-center gap-2">
                     {documentCount >= requiredDocCount ? (
                       <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
                     ) : (
-                      <AlertCircle className="w-4 h-4 text-[#F59E0B]" />
+                      <AlertCircle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                     )}
-                    <span className="text-sm text-[#111827]">
+                    <span className="text-sm text-gray-900 dark:text-gray-100">
                       Documents validation: {documentCount}/{requiredDocCount} complete
                     </span>
                   </div>
                   {documentCount < requiredDocCount && (
                     <div className="flex items-center gap-2 ml-6">
-                      <AlertCircle className="w-4 h-4 text-[#F59E0B]" />
-                      <span className="text-sm text-[#F59E0B]">Warning: Some documents pending</span>
+                      <AlertCircle className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+                      <span className="text-sm text-amber-500 dark:text-amber-400">Warning: Some documents pending</span>
                     </div>
                   )}
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                    <span className="text-sm text-[#111827]">System access ready</span>
+                    <span className="text-sm text-gray-900 dark:text-gray-100">System access ready</span>
                   </div>
                 </CardContent>
               </Card>
@@ -1132,9 +1132,9 @@ export default function OnboardingStep5Page() {
 
             {/* Sidebar */}
             <div className="lg:col-span-1 space-y-6">
-              <Card className="border-[#E5E7EB] shadow-sm">
+              <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
-                  <CardTitle className="text-lg text-[#111827]">Onboarding Checklist</CardTitle>
+                  <CardTitle className="text-lg text-gray-900 dark:text-gray-100">Onboarding Checklist</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <div className="flex items-center gap-2">

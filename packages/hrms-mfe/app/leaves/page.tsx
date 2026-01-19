@@ -26,7 +26,7 @@ import {
   FileText,
   ArrowLeft
 } from 'lucide-react'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)

@@ -30,7 +30,7 @@ import {
   Gift,
   Zap
 } from 'lucide-react'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 
 // Helper to get current employee ID
 // Import auth helpers (replaces localStorage reads)

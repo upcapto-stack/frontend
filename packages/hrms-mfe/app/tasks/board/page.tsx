@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label'
 import { jtsClient } from '@/lib/api/jts-client'
 import { safeFetch } from '@/lib/api-utils'
 import type { CreateTaskDto } from '@/lib/types/task.types'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 import { 
   Plus, 
   Filter, 

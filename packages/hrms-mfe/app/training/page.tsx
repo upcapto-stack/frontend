@@ -9,7 +9,7 @@ import { BookOpen, Users, TrendingUp, Award, ArrowLeft } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { trainingApiRequest } from '@/lib/config/training-api-config'
-import { handleBackToShell } from '@/lib/back-navigation'
+import { handleBackToShell } from '@/lib/navigation-helpers'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
