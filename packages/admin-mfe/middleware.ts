@@ -65,11 +65,15 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
     
     // Check if user is super-admin (required for Admin MFE)
     const userRole = user.role || user.userRole
-    const normalizedRole = userRole?.toLowerCase().replace('_', '-')
+    const normalizedRole = userRole?.toLowerCase().replace(/[_\s]/g, '-')
     
-    if (normalizedRole !== 'super-admin') {
+    // Accept both 'super-admin' and 'superadmin' formats
+    if (normalizedRole !== 'super-admin' && normalizedRole !== 'superadmin' && userRole?.toLowerCase() !== 'superadmin') {
+      console.warn(`❌ [Admin MFE] Access denied for role: "${userRole}" (normalized: "${normalizedRole}")`)
       return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
+    
+    console.log(`✅ [Admin MFE] Super admin access granted for role: "${userRole}"`)
     
     return null
   } catch (error) {
@@ -79,7 +83,7 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
 }
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  const { pathname, searchParams } = request.nextUrl
   
   // CRITICAL: Early return for static files and assets
   if (
@@ -90,6 +94,103 @@ export async function middleware(request: NextRequest) {
     pathname === '/manifest.json' ||
     pathname.match(/\.(png|jpg|jpeg|gif|svg|ico|webp|avif|woff|woff2|ttf|eot|css|js)$/i)
   ) {
+    return NextResponse.next()
+  }
+  
+  // CRITICAL: Handle token transfer from URL params
+  // When Shell navigates with token, set cookie and redirect to clean URL
+  const tokenParam = searchParams.get('token')
+  const authCodeParam = searchParams.get('_auth_code')
+  const codeParam = searchParams.get('code')
+  const tokenJustSet = searchParams.get('_token_just_set')
+  const hasAuthParams = searchParams.has('_auth_code') || 
+                        searchParams.has('_nav_ctx') ||
+                        tokenParam ||
+                        codeParam ||
+                        tokenJustSet
+  
+  if (hasAuthParams) {
+    console.log('🔓 [Admin MFE] Auth params detected in URL')
+    
+    // If request came right after token was set, clean URL and proceed
+    if (tokenJustSet) {
+      console.log('✅ [Admin MFE] Token was just set, cleaning URL and proceeding')
+      const cleanUrl = new URL(request.url)
+      cleanUrl.searchParams.delete('_token_just_set')
+      
+      // If there are no other params, redirect to clean URL
+      if (cleanUrl.searchParams.toString() === '') {
+        return NextResponse.redirect(cleanUrl)
+      }
+      
+      // Otherwise, rewrite to clean URL and proceed
+      return NextResponse.rewrite(cleanUrl)
+    }
+    
+    // Extract token from either 'token' or '_auth_code' param
+    const extractedToken = tokenParam || authCodeParam
+    
+    // If token is present in URL params, validate it first before setting cookie
+    if (extractedToken && extractedToken.length > 20 && !extractedToken.includes('mock')) {
+      console.log('🔐 [Admin MFE] Token found in URL params, validating before cookie set')
+      
+      try {
+        // CRITICAL: Validate token BEFORE setting cookie
+        const { validateJWTToken } = await import('@etelios/shared/lib/auth-redirect')
+        const user = await validateJWTToken(extractedToken)
+        
+        if (!user) {
+          console.error('❌ [Admin MFE] Invalid token in URL params')
+          return NextResponse.redirect(getShellLoginUrlSafe(request))
+        }
+        
+        // Check if user is super-admin
+        const userRole = user.role || user.userRole
+        const normalizedRole = userRole?.toLowerCase().replace(/[_\s]/g, '-')
+        
+        if (normalizedRole !== 'super-admin' && normalizedRole !== 'superadmin' && userRole?.toLowerCase() !== 'superadmin') {
+          console.warn(`❌ [Admin MFE] Access denied for role: "${userRole}"`)
+          return NextResponse.redirect(getShellLoginUrlSafe(request))
+        }
+        
+        console.log(`✅ [Admin MFE] Valid super-admin token, role: "${userRole}"`)
+        
+        // Create response with redirect to clean URL
+        const cleanUrl = new URL(request.url)
+        cleanUrl.searchParams.delete('token')
+        cleanUrl.searchParams.delete('code')
+        cleanUrl.searchParams.delete('refreshToken')
+        cleanUrl.searchParams.delete('user')
+        cleanUrl.searchParams.delete('_auth_code')
+        cleanUrl.searchParams.delete('_nav_ctx')
+        
+        // Add a flag to skip validation on next request (cookie is fresh)
+        cleanUrl.searchParams.set('_token_just_set', '1')
+        
+        const response = NextResponse.redirect(cleanUrl)
+        
+        // Set token cookie (non-HttpOnly so client can read, but middleware can also use)
+        const isProduction = process.env.NODE_ENV === 'production'
+        const maxAge = 7 * 24 * 60 * 60 // 7 days
+        
+        response.cookies.set('access_token', extractedToken, {
+          path: '/',
+          maxAge: maxAge,
+          sameSite: 'lax',
+          secure: isProduction,
+          httpOnly: false, // Allow client-side access for API calls
+        })
+        
+        console.log('✅ [Admin MFE] Token cookie set, redirecting to clean URL')
+        return response
+      } catch (error) {
+        console.error('❌ [Admin MFE] Error validating token from URL:', error)
+        return NextResponse.redirect(getShellLoginUrlSafe(request))
+      }
+    }
+    
+    // For other auth params, allow request to proceed
+    console.log('🔓 [Admin MFE] Allowing request with auth params - NavigationContextHandler will process')
     return NextResponse.next()
   }
   

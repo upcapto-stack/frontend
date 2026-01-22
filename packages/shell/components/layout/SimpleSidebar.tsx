@@ -18,6 +18,9 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   const pathname = usePathname()
   const { user } = useAuth()
   
+  // Fix hydration mismatch: wait for client-side mount
+  const [isMounted, setIsMounted] = useState(false)
+  
   // Microservice base URLs - use helper functions to handle relative paths correctly
   // These functions convert relative paths like /hrms to full URLs like http://localhost:3002
   const HRMS_URL = getHRMSUrl()
@@ -56,19 +59,26 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     return null
   }
 
-  // Initialize expanded sections with active section
-  const [expandedSections, setExpandedSections] = useState<string[]>(() => {
-    const activeSection = getActiveSectionId()
-    return activeSection ? [activeSection] : ['dashboard']
-  })
+  // Initialize expanded sections with static default (avoid SSR mismatch)
+  const [expandedSections, setExpandedSections] = useState<string[]>(['dashboard'])
 
-  // Update expanded sections when pathname changes
+  // Set mounted state and update expanded sections after hydration
   useEffect(() => {
+    setIsMounted(true)
     const activeSection = getActiveSectionId()
     if (activeSection) {
       setExpandedSections([activeSection])
     }
-  }, [pathname])
+  }, [])
+
+  // Update expanded sections when pathname changes
+  useEffect(() => {
+    if (!isMounted) return
+    const activeSection = getActiveSectionId()
+    if (activeSection) {
+      setExpandedSections([activeSection])
+    }
+  }, [pathname, isMounted])
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev => 
@@ -606,7 +616,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     return null
   }
 
-  const handleNavigation = (path: string, event?: React.MouseEvent) => {
+  const handleNavigation = async (path: string, event?: React.MouseEvent) => {
     // Prevent default navigation if event is provided
     if (event) {
       event.preventDefault()
@@ -625,130 +635,75 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     const microserviceUrl = getMicroserviceUrl(path)
     
     // Debug logging
-    console.log('🔍 Navigation Debug:', {
+    console.log('🔍 [SimpleSidebar] Navigation Debug:', {
       path,
       microserviceUrl,
       microserviceType,
       HRMS_URL,
-      CRM_URL,
-      INVENTORY_URL,
-      FINANCE_URL,
-      SALES_URL,
       currentOrigin: typeof window !== 'undefined' ? window.location.origin : 'server'
     })
     
-    if (microserviceUrl) {
-      // Microservice route - redirect to full URL (separate app services)
-      // Store referrer for back button navigation (if we know the type)
-      // IMPORTANT: Always store the SHELL dashboard URL, not the current page URL
-      // This ensures back navigation always goes to a valid shell dashboard
-      if (microserviceType) {
-        const referrerKey = `${microserviceType}_referrer`
-        
-        // Get user role to determine correct dashboard URL (uses Zustand store)
-        const { useAuthStore } = require('@etelios/shared/stores')
-        const store = useAuthStore.getState()
-        const userRole = store.user?.role || 'employee'
-        
-        // Determine correct dashboard URL based on role
-        const role = userRole.toLowerCase()
-        let dashboardUrl: string
-        
-        if (role === 'super-admin' || role === 'superadmin') {
-          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-          if (adminMfeUrl && !adminMfeUrl.includes('$(') && !adminMfeUrl.includes('${')) {
-            dashboardUrl = `${adminMfeUrl}/super-admin`
-          } else {
-            dashboardUrl = `${window.location.origin}/tenant-admin`
-          }
-        } else if (role === 'admin' || role === 'tenant-admin') {
-          dashboardUrl = `${window.location.origin}/tenant-admin`
-        } else {
-          // All employees go to unified dashboard
-          dashboardUrl = `${window.location.origin}/dashboard`
-        }
-        
-        // Store the shell dashboard URL (not current page URL)
-        sessionStorage.setItem(referrerKey, dashboardUrl)
-        
-        console.log('✅ Storing shell dashboard URL as referrer:', {
-          referrerKey,
-          dashboardUrl,
-          role,
-          microserviceType
-        })
-      }
-      
-      console.log('✅ Redirecting to microservice:', {
-        path,
-        microserviceType,
-        microserviceUrl,
-        referrerKey: microserviceType ? `${microserviceType}_referrer` : 'none'
-      })
-      
-      // CRITICAL: Add token to HRMS URLs dynamically
-      let finalUrl = microserviceUrl
+    if (microserviceUrl && microserviceType === 'hrms') {
+      // HRMS route - use Navigation SDK for proper context passing
       try {
-        const urlObj = new URL(microserviceUrl)
-        const hrmsUrl = getHRMSUrl()
-        if (hrmsUrl) {
-          const hrmsUrlObj = new URL(hrmsUrl)
-          // If target is HRMS (different origin), add token
-          if (urlObj.origin === hrmsUrlObj.origin) {
-            // Get token from localStorage
-            const token = localStorage.getItem('access_token') || 
-                          localStorage.getItem('accessToken') ||
-                          localStorage.getItem('token')
-            
-            if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
-              // Token exists - add to URL params if not already present
-              if (!urlObj.searchParams.has('token')) {
-                urlObj.searchParams.set('token', token)
-                
-                // Also add user data if available
-                const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-                if (userData && !urlObj.searchParams.has('user')) {
-                  try {
-                    const user = JSON.parse(userData)
-                    const userDataEncoded = btoa(JSON.stringify(user))
-                    urlObj.searchParams.set('user', userDataEncoded)
-                  } catch (e) {
-                    console.warn('[SimpleSidebar] Failed to encode user data:', e)
-                  }
-                }
-                
-                // Also add refresh token if available
-                const refreshToken = localStorage.getItem('refresh_token')
-                if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') && !urlObj.searchParams.has('refreshToken')) {
-                  urlObj.searchParams.set('refreshToken', refreshToken)
-                }
-                
-                finalUrl = urlObj.toString()
-                console.log('✅ [SimpleSidebar] Token added to HRMS URL dynamically')
-              }
-            } else {
-              console.warn('⚠️ [SimpleSidebar] No valid token found in localStorage')
-            }
+        const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
+        
+        // Get user role
+        let userRole = 'employee'
+        try {
+          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+          if (userStr) {
+            const user = JSON.parse(userStr)
+            userRole = user.role || 'employee'
           }
-        }
-      } catch (e) {
-        console.warn('[SimpleSidebar] Failed to add token to URL:', e)
+        } catch {}
+        
+        // Extract clean path from microserviceUrl
+        const urlObj = new URL(microserviceUrl)
+        const targetPath = urlObj.pathname
+        
+        console.log('🚀 [SimpleSidebar] Using Navigation SDK for HRMS:', {
+          path,
+          targetPath,
+          sourceUrl: window.location.href
+        })
+        
+        // Navigate using SDK - preserves actual source URL
+        await ShellNavigationCoordinator.navigateToMFE(
+          'hrms',
+          targetPath,
+          {
+            userRole,
+            metadata: {
+              source: 'simple_sidebar',
+              originalPath: path,
+            },
+          }
+        )
+        onClose()
+        return
+      } catch (error) {
+        console.error('❌ [SimpleSidebar] Navigation SDK failed:', error)
+        // Fall through to old method as fallback
       }
-      
-      // Always use window.location.href for microservice routes (full page navigation)
-      // This ensures we navigate to the correct microservice domain/port
-      window.location.href = finalUrl
+    }
+    
+    if (microserviceUrl) {
+      // Other microservice routes - use direct navigation (old method)
+      console.log('✅ [SimpleSidebar] Direct navigation to microservice:', microserviceUrl)
+      window.location.href = microserviceUrl
       onClose()
       return
     }
     
     // Shell route - use router.push (stays in shell)
-    console.log('📍 Shell route - staying in shell:', path)
+    console.log('📍 [SimpleSidebar] Shell route - staying in shell:', path)
     router.push(path)
     onClose()
   }
 
   // Filter menu items based on user role - only show items user has access to
+  // Use isMounted to prevent hydration mismatch (user comes from localStorage)
   const filteredMenuItems = filterMenuItems(menuItems, user?.role || null)
 
   return (
@@ -787,7 +742,15 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
         {/* Navigation */}
         <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto overflow-x-hidden min-h-0">
-          {filteredMenuItems.map((item) => {
+          {!isMounted ? (
+            // Loading skeleton during initial mount to prevent hydration mismatch
+            <div className="space-y-2 animate-pulse">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-10 bg-gray-200 dark:bg-gray-700 rounded-lg" />
+              ))}
+            </div>
+          ) : (
+            filteredMenuItems.map((item) => {
             const IconComponent = item.icon
             const isItemActive = isActive(item.path)
             const hasChildren = item.items && item.items.length > 0
@@ -874,7 +837,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
                 )}
               </div>
             )
-          })}
+          }))}
         </nav>
 
         {/* Footer */}

@@ -37,6 +37,14 @@ interface Employee {
   doj?: string
 }
 
+// Helper function to validate token
+const isValidToken = (token: string | null | undefined): boolean => {
+  if (!token) return false
+  if (token.length <= 20) return false
+  if (token.includes('mock') || token.startsWith('mock-')) return false
+  return true
+}
+
 export default function EmployeeManagementPage() {
   const isAuthReady = useAuthReady() // Wait for auth store to be ready
   const { setAuth } = useAuthStore()
@@ -231,13 +239,7 @@ export default function EmployeeManagementPage() {
       const store = useAuthStore.getState()
       const tokenFromStore = store.token
       
-      const isValidToken = (token: string | null) => {
-        if (!token) return false
-        if (token.length <= 20) return false
-        if (token.includes('mock') || token.startsWith('mock-')) return false
-        return true
-      }
-      
+      // Use component-level isValidToken helper
       const hasValidToken = isValidToken(tokenFromStorage) || isValidToken(tokenFromStore)
       
       if (hasValidToken) {

@@ -258,9 +258,30 @@ apiClient.interceptors.request.use(async (config) => {
             allHeaders: Object.keys(config.headers || {})
         });
     }
-    // Add tenant context from store
+    // SECURITY: Enforce tenant context (FAIL-FAST)
     const user = store.user;
-    if (user?.tenantId) {
+    const requestUrl = config.url || '';
+    // Exempted endpoints (auth endpoints don't require tenant)
+    const isExemptEndpoint = requestUrl.includes('/auth/login') ||
+        requestUrl.includes('/auth/register') ||
+        requestUrl.includes('/auth/refresh') ||
+        requestUrl.includes('/auth/logout') ||
+        requestUrl.includes('/auth/forgot-password') ||
+        requestUrl.includes('/auth/reset-password');
+    // CRITICAL: All non-exempt endpoints MUST have tenant context
+    if (!isExemptEndpoint) {
+        if (!user?.tenantId) {
+            console.error('❌ [api-client] SECURITY: API call blocked - no tenant context', {
+                url: requestUrl,
+                user: user ? `${user.email} (${user.id})` : 'null',
+                tenantId: user?.tenantId || 'MISSING',
+                token: store.token ? 'present' : 'missing',
+            });
+            throw new Error(`TENANT_REQUIRED: Cannot make API call without tenant context. ` +
+                `URL: ${requestUrl}. ` +
+                `This is a security error - all tenant-specific APIs require tenantId.`);
+        }
+        // Set tenant header
         config.headers['X-Tenant-Id'] = user.tenantId;
     }
     // Add idempotency key for POST/PUT/PATCH

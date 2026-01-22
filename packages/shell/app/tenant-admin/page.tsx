@@ -467,38 +467,61 @@ export default function TenantAdminDashboard() {
   const handleRouteClick = async (route: string) => {
     const microserviceUrl = getMicroserviceUrl(route)
     if (microserviceUrl) {
-      // Check if it's HRMS URL - use Navigation SDK
-      if (microserviceUrl.includes('/hr') || microserviceUrl.includes('hrms') || route.startsWith('/hr') || route.startsWith('/attendance') || route.startsWith('/leaves')) {
+      // Determine target module
+      let targetModule: 'hrms' | 'admin' | 'crm' | 'financial' | 'inventory' | 'sales' = 'hrms'
+      let targetPath = route
+      
+      // Check if it's a microservice URL
+      if (microserviceUrl.includes('/hr') || microserviceUrl.includes('hrms') || route.startsWith('/hr') || route.startsWith('/attendance') || route.startsWith('/leaves') || route.startsWith('/employees') || route.startsWith('/payroll')) {
+        targetModule = 'hrms'
+        targetPath = route.startsWith('/hr') ? route.substring(3) : route
+      } else if (microserviceUrl.includes('admin') || route.startsWith('/admin') || route.startsWith('/settings') || route.startsWith('/security') || route.startsWith('/system') || route.startsWith('/tenant') || route.startsWith('/super-admin')) {
+        targetModule = 'admin'
+        targetPath = route.startsWith('/admin') ? route.substring(6) : route
+      } else if (route.startsWith('/crm') || route.startsWith('/optical') || route.startsWith('/medical')) {
+        targetModule = 'crm'
+        targetPath = route.startsWith('/crm') ? route.substring(4) : route
+      } else if (route.startsWith('/financial') || route.startsWith('/finance') || route.startsWith('/expenses')) {
+        targetModule = 'financial'
+        targetPath = route
+      } else if (route.startsWith('/inventory') || route.startsWith('/purchase') || route.startsWith('/assets')) {
+        targetModule = 'inventory'
+        targetPath = route
+      } else if (route.startsWith('/sales') || route.startsWith('/pos') || route.startsWith('/orders')) {
+        targetModule = 'sales'
+        targetPath = route
+      }
+      
+      // Use Navigation SDK for cross-MFE navigation
+      try {
+        const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
+        
+        // Get user role
+        let userRole = 'employee'
         try {
-          const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
-          
-          // Get user role
-          let userRole = 'employee'
-          try {
-            const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-            if (userStr) {
-              const user = JSON.parse(userStr)
-              userRole = user.role || 'employee'
-            }
-          } catch {}
-          
-          // Navigate using SDK - preserves actual source URL
-          await ShellNavigationCoordinator.navigateToMFE(
-            'hrms',
-            route.startsWith('/hr') ? route.substring(3) : '/',
-            {
-              userRole,
-              metadata: {
-                source: 'tenant_admin_quick_action',
-                route,
-              },
-            }
-          )
-          return // Exit early - SDK handles navigation
-        } catch (error) {
-          console.error('❌ Navigation SDK failed:', error)
-          // Fallback to old method below
-        }
+          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+          if (userStr) {
+            const user = JSON.parse(userStr)
+            userRole = user.role || 'employee'
+          }
+        } catch {}
+        
+        // Navigate using SDK - preserves actual source URL and adds token
+        await ShellNavigationCoordinator.navigateToMFE(
+          targetModule,
+          targetPath,
+          {
+            userRole,
+            metadata: {
+              source: 'tenant_admin_quick_action',
+              route,
+            },
+          }
+        )
+        return // Exit early - SDK handles navigation
+      } catch (error) {
+        console.error('❌ Navigation SDK failed:', error)
+        // Fallback to old method below
       }
       
       // CRITICAL: Add token to HRMS URLs dynamically

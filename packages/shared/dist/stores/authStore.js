@@ -1,13 +1,20 @@
 /**
- * Unified Auth Store
- * Centralized authentication state management using Zustand
+ * SECURITY-HARDENED AUTH STORE
+ *
+ * Multi-tenant authentication state management with STRICT tenant isolation.
+ *
+ * SECURITY GUARANTEES:
+ * - TenantId ALWAYS derived from JWT token (never localStorage/email)
+ * - User cannot exist without tenantId (except super-admin)
+ * - Token is single source of truth
+ * - Rehydration validates tenant consistency
+ * - Mock tokens are rejected
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { resolveTenantSafe } from '../lib/tenant-resolver';
 export const useAuthStore = create()(persist((set, get) => {
-    // PERFORMANCE: Synchronous bootstrap from localStorage
-    // This runs immediately on store creation (before React hydration)
-    // Provides instant isReady=true when valid auth exists
+    // SECURITY: Synchronous bootstrap with tenant validation
     let initialIsReady = false;
     let initialAuth = {};
     if (typeof window !== 'undefined') {
@@ -15,7 +22,7 @@ export const useAuthStore = create()(persist((set, get) => {
             const storedToken = localStorage.getItem('access_token');
             const storedRefreshToken = localStorage.getItem('refresh_token');
             const storedUser = localStorage.getItem('user_data');
-            // Validate tokens are not mock
+            // Validate token is not mock
             const hasValidToken = storedToken &&
                 !storedToken.includes('mock') &&
                 !storedToken.startsWith('mock-') &&
@@ -26,9 +33,21 @@ export const useAuthStore = create()(persist((set, get) => {
             // If valid auth exists, bootstrap immediately
             if (hasValidToken && storedUser) {
                 try {
-                    const user = JSON.parse(storedUser);
-                    // Validate user is not mock
-                    if (user && user.id && user.id !== '1' && user.email !== 'admin@etelios.com') {
+                    const userFromStorage = JSON.parse(storedUser);
+                    // SECURITY: Derive tenant from token, NOT from localStorage
+                    const tenantInfo = resolveTenantSafe(storedToken);
+                    if (tenantInfo && userFromStorage && userFromStorage.id && userFromStorage.id !== '1') {
+                        // Build user object with token-derived tenantId
+                        const user = {
+                            id: userFromStorage.id,
+                            email: userFromStorage.email || tenantInfo.userEmail,
+                            name: userFromStorage.name || '',
+                            role: userFromStorage.role || '',
+                            permissions: userFromStorage.permissions || [],
+                            tenantId: tenantInfo.tenantId, // ✅ From token only
+                            avatar: userFromStorage.avatar,
+                            lastLogin: userFromStorage.lastLogin,
+                        };
                         initialAuth = {
                             user,
                             token: storedToken,
@@ -39,7 +58,8 @@ export const useAuthStore = create()(persist((set, get) => {
                     }
                 }
                 catch (e) {
-                    // Invalid JSON, ignore
+                    // Invalid data, ignore
+                    console.warn('[authStore] Bootstrap failed:', e);
                 }
             }
         }
@@ -53,23 +73,21 @@ export const useAuthStore = create()(persist((set, get) => {
         refreshToken: initialAuth.refreshToken || null,
         isAuthenticated: initialAuth.isAuthenticated || false,
         loading: false,
-        isReady: initialIsReady, // ✅ Set immediately if valid auth exists
+        isReady: initialIsReady,
         setUser: (user) => set({ user, isAuthenticated: true }),
         setToken: (token) => {
             set({ token });
-            // Also update localStorage for backward compatibility
             if (typeof window !== 'undefined') {
                 localStorage.setItem('access_token', token);
             }
         },
         setRefreshToken: (refreshToken) => {
-            // CRITICAL: Reject mock refresh tokens
+            // Reject mock tokens
             if (refreshToken && (refreshToken.includes('mock') || refreshToken.startsWith('mock-'))) {
-                console.warn('⚠️ [authStore] Mock refresh token rejected:', refreshToken.substring(0, 30));
-                return; // Don't store mock tokens
+                console.warn('⚠️ [authStore] Mock refresh token rejected');
+                return;
             }
             set({ refreshToken });
-            // Also update localStorage for backward compatibility
             if (typeof window !== 'undefined') {
                 localStorage.setItem('refresh_token', refreshToken);
             }
@@ -81,17 +99,28 @@ export const useAuthStore = create()(persist((set, get) => {
                 return;
             }
             if (refreshToken && (refreshToken.includes('mock') || refreshToken.startsWith('mock-'))) {
-                console.warn('⚠️ [authStore] Mock refresh token rejected:', refreshToken.substring(0, 30));
-                refreshToken = ''; // Clear mock refresh token
+                console.warn('⚠️ [authStore] Mock refresh token rejected');
+                refreshToken = '';
             }
+            // SECURITY: Derive tenant from token
+            const tenantInfo = resolveTenantSafe(token);
+            if (!tenantInfo) {
+                console.error('❌ [authStore] Cannot set auth: Failed to resolve tenant from token');
+                return;
+            }
+            // SECURITY: Override user.tenantId with token-derived value
+            const secureUser = {
+                ...user,
+                tenantId: tenantInfo.tenantId, // ✅ Token is source of truth
+            };
             set({
-                user,
+                user: secureUser,
                 token,
                 refreshToken,
                 isAuthenticated: true,
-                isReady: true // CRITICAL FIX: Mark as ready immediately on login
+                isReady: true
             });
-            // Also update localStorage for backward compatibility
+            // Update localStorage
             if (typeof window !== 'undefined') {
                 localStorage.setItem('access_token', token);
                 if (refreshToken) {
@@ -100,7 +129,7 @@ export const useAuthStore = create()(persist((set, get) => {
                 else {
                     localStorage.removeItem('refresh_token');
                 }
-                localStorage.setItem('user_data', JSON.stringify(user));
+                localStorage.setItem('user_data', JSON.stringify(secureUser));
             }
         },
         logout: () => {
@@ -110,7 +139,6 @@ export const useAuthStore = create()(persist((set, get) => {
                 refreshToken: null,
                 isAuthenticated: false
             });
-            // Also clear localStorage for backward compatibility
             if (typeof window !== 'undefined') {
                 localStorage.removeItem('access_token');
                 localStorage.removeItem('refresh_token');
@@ -118,7 +146,6 @@ export const useAuthStore = create()(persist((set, get) => {
             }
         },
         setLoading: (loading) => set({ loading }),
-        // NEW: Wait for auth to be ready (hydration complete)
         waitForAuth: async () => {
             const state = get();
             if (state.isReady)
@@ -132,7 +159,6 @@ export const useAuthStore = create()(persist((set, get) => {
                 });
             });
         },
-        // NEW: Normalize role for case-insensitive comparison
         normalizeRole: (role) => {
             if (!role)
                 return null;
@@ -141,67 +167,103 @@ export const useAuthStore = create()(persist((set, get) => {
     };
 }, {
     name: 'auth-storage',
-    // Only persist user and tokens, not loading state
     partialize: (state) => ({
         user: state.user,
         token: state.token,
         refreshToken: state.refreshToken,
         isAuthenticated: state.isAuthenticated,
     }),
-    // CRITICAL FIX: Merge function prevents stale localStorage from overwriting fresh state
     merge: (persistedState, currentState) => {
-        // If current state has auth data (from fresh login), prefer it over persisted
+        // Fresh login state takes priority
         if (currentState.isAuthenticated && currentState.user && currentState.token) {
             console.log('✅ [authStore] Fresh login state detected, skipping rehydration');
-            return currentState; // Use fresh state, ignore persisted
+            return currentState;
         }
-        // Otherwise, use persisted state (for page refresh)
         return { ...currentState, ...persistedState };
     },
-    // PERFORMANCE OPTIMIZATION: Fast rehydration with synchronous bootstrap
-    // This runs immediately on client-side, before React hydration
-    // Zustand persist middleware runs synchronously for localStorage reads
     onRehydrateStorage: () => (state) => {
         if (state && typeof window !== 'undefined') {
-            // Clean mock refresh token
+            // Clean mock tokens
             if (state.refreshToken && (state.refreshToken.includes('mock') || state.refreshToken.startsWith('mock-'))) {
-                console.warn('⚠️ [authStore] Cleaning mock refresh token on rehydrate:', state.refreshToken.substring(0, 30));
+                console.warn('⚠️ [authStore] Cleaning mock refresh token');
                 state.refreshToken = null;
                 localStorage.removeItem('refresh_token');
-                localStorage.removeItem('refreshToken');
             }
-            // Clean mock access token
             if (state.token && (state.token.includes('mock') || state.token.startsWith('mock-'))) {
-                console.warn('⚠️ [authStore] Cleaning mock access token on rehydrate');
+                console.warn('⚠️ [authStore] Cleaning mock access token');
                 state.token = null;
-                localStorage.removeItem('access_token');
-                localStorage.removeItem('accessToken');
-            }
-            // Clean mock user data
-            if (state.user && state.user.id === '1' && state.user.email === 'admin@etelios.com' && state.user.role === 'employee') {
-                console.warn('⚠️ [authStore] Cleaning mock user data on rehydrate');
                 state.user = null;
                 state.isAuthenticated = false;
+                localStorage.removeItem('access_token');
                 localStorage.removeItem('user_data');
             }
-            // PERFORMANCE: Mark ready immediately after rehydration
-            // This is fallback if bootstrap didn't set it
+            // SECURITY: Validate tenant consistency
+            if (state.token && state.user) {
+                const tenantInfo = resolveTenantSafe(state.token);
+                if (!tenantInfo) {
+                    // Try to decode token manually to check if it's a super-admin
+                    let isSuperAdmin = false;
+                    try {
+                        const parts = state.token.split('.');
+                        if (parts.length === 3) {
+                            const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+                            const role = payload.role?.toLowerCase().replace(/[-_]/g, '');
+                            isSuperAdmin = role === 'superadmin' || role === 'platformowner';
+                        }
+                    }
+                    catch (e) {
+                        // Token decode failed, continue with normal error handling
+                    }
+                    if (isSuperAdmin && state.user.role?.toLowerCase().includes('super')) {
+                        // Super-admin without tenantId - allow but warn
+                        console.warn('⚠️ [authStore] Super-admin token missing tenantId - this is expected for platform admins');
+                        console.warn('⚠️ [authStore] Backend should add tenantId to all tokens for consistency');
+                        // Allow super-admin to proceed
+                        state.isReady = true;
+                    }
+                    else {
+                        // Regular user missing tenantId - token was issued before backend fix
+                        console.error('❌ [authStore] Rehydration failed: Cannot resolve tenant from token');
+                        console.warn('⚠️ [authStore] This usually means the token was issued before backend multi-tenant security update.');
+                        console.warn('⚠️ [authStore] User needs to logout and login again to get a new token with tenantId.');
+                        // Clear auth state but don't force redirect (let TenantProvider handle it)
+                        state.token = null;
+                        state.user = null;
+                        state.isAuthenticated = false;
+                        state.isReady = true; // Mark as ready so app can render error UI
+                        // Clear localStorage
+                        if (typeof window !== 'undefined') {
+                            localStorage.removeItem('access_token');
+                            localStorage.removeItem('refresh_token');
+                            localStorage.removeItem('user_data');
+                        }
+                    }
+                }
+                else if (state.user.tenantId !== tenantInfo.tenantId) {
+                    console.error('❌ [authStore] SECURITY: Tenant mismatch detected! Token:', tenantInfo.tenantId, 'User:', state.user.tenantId);
+                    // Force logout on tenant mismatch
+                    state.token = null;
+                    state.user = null;
+                    state.isAuthenticated = false;
+                    if (typeof window !== 'undefined') {
+                        localStorage.clear();
+                        window.location.href = '/auth/login';
+                    }
+                }
+            }
             if (!state.isReady) {
                 state.isReady = true;
             }
-            // Log for debugging
             if (state.isAuthenticated && state.user && state.token) {
-                console.log('⚡ [authStore] Fast rehydration: Valid auth restored, isReady=true');
+                console.log('⚡ [authStore] Secure rehydration: Tenant-validated auth restored');
             }
         }
         else if (state) {
-            // Server-side: mark as ready immediately
             state.isReady = true;
         }
     },
 }));
 // Helper hook for backward compatibility
-// Note: Primary useAuth export is in hooks/useAuth.ts
 export function useAuth() {
     const store = useAuthStore();
     return {

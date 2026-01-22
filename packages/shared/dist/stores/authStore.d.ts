@@ -1,6 +1,14 @@
 /**
- * Unified Auth Store
- * Centralized authentication state management using Zustand
+ * SECURITY-HARDENED AUTH STORE
+ *
+ * Multi-tenant authentication state management with STRICT tenant isolation.
+ *
+ * SECURITY GUARANTEES:
+ * - TenantId ALWAYS derived from JWT token (never localStorage/email)
+ * - User cannot exist without tenantId (except super-admin)
+ * - Token is single source of truth
+ * - Rehydration validates tenant consistency
+ * - Mock tokens are rejected
  */
 export interface User {
     id: string;
@@ -8,7 +16,7 @@ export interface User {
     name: string;
     role: string;
     permissions: string[];
-    tenantId?: string;
+    tenantId: string;
     avatar?: string;
     lastLogin?: string;
 }

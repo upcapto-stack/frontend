@@ -5,6 +5,7 @@ import './globals.css'
 import { GlobalThemeProvider } from '@/components/GlobalThemeProvider'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { NavigationContextHandler } from '@/components/NavigationContextHandler'
+import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
 
 export const metadata: Metadata = {
   title: 'Etelios ERP - FINANCIAL Module',
@@ -22,10 +23,12 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <NavigationContextHandler />
         </Suspense>
-        <GlobalThemeProvider>
-          <HiddenAdminAccess />
-          {children}
-        </GlobalThemeProvider>
+        <TenantProvider allowSuperAdminWithoutTenant={false}>
+          <GlobalThemeProvider>
+            <HiddenAdminAccess />
+            {children}
+          </GlobalThemeProvider>
+        </TenantProvider>
       </body>
     </html>
   )

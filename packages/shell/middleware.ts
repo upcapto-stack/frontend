@@ -53,6 +53,11 @@ const roleRoutes = {
     '/medical', '/optical', '/prescriptions', '/qsr', '/grocery', '/catalog', '/procurement', '/notifications',
     '/monitoring', '/storefront', '/attendance', '/documents', '/settings'
   ],
+  'superadmin': [ // Alternative format
+    '/super-admin', '/admin', '/tenant-admin', '/dashboard', '/hr', '/financial', '/inventory', '/sales', '/crm',
+    '/medical', '/optical', '/prescriptions', '/qsr', '/grocery', '/catalog', '/procurement', '/notifications',
+    '/monitoring', '/storefront', '/attendance', '/documents', '/settings'
+  ],
   'admin': [
     '/tenant-admin', '/dashboard', '/admin', '/hr', '/financial', '/inventory', '/sales', '/crm',
     '/medical', '/optical', '/prescriptions', '/qsr', '/grocery', '/catalog', '/procurement', '/notifications',
@@ -90,6 +95,7 @@ const publicRoutes = [
   '/auth/register',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/auth/change-password',
   '/login',
   '/register',
   '/forgot-password',
@@ -267,12 +273,20 @@ export async function middleware(request: NextRequest) {
     }
     
     // Check role-based access
-    const allowedRoutes = roleRoutes[user.role as keyof typeof roleRoutes] || []
+    // Normalize role name to handle different formats (super-admin, superadmin, SUPER_ADMIN, etc.)
+    const normalizedRole = user.role?.toLowerCase().replace(/[_\s]/g, '-') || ''
+    console.log(`🔍 [Middleware] User role: "${user.role}" → Normalized: "${normalizedRole}"`)
+    
+    const allowedRoutes = roleRoutes[normalizedRole as keyof typeof roleRoutes] || 
+                          roleRoutes[user.role as keyof typeof roleRoutes] || []
     
     if (allowedRoutes.length === 0) {
-      console.warn(`No routes defined for role: ${user.role}`)
+      console.warn(`❌ No routes defined for role: "${user.role}" (normalized: "${normalizedRole}")`)
+      console.warn(`Available roles:`, Object.keys(roleRoutes))
       return NextResponse.redirect(new URL('/access-denied', request.url))
     }
+    
+    console.log(`✅ [Middleware] Role "${normalizedRole}" has ${allowedRoutes.length} allowed routes`)
     
     // Check if user has access to the requested route
     const hasAccess = allowedRoutes.some(route => {

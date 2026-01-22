@@ -7,6 +7,7 @@ import { ServiceWorkerRegistration } from './components/ServiceWorkerRegistratio
 import { NotificationProvider } from '@/context/NotificationContext'
 import { QueryProvider } from './providers/QueryProvider'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
+import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
 
 // Shell is an authenticated app; pages and API routes depend on request cookies/headers.
 // Marking the root layout as dynamic prevents Next.js from attempting static generation
@@ -59,14 +60,16 @@ export default function RootLayout({
       <body suppressHydrationWarning className={poppins.className}>
         <ServiceWorkerRegistration />
         <ErrorBoundary>
-          <QueryProvider>
-            <ThemeProvider>
-              <NotificationProvider>
-                <HiddenAdminAccess />
-                {children}
-              </NotificationProvider>
-            </ThemeProvider>
-          </QueryProvider>
+          <TenantProvider allowSuperAdminWithoutTenant={true}>
+            <QueryProvider>
+              <ThemeProvider>
+                <NotificationProvider>
+                  <HiddenAdminAccess />
+                  {children}
+                </NotificationProvider>
+              </ThemeProvider>
+            </QueryProvider>
+          </TenantProvider>
         </ErrorBoundary>
       </body>
     </html>

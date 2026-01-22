@@ -23,6 +23,9 @@ function parseArgs() {
 }
 
 async function main() {
+  // CRITICAL: Disable SSL verification for self-signed certificates (development only!)
+  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+  
   const args = parseArgs()
   const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL
   if (!apiBase) {

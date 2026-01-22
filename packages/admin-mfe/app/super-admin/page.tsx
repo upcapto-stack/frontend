@@ -162,13 +162,17 @@ export default function SuperAdminDashboard() {
   }
 
   const handleViewTenant = (tenant: Tenant) => {
-    router.push(`/platform/companies/${tenant.id}/overview`)
+    // CRITICAL: Use domain (tenantId) for routing, not MongoDB _id
+    const tenantId = tenant.domain || tenant.subdomain || tenant.id
+    console.log('🔍 [Super Admin] Navigating to tenant:', tenantId, '(domain:', tenant.domain, ', id:', tenant.id, ')')
+    router.push(`/platform/companies/${tenantId}/overview`)
   }
 
   const handleEditTenant = (tenant: Tenant) => {
     // REMOVED: Platform Admin cannot edit tenant details
     // Tenant details editing is tenant-operational
-    router.push(`/platform/companies/${tenant.id}/overview`)
+    const tenantId = tenant.domain || tenant.subdomain || tenant.id
+    router.push(`/platform/companies/${tenantId}/overview`)
   }
 
   const handleDeleteTenant = async (tenant: Tenant) => {

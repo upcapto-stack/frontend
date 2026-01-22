@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getHrApiUrl } from '@/lib/api-config-helper'
-import { getAuthHeader, createFetchOptions, handleApiError } from '@/lib/api-route-helpers'
+import { getAuthHeader, createFetchOptions, handleApiError, validateTenantHeader } from '@/lib/api-route-helpers'
 
 // API Configuration - Helper function called at runtime (not module level)
 
@@ -9,6 +9,13 @@ import { getAuthHeader, createFetchOptions, handleApiError } from '@/lib/api-rou
  * Proxies to backend API
  */
 export async function POST(request: NextRequest) {
+  // SECURITY: Validate tenant header
+  const validationError = validateTenantHeader(request, { 
+    requireTenant: true, 
+    allowSuperAdminWithoutTenant: false 
+  })
+  if (validationError) return validationError
+  
   // Declare variables outside try block so they're accessible in catch block
   let HR_API_URL: string
   let backendUrl: string
@@ -156,6 +163,13 @@ export async function POST(request: NextRequest) {
  * Proxies to backend API
  */
 export async function GET(request: NextRequest) {
+  // SECURITY: Validate tenant header
+  const validationError = validateTenantHeader(request, { 
+    requireTenant: true, 
+    allowSuperAdminWithoutTenant: false 
+  })
+  if (validationError) return validationError
+  
   // Declare variables outside try block so they're accessible in catch block
   let HR_API_URL: string
   let url: string

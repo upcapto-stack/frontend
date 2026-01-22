@@ -111,6 +111,11 @@ export async function POST(request: NextRequest) {
             }
           }
           
+          // SECURITY: TenantId MUST come from JWT token, not from backend response
+          // The authStore will derive tenant from token via tenant-resolver
+          // This ensures single source of truth and prevents tenant spoofing
+          console.log('✅ Login successful - tenant will be derived from JWT token')
+          
           // Validate that we have the required fields
           if (!authResponse.user || !authResponse.accessToken) {
             console.error('❌ Invalid response format - missing user or accessToken')
@@ -219,21 +224,29 @@ export async function POST(request: NextRequest) {
             redirectPath: redirectPath,
             accessToken: authResponse.accessToken, // Include token for client-side storage
             refreshToken: authResponse.refreshToken, // Include refresh token
+            mustChangePassword: authResponse.user.mustChangePassword || result.data?.mustChangePassword || result.mustChangePassword,
+            passwordTemporary: authResponse.user.passwordTemporary || result.data?.passwordTemporary || result.passwordTemporary,
             user: {
               id: authResponse.user.id || authResponse.user._id,
               email: authResponse.user.email,
               role: authResponse.user.role,
-              name: authResponse.user.name || authResponse.user.fullName
+              name: authResponse.user.name || authResponse.user.fullName,
+              mustChangePassword: authResponse.user.mustChangePassword,
+              passwordTemporary: authResponse.user.passwordTemporary
             },
             data: {
               user: {
                 id: authResponse.user.id || authResponse.user._id,
                 email: authResponse.user.email,
                 role: authResponse.user.role,
-                name: authResponse.user.name || authResponse.user.fullName
+                name: authResponse.user.name || authResponse.user.fullName,
+                mustChangePassword: authResponse.user.mustChangePassword,
+                passwordTemporary: authResponse.user.passwordTemporary
               },
               accessToken: authResponse.accessToken,
-              refreshToken: authResponse.refreshToken
+              refreshToken: authResponse.refreshToken,
+              mustChangePassword: authResponse.user.mustChangePassword || result.data?.mustChangePassword || result.mustChangePassword,
+              passwordTemporary: authResponse.user.passwordTemporary || result.data?.passwordTemporary || result.passwordTemporary
             }
           })
           

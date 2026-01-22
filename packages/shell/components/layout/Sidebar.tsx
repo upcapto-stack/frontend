@@ -7,7 +7,7 @@ import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, 
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
-import { buildHRMSUrlWithToken } from '../../lib/microservice-urls-with-token'
+// Removed: buildHRMSUrlWithToken - now using Navigation SDK with clean paths
 
 interface SidebarProps {
   isOpen: boolean
@@ -19,6 +19,7 @@ interface MenuItem {
   label: string
   icon: React.ComponentType<any>
   href?: string
+  mfeRoute?: string  // Clean route path for Navigation SDK
   children?: MenuItem[]
   badge?: string
   badgeColor?: string
@@ -198,13 +199,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'attendance',
       label: 'Attendance',
       icon: Clock,
-      href: buildHRMSUrlWithToken('/attendance')
+      href: `${HRMS_URL}/attendance`,
+      mfeRoute: '/attendance'
     },
     {
       id: 'leaves',
       label: 'Leaves',
       icon: Calendar,
-      href: buildHRMSUrlWithToken('/leaves')
+      href: `${HRMS_URL}/leaves`,
+      mfeRoute: '/leaves'
     },
     {
       id: 'store',
@@ -215,7 +218,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
         { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
         { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
-        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildHRMSUrlWithToken( '/stores') }
+        { id: 'store-staff', label: 'Store Staff', icon: Users, href: `${HRMS_URL}/stores`, mfeRoute: '/stores' }
       ]
     }
   ]
@@ -232,25 +235,27 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'attendance',
       label: 'Attendance',
       icon: Clock,
-      href: buildHRMSUrlWithToken('/attendance?view=employee')
+      href: `${HRMS_URL}/attendance?view=employee`,
+      mfeRoute: '/attendance?view=employee'
     },
     {
       id: 'leaves',
       label: 'Leaves',
       icon: Calendar,
-      href: buildHRMSUrlWithToken('/leaves?view=employee')
+      href: `${HRMS_URL}/leaves?view=employee`,
+      mfeRoute: '/leaves?view=employee'
     },
     {
       id: 'jts',
       label: 'JTS - Jobs & Performance',
       icon: Target,
       children: [
-        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildHRMSUrlWithToken('/tasks?view=employee') },
-        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildHRMSUrlWithToken('/tasks/board?view=employee') },
-        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildHRMSUrlWithToken('/performance/me') },
-        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildHRMSUrlWithToken('/tasks/reviews?view=employee') },
-        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildHRMSUrlWithToken('/sla/alerts?view=employee') },
-        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildHRMSUrlWithToken('/tasks/analytics?view=employee') }
+        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: `${HRMS_URL}/tasks?view=employee`, mfeRoute: '/tasks?view=employee' },
+        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: `${HRMS_URL}/tasks/board?view=employee`, mfeRoute: '/tasks/board?view=employee' },
+        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: `${HRMS_URL}/performance/me`, mfeRoute: '/performance/me' },
+        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: `${HRMS_URL}/tasks/reviews?view=employee`, mfeRoute: '/tasks/reviews?view=employee' },
+        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: `${HRMS_URL}/sla/alerts?view=employee`, mfeRoute: '/sla/alerts?view=employee' },
+        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: `${HRMS_URL}/tasks/analytics?view=employee`, mfeRoute: '/tasks/analytics?view=employee' }
       ]
     },
     {
@@ -258,8 +263,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'Payroll',
       icon: DollarSign,
       children: [
-        { id: 'payroll-dashboard', label: 'Payroll Dashboard', icon: BarChart3, href: buildHRMSUrlWithToken('/payroll?view=employee') },
-        { id: 'payslips', label: 'My Payslips', icon: FileText, href: buildHRMSUrlWithToken('/payroll/payslips?view=employee') },
+        { id: 'payroll-dashboard', label: 'Payroll Dashboard', icon: BarChart3, href: `${HRMS_URL}/payroll?view=employee`, mfeRoute: '/payroll?view=employee' },
+        { id: 'payslips', label: 'My Payslips', icon: FileText, href: `${HRMS_URL}/payroll/payslips?view=employee`, mfeRoute: '/payroll/payslips?view=employee' },
         { id: 'expenses', label: 'Expenses', icon: Receipt, href: buildMicroserviceUrl(FINANCIAL_URL, '/expenses?view=employee') }
       ]
     },
@@ -267,7 +272,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'training',
       label: 'Training',
       icon: GraduationCap,
-      href: buildHRMSUrlWithToken('/training?view=employee')
+      href: `${HRMS_URL}/training?view=employee`,
+      mfeRoute: '/training?view=employee'
     },
     {
       id: 'documents',
@@ -296,20 +302,20 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'HR Management',
       icon: Users,
       children: [
-        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: buildHRMSUrlWithToken( '/') },
-        { id: 'employees', label: 'Employees', icon: Users, href: buildHRMSUrlWithToken( '/employees') },
-        { id: 'stores', label: 'Stores', icon: Building2, href: buildHRMSUrlWithToken( '/stores') },
+        { id: 'hr-dashboard', label: 'HR Dashboard', icon: BarChart3, href: `${HRMS_URL}/`, mfeRoute: '/' },
+        { id: 'employees', label: 'Employees', icon: Users, href: `${HRMS_URL}/employees`, mfeRoute: '/employees' },
+        { id: 'stores', label: 'Stores', icon: Building2, href: `${HRMS_URL}/stores`, mfeRoute: '/stores' },
         { id: 'store-dashboard', label: 'Store Dashboard', icon: Store, href: '/store-dashboard' },
-        { id: 'attendance', label: 'Attendance', icon: Clock, href: buildHRMSUrlWithToken( '/attendance') },
-        { id: 'geofencing', label: 'Geofencing', icon: Target, href: buildHRMSUrlWithToken( '/geofencing') },
-        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: buildHRMSUrlWithToken( '/payroll') },
-        { id: 'deductions', label: 'Deductions', icon: MinusCircle, href: buildHRMSUrlWithToken( '/payroll/deductions/manage') },
-        { id: 'payslips', label: 'Payslips', icon: FileText, href: buildHRMSUrlWithToken( '/payslips') },
-        { id: 'performance', label: 'Performance', icon: Target, href: buildHRMSUrlWithToken( '/performance') },
-        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: buildHRMSUrlWithToken( '/recruitment') },
-        { id: 'training', label: 'Training', icon: GraduationCap, href: buildHRMSUrlWithToken( '/training') },
-        { id: 'benefits', label: 'Benefits', icon: Heart, href: buildHRMSUrlWithToken( '/benefits') },
-        { id: 'compliance', label: 'Compliance', icon: Shield, href: buildHRMSUrlWithToken( '/compliance') }
+        { id: 'attendance', label: 'Attendance', icon: Clock, href: `${HRMS_URL}/attendance`, mfeRoute: '/attendance' },
+        { id: 'geofencing', label: 'Geofencing', icon: Target, href: `${HRMS_URL}/geofencing`, mfeRoute: '/geofencing' },
+        { id: 'payroll', label: 'Payroll', icon: DollarSign, href: `${HRMS_URL}/payroll`, mfeRoute: '/payroll' },
+        { id: 'deductions', label: 'Deductions', icon: MinusCircle, href: `${HRMS_URL}/payroll/deductions/manage`, mfeRoute: '/payroll/deductions/manage' },
+        { id: 'payslips', label: 'Payslips', icon: FileText, href: `${HRMS_URL}/payslips`, mfeRoute: '/payslips' },
+        { id: 'performance', label: 'Performance', icon: Target, href: `${HRMS_URL}/performance`, mfeRoute: '/performance' },
+        { id: 'recruitment', label: 'Recruitment', icon: UserPlus, href: `${HRMS_URL}/recruitment`, mfeRoute: '/recruitment' },
+        { id: 'training', label: 'Training', icon: GraduationCap, href: `${HRMS_URL}/training`, mfeRoute: '/training' },
+        { id: 'benefits', label: 'Benefits', icon: Heart, href: `${HRMS_URL}/benefits`, mfeRoute: '/benefits' },
+        { id: 'compliance', label: 'Compliance', icon: Shield, href: `${HRMS_URL}/compliance`, mfeRoute: '/compliance' }
       ]
     },
     {
@@ -317,16 +323,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       label: 'JTS - Jobs & Performance',
       icon: Target,
       children: [
-        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: buildHRMSUrlWithToken( '/tasks') },
-        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: buildHRMSUrlWithToken( '/tasks/board') },
-        { id: 'jts-approvals', label: 'Task Approvals', icon: CheckCircle, href: buildHRMSUrlWithToken( '/tasks/approvals') },
-        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: buildHRMSUrlWithToken( '/performance/employee') },
-        { id: 'jts-team-performance', label: 'Team Performance', icon: Users, href: buildHRMSUrlWithToken( '/performance/team') },
-        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: buildHRMSUrlWithToken( '/reviews') },
-        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: buildHRMSUrlWithToken( '/sla/alerts') },
-        { id: 'jts-sla-config', label: 'SLA Configuration', icon: Settings, href: buildHRMSUrlWithToken( '/sla/config') },
-        { id: 'jts-workforce', label: 'Unified Workforce', icon: Activity, href: buildHRMSUrlWithToken( '/workforce/workday') },
-        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: buildHRMSUrlWithToken( '/performance/analytics') }
+        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: `${HRMS_URL}/tasks`, mfeRoute: '/tasks' },
+        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: `${HRMS_URL}/tasks/board`, mfeRoute: '/tasks/board' },
+        { id: 'jts-approvals', label: 'Task Approvals', icon: CheckCircle, href: `${HRMS_URL}/tasks/approvals`, mfeRoute: '/tasks/approvals' },
+        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: `${HRMS_URL}/performance/employee`, mfeRoute: '/performance/employee' },
+        { id: 'jts-team-performance', label: 'Team Performance', icon: Users, href: `${HRMS_URL}/performance/team`, mfeRoute: '/performance/team' },
+        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: `${HRMS_URL}/reviews`, mfeRoute: '/reviews' },
+        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: `${HRMS_URL}/sla/alerts`, mfeRoute: '/sla/alerts' },
+        { id: 'jts-sla-config', label: 'SLA Configuration', icon: Settings, href: `${HRMS_URL}/sla/config`, mfeRoute: '/sla/config' },
+        { id: 'jts-workforce', label: 'Unified Workforce', icon: Activity, href: `${HRMS_URL}/workforce/workday`, mfeRoute: '/workforce/workday' },
+        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: `${HRMS_URL}/performance/analytics`, mfeRoute: '/performance/analytics' }
       ]
     },
     {
@@ -617,12 +623,14 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   
                   // Use Navigation SDK for cross-app navigation
                   // This preserves ACTUAL source URL, not constructed dashboard
-                  // Note: navigateToMFE is async but we don't await (fire and forget)
+                  // Use mfeRoute if available (clean path), otherwise parse from href
                   try {
-                    const urlObj = new URL(item.href)
-                    const targetPath = urlObj.pathname + urlObj.search + urlObj.hash
+                    const targetPath = item.mfeRoute || (() => {
+                      const urlObj = new URL(item.href)
+                      return urlObj.pathname + urlObj.search + urlObj.hash
+                    })()
                     
-                    // Call async navigation (fire and forget - it will redirect)
+                    // Call async navigation with proper await
                     ShellNavigationCoordinator.navigateToMFE(
                       targetModule,
                       targetPath,

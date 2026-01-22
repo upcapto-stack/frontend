@@ -151,14 +151,32 @@ export function isTokenFormatValid(token) {
  */
 export async function validateJWTToken(token) {
     try {
+        // CRITICAL: Decode JWT to get actual user info (for fallback when backend unavailable)
+        let decodedUser = null;
+        try {
+            const payload = token.split('.')[1];
+            if (payload) {
+                const decoded = JSON.parse(Buffer.from(payload, 'base64').toString());
+                decodedUser = {
+                    id: decoded.userId || decoded.id || 'dev-user',
+                    role: decoded.role || 'admin',
+                    email: decoded.email || 'dev@localhost',
+                    employee_id: decoded.employee_id,
+                    userRole: decoded.role
+                };
+            }
+        }
+        catch (decodeError) {
+            console.warn('⚠️ Failed to decode JWT token:', decodeError);
+        }
         // Edge Runtime: process.env is available
         const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || '';
         if (!apiBaseUrl || apiBaseUrl.trim() === '') {
             // No backend configured - fail safe
             const isProduction = process.env.NODE_ENV === 'production';
             if (!isProduction) {
-                // Development: allow access with mock user
-                return { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
+                // Development: allow access with decoded user from JWT
+                return decodedUser || { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
             }
             // Production: deny access if backend not configured
             return null;
@@ -203,9 +221,9 @@ export async function validateJWTToken(token) {
             // Network error or timeout - fail safe
             const isProduction = process.env.NODE_ENV === 'production';
             if (!isProduction && isTokenFormatValid(token)) {
-                // Development: allow access if token looks valid
+                // Development: allow access with decoded user from JWT
                 console.warn('⚠️ Backend unavailable, allowing access in development');
-                return { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
+                return decodedUser || { id: 'dev-user', role: 'admin', email: 'dev@localhost' };
             }
             // Production: deny access on network errors
             return null;

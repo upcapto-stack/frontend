@@ -37,7 +37,9 @@
     "./lib/request-queue": "./src/lib/request-queue.ts",
     "./lib/redis-client": "./src/lib/redis-client.ts",
     "./config/rate-limit-config": "./src/config/rate-limit-config.ts",
-    "./config/cache-config": "./src/config/cache-config.ts"
+    "./config/cache-config": "./src/config/cache-config.ts",
+    "./contexts/TenantContext": "./src/contexts/TenantContext.tsx",
+    "./lib/tenant-resolver": "./src/lib/tenant-resolver.ts"
   },
   "scripts": {
     "dev": "npx tsc --watch",

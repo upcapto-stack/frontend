@@ -43,32 +43,47 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
     const fetchCompany = async () => {
       setLoading(true)
       try {
-        // TODO: Replace with actual API call using service layer
-        await new Promise(resolve => setTimeout(resolve, 1000))
+        // Fetch from API route which proxies to backend
+        const response = await fetch(`/api/tenants/${resolvedParams.companyId}`)
         
-        const demoCompany: Company = {
-          id: resolvedParams.companyId,
-          name: 'Acme Corporation',
-          domain: 'acme.etelios.com',
-          email: 'admin@acme.com',
-          phone: '+1 (555) 123-4567',
-          status: 'active',
-          plan: 'enterprise',
-          users: 150,
-          createdAt: '2024-01-15',
-          lastActive: '2024-12-19',
-          revenue: 25000,
-          primaryColor: '#3B82F6',
-          secondaryColor: '#1E40AF',
-          description: 'Leading technology company specializing in innovative solutions.',
-          address: '123 Business Street',
-          city: 'New York',
-          country: 'United States'
+        if (!response.ok) {
+          throw new Error(`Failed to fetch company: ${response.status}`)
         }
         
-        setCompany(demoCompany)
+        const result = await response.json()
+        
+        if (result.success && result.data) {
+          // Map backend data to Company interface
+          const backendCompany = result.data
+          const mappedCompany: Company = {
+            id: backendCompany.id || resolvedParams.companyId,
+            name: backendCompany.name || 'Unknown Company',
+            domain: backendCompany.domain || 'N/A',
+            email: backendCompany.email || 'N/A',
+            phone: backendCompany.phone || 'N/A',
+            status: backendCompany.status || 'active',
+            plan: backendCompany.plan || 'basic',
+            users: backendCompany.users || 0,
+            createdAt: backendCompany.createdAt || new Date().toISOString(),
+            lastActive: backendCompany.lastActive || backendCompany.createdAt || new Date().toISOString(),
+            revenue: backendCompany.revenue || 0,
+            primaryColor: backendCompany.primaryColor || '#3B82F6',
+            secondaryColor: backendCompany.secondaryColor || '#1E40AF',
+            description: backendCompany.description || 'No description available.',
+            address: backendCompany.address?.street || backendCompany.address || 'N/A',
+            city: backendCompany.address?.city || 'N/A',
+            country: backendCompany.address?.country || 'N/A'
+          }
+          
+          setCompany(mappedCompany)
+          console.log('✅ Company data loaded:', mappedCompany.name)
+        } else {
+          console.error('❌ Invalid API response:', result)
+          setCompany(null)
+        }
       } catch (error) {
-        console.error('Error fetching company:', error)
+        console.error('❌ Error fetching company:', error)
+        setCompany(null)
       } finally {
         setLoading(false)
       }
@@ -79,10 +94,10 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'text-green-400 bg-green-100 dark:bg-green-900/20 dark:text-green-400'
-      case 'inactive': return 'text-yellow-600 bg-yellow-100 dark:bg-yellow-900/20 dark:text-yellow-400'
-      case 'suspended': return 'text-red-400 bg-red-100 dark:bg-red-900/20 dark:text-red-400'
-      default: return 'text-gray-200 bg-gray-100 dark:bg-gray-900/20 dark:text-gray-200'
+      case 'active': return 'text-green-700 bg-green-100 dark:bg-green-900/20 dark:text-green-400'
+      case 'inactive': return 'text-yellow-700 bg-yellow-100 dark:bg-yellow-900/20 dark:text-yellow-400'
+      case 'suspended': return 'text-red-700 bg-red-100 dark:bg-red-900/20 dark:text-red-400'
+      default: return 'text-gray-700 bg-gray-100 dark:bg-gray-900/20 dark:text-gray-400'
     }
   }
 
@@ -100,8 +115,8 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="mt-4 text-gray-200">Loading company details...</p>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400 mx-auto"></div>
+            <p className="mt-4 text-gray-700 dark:text-gray-300">Loading company details...</p>
           </div>
         </div>
       </AdminLayout>
@@ -113,9 +128,9 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
       <AdminLayout>
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="text-center">
-            <Building2 className="mx-auto h-12 w-12 text-gray-200" />
-            <h3 className="mt-2 text-sm font-medium text-white">Company not found</h3>
-            <p className="mt-1 text-sm text-gray-200">
+            <Building2 className="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500" />
+            <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">Company not found</h3>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
               The company you're looking for doesn't exist.
             </p>
             <div className="mt-6">
@@ -147,10 +162,10 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
           </div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl font-bold text-white">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
                 {company.name}
               </h1>
-              <Badge className="bg-yellow-500/20 text-yellow-300 border-yellow-500/50">
+              <Badge className="bg-yellow-500/20 text-yellow-700 border-yellow-500/50 dark:text-yellow-300">
                 READ-ONLY
               </Badge>
             </div>
@@ -175,44 +190,44 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               </Link>
             </div>
           </div>
-          <p className="text-gray-200 mt-2">
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
             Platform Admin - READ-ONLY Overview. Company management is tenant-operational.
           </p>
         </div>
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 lg:mb-8">
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-4 sm:p-6 transition-colors">
+          <div className="bg-white dark:bg-white/10 backdrop-blur-sm rounded-lg shadow-md dark:shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-6 transition-colors hover:shadow-lg dark:hover:shadow-xl">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <Users className="h-6 w-6 sm:h-8 sm:w-8 text-blue-400" />
+                <Users className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 dark:text-blue-400" />
               </div>
               <div className="ml-3 sm:ml-4">
-                <p className="text-sm font-medium text-gray-200">Total Users</p>
-                <p className="text-xl sm:text-2xl font-semibold text-white">{company.users}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Users</p>
+                <p className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white">{company.users}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-4 sm:p-6 transition-colors">
+          <div className="bg-white dark:bg-white/10 backdrop-blur-sm rounded-lg shadow-md dark:shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-6 transition-colors hover:shadow-lg dark:hover:shadow-xl">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <DollarSign className="h-6 w-6 sm:h-8 sm:w-8 text-green-400" />
+                <DollarSign className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 dark:text-green-400" />
               </div>
               <div className="ml-3 sm:ml-4">
-                <p className="text-sm font-medium text-gray-200">Revenue</p>
-                <p className="text-xl sm:text-2xl font-semibold text-white">${company.revenue.toLocaleString()}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Revenue</p>
+                <p className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white">${company.revenue.toLocaleString()}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-4 sm:p-6 transition-colors">
+          <div className="bg-white dark:bg-white/10 backdrop-blur-sm rounded-lg shadow-md dark:shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-6 transition-colors hover:shadow-lg dark:hover:shadow-xl">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <Activity className="h-6 w-6 sm:h-8 sm:w-8 text-purple-400" />
+                <Activity className="h-6 w-6 sm:h-8 sm:w-8 text-purple-600 dark:text-purple-400" />
               </div>
               <div className="ml-3 sm:ml-4">
-                <p className="text-sm font-medium text-gray-200">Status</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Status</p>
                 <div className="flex items-center space-x-2">
                   {getStatusIcon(company.status)}
                   <span className={`text-sm font-medium ${getStatusColor(company.status).split(' ')[0]}`}>
@@ -223,14 +238,14 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-4 sm:p-6 transition-colors">
+          <div className="bg-white dark:bg-white/10 backdrop-blur-sm rounded-lg shadow-md dark:shadow-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-6 transition-colors hover:shadow-lg dark:hover:shadow-xl">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <Calendar className="h-6 w-6 sm:h-8 sm:w-8 text-orange-400" />
+                <Calendar className="h-6 w-6 sm:h-8 sm:w-8 text-orange-600 dark:text-orange-400" />
               </div>
               <div className="ml-3 sm:ml-4">
-                <p className="text-sm font-medium text-gray-200">Last Active</p>
-                <p className="text-xl sm:text-2xl font-semibold text-white">
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Last Active</p>
+                <p className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white">
                   {new Date(company.lastActive).toLocaleDateString()}
                 </p>
               </div>
@@ -241,23 +256,23 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
         {/* Company Information */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6 lg:mb-8">
           {/* Basic Information */}
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-6 transition-colors">
-            <h3 className="text-lg font-semibold text-white mb-4">
+          <div className="bg-white dark:bg-white/10 backdrop-blur-sm rounded-lg shadow-md dark:shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
               Basic Information
             </h3>
             <div className="space-y-4">
               <div>
-                <Label className="text-sm font-medium text-gray-200">Company Name</Label>
-                <p className="mt-1 text-sm text-white">{company.name}</p>
+                <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Company Name</Label>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{company.name}</p>
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-gray-200">Domain</Label>
-                <p className="mt-1 text-sm text-white">{company.domain}</p>
+                <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Domain</Label>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{company.domain}</p>
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-gray-200">Status</Label>
+                <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Status</Label>
                 <div className="mt-1">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(company.status)}`}>
                     {getStatusIcon(company.status)}
@@ -267,41 +282,41 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-gray-200">Plan</Label>
-                <p className="mt-1 text-sm text-white capitalize">{company.plan}</p>
+                <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Plan</Label>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100 capitalize">{company.plan}</p>
               </div>
             </div>
           </div>
 
           {/* Contact Information */}
-          <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-6 transition-colors">
-            <h3 className="text-lg font-semibold text-white mb-4">
+          <div className="bg-white dark:bg-white/10 backdrop-blur-sm rounded-lg shadow-md dark:shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
               Contact Information
             </h3>
             <div className="space-y-4">
               <div>
-                <Label className="text-sm font-medium text-gray-200">Email</Label>
-                <p className="mt-1 text-sm text-white">{company.email}</p>
+                <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Email</Label>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{company.email}</p>
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-gray-200">Phone</Label>
-                <p className="mt-1 text-sm text-white">{company.phone}</p>
+                <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Phone</Label>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{company.phone}</p>
               </div>
 
               <div>
-                <Label className="text-sm font-medium text-gray-200">Address</Label>
-                <p className="mt-1 text-sm text-white">{company.address}</p>
+                <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Address</Label>
+                <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{company.address}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-sm font-medium text-gray-200">City</Label>
-                  <p className="mt-1 text-sm text-white">{company.city}</p>
+                  <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">City</Label>
+                  <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{company.city}</p>
                 </div>
                 <div>
-                  <Label className="text-sm font-medium text-gray-200">Country</Label>
-                  <p className="mt-1 text-sm text-white">{company.country}</p>
+                  <Label className="text-sm font-medium text-gray-600 dark:text-gray-400">Country</Label>
+                  <p className="mt-1 text-sm text-gray-900 dark:text-gray-100">{company.country}</p>
                 </div>
               </div>
             </div>
@@ -309,11 +324,11 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
         </div>
 
         {/* Description */}
-        <div className="bg-white/10 backdrop-blur-sm rounded-lg shadow p-6 transition-colors">
-          <h3 className="text-lg font-semibold text-white mb-4">
+        <div className="bg-white dark:bg-white/10 backdrop-blur-sm rounded-lg shadow-md dark:shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-colors">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
             Description
           </h3>
-          <p className="text-sm text-white">{company.description}</p>
+          <p className="text-sm text-gray-900 dark:text-gray-100">{company.description}</p>
         </div>
       </div>
     </AdminLayout>

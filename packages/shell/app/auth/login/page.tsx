@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,6 +23,7 @@ import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { setAuth } = useAuthStore()
   const [formData, setFormData] = useState({
     email: '',
@@ -32,6 +33,19 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  
+  // Check for success messages from URL params
+  useEffect(() => {
+    const message = searchParams?.get('message')
+    if (message === 'password_changed') {
+      setSuccessMessage('Password changed successfully! Please login with your new password.')
+      // Clear message from URL after 5 seconds
+      setTimeout(() => {
+        setSuccessMessage(null)
+      }, 5000)
+    }
+  }, [searchParams])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target
@@ -173,6 +187,49 @@ export default function LoginPage() {
           }
         } else {
           console.warn('⚠️ Missing user or accessToken in response, cannot update Zustand store')
+        }
+        
+        // ✅ FIRST LOGIN FLOW: Check for mustChangePassword flag
+        const mustChangePassword = data.mustChangePassword || 
+                                   data.data?.mustChangePassword || 
+                                   user?.mustChangePassword || 
+                                   user?.passwordTemporary
+        
+        if (mustChangePassword) {
+          console.log('🔐 [First Login] mustChangePassword detected - redirecting to change password')
+          
+          // Store access token temporarily for password change API
+          if (accessToken) {
+            sessionStorage.setItem('temp_auth_token', accessToken)
+          }
+          
+          // Redirect to change password page with reason
+          router.push('/auth/change-password?reason=first_login')
+          return
+        }
+        
+        // ✅ SUPER ADMIN REDIRECT: Route to Admin MFE Super Admin Dashboard
+        const userRole = user?.role?.toLowerCase()
+        if (userRole === 'superadmin' || userRole === 'super-admin') {
+          console.log('🔐 [Super Admin] Redirecting to Admin MFE Super Admin Dashboard')
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+          const superAdminUrl = `${adminMfeUrl}/super-admin`
+          
+          // Store user data in localStorage for Admin MFE
+          try {
+            localStorage.setItem('user_data', JSON.stringify(user))
+            localStorage.setItem('userData', JSON.stringify(user))
+          } catch (e) {
+            console.error('Failed to store user data:', e)
+          }
+          
+          // Pass token to Admin MFE via URL params (Navigation SDK will handle it)
+          if (accessToken) {
+            const urlWithToken = `${superAdminUrl}?_auth_code=${encodeURIComponent(accessToken)}`
+            console.log('🚀 [Super Admin] Navigating to:', urlWithToken)
+            window.location.href = urlWithToken
+            return
+          }
         }
         
         // Get redirect path from JSON response
@@ -528,6 +585,18 @@ export default function LoginPage() {
                 <h2 className="text-xl font-bold text-center text-gray-900 dark:text-white mb-6">
                   LOGIN FORM
                 </h2>
+                
+                {/* Success Message Banner */}
+                {successMessage && (
+                  <div className="mb-4 bg-green-50 dark:bg-green-900/20 border-2 border-green-500 dark:border-green-600 rounded-lg p-4">
+                    <div className="flex items-center">
+                      <Check className="h-5 w-5 text-green-600 dark:text-green-400 mr-3 flex-shrink-0" />
+                      <p className="text-sm font-medium text-green-800 dark:text-green-200">
+                        {successMessage}
+                      </p>
+                    </div>
+                  </div>
+                )}
                 
                 <form onSubmit={handleSubmit} className="space-y-6">
                   {/* General Error Display */}

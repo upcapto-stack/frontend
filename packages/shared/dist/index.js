@@ -39,3 +39,6 @@ export { storeTokenWithCode, exchangeCodeForToken, removeCodeFromUrl, hasCodeInU
 export { getAuthToken, getUser, getRefreshToken, isAuthenticated, waitForAuthReady } from './lib/migration-helpers';
 // Export layout
 export * from './components/layout';
+// Export multi-tenant security utilities
+export { resolveTenantFromToken, resolveTenantSafe, TenantResolverError, TenantResolutionError } from './lib/tenant-resolver';
+export { TenantProvider, useTenantContext, useTenantId, useTenantIdSafe } from './contexts/TenantContext';

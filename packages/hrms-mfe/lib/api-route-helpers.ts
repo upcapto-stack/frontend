@@ -71,11 +71,48 @@ export function getAuthHeader(request: NextRequest): string | null {
 }
 
 /**
+ * SECURITY: Validate tenant header presence
+ * Rejects requests without tenant context to prevent data leaks
+ * 
+ * @param request - The incoming Next.js request
+ * @param options - Validation options
+ * @returns Error response if validation fails, null if passes
+ */
+export function validateTenantHeader(
+  request: NextRequest,
+  options: {
+    requireTenant?: boolean
+    allowSuperAdminWithoutTenant?: boolean
+  } = { requireTenant: true, allowSuperAdminWithoutTenant: false }
+): NextResponse | null {
+  const tenantId = request.headers.get('x-tenant-id') || 
+                   request.headers.get('X-Tenant-Id') ||
+                   request.headers.get('X-TENANT-ID')
+  
+  // If tenant is required and missing
+  if (options.requireTenant && !tenantId) {
+    if (!options.allowSuperAdminWithoutTenant) {
+      console.error('❌ [API Route] SECURITY: Request blocked - missing X-Tenant-Id header')
+      return NextResponse.json(
+        { 
+          error: 'TENANT_REQUIRED',
+          message: 'X-Tenant-Id header is required for this endpoint'
+        },
+        { status: 400 }
+      )
+    }
+  }
+  
+  return null
+}
+
+/**
  * Create fetch options with auth header and timeout
+ * SECURITY-HARDENED: Enforces tenant context
  * 
  * @param request - Next.js request object
  * @param options - Additional fetch options
- * @returns Fetch options with auth header and timeout
+ * @returns Fetch options with auth header, tenant context, and timeout
  */
 export function createFetchOptions(
   request: NextRequest,
@@ -87,17 +124,27 @@ export function createFetchOptions(
     console.warn('[API Route] No Authorization header found in request')
   }
   
+  // CRITICAL: Extract X-Tenant-Id from incoming request
+  const tenantId = request.headers.get('x-tenant-id') || 
+                   request.headers.get('X-Tenant-Id') ||
+                   request.headers.get('X-TENANT-ID')
+  
+  // SECURITY: Tenant header MUST be present (validated by caller via validateTenantHeader)
+  if (!tenantId) {
+    throw new Error('SECURITY: X-Tenant-Id header missing - request should have been blocked by validateTenantHeader')
+  }
+  
   return {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      'Host': 'api.etelios.com',
       ...(authHeader ? { 'Authorization': authHeader } : {}),
+      'X-Tenant-Id': tenantId,  // ✅ Always forward tenant (never conditional)
       ...options.headers,
     },
-    // CRITICAL: Include credentials when forwarding to backend
-    // This ensures cookies are sent with the request (required for CORS/auth)
     credentials: 'include',
-    signal: AbortSignal.timeout(30000), // 30 second timeout
+    signal: AbortSignal.timeout(30000),
   }
 }
 

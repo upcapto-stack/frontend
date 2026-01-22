@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
-import { ArrowLeft, Building2, Globe, Mail, Phone, MapPin, CreditCard, Package, Save, X } from 'lucide-react'
+import { ArrowLeft, Building2, Globe, Mail, Phone, MapPin, CreditCard, Package, Save, X, Copy, Check, AlertCircle } from 'lucide-react'
 import { apiClient } from '@/lib/api'
 
 interface TenantFormData {
@@ -32,9 +32,21 @@ interface TenantFormData {
   primaryContact: string
 }
 
+interface CreatedTenantData {
+  tenantName: string
+  adminEmail: string
+  adminPassword: string
+  superAdminEmail?: string
+  superAdminPassword?: string
+}
+
 export default function NewCompanyPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [showPasswordModal, setShowPasswordModal] = useState(false)
+  const [createdTenantData, setCreatedTenantData] = useState<CreatedTenantData | null>(null)
+  const [copiedField, setCopiedField] = useState<string>('')
+  const [confirmSaved, setConfirmSaved] = useState(false)
   const [formData, setFormData] = useState<TenantFormData>({
     name: '',
     subdomain: '',
@@ -101,6 +113,32 @@ export default function NewCompanyPage() {
     }))
   }
 
+  const copyToClipboard = async (text: string, field: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedField(field)
+      setTimeout(() => setCopiedField(''), 2000)
+    } catch (error) {
+      console.error('Failed to copy:', error)
+      alert('Failed to copy to clipboard')
+    }
+  }
+
+  const handleCloseModal = () => {
+    if (!confirmSaved) {
+      const confirmed = window.confirm(
+        '⚠️ WARNING: Have you saved the temporary passwords?\n\n' +
+        'Once you close this modal, you will NOT be able to retrieve these passwords again!\n\n' +
+        'Click OK only if you have saved the passwords.'
+      )
+      if (!confirmed) return
+    }
+    setShowPasswordModal(false)
+    setCreatedTenantData(null)
+    setConfirmSaved(false)
+    router.push('/platform/companies')
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -151,9 +189,34 @@ export default function NewCompanyPage() {
       })
 
       console.log('📤 Creating company:', payload)
-      await apiClient.createTenant(payload)
-      alert('✅ Company created successfully!')
-      router.push('/platform/companies')
+      const result = await apiClient.createTenant(payload)
+      
+      // Check if backend returned temporary passwords
+      if (result.data) {
+        const adminUser = result.data.adminUser || result.adminUser
+        const superAdminUser = result.data.superAdminUser || result.superAdminUser
+        const tenant = result.data.tenant || result.data || result
+        
+        if (adminUser && adminUser.temporaryPassword) {
+          // Show password modal
+          setCreatedTenantData({
+            tenantName: tenant.name || formData.name,
+            adminEmail: adminUser.email || formData.email,
+            adminPassword: adminUser.temporaryPassword,
+            superAdminEmail: superAdminUser?.email,
+            superAdminPassword: superAdminUser?.temporaryPassword
+          })
+          setShowPasswordModal(true)
+          console.log('✅ Temporary passwords received - showing modal')
+        } else {
+          // No passwords in response, just show success and redirect
+          alert('✅ Company created successfully!')
+          router.push('/platform/companies')
+        }
+      } else {
+        alert('✅ Company created successfully!')
+        router.push('/platform/companies')
+      }
     } catch (error: any) {
       console.error('❌ Error creating company:', error)
       const errorMessage = error?.response?.data?.message || 
@@ -464,6 +527,187 @@ export default function NewCompanyPage() {
           </form>
         </div>
       </div>
+
+      {/* Password Display Modal */}
+      {showPasswordModal && createdTenantData && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-2xl bg-white dark:bg-gray-800 border-2 border-yellow-500 dark:border-yellow-600 shadow-2xl">
+            <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white">
+              <CardTitle className="flex items-center text-2xl">
+                <AlertCircle className="h-6 w-6 mr-3" />
+                🔐 Temporary Passwords - SAVE IMMEDIATELY!
+              </CardTitle>
+              <CardDescription className="text-yellow-100">
+                ⚠️ These passwords will NOT be shown again! Copy and save them securely.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6 pt-6">
+              {/* Tenant Name */}
+              <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                <h3 className="text-lg font-semibold text-blue-900 dark:text-blue-100 mb-2">
+                  Company Created: {createdTenantData.tenantName}
+                </h3>
+              </div>
+
+              {/* Admin User Credentials */}
+              <div className="space-y-3">
+                <h4 className="text-md font-semibold text-gray-900 dark:text-white flex items-center">
+                  <Mail className="h-4 w-4 mr-2 text-green-600" />
+                  Admin User Credentials
+                </h4>
+                
+                <div className="space-y-2">
+                  <Label>Email</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={createdTenantData.adminEmail}
+                      readOnly
+                      className="flex-1 font-mono bg-gray-50 dark:bg-gray-900"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(createdTenantData.adminEmail, 'adminEmail')}
+                    >
+                      {copiedField === 'adminEmail' ? (
+                        <Check className="h-4 w-4 text-green-600" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Temporary Password</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={createdTenantData.adminPassword}
+                      readOnly
+                      className="flex-1 font-mono text-lg font-bold bg-yellow-50 dark:bg-yellow-900/20 border-yellow-500 dark:border-yellow-600"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(createdTenantData.adminPassword, 'adminPassword')}
+                      className="border-yellow-500 dark:border-yellow-600"
+                    >
+                      {copiedField === 'adminPassword' ? (
+                        <Check className="h-4 w-4 text-green-600" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Super Admin Credentials (if exists) */}
+              {createdTenantData.superAdminEmail && createdTenantData.superAdminPassword && (
+                <div className="space-y-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <h4 className="text-md font-semibold text-gray-900 dark:text-white flex items-center">
+                    <Mail className="h-4 w-4 mr-2 text-purple-600" />
+                    Super Admin Credentials
+                  </h4>
+                  
+                  <div className="space-y-2">
+                    <Label>Email</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={createdTenantData.superAdminEmail}
+                        readOnly
+                        className="flex-1 font-mono bg-gray-50 dark:bg-gray-900"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(createdTenantData.superAdminEmail!, 'superAdminEmail')}
+                      >
+                        {copiedField === 'superAdminEmail' ? (
+                          <Check className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Temporary Password</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={createdTenantData.superAdminPassword}
+                        readOnly
+                        className="flex-1 font-mono text-lg font-bold bg-yellow-50 dark:bg-yellow-900/20 border-yellow-500 dark:border-yellow-600"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => copyToClipboard(createdTenantData.superAdminPassword!, 'superAdminPassword')}
+                        className="border-yellow-500 dark:border-yellow-600"
+                      >
+                        {copiedField === 'superAdminPassword' ? (
+                          <Check className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Warning Message */}
+              <div className="bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-700 rounded-lg p-4">
+                <h5 className="font-semibold text-red-900 dark:text-red-100 mb-2 flex items-center">
+                  <AlertCircle className="h-5 w-5 mr-2" />
+                  Important Security Notice
+                </h5>
+                <ul className="text-sm text-red-800 dark:text-red-200 space-y-1 list-disc list-inside">
+                  <li>These temporary passwords must be changed on first login</li>
+                  <li>Copy and save them securely before closing this dialog</li>
+                  <li>You will NOT be able to retrieve these passwords again</li>
+                  <li>Share credentials securely with the respective users</li>
+                </ul>
+              </div>
+
+              {/* Confirmation Checkbox */}
+              <div className="flex items-start space-x-3 bg-gray-50 dark:bg-gray-900 p-4 rounded-lg">
+                <input
+                  type="checkbox"
+                  id="confirmSaved"
+                  checked={confirmSaved}
+                  onChange={(e) => setConfirmSaved(e.target.checked)}
+                  className="mt-1 h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <label htmlFor="confirmSaved" className="text-sm text-gray-900 dark:text-gray-100 cursor-pointer">
+                  <span className="font-semibold">I confirm that I have saved these temporary passwords securely.</span>
+                  <br />
+                  <span className="text-gray-600 dark:text-gray-400">
+                    I understand they cannot be recovered after closing this dialog.
+                  </span>
+                </label>
+              </div>
+
+              {/* Actions */}
+              <div className="flex justify-end gap-3 pt-4">
+                <Button
+                  type="button"
+                  onClick={handleCloseModal}
+                  disabled={!confirmSaved}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                >
+                  I Have Saved - Continue
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </AdminLayout>
   )
 }

@@ -272,20 +272,15 @@ export async function middleware(request: NextRequest) {
   }
   
   // Public routes that don't require authentication
-  const publicRoutes = ['/', '/test-css', '/test-login']
+  // NOTE: Root path '/' is NOT public - it requires auth token
+  // Only test pages are truly public
+  const publicRoutes = ['/test-css', '/test-login']
   const isPublicRoute = publicRoutes.some(route => 
     pathname === route || pathname.startsWith(route + '/')
   )
   
-  // In development, be more lenient - allow access to root page even without token
-  // This helps with testing and prevents redirect loops
-  const isDevelopment = process.env.NODE_ENV !== 'production'
-  if (isDevelopment && pathname === '/') {
-    // Allow root page in development even without token (for testing)
-    return NextResponse.next()
-  }
-  
   // Check if route requires authentication
+  // ALL routes (including '/') now go through token validation
   if (!isPublicRoute) {
     const redirectResponse = await validateTokenAndRedirect(request)
     if (redirectResponse) {

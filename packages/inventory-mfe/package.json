@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "npx next dev -p 3005",
+    "dev": "npx next dev -p 3003",
     "build": "npx next build",
     "start": "npx next start -p 3005",
     "lint": "npx next lint"

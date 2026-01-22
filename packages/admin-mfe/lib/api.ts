@@ -45,7 +45,10 @@ class ApiClient {
   }
 
   private async request(url: string, options: RequestInit = {}, explicitTenantId?: string) {
-    const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+    // CRITICAL: Check if running in browser (localStorage only available client-side)
+    const token = typeof window !== 'undefined' 
+      ? (localStorage.getItem('auth-token') || localStorage.getItem('access_token'))
+      : null
     
     // If URL is relative (starts with /), use it as is (for Admin MFE's own API routes)
     // Otherwise, prepend adminURL for backend API calls

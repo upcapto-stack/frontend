@@ -258,12 +258,12 @@ export class MFENavigator {
         if (!role)
             return '/dashboard';
         const normalizedRole = role.toLowerCase().replace(/-/g, '');
-        // Super admin goes to super admin dashboard
         if (normalizedRole === 'superadmin') {
-            return '/super-admin';
+            return '/tenant-admin'; // Or admin MFE URL
         }
-        // All other users (including admin, tenant-admin) go to main tenant dashboard
-        // NOT /tenant-admin (that's for tenant settings)
+        if (normalizedRole === 'admin' || normalizedRole === 'tenantadmin') {
+            return '/tenant-admin';
+        }
         return '/dashboard';
     }
 }

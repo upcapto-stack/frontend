@@ -54,8 +54,12 @@ export default function CompaniesPage() {
     router.push('/platform/companies/new')
   }
 
-  const handleViewCompany = (companyId: string) => {
-    router.push(`/platform/companies/${companyId}/overview`)
+  const handleViewCompany = (tenant: any) => {
+    // CRITICAL: Use domain (tenantId) for routing, not MongoDB _id
+    // Backend expects tenantId like "lenstrack", not ObjectId
+    const tenantId = tenant.domain || tenant.subdomain || tenant.id
+    console.log('🔍 Navigating to tenant:', tenantId, '(domain:', tenant.domain, ', id:', tenant.id, ')')
+    router.push(`/platform/companies/${tenantId}/overview`)
   }
 
   if (loading) {
@@ -214,7 +218,7 @@ export default function CompaniesPage() {
                       variant="outline" 
                       size="sm" 
                       className="flex-1"
-                      onClick={() => handleViewCompany(tenant.id)}
+                      onClick={() => handleViewCompany(tenant)}
                     >
                       <Eye className="h-4 w-4 mr-2" />
                       View

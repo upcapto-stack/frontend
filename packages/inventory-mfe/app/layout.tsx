@@ -8,6 +8,7 @@ import { useState } from 'react'
 import './globals.css'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { NavigationContextHandler } from '@/components/NavigationContextHandler'
+import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
 import { 
   Menu, 
   X, 
@@ -223,8 +224,9 @@ export default function InventoryLayout({
         <Suspense fallback={null}>
           <NavigationContextHandler />
         </Suspense>
-        <HiddenAdminAccess />
-        <div className="min-h-screen flex">
+        <TenantProvider allowSuperAdminWithoutTenant={false}>
+          <HiddenAdminAccess />
+          <div className="min-h-screen flex">
           {/* Sidebar */}
           <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-[60] w-64 sm:w-80 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:relative lg:z-[55]`}>
             <div className="flex items-center justify-between h-16 px-6 border-b border-gray-200 dark:border-gray-700">
@@ -377,6 +379,7 @@ export default function InventoryLayout({
             aria-label="Close sidebar"
           />
         )}
+        </TenantProvider>
       </body>
     </html>
   )
