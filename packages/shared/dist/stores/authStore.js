@@ -34,31 +34,35 @@ export const useAuthStore = create()(persist((set, get) => {
             if (hasValidToken && storedUser) {
                 try {
                     const userFromStorage = JSON.parse(storedUser);
-                    // SECURITY: Derive tenant from token, NOT from localStorage
-                    const tenantInfo = resolveTenantSafe(storedToken);
-                    if (tenantInfo && userFromStorage && userFromStorage.id && userFromStorage.id !== '1') {
-                        // Build user object with token-derived tenantId
-                        const user = {
-                            id: userFromStorage.id,
-                            email: userFromStorage.email || tenantInfo.userEmail,
-                            name: userFromStorage.name || '',
-                            role: userFromStorage.role || '',
-                            permissions: userFromStorage.permissions || [],
-                            tenantId: tenantInfo.tenantId, // ✅ From token only
-                            avatar: userFromStorage.avatar,
-                            lastLogin: userFromStorage.lastLogin,
-                        };
-                        initialAuth = {
-                            user,
-                            token: storedToken,
-                            refreshToken: hasValidRefreshToken ? storedRefreshToken : null,
-                            isAuthenticated: true,
-                        };
-                        initialIsReady = true;
+                    if (userFromStorage?.id && userFromStorage.id !== '1') {
+                        const tenantInfo = resolveTenantSafe(storedToken);
+                        const tenantId = tenantInfo?.tenantId || userFromStorage.tenantId;
+                        if (tenantId && typeof tenantId === 'string' && tenantId.trim()) {
+                            const user = {
+                                id: userFromStorage.id,
+                                email: userFromStorage.email || tenantInfo?.userEmail || '',
+                                name: userFromStorage.name || '',
+                                role: userFromStorage.role || '',
+                                permissions: userFromStorage.permissions || [],
+                                tenantId: tenantId.trim(),
+                                avatar: userFromStorage.avatar,
+                                lastLogin: userFromStorage.lastLogin,
+                                employeeId: userFromStorage.employeeId ?? userFromStorage.employee_id,
+                            };
+                            initialAuth = {
+                                user,
+                                token: storedToken,
+                                refreshToken: hasValidRefreshToken ? storedRefreshToken : null,
+                                isAuthenticated: true,
+                            };
+                            initialIsReady = true;
+                            if (!tenantInfo?.tenantId && userFromStorage.tenantId) {
+                                console.warn('[authStore] Bootstrap: using stored user.tenantId (token has no tenantId claim). Re-login for full security.');
+                            }
+                        }
                     }
                 }
                 catch (e) {
-                    // Invalid data, ignore
                     console.warn('[authStore] Bootstrap failed:', e);
                 }
             }
@@ -215,39 +219,45 @@ export const useAuthStore = create()(persist((set, get) => {
                         // Token decode failed, continue with normal error handling
                     }
                     if (isSuperAdmin && state.user.role?.toLowerCase().includes('super')) {
-                        // Super-admin without tenantId - allow but warn
-                        console.warn('⚠️ [authStore] Super-admin token missing tenantId - this is expected for platform admins');
-                        console.warn('⚠️ [authStore] Backend should add tenantId to all tokens for consistency');
-                        // Allow super-admin to proceed
+                        // Super-admin without tenantId - expected for platform admins (no console spam)
                         state.isReady = true;
                     }
                     else {
-                        // Regular user missing tenantId - token was issued before backend fix
-                        console.error('❌ [authStore] Rehydration failed: Cannot resolve tenant from token');
-                        console.warn('⚠️ [authStore] This usually means the token was issued before backend multi-tenant security update.');
-                        console.warn('⚠️ [authStore] User needs to logout and login again to get a new token with tenantId.');
-                        // Clear auth state but don't force redirect (let TenantProvider handle it)
-                        state.token = null;
-                        state.user = null;
-                        state.isAuthenticated = false;
-                        state.isReady = true; // Mark as ready so app can render error UI
-                        // Clear localStorage
-                        if (typeof window !== 'undefined') {
-                            localStorage.removeItem('access_token');
-                            localStorage.removeItem('refresh_token');
-                            localStorage.removeItem('user_data');
+                        // Token has no tenantId - use persisted user.tenantId as fallback so session still works
+                        const fallbackTenantId = state.user?.tenantId;
+                        if (fallbackTenantId && typeof fallbackTenantId === 'string' && fallbackTenantId.trim()) {
+                            if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') {
+                                console.debug('[authStore] Token has no tenantId claim; using persisted user.tenantId for this session.');
+                            }
+                            state.user = { ...state.user, tenantId: fallbackTenantId.trim() };
+                            state.isReady = true;
+                        }
+                        else {
+                            // No tenantId in token or persisted user - clear auth
+                            console.warn('❌ [authStore] Rehydration: Cannot resolve tenant from token and no tenantId in stored user.');
+                            console.warn('⚠️ [authStore] Please log in again to get a token with tenantId.');
+                            state.token = null;
+                            state.user = null;
+                            state.isAuthenticated = false;
+                            state.isReady = true;
+                            if (typeof window !== 'undefined') {
+                                localStorage.removeItem('access_token');
+                                localStorage.removeItem('refresh_token');
+                                localStorage.removeItem('user_data');
+                            }
                         }
                     }
                 }
                 else if (state.user.tenantId !== tenantInfo.tenantId) {
                     console.error('❌ [authStore] SECURITY: Tenant mismatch detected! Token:', tenantInfo.tenantId, 'User:', state.user.tenantId);
-                    // Force logout on tenant mismatch
+                    // Force logout on tenant mismatch; redirect to Shell login (not MFE login)
                     state.token = null;
                     state.user = null;
                     state.isAuthenticated = false;
                     if (typeof window !== 'undefined') {
                         localStorage.clear();
-                        window.location.href = '/auth/login';
+                        const { getShellLoginUrl } = require('../lib/auth-redirect');
+                        window.location.href = getShellLoginUrl();
                     }
                 }
             }

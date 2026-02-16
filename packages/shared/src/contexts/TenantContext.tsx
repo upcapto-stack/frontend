@@ -24,6 +24,7 @@ import {
   TenantResolverError,
   TenantResolutionError,
 } from '../lib/tenant-resolver'
+import { redirectToShellLogin } from '../lib/auth-redirect'
 
 interface TenantContextValue {
   tenantInfo: TenantInfo | null
@@ -46,8 +47,18 @@ export function TenantProvider({
   const [tenantInfo, setTenantInfo] = useState<TenantInfo | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<TenantResolverError | null>(null)
+  const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false)
   const lastTokenRef = useRef<string | null>(null)
   const lastTenantIdRef = useRef<string | null>(null)
+
+  /**
+   * Check if current route is public (doesn't require tenant)
+   */
+  const isPublicRoute = (): boolean => {
+    if (typeof window === 'undefined') return false
+    const pathname = window.location.pathname
+    return pathname === '/' || pathname.startsWith('/auth/') || pathname === '/auth'
+  }
 
   /**
    * Resolve tenant from current token
@@ -62,6 +73,12 @@ export function TenantProvider({
 
       // Validate token exists
       if (!token) {
+        // Check if this is a public route - if yes, allow render without tenant
+        if (isPublicRoute()) {
+          setIsLoading(false)
+          setTenantInfo(null)
+          return
+        }
         throw new TenantResolverError(
           TenantResolutionError.MISSING_TOKEN,
           'No authentication token found'
@@ -98,8 +115,21 @@ export function TenantProvider({
 
   /**
    * Initial tenant resolution
+   * Skip for public routes if no token
    */
   useEffect(() => {
+    // For public routes without token, skip tenant resolution
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('access_token')
+      if (!token && isPublicRoute()) {
+        // Public route without token - skip tenant resolution
+        setIsLoading(false)
+        setTenantInfo(null)
+        return
+      }
+    }
+    
+    // For protected routes or routes with token, resolve tenant
     resolveTenant()
   }, [])
 
@@ -142,10 +172,10 @@ export function TenantProvider({
     const interval = setInterval(() => {
       const currentToken = localStorage.getItem('access_token')
 
-      // Token removed
+      // Token removed - redirect to Shell login (not MFE login)
       if (!currentToken && lastTokenRef.current) {
         console.warn('[TenantContext] Token removed - forcing logout')
-        window.location.href = '/auth/login'
+        redirectToShellLogin()
         return
       }
 
@@ -172,7 +202,7 @@ export function TenantProvider({
           if (err instanceof TenantResolverError) {
             if (err.code === TenantResolutionError.TOKEN_EXPIRED) {
               console.warn('[TenantContext] Token expired - forcing logout')
-              window.location.href = '/auth/login'
+              redirectToShellLogin()
             }
           }
         }
@@ -183,105 +213,139 @@ export function TenantProvider({
   }, [allowSuperAdminWithoutTenant])
 
   /**
-   * FAIL-FAST: Block app render on critical errors
+   * Handle missing token during loading - redirect to login
+   * MUST be called before any conditional returns to follow Rules of Hooks
    */
-  if (error) {
-    // Allow auth pages to render even without tenant
-    const isAuthPage =
-      typeof window !== 'undefined' &&
-      (window.location.pathname.startsWith('/auth/') ||
-        window.location.pathname === '/auth')
-
-    if (isAuthPage) {
-      // Auth pages can render without tenant
-      return <>{children}</>
+  useEffect(() => {
+    if (isLoading && typeof window !== 'undefined') {
+      const token = localStorage.getItem('access_token')
+      if (!token) {
+        // No token - check if this is a public route
+        const pathname = window.location.pathname
+        const isAuthPage = pathname.startsWith('/auth/') || pathname === '/auth'
+        const isPublicRoute = pathname === '/' || isAuthPage
+        
+        // For public routes (like root page), allow rendering without tenant
+        if (!isPublicRoute) {
+          // Not a public route - redirect to Shell login (not MFE login)
+          redirectToShellLogin()
+        } else {
+          // Public route - stop loading and allow render
+          setIsLoading(false)
+        }
+      }
     }
+  }, [isLoading])
 
-    // CRITICAL ERROR: Block app
-    return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '100vh',
-          padding: '2rem',
-          fontFamily: 'system-ui, sans-serif',
-        }}
-      >
+  /**
+   * Client-only: check token and set redirect state in effect (MUST be before any conditional return - Rules of Hooks)
+   */
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (isPublicRoute()) return
+    const token = localStorage.getItem('access_token')
+    if (!token) setShouldRedirectToLogin(true)
+  }, [isLoading])
+
+  useEffect(() => {
+    if (shouldRedirectToLogin && typeof window !== 'undefined') {
+      redirectToShellLogin()
+    }
+  }, [shouldRedirectToLogin])
+
+  /**
+   * Single return path to avoid "Rendered fewer hooks than expected".
+   * Always return Provider; decide content inside.
+   */
+  const isAuthPage =
+    typeof window !== 'undefined' &&
+    (window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth')
+  const isPublicRoutePage =
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/' || window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth')
+
+  let content: React.ReactNode = children
+  let providerValue: TenantContextValue = {
+    tenantInfo,
+    isLoading,
+    error,
+    refetchTenant: resolveTenant,
+  }
+
+  if (error) {
+    if (isAuthPage) {
+      content = children
+    } else if (error.code === TenantResolutionError.MISSING_TOKEN) {
+      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
+        redirectToShellLogin()
+        content = (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
+            <div>Redirecting to login...</div>
+          </div>
+        )
+      } else {
+        content = children
+      }
+    } else {
+      content = (
         <div
           style={{
-            maxWidth: '500px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: '100vh',
             padding: '2rem',
-            border: '2px solid #ef4444',
-            borderRadius: '8px',
-            backgroundColor: '#fef2f2',
+            fontFamily: 'system-ui, sans-serif',
           }}
         >
-          <h1 style={{ color: '#991b1b', marginBottom: '1rem' }}>
-            Tenant Context Error
-          </h1>
-          <p style={{ color: '#7f1d1d', marginBottom: '1rem' }}>
-            <strong>Code:</strong> {error.code}
-          </p>
-          <p style={{ color: '#7f1d1d', marginBottom: '1.5rem' }}>
-            {error.message}
-          </p>
-          <button
-            onClick={() => {
-              localStorage.clear()
-              window.location.href = '/auth/login'
-            }}
+          <div
             style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: '#dc2626',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
+              maxWidth: '500px',
+              padding: '2rem',
+              border: '2px solid #ef4444',
+              borderRadius: '8px',
+              backgroundColor: '#fef2f2',
             }}
           >
-            Clear Session & Login
-          </button>
+            <h1 style={{ color: '#991b1b', marginBottom: '1rem' }}>Tenant Context Error</h1>
+            <p style={{ color: '#7f1d1d', marginBottom: '1rem' }}>
+              <strong>Code:</strong> {error.code}
+            </p>
+            <p style={{ color: '#7f1d1d', marginBottom: '1.5rem' }}>{error.message}</p>
+            <button
+              onClick={() => {
+                localStorage.clear()
+                redirectToShellLogin()
+              }}
+              style={{
+                padding: '0.5rem 1rem',
+                backgroundColor: '#dc2626',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              Clear Session & Login
+            </button>
+          </div>
         </div>
-      </div>
-    )
+      )
+    }
+  } else if (isLoading) {
+    if (typeof window !== 'undefined' && isPublicRoutePage) {
+      providerValue = { tenantInfo: null, isLoading: false, error: null, refetchTenant: resolveTenant }
+      content = children
+    } else if (typeof window !== 'undefined' && shouldRedirectToLogin) {
+      content = null
+    } else {
+      providerValue = { tenantInfo: null, isLoading: true, error: null, refetchTenant: resolveTenant }
+      content = children
+    }
   }
 
-  /**
-   * LOADING STATE: Show while resolving tenant
-   */
-  if (isLoading) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '100vh',
-        }}
-      >
-        <div>Loading tenant context...</div>
-      </div>
-    )
-  }
-
-  /**
-   * SAFE RENDER: Tenant validated
-   */
-  return (
-    <TenantContext.Provider
-      value={{
-        tenantInfo,
-        isLoading,
-        error,
-        refetchTenant: resolveTenant,
-      }}
-    >
-      {children}
-    </TenantContext.Provider>
-  )
+  return <TenantContext.Provider value={providerValue}>{content}</TenantContext.Provider>
 }
 
 /**

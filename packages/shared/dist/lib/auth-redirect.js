@@ -17,11 +17,6 @@ function getShellUrlBase() {
         envShellUrl.includes('${') ||
         envShellUrl.trim() === '' ||
         (!envShellUrl.startsWith('http://') && !envShellUrl.startsWith('https://'))) {
-        // Use production fallback
-        if (process.env.NODE_ENV === 'production') {
-            return 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net';
-        }
-        // Development fallback
         return 'http://localhost:3000';
     }
     // Remove trailing slash

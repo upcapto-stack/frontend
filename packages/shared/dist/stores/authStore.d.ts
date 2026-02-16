@@ -19,6 +19,8 @@ export interface User {
     tenantId: string;
     avatar?: string;
     lastLogin?: string;
+    /** HR employee id (for attendance/clock-in); may differ from auth id */
+    employeeId?: string;
 }
 interface AuthState {
     user: User | null;

@@ -6,6 +6,7 @@
 
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
 import { useAuthStore } from '../stores/authStore'
+import { resolveTenantSafe } from './tenant-resolver'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
@@ -51,13 +52,10 @@ async function refreshToken(): Promise<string | null> {
     })
 
     if (!response.ok) {
-      // Clear auth on refresh failure (via store)
-      // CRITICAL: Only logout if auth is ready (prevents race condition)
-      if (store.isReady && store.isAuthenticated) {
-        store.logout()
-        if (typeof window !== 'undefined') {
-          window.location.href = '/auth/login'
-        }
+      // Clear auth on refresh failure; redirect to Shell login (not MFE login)
+      if (store.isReady && store.isAuthenticated && typeof window !== 'undefined') {
+        const { redirectToShellLogin } = require('./auth-redirect')
+        redirectToShellLogin()
       }
       return null
     }
@@ -300,23 +298,25 @@ apiClient.interceptors.request.use(
     
     // CRITICAL: All non-exempt endpoints MUST have tenant context
     if (!isExemptEndpoint) {
-      if (!user?.tenantId) {
+      let tenantId = user?.tenantId
+      if (!tenantId && store.token) {
+        const tenantInfo = resolveTenantSafe(store.token)
+        if (tenantInfo?.tenantId) tenantId = tenantInfo.tenantId
+      }
+      if (!tenantId) {
         console.error('❌ [api-client] SECURITY: API call blocked - no tenant context', {
           url: requestUrl,
           user: user ? `${user.email} (${user.id})` : 'null',
           tenantId: user?.tenantId || 'MISSING',
           token: store.token ? 'present' : 'missing',
         })
-        
         throw new Error(
           `TENANT_REQUIRED: Cannot make API call without tenant context. ` +
           `URL: ${requestUrl}. ` +
           `This is a security error - all tenant-specific APIs require tenantId.`
         )
       }
-      
-      // Set tenant header
-      config.headers['X-Tenant-Id'] = user.tenantId
+      config.headers['X-Tenant-Id'] = tenantId
     }
 
     // Add idempotency key for POST/PUT/PATCH
