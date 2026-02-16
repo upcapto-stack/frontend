@@ -24,12 +24,42 @@ export async function GET(request: NextRequest) {
 
     // Fetch data from multiple real backend APIs and aggregate
     try {
+      const backendUrl = getBackendApiUrl()
+      if (!backendUrl) {
+        console.warn('⚠️ [Dashboard Stats] Backend URL not set (API_BASE_URL / NEXT_PUBLIC_API_BASE_URL). Returning zeros.')
+        return NextResponse.json({
+          success: true,
+          data: {
+            totalEmployees: 0,
+            activeEmployees: 0,
+            newHires: 0,
+            attendanceRate: 0,
+            totalStores: 0,
+            avgSalary: 0,
+            pendingLeaves: 0,
+            performanceScore: 0,
+            totalPrograms: 0,
+            activePrograms: 0,
+            totalEnrolled: 0,
+            avgCoverage: 0,
+            totalCost: 0,
+            satisfaction: 0
+          },
+          message: 'No dashboard statistics available',
+          _debug: {
+            note: 'Backend URL not configured. Set AWS SSM /etelios/frontend/NEXT_PUBLIC_API_BASE_URL or ECS API_BASE_URL to backend API URL.'
+          }
+        }, { status: 200 })
+      }
+
       console.log('📊 [Dashboard Stats] Fetching from real backend APIs...')
       
       const HR_API_URL = getHrApiUrl()
-      const fetchHeaders = {
+      const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || ''
+      const fetchHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...(authHeader ? { 'Authorization': authHeader } : {})
+        ...(authHeader ? { 'Authorization': authHeader } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {})
       }
       const fetchOptions = {
         credentials: 'include' as RequestCredentials,
@@ -66,7 +96,8 @@ export async function GET(request: NextRequest) {
         
         if (employeesResponse.ok) {
           const employeesData = await employeesResponse.json()
-          const employeesList = Array.isArray(employeesData.data) ? employeesData.data : []
+          const raw = employeesData?.data ?? employeesData?.employees ?? employeesData?.items ?? employeesData?.records ?? employeesData
+          const employeesList = Array.isArray(raw) ? raw : (Array.isArray((raw as any)?.data) ? (raw as any).data : [])
           
           stats.totalEmployees = employeesList.length
           stats.activeEmployees = employeesList.filter((emp: any) => 

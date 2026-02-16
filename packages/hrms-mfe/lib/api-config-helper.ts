@@ -5,31 +5,29 @@
  */
 
 /**
- * Get API Base URL from environment variable
- * Provides fallback in development, throws error in production
+ * Get API Base URL from environment variable.
+ * Server-side (API routes) reads at runtime: prefer API_BASE_URL so ECS can inject without rebuild.
+ * Build-time NEXT_PUBLIC_API_BASE_URL is used when API_BASE_URL is not set.
  */
 export function getApiBaseUrl(): string {
-  const apiBaseUrl = 
-    process.env.NEXT_PUBLIC_API_BASE_URL || 
-    process.env.API_BASE_URL
-  
-  if (!apiBaseUrl) {
-    const errorMsg = 'NEXT_PUBLIC_API_BASE_URL is not set!'
-    
-    console.error(`❌ ${errorMsg}`)
-    console.error('   Set it in .env.local: NEXT_PUBLIC_API_BASE_URL=https://98.70.245.87')
-    
-    // In production, throw error (fail fast)
+  const apiBaseUrl =
+    process.env.API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL
+
+  if (!apiBaseUrl || apiBaseUrl.trim() === '') {
+    const errorMsg = 'API_BASE_URL / NEXT_PUBLIC_API_BASE_URL is not set'
+    console.error(`❌ [api-config] ${errorMsg}. Dashboard stats and HR APIs will fail.`)
+    console.error('   AWS: Set SSM Parameter /etelios/frontend/NEXT_PUBLIC_API_BASE_URL to backend URL (e.g. k8s ALB).')
+    console.error('   Or set API_BASE_URL in ECS task definition for runtime override.')
+
     if (process.env.NODE_ENV === 'production') {
-      throw new Error(`${errorMsg} This is required in production.`)
+      // Don't throw - return placeholder so route can return 200 with zeros and _debug hint
+      return ''
     }
-    
-    // In development, use localhost fallback (but log warning)
-    console.warn('⚠️  Using localhost fallback in development. Set NEXT_PUBLIC_API_BASE_URL for production.')
     return 'http://localhost:3000'
   }
-  
-  return apiBaseUrl
+
+  return apiBaseUrl.trim()
 }
 
 /**
@@ -37,13 +35,10 @@ export function getApiBaseUrl(): string {
  */
 export function getBackendApiUrl(): string {
   const baseUrl = getApiBaseUrl()
-  
-  // If base already includes /api, use it directly
+  if (!baseUrl) return ''
   if (baseUrl.endsWith('/api') || baseUrl.endsWith('/api/')) {
-    return baseUrl.replace(/\/+$/, '') // Remove trailing slashes
+    return baseUrl.replace(/\/+$/, '')
   }
-  
-  // Otherwise, add /api
   return `${baseUrl.replace(/\/+$/, '')}/api`
 }
 
