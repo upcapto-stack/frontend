@@ -1,5 +1,6 @@
 # Production Dockerfile for Shell Application
-FROM node:18-alpine AS base
+# Use ECR Public to avoid Docker Hub rate limit (429) in CodeBuild
+FROM public.ecr.aws/docker/library/node:18-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -8,8 +9,15 @@ WORKDIR /app
 
 # Copy root package files and workspace config for monorepo
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
+# Copy all workspace package.json so pnpm install (frozen-lockfile) sees full workspace
 COPY packages/shell/package.json ./packages/shell/
 COPY packages/shared/package.json ./packages/shared/
+COPY packages/admin-mfe/package.json ./packages/admin-mfe/
+COPY packages/crm-mfe/package.json ./packages/crm-mfe/
+COPY packages/hrms-mfe/package.json ./packages/hrms-mfe/
+COPY packages/inventory-mfe/package.json ./packages/inventory-mfe/
+COPY packages/financial-mfe/package.json ./packages/financial-mfe/
+COPY packages/sales-mfe/package.json ./packages/sales-mfe/
 
 # Install dependencies with cache mount for faster builds
 # Install pnpm 9.12.0 with retry logic to handle network issues
@@ -33,8 +41,15 @@ RUN for i in 1 2 3 4 5; do \
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
+# Copy full source for shell and shared (needed for build); others only package.json so symlinks resolve
 COPY packages/shared ./packages/shared
 COPY packages/shell ./packages/shell
+COPY packages/admin-mfe/package.json ./packages/admin-mfe/
+COPY packages/crm-mfe/package.json ./packages/crm-mfe/
+COPY packages/hrms-mfe/package.json ./packages/hrms-mfe/
+COPY packages/inventory-mfe/package.json ./packages/inventory-mfe/
+COPY packages/financial-mfe/package.json ./packages/financial-mfe/
+COPY packages/sales-mfe/package.json ./packages/sales-mfe/
 
 # Accept build arguments for environment variables
 # These are required at build time for Next.js NEXT_PUBLIC_* variables
