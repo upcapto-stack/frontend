@@ -21,8 +21,26 @@ function getBasePath() {
   }
 }
 const basePath = getBasePath();
+// In production behind ALB, use full URL for assetPrefix so font preload and all _next/static URLs get correct path (avoids .../_next/... 404s and MIME type errors).
+// CRITICAL: Never leave assetPrefix empty in production or chunks load from ALB/_next/... (404 / text/plain).
+function getAssetPrefix() {
+  if (process.env.NODE_ENV !== 'production') {
+    return basePath || undefined;
+  }
+  // Production: always set a prefix so scripts are never requested from root (ALB/_next/...)
+  const fullUrl = (process.env.NEXT_PUBLIC_HRMS_URL || '').trim();
+  if (fullUrl && (fullUrl.startsWith('http://') || fullUrl.startsWith('https://'))) {
+    try {
+      const u = new URL(fullUrl);
+      const path = u.pathname.replace(/\/$/, '');
+      if (path) return fullUrl.replace(/\/+$/, '');
+    } catch (e) {}
+  }
+  return basePath || '/hrms';
+}
+const assetPrefix = getAssetPrefix();
 // Get publicPath for Module Federation - use localhost in dev, full URL in production
-const publicPath = process.env.NODE_ENV === 'production' 
+const publicPath = process.env.NODE_ENV === 'production'
   ? (process.env.NEXT_PUBLIC_MFE_URL || 'http://localhost:3002')
   : 'http://localhost:3002';
 
@@ -32,8 +50,8 @@ const nextConfig = {
   output: 'standalone',
   // Support nested route deployments (e.g., /hrms/attendance)
   basePath: basePath,
-  // Set assetPrefix to match basePath for proper asset loading
-  assetPrefix: basePath,
+  // Full URL in prod so font preload links get correct origin+path (fixes "preloaded but not used" when preload was 404)
+  assetPrefix: assetPrefix,
   eslint: {
     ignoreDuringBuilds: true, // Temporarily ignore ESLint errors for build test
   },
