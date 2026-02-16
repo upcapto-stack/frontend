@@ -1,8 +1,21 @@
 const { NextFederationPlugin } = require('@module-federation/nextjs-mf');
 
-// For separate app services, no basePath needed (each service has its own domain)
-// basePath removed - services run on root path of their own domain
-const basePath = undefined;
+// When behind one ALB with path-based routing (/inventory*), assets must load from /inventory/_next/static/...
+function getBasePath() {
+  try {
+    const url = process.env.NEXT_PUBLIC_INVENTORY_URL || '';
+    if (url) {
+      const pathname = new URL(url).pathname.replace(/\/$/, '');
+      if (pathname) return pathname;
+    }
+    if (process.env.NODE_ENV === 'production') return '/inventory';
+    return undefined;
+  } catch {
+    if (process.env.NODE_ENV === 'production') return '/inventory';
+    return undefined;
+  }
+}
+const basePath = getBasePath();
 // Get publicPath for Module Federation - use localhost in dev, full URL in production
 const publicPath = process.env.NODE_ENV === 'production' 
   ? (process.env.NEXT_PUBLIC_MFE_URL || 'http://localhost:3003')
@@ -11,10 +24,8 @@ const publicPath = process.env.NODE_ENV === 'production'
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  // No basePath needed for separate app services
-  basePath: undefined,
-  // No assetPrefix needed for separate app services
-  assetPrefix: undefined,
+  basePath,
+  assetPrefix: basePath,
   eslint: {
     ignoreDuringBuilds: true,
   },

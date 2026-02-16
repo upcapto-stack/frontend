@@ -1,8 +1,26 @@
 const { NextFederationPlugin } = require('@module-federation/nextjs-mf');
 
-// Support nested route deployments (e.g., /hrms, /jts)
-// Can be set via environment variable: NEXT_PUBLIC_BASE_PATH=/hrms
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
+// When behind one ALB with path-based routing, assets must be under /hrms so ALB routes them to this app.
+// Derive from NEXT_PUBLIC_HRMS_URL (e.g. http://ALB/hrms) so assets load as /hrms/_next/static/...
+// CRITICAL: If URL has no path (e.g. only ALB host), default to /hrms so ALB path rule /hrms* hits this app.
+function getBasePath() {
+  const explicit = process.env.NEXT_PUBLIC_BASE_PATH;
+  if (explicit) return explicit;
+  try {
+    const url = process.env.NEXT_PUBLIC_HRMS_URL || '';
+    if (url) {
+      const pathname = new URL(url).pathname.replace(/\/$/, '');
+      if (pathname) return pathname;
+    }
+    // Production behind ALB: default /hrms so chunks are requested at /hrms/_next/... and ALB routes to this service
+    if (process.env.NODE_ENV === 'production') return '/hrms';
+    return undefined;
+  } catch {
+    if (process.env.NODE_ENV === 'production') return '/hrms';
+    return undefined;
+  }
+}
+const basePath = getBasePath();
 // Get publicPath for Module Federation - use localhost in dev, full URL in production
 const publicPath = process.env.NODE_ENV === 'production' 
   ? (process.env.NEXT_PUBLIC_MFE_URL || 'http://localhost:3002')

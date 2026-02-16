@@ -1,8 +1,21 @@
 const { NextFederationPlugin } = require('@module-federation/nextjs-mf');
 
-// For separate app services, no basePath needed (each service has its own domain)
-// basePath removed - services run on root path of their own domain
-const basePath = undefined;
+// When behind one ALB with path-based routing (/crm*), assets must load from /crm/_next/static/...
+function getBasePath() {
+  try {
+    const url = process.env.NEXT_PUBLIC_CRM_URL || '';
+    if (url) {
+      const pathname = new URL(url).pathname.replace(/\/$/, '');
+      if (pathname) return pathname;
+    }
+    if (process.env.NODE_ENV === 'production') return '/crm';
+    return undefined;
+  } catch {
+    if (process.env.NODE_ENV === 'production') return '/crm';
+    return undefined;
+  }
+}
+const basePath = getBasePath();
 // Get publicPath for Module Federation - use localhost in dev, full URL in production
 const publicPath = process.env.NODE_ENV === 'production' 
   ? (process.env.NEXT_PUBLIC_MFE_URL || 'http://localhost:3001')
@@ -11,10 +24,8 @@ const publicPath = process.env.NODE_ENV === 'production'
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  // No basePath needed for separate app services
-  basePath: undefined,
-  // No assetPrefix needed for separate app services
-  assetPrefix: undefined,
+  basePath,
+  assetPrefix: basePath,
   // Disable static page generation completely to avoid error page generation issues
   // This is a workaround for Next.js 15 bug with standalone output
   trailingSlash: false,
@@ -43,6 +54,8 @@ const nextConfig = {
   generateBuildId: async () => {
     return `build-${Date.now()}`
   },
+  // Increased timeout so API routes and favicon can complete during build (0 was causing immediate timeout)
+  staticPageGenerationTimeout: 60,
   // Rewrites to handle all routes
   async rewrites() {
     return [
