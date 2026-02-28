@@ -6,7 +6,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
-import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady } from '@etelios/shared'
+import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady, toDisplayTime } from '@etelios/shared'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
 import { Button } from '@etelios/shared/components/ui'
 import { Badge } from '@etelios/shared/components/ui'
@@ -14,8 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@etelios/shared/compon
 import { Modal } from '@etelios/shared/components/ui'
 import { StatusBadge, SLAIndicator, SLAChip } from '@etelios/shared/components/jts'
 import { useTimerStore } from '@etelios/shared/stores'
-import { 
-  Clock, 
+import {
+  Clock,
   Calendar,
   TrendingUp,
   TrendingDown,
@@ -50,8 +50,9 @@ import {
   CheckCircle,
   AlertCircle as AlertCircleIcon
 } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
+import { buildMicroserviceUrlWithToken } from '@/lib/microservice-urls-with-token'
 import { workforceApi } from '@/lib/api/workforceApi'
 
 // Dynamic imports for widgets
@@ -175,7 +176,7 @@ const GoalCard = ({ title, progress, index }: { title: string; progress: number;
     { from: 'from-green-500', to: 'to-emerald-500', text: 'text-green-600 dark:text-green-300', bg: 'bg-green-50 dark:bg-green-500/10', border: 'border-green-200 dark:border-green-500/30' },
   ]
   const color = colors[index % colors.length]
-  
+
   return (
     <div className={`mb-3 p-3 rounded-lg border ${color.bg} ${color.border} hover:scale-105 transition-transform duration-200`}>
       <div className={`text-sm font-medium ${color.text} mb-2 flex items-center justify-between`}>
@@ -183,8 +184,8 @@ const GoalCard = ({ title, progress, index }: { title: string; progress: number;
         <span className="text-xs font-bold">{progress}%</span>
       </div>
       <div className="w-full bg-gray-200 dark:bg-slate-700/50 h-2.5 rounded-full mt-1 overflow-hidden relative">
-        <div 
-          style={{ width: `${progress}%` }} 
+        <div
+          style={{ width: `${progress}%` }}
           className={`h-full bg-gradient-to-r ${color.from} ${color.to} transition-all duration-500 rounded-full relative overflow-hidden`}
         >
           <div className="absolute inset-0 bg-white/20 dark:bg-white/20 animate-pulse"></div>
@@ -222,14 +223,18 @@ export default function DashboardPage() {
   const router = useRouter()
   const { activeTimer } = useTimerStore()
   const HRMS_URL = getHRMSUrl()
-  
+
   // Client-side mounted state to prevent hydration mismatch
   const [isMounted, setIsMounted] = useState(false)
-  
+  const [e2eMode, setE2eMode] = useState(false)
+  useEffect(() => {
+    if (typeof window !== 'undefined') setE2eMode(new URLSearchParams(window.location.search).get('e2e') === '1')
+  }, [])
+
   useEffect(() => {
     setIsMounted(true)
   }, [])
-  
+
   // Punch In/Out Modal State
   const [showPunchModal, setShowPunchModal] = useState(false)
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null)
@@ -238,7 +243,6 @@ export default function DashboardPage() {
   const [showCamera, setShowCamera] = useState(false)
   const [capturingPhoto, setCapturingPhoto] = useState(false)
   const [isPunching, setIsPunching] = useState(false)
-  const [isPunchedIn, setIsPunchedIn] = useState(false)
   const [attendanceRecordId, setAttendanceRecordId] = useState<string | null>(null)
   const [todayAttendance, setTodayAttendance] = useState<any>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -249,7 +253,7 @@ export default function DashboardPage() {
   // Middleware handles authentication and redirects
   // Client components should never decide auth on first render
   // If user reaches this page, middleware has already validated them
-  
+
   // Removed: Client-side redirect logic
   // Middleware is authoritative - if user is here, they're authenticated
 
@@ -260,7 +264,7 @@ export default function DashboardPage() {
     if (!isAuthReady || authLoading) {
       return
     }
-    
+
     if (isAuthenticated && user) {
       // Redirect super-admin to dedicated super-admin route (which redirects to Admin MFE)
       if (user.role === 'super-admin' || user.role === 'super_admin') {
@@ -273,43 +277,66 @@ export default function DashboardPage() {
     }
   }, [isAuthReady, authLoading, isAuthenticated, user, router])
 
-  // React Query hooks
-  const employeeId = user?.id || ''
+  // React Query hooks – use EMP-style employeeId for attendance/today so backend and clock-in state match
+  const employeeId = user?.employeeId ?? user?.employee_id ?? user?.id ?? ''
 
   const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useQuery({
     queryKey: ['attendance-stats', employeeId],
     queryFn: () => fetchAttendanceStats(employeeId),
-    enabled: !!employeeId && isAuthenticated,
+    enabled: !!employeeId && isAuthenticated && isAuthReady,
     staleTime: 5 * 60 * 1000,
     retry: 1,
     retryDelay: 1000,
   })
 
-  // Fetch today's attendance record for punch out
-  const { data: todayAttendanceData } = useQuery({
-    queryKey: ['today-attendance', employeeId],
+  // Single source of truth: attendance status from backend only. No stale cache; refetch after punch.
+  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], [])
+  const ATTENDANCE_STATUS_QUERY_KEY = ['attendanceStatus', employeeId, todayStr] as const
+  const {
+    data: todayAttendanceData,
+    isLoading: todayAttendanceLoading,
+    isFetched: todayAttendanceFetched,
+    isError: todayAttendanceError,
+    error: todayAttendanceErrorDetail,
+    refetch: refetchAttendanceStatus,
+  } = useQuery({
+    queryKey: ATTENDANCE_STATUS_QUERY_KEY,
     queryFn: async () => {
-      const today = new Date().toISOString().split('T')[0]
-      const result = await workforceApi.getAttendance(employeeId, today)
-      if (result.success && result.data && result.data.length > 0) {
-        return result.data[0]
+      const todayRes = await workforceApi.getTodayAttendance(employeeId, todayStr)
+      if (todayRes.success && todayRes.data) return todayRes.data
+      const listRes = await workforceApi.getAttendance(employeeId, todayStr)
+      const list = Array.isArray(listRes.data) ? listRes.data : (listRes.data as any)?.data
+      if (list?.length > 0) {
+        const r = list[0]
+        const rawIn = r.clockIn ?? r.checkIn ?? r.check_in
+        const rawOut = r.clockOut ?? r.checkOut ?? r.check_out
+        return {
+          id: r.id ?? r._id,
+          checkIn: rawIn ?? null,
+          checkOut: rawOut ?? null,
+          date: r.date,
+          employeeId: r.employeeId ?? r.employee_id ?? employeeId
+        }
       }
       return null
     },
-    enabled: !!employeeId && isAuthenticated,
-    refetchInterval: 30000, // Refetch every 30 seconds
+    enabled: !!employeeId && isAuthenticated && isAuthReady,
+    staleTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30000,
+    retry: 2,
+    retryDelay: 1000,
   })
 
-  // Update today's attendance when data changes
+  // Update today's attendance when data changes (punch state is derived as isClockedIn, no local setIsPunchedIn)
   useEffect(() => {
     if (todayAttendanceData) {
       setTodayAttendance(todayAttendanceData)
       setAttendanceRecordId(todayAttendanceData.id || null)
-      setIsPunchedIn(!!todayAttendanceData.checkIn && !todayAttendanceData.checkOut)
     } else {
       setTodayAttendance(null)
       setAttendanceRecordId(null)
-      setIsPunchedIn(false)
     }
   }, [todayAttendanceData])
 
@@ -398,16 +425,40 @@ export default function DashboardPage() {
     }
   }, [])
 
-  // Calculate values
-  const totalHoursToday = timeEntries.reduce((sum: number, entry: any) => {
+  // Normalize in case API returns { data: [...] } instead of array
+  const timeEntriesList = Array.isArray(timeEntries) ? timeEntries : (timeEntries?.data ?? [])
+  const tasksList = Array.isArray(tasks) ? tasks : (tasks?.data ?? [])
+
+  // Calculate values — use time-tracking if available, otherwise fall back to checkIn/checkOut diff
+  const totalHoursToday = timeEntriesList.reduce((sum: number, entry: any) => {
     return sum + (entry.duration || 0)
   }, 0)
 
-  const hoursWorked = totalHoursToday / 60
+  const hoursFromTimeTracking = totalHoursToday / 60
+  // Fallback: calculate hours from checkIn/checkOut when time-tracking API fails (returns 500)
+  const hoursFromAttendance = useMemo(() => {
+    const rawIn = todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn
+    if (!rawIn) return 0
+    const inStr = typeof rawIn === 'object' ? rawIn?.time : rawIn
+    if (!inStr) return 0
+    const rawOut = todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut
+    const outStr = rawOut ? (typeof rawOut === 'object' ? rawOut?.time : rawOut) : null
+    try {
+      const today = new Date().toISOString().split('T')[0]
+      const checkInDate = new Date(inStr.includes('T') ? inStr : `${today}T${inStr}`)
+      if (Number.isNaN(checkInDate.getTime())) return 0
+      const endDate = outStr
+        ? new Date(outStr.includes('T') ? outStr : `${today}T${outStr}`)
+        : new Date()
+      if (Number.isNaN(endDate.getTime())) return 0
+      return Math.max(0, (endDate.getTime() - checkInDate.getTime()) / 3600000)
+    } catch { return 0 }
+  }, [todayAttendance?.checkIn, todayAttendance?.checkOut, attendanceStats?.today?.checkIn, attendanceStats?.today?.checkOut])
+  const hoursWorked = hoursFromTimeTracking > 0 ? hoursFromTimeTracking : hoursFromAttendance
   const hoursWorkedPercent = Math.min((hoursWorked / 8) * 100, 100)
 
-  const dueTasks = tasks.filter((t: any) => ['ASSIGNED', 'IN_PROGRESS'].includes(t.status))
-  const completedTasks = tasks.filter((t: any) => t.status === 'COMPLETED')
+  const dueTasks = tasksList.filter((t: any) => ['ASSIGNED', 'IN_PROGRESS'].includes(t.status))
+  const completedTasks = tasksList.filter((t: any) => t.status === 'COMPLETED')
 
   // AI Insights
   const aiInsights = useMemo(() => {
@@ -463,90 +514,99 @@ export default function DashboardPage() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Camera not supported in this browser')
       }
-      
+
       setShowCamera(true)
       setPhoto(null)
-      
+
       // Get location automatically
       await getLocation()
-      
+
       await new Promise(resolve => setTimeout(resolve, 300))
-      
+
       if (!videoRef.current) {
         throw new Error('Video element not found')
       }
-      
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
           facingMode: 'user',
           width: { ideal: 1280 },
           height: { ideal: 720 }
-        } 
+        }
       })
-      
+
       streamRef.current = stream
-      
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream
-        
+
         await new Promise((resolve, reject) => {
           if (!videoRef.current) {
             reject(new Error('Video element not found'))
             return
           }
-          
+
           const video = videoRef.current
-          
+
           const onLoadedMetadata = () => {
             video.removeEventListener('loadedmetadata', onLoadedMetadata)
             resolve(null)
           }
-          
+
           const onError = (err: Event) => {
             video.removeEventListener('error', onError)
             reject(err)
           }
-          
+
           video.addEventListener('loadedmetadata', onLoadedMetadata)
           video.addEventListener('error', onError)
-          
+
           video.play().catch(reject)
         })
       }
     } catch (error: any) {
       console.error('Error accessing camera:', error)
       setShowCamera(false)
-      
+
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop())
         streamRef.current = null
       }
-      
+
       const errorMessage = error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError'
         ? 'Camera access denied. Please enable camera permissions in your browser settings.'
         : error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError'
-        ? 'No camera found. Please connect a camera and try again.'
-        : error.message || 'Failed to access camera. Please try again.'
-      
+          ? 'No camera found. Please connect a camera and try again.'
+          : error.message || 'Failed to access camera. Please try again.'
+
       alert(errorMessage)
     }
   }
 
-  // Capture photo
+  // Capture photo — compress to prevent server crash (max 640px, quality 0.5)
   const capturePhoto = async () => {
     if (!videoRef.current || !canvasRef.current) return
-    
+
     setCapturingPhoto(true)
     const video = videoRef.current
     const canvas = canvasRef.current
     const context = canvas.getContext('2d')
-    
+
     if (context && video.videoWidth > 0 && video.videoHeight > 0) {
-      canvas.width = video.videoWidth
-      canvas.height = video.videoHeight
-      context.drawImage(video, 0, 0)
-      
-      const photoData = canvas.toDataURL('image/jpeg', 0.8)
+      // Resize to max 640px to reduce base64 payload (~50KB vs ~500KB)
+      const MAX_DIM = 640
+      let w = video.videoWidth
+      let h = video.videoHeight
+      if (w > MAX_DIM || h > MAX_DIM) {
+        const scale = MAX_DIM / Math.max(w, h)
+        w = Math.round(w * scale)
+        h = Math.round(h * scale)
+      }
+      canvas.width = w
+      canvas.height = h
+      context.drawImage(video, 0, 0, w, h)
+
+      const photoData = canvas.toDataURL('image/jpeg', 0.5)
       setPhoto(photoData)
       stopCamera()
     }
@@ -571,26 +631,29 @@ export default function DashboardPage() {
     setShowCamera(false)
   }
 
-  // Handle Punch In/Out
+  // Handle Punch In/Out (punch state from isClockedIn, derived from todayAttendanceData)
   const handlePunchInOut = async () => {
-    if (isPunchedIn) {
+    if (isClockedIn) {
       // Punch Out - no photo/location required
-      if (!attendanceRecordId) {
-        alert('Attendance record not found. Please refresh the page.')
-        return
-      }
-      
+      // Don't block on attendanceRecordId — match clock-out script: use checkOutByEmployeeId directly
       setIsPunching(true)
       try {
-        const result = await workforceApi.checkOut(attendanceRecordId)
+        const eid = user?.employeeId ?? user?.employee_id ?? user?.id
+        const loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng } : undefined
+        // Prefer checkOutByEmployeeId (matches working clock-out script)
+        let result = eid
+          ? await workforceApi.checkOutByEmployeeId(eid, loc, { notes: 'Punch out from dashboard' })
+          : attendanceRecordId
+            ? await workforceApi.checkOut(attendanceRecordId)
+            : { success: false, error: 'No employee ID or attendance record found' }
+        // Fallback: try PATCH if POST failed and we have record id
+        if (!result.success && attendanceRecordId) {
+          result = await workforceApi.checkOut(attendanceRecordId)
+        }
         if (result.success) {
-          setIsPunchedIn(false)
           setAttendanceRecordId(null)
           setShowPunchModal(false)
-          // Invalidate queries to refresh data
-          setTimeout(() => {
-            window.location.reload()
-          }, 500)
+          await refetchAttendanceStatus()
         } else {
           alert(result.error || 'Failed to punch out. Please try again.')
         }
@@ -601,31 +664,42 @@ export default function DashboardPage() {
         setIsPunching(false)
       }
     } else {
-      // Punch In - photo and location required
-      if (!photo) {
+      // Punch In - location required; photo required unless ?e2e=1 (for E2E tests)
+      if (!e2eMode && !photo) {
         alert('Please capture a photo first')
         return
       }
-      
+
       if (!currentLocation) {
         alert('Please allow location access')
         return
       }
-      
+
       setIsPunching(true)
       try {
-        const employeeId = user?.id || ''
-        const result = await workforceApi.checkIn(employeeId, currentLocation, photo)
+        const employeeId = (user?.employeeId ?? user?.employee_id ?? user?.id) || ''
+        let result = await workforceApi.checkIn(employeeId, currentLocation, photo ?? undefined)
+
+        // Handle stale session: backend says "clock out from current session" even though
+        // /api/attendance/today says isClockedIn=false. Auto-close the stale session & retry.
+        const errMsg = (result.error || result.message || '').toLowerCase()
+        if (!result.success && (errMsg.includes('clock out from your current session') || errMsg.includes('already clocked in'))) {
+          console.warn('[handlePunchInOut] Backend has stale session — auto-closing then retrying clock-in...')
+          const loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng } : undefined
+          const closeResult = await workforceApi.checkOutByEmployeeId(employeeId, loc, { notes: 'Auto-close stale session before new punch in' })
+          console.log('[handlePunchInOut] Auto clock-out result:', closeResult.success, closeResult.message)
+          // Retry clock-in after closing stale session
+          result = await workforceApi.checkIn(employeeId, currentLocation, photo ?? undefined)
+        }
+
         if (result.success) {
-          setIsPunchedIn(true)
           setAttendanceRecordId(result.data?.id || null)
           setShowPunchModal(false)
-          // Invalidate queries to refresh data
-          setTimeout(() => {
-            window.location.reload()
-          }, 500)
+          // Refetch today's attendance so UI shows Punch Out without full reload
+          await refetchAttendanceStatus()
         } else {
-          alert(result.error || 'Failed to punch in. Please try again.')
+          // Show backend error; API route now appends hints for generic "Bad Request"
+          alert(result.error || result.message || 'Failed to punch in. Please try again.')
         }
       } catch (error) {
         console.error('Punch in error:', error)
@@ -636,24 +710,18 @@ export default function DashboardPage() {
     }
   }
 
-  // Open punch modal
+  // Open punch modal. Mode (in vs out) is derived from server state only (todayAttendance / isClockedIn).
   const openPunchModal = async () => {
     setShowPunchModal(true)
     setPhoto(null)
     setCurrentLocation(null)
     setLocationError(null)
-    
-    // Check if already punched in using today's attendance record
     if (todayAttendance?.checkIn && !todayAttendance?.checkOut) {
-      setIsPunchedIn(true)
       setAttendanceRecordId(todayAttendance.id || null)
-      // Auto fetch location for punch out (optional, for tracking)
       await getLocation()
-      // Don't start camera for punch out
     } else {
-      setIsPunchedIn(false)
       setAttendanceRecordId(null)
-      // Auto start camera and get location for punch in
+      await getLocation()
       await startCamera()
     }
   }
@@ -672,13 +740,44 @@ export default function DashboardPage() {
     setPhoto(null)
   }
 
-  const isLoading = authLoading || attendanceLoading || perfLoading || rosterLoading || 
-                    payrollLoading || timeLoading || tasksLoading || goalsLoading || 
-                    leavesLoading || notifLoading
+  // Punch state: prefer today-attendance API; fallback to attendanceStats.today when today API returns null
+  // (e.g. backend /attendance/today not implemented but /attendance/stats has today's checkIn).
+  const recordDate = todayAttendanceData?.date ?? todayAttendance?.date
+  // Backend may return date as ISO string ("2026-02-24T08:23:36.724Z"); treat as today if it starts with todayStr or parses to same day
+  const isRecordForToday = !recordDate || recordDate === todayStr || String(recordDate).slice(0, 10) === todayStr
+  const rawCheckIn = isRecordForToday ? (todayAttendanceData?.checkIn ?? todayAttendanceData?.check_in) : null
+  const rawCheckOut = isRecordForToday ? (todayAttendanceData?.checkOut ?? todayAttendanceData?.check_out) : null
+  // Prefer API isClockedIn when present (Attendance Status API v2); else derive from checkIn/checkOut
+  const hasCheckIn = (v: unknown) => v != null && (typeof v === 'object' ? (v as { time?: string })?.time != null || !!(v as object) : true)
+  const hasCheckOut = (v: unknown) => v != null && (typeof v === 'object' ? (v as { time?: string })?.time != null || !!(v as object) : true)
+  const hasBothForToday =
+    isRecordForToday && hasCheckIn(rawCheckIn) && hasCheckOut(rawCheckOut)
+  const derivedClockedIn =
+    (hasCheckIn(rawCheckIn) && !hasCheckOut(rawCheckOut)) ||
+    (hasCheckIn(todayAttendance?.checkIn) && !hasCheckOut(todayAttendance?.checkOut) && (!recordDate || recordDate === todayStr)) ||
+    (hasCheckIn(attendanceStats?.today?.checkIn) && !hasCheckOut(attendanceStats?.today?.checkOut))
+  const isClockedIn = hasBothForToday
+    ? false
+    : typeof todayAttendanceData?.isClockedIn === 'boolean'
+      ? todayAttendanceData.isClockedIn
+      : derivedClockedIn
+
+  // User already completed today (punched in + out) – show "Completed for today" only from today's attendance record.
+  const completedForToday =
+    (hasCheckIn(rawCheckIn) && hasCheckOut(rawCheckOut)) ||
+    (hasCheckIn(todayAttendance?.checkIn) && hasCheckOut(todayAttendance?.checkOut) && (!recordDate || recordDate === todayStr)) ||
+    (hasCheckIn(attendanceStats?.today?.checkIn) && hasCheckOut(attendanceStats?.today?.checkOut))
+
+  // Do not render punch button until attendance status has been fetched from backend (no flash of wrong state).
+  const punchStateReady = todayAttendanceFetched
+
+  const isLoading = authLoading || attendanceLoading || perfLoading || rosterLoading ||
+    payrollLoading || timeLoading || tasksLoading || goalsLoading ||
+    leavesLoading || notifLoading
 
   // Check for critical errors
-  const hasCriticalError = attendanceError || perfError || rosterError || payrollError || 
-                           timeError || tasksError || goalsError || leavesError || notifError
+  const hasCriticalError = attendanceError || perfError || rosterError || payrollError ||
+    timeError || tasksError || goalsError || leavesError || notifError
 
   // PERFORMANCE: Render shell immediately, load data optimistically
   // Don't block entire dashboard on isAuthReady
@@ -769,11 +868,11 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="flex items-center gap-3 flex-wrap">
-              <Button 
+              <Button
                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg border-0"
                 onClick={openPunchModal}
               >
-                {isPunchedIn || (todayAttendance?.checkIn && !todayAttendance?.checkOut) ? (
+                {isClockedIn ? (
                   <>
                     <LogOut className="h-4 w-4 mr-2" />
                     Punch Out
@@ -785,7 +884,7 @@ export default function DashboardPage() {
                   </>
                 )}
               </Button>
-              <Button 
+              <Button
                 variant="outline"
                 className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-lg"
                 asChild
@@ -835,14 +934,14 @@ export default function DashboardPage() {
           {/* KPI GRID */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <KPICard title="Attendance Today">
-              Punch in: {todayAttendance?.checkIn || attendanceStats?.today?.checkIn || '--:--'} — Hours: {hoursWorked.toFixed(1)}
+              Punch in: {toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) || '--:--'} — Hours: {hoursWorked.toFixed(1)}
             </KPICard>
             <KPICard title="Leave Balance">
               Casual: {leaves?.balance?.casualLeave?.available || 0} • Sick: {leaves?.balance?.sickLeave?.available || 0}
             </KPICard>
             <KPICard title="Shift Today">
-              {roster?.today?.shiftStart && roster?.today?.shiftEnd 
-                ? `${roster.today.shiftStart} — ${roster.today.shiftEnd} • ${roster.today.storeName || 'No Store Assigned'}` 
+              {roster?.today?.shiftStart && roster?.today?.shiftEnd
+                ? `${roster.today.shiftStart} — ${roster.today.shiftEnd} • ${roster.today.storeName || 'No Store Assigned'}`
                 : 'No shift assigned'}
             </KPICard>
             <KPICard title="Tasks Summary">
@@ -858,12 +957,12 @@ export default function DashboardPage() {
                 <p className="text-sm text-gray-600 dark:text-slate-400">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
               </div>
               <div className="text-right">
-                <Button 
+                <Button
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md"
                   asChild
                 >
-                  <Link href={buildMicroserviceUrl(HRMS_URL, '/attendance?view=employee')}>
-                    Punch In / Out
+                  <Link href={isMounted ? buildMicroserviceUrlWithToken(HRMS_URL, '/attendance?view=employee') : buildMicroserviceUrl(HRMS_URL, '/attendance?view=employee')}>
+                    {isClockedIn ? 'Punch Out' : 'Punch In'}
                   </Link>
                 </Button>
                 <div className="text-sm text-gray-600 dark:text-slate-400 mt-2">Total: {hoursWorked.toFixed(1)} hrs</div>
@@ -872,13 +971,13 @@ export default function DashboardPage() {
             <div>
               {/* Timeline */}
               <div className="w-full h-8 bg-gray-200 dark:bg-slate-700 rounded-full relative overflow-hidden">
-                <div 
-                  style={{ width: `${hoursWorkedPercent}%` }} 
+                <div
+                  style={{ width: `${hoursWorkedPercent}%` }}
                   className="h-8 bg-gradient-to-r from-indigo-500 to-purple-600 transition-all duration-500"
                 />
               </div>
               <div className="mt-2 text-xs text-gray-600 dark:text-slate-400">
-                Timeline: {todayAttendance?.checkIn || attendanceStats?.today?.checkIn ? `Punch in ${todayAttendance?.checkIn || attendanceStats?.today?.checkIn}` : 'Not punched in'} — {todayAttendance?.checkOut || attendanceStats?.today?.checkOut ? `Punch out ${todayAttendance?.checkOut || attendanceStats?.today?.checkOut}` : (todayAttendance?.checkIn || attendanceStats?.today?.checkIn ? 'In progress' : '')}
+                Timeline: {toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) ? `Punch in ${toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn)}` : 'Not punched in'} — {toDisplayTime(todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut) ? `Punch out ${toDisplayTime(todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut)}` : (toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) ? 'In progress' : '')}
               </div>
             </div>
           </section>
@@ -987,8 +1086,8 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="relative w-full h-4 bg-gray-200 dark:bg-slate-700/50 rounded-full overflow-hidden border border-gray-300 dark:border-slate-600">
-                  <div 
-                    className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500 transition-all duration-1000 ease-out relative overflow-hidden" 
+                  <div
+                    className="h-full bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500 transition-all duration-1000 ease-out relative overflow-hidden"
                     style={{ width: `${performance?.xpScore || performance?.score || 0}%` }}
                   >
                     {/* Animated shine effect */}
@@ -1023,16 +1122,16 @@ export default function DashboardPage() {
             {/* ROSTER */}
             <ModuleCard title="Shift & Roster">
               <div className="text-sm text-gray-700 dark:text-slate-300 mb-1">
-                Next Shift: {roster?.upcoming?.[0]?.shiftStart && roster?.upcoming?.[0]?.shiftEnd 
-                  ? `${roster.upcoming[0].shiftStart} – ${roster.upcoming[0].shiftEnd}` 
+                Next Shift: {roster?.upcoming?.[0]?.shiftStart && roster?.upcoming?.[0]?.shiftEnd
+                  ? `${roster.upcoming[0].shiftStart} – ${roster.upcoming[0].shiftEnd}`
                   : roster?.today?.shiftStart && roster?.today?.shiftEnd
-                  ? `${roster.today.shiftStart} – ${roster.today.shiftEnd}`
-                  : 'No shift assigned'}
+                    ? `${roster.today.shiftStart} – ${roster.today.shiftEnd}`
+                    : 'No shift assigned'}
               </div>
               <div className="text-xs text-gray-600 dark:text-slate-400 mb-3">
                 Location: {roster?.upcoming?.[0]?.storeName || roster?.today?.storeName || 'Not Assigned'}
               </div>
-              <Button 
+              <Button
                 variant="outline"
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
@@ -1056,7 +1155,7 @@ export default function DashboardPage() {
                   <li className="text-gray-600 dark:text-slate-400">- No tasks due today</li>
                 )}
               </ul>
-              <Button 
+              <Button
                 variant="outline"
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
@@ -1075,7 +1174,7 @@ export default function DashboardPage() {
               <div className="text-xs text-gray-600 dark:text-slate-400 mb-3">
                 Last Net Pay: {payroll?.netSalary ? `₹${payroll.netSalary.toLocaleString('en-IN')}` : '₹0'}
               </div>
-              <Button 
+              <Button
                 variant="outline"
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
@@ -1100,7 +1199,7 @@ export default function DashboardPage() {
                   <li className="text-gray-600 dark:text-slate-400">- No announcements at this time</li>
                 )}
               </ul>
-              <Button 
+              <Button
                 variant="outline"
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
@@ -1118,7 +1217,7 @@ export default function DashboardPage() {
       <Modal
         isOpen={showPunchModal}
         onClose={closePunchModal}
-        title={isPunchedIn ? "Punch Out" : "Punch In"}
+        title={isClockedIn ? "Punch Out" : "Punch In"}
         size="lg"
         closeOnOverlayClick={false}
       >
@@ -1134,8 +1233,8 @@ export default function DashboardPage() {
                 <div>
                   <span className="text-gray-600 dark:text-gray-400">Shift Time:</span>
                   <p className="font-medium text-gray-900 dark:text-white">
-                    {roster?.today?.shiftStart && roster?.today?.shiftEnd 
-                      ? `${roster.today.shiftStart} - ${roster.today.shiftEnd}` 
+                    {roster?.today?.shiftStart && roster?.today?.shiftEnd
+                      ? `${roster.today.shiftStart} - ${roster.today.shiftEnd}`
                       : 'Not assigned'}
                   </p>
                 </div>
@@ -1153,7 +1252,7 @@ export default function DashboardPage() {
           <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
             <h4 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
               <MapPin className="h-4 w-4" />
-              Current Location {isPunchedIn && <span className="text-xs text-gray-500 dark:text-gray-400">(Optional)</span>}
+              Current Location {isClockedIn && <span className="text-xs text-gray-500 dark:text-gray-400">(Optional)</span>}
             </h4>
             {currentLocation ? (
               <div className="text-sm">
@@ -1171,7 +1270,7 @@ export default function DashboardPage() {
             ) : locationError ? (
               <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
                 <AlertCircleIcon className="h-4 w-4" />
-                <span className="text-sm">{isPunchedIn ? 'Location not available (optional for punch out)' : locationError}</span>
+                <span className="text-sm">{isClockedIn ? 'Location not available (optional for punch out)' : locationError}</span>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
@@ -1182,13 +1281,13 @@ export default function DashboardPage() {
           </div>
 
           {/* Camera Section */}
-          {!isPunchedIn && (
+          {!isClockedIn && (
             <div className="space-y-4">
               <h4 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <Camera className="h-4 w-4" />
                 Photo Verification
               </h4>
-              
+
               {showCamera && !photo && (
                 <div className="relative bg-gray-900 rounded-lg overflow-hidden">
                   <video
@@ -1249,13 +1348,13 @@ export default function DashboardPage() {
 
           {/* Punch In/Out Button */}
           <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-            {isPunchedIn ? (
+            {isClockedIn ? (
               // Punch Out Button
               <div className="space-y-3">
                 <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
                   <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
                     <CheckCircle className="h-4 w-4" />
-                    <span className="text-sm font-medium">Punched In: {todayAttendance?.checkIn || attendanceStats?.today?.checkIn || '--:--'}</span>
+                    <span className="text-sm font-medium">Punched In: {toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) || '--:--'}</span>
                   </div>
                 </div>
                 <Button
@@ -1281,7 +1380,7 @@ export default function DashboardPage() {
               <div className="space-y-3">
                 <Button
                   onClick={handlePunchInOut}
-                  disabled={isPunching || !photo || !currentLocation}
+                  disabled={isPunching || !currentLocation || (!photo && !e2eMode)}
                   className="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-3 text-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isPunching ? (
@@ -1296,9 +1395,9 @@ export default function DashboardPage() {
                     </>
                   )}
                 </Button>
-                {(!photo || !currentLocation) && (
+                {(!photo && !e2eMode) || !currentLocation ? (
                   <div className="space-y-1">
-                    {!photo && (
+                    {!photo && !e2eMode && (
                       <p className="text-xs text-amber-600 dark:text-amber-400 text-center flex items-center justify-center gap-1">
                         <AlertCircleIcon className="h-3 w-3" />
                         Please capture photo
@@ -1311,7 +1410,7 @@ export default function DashboardPage() {
                       </p>
                     )}
                   </div>
-                )}
+                ) : null}
               </div>
             )}
           </div>

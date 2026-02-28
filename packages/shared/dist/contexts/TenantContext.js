@@ -16,7 +16,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * - Shell: <TenantProvider allowSuperAdminWithoutTenant={true}>
  * - MFEs: <TenantProvider allowSuperAdminWithoutTenant={false}>
  */
-import { createContext, useContext, useEffect, useState, useRef } from 'react';
+import { createContext, useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { resolveTenantFromToken, TenantResolverError, TenantResolutionError, } from '../lib/tenant-resolver';
 import { redirectToShellLogin } from '../lib/auth-redirect';
 const TenantContext = createContext(undefined);
@@ -37,29 +37,27 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
         return pathname === '/' || pathname.startsWith('/auth/') || pathname === '/auth';
     };
     /**
-     * Resolve tenant from current token
+     * Resolve tenant from current token (stable callback to avoid context churn)
      */
-    const resolveTenant = () => {
+    const resolveTenant = useCallback(() => {
         try {
             setIsLoading(true);
             setError(null);
-            // Read token from localStorage
-            const token = localStorage.getItem('access_token');
-            // Validate token exists
+            const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
             if (!token) {
-                // Check if this is a public route - if yes, allow render without tenant
-                if (isPublicRoute()) {
-                    setIsLoading(false);
-                    setTenantInfo(null);
-                    return;
+                if (typeof window !== 'undefined') {
+                    const pathname = window.location.pathname;
+                    if (pathname === '/' || pathname.startsWith('/auth/') || pathname === '/auth') {
+                        setIsLoading(false);
+                        setTenantInfo(null);
+                        return;
+                    }
                 }
                 throw new TenantResolverError(TenantResolutionError.MISSING_TOKEN, 'No authentication token found');
             }
-            // Resolve tenant from token
             const resolved = resolveTenantFromToken(token, {
                 allowSuperAdminWithoutTenant,
             });
-            // Update state
             setTenantInfo(resolved);
             lastTokenRef.current = token;
             lastTenantIdRef.current = resolved.tenantId;
@@ -76,7 +74,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
             }
             setIsLoading(false);
         }
-    };
+    }, [allowSuperAdminWithoutTenant]);
     /**
      * Initial tenant resolution
      * Skip for public routes if no token
@@ -215,12 +213,12 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
     const isPublicRoutePage = typeof window !== 'undefined' &&
         (window.location.pathname === '/' || window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth');
     let content = children;
-    let providerValue = {
+    const providerValue = useMemo(() => ({
         tenantInfo,
         isLoading,
         error,
         refetchTenant: resolveTenant,
-    };
+    }), [tenantInfo, isLoading, error, resolveTenant]);
     if (error) {
         if (isAuthPage) {
             content = children;
@@ -264,14 +262,12 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
     }
     else if (isLoading) {
         if (typeof window !== 'undefined' && isPublicRoutePage) {
-            providerValue = { tenantInfo: null, isLoading: false, error: null, refetchTenant: resolveTenant };
             content = children;
         }
         else if (typeof window !== 'undefined' && shouldRedirectToLogin) {
             content = null;
         }
         else {
-            providerValue = { tenantInfo: null, isLoading: true, error: null, refetchTenant: resolveTenant };
             content = children;
         }
     }

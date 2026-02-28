@@ -202,7 +202,7 @@ export default function OnboardingStep1Page() {
       try {
         setIsLoadingCompany(true)
         // Try to get company name from API
-        const response = await fetch('/api/tenant/company', {
+        const response = await fetch('/api/tenants/company', {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json'

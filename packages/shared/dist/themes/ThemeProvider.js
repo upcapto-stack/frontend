@@ -1,6 +1,6 @@
 'use client';
 import { jsx as _jsx } from "react/jsx-runtime";
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { defaultTheme } from './defaultTheme';
 import { themeService } from './themeService';
 import { cssVariableManager } from '../utils/cssVariables';
@@ -132,14 +132,14 @@ export function ThemeProvider({ children, tenantId, initialTheme }) {
     const refreshTheme = useCallback(async () => {
         await loadTenantTheme();
     }, [tenantId]);
-    const value = {
+    const value = useMemo(() => ({
         theme,
         isLoading,
         updateTheme,
         resetTheme,
         applyTheme,
         refreshTheme,
-    };
+    }), [theme, isLoading, updateTheme, resetTheme, applyTheme, refreshTheme]);
     return _jsx(ThemeContext.Provider, { value: value, children: children });
 }
 /**

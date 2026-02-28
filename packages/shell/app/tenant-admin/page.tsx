@@ -688,12 +688,12 @@ export default function TenantAdminDashboard() {
               }
             }
 
-            // Execute all API calls in parallel
+            // Execute all API calls in parallel (must use /api prefix to hit Shell API routes)
             const [statsResponse, performersResponse, salesResponse, activitiesResponse] = await Promise.allSettled([
-              fetchWithTimeout(apiUtils.get<CompanyStats>('/dashboard/stats')),
-              fetchWithTimeout(apiUtils.get<TopPerformer[]>('/dashboard/top-performers')),
-              fetchWithTimeout(apiUtils.get<TopSale[]>('/dashboard/top-sales')),
-              fetchWithTimeout(apiUtils.get<RecentActivity[]>('/dashboard/recent-activities'))
+              fetchWithTimeout(apiUtils.get<CompanyStats>('/api/dashboard/stats')),
+              fetchWithTimeout(apiUtils.get<TopPerformer[]>('/api/dashboard/top-performers')),
+              fetchWithTimeout(apiUtils.get<TopSale[]>('/api/dashboard/top-sales')),
+              fetchWithTimeout(apiUtils.get<RecentActivity[]>('/api/dashboard/recent-activities'))
             ])
 
             // Update state for each successful response (NO MOCK DATA MERGING)

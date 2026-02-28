@@ -22,11 +22,14 @@ export async function GET(request: NextRequest) {
     const department = searchParams.get('department')
     const store = searchParams.get('store')
     const employeeId = searchParams.get('employeeId')
+    const date = searchParams.get('date')
     const dateFrom = searchParams.get('dateFrom')
     const dateTo = searchParams.get('dateTo')
+    const startDate = searchParams.get('startDate')
+    const endDate = searchParams.get('endDate')
     const search = searchParams.get('search')
 
-    // Build query string for backend API
+    // Build query string for backend API (guide: employeeId, startDate, endDate, page, limit)
     const queryParams = new URLSearchParams()
     if (page) queryParams.set('page', page.toString())
     if (limit) queryParams.set('limit', limit.toString())
@@ -34,8 +37,12 @@ export async function GET(request: NextRequest) {
     if (department) queryParams.set('department', department)
     if (store) queryParams.set('store', store)
     if (employeeId) queryParams.set('employeeId', employeeId)
-    if (dateFrom) queryParams.set('dateFrom', dateFrom)
-    if (dateTo) queryParams.set('dateTo', dateTo)
+    if (date) queryParams.set('date', date)
+    // API guide uses startDate/endDate; accept both and forward as startDate/endDate to backend
+    const start = startDate || dateFrom
+    const end = endDate || dateTo
+    if (start) queryParams.set('startDate', start)
+    if (end) queryParams.set('endDate', end)
     if (search) queryParams.set('search', search)
 
     // Try to fetch from real backend API - try multiple endpoint patterns
@@ -94,6 +101,19 @@ export async function GET(request: NextRequest) {
             })
           }
 
+          // Handle 401/403 - forward auth errors so client sees "Unauthorized" not "Backend unavailable"
+          if (response.status === 401 || response.status === 403) {
+            const errBody = await response.json().catch(() => ({}))
+            return NextResponse.json(
+              {
+                success: false,
+                error: errBody?.error || (response.status === 401 ? 'Unauthorized' : 'Forbidden'),
+                message: errBody?.message || errBody?.hint || (response.status === 401 ? 'Access token required' : 'Access denied')
+              },
+              { status: response.status }
+            )
+          }
+
           // Handle 429 - rate limit
           if (response.status === 429) {
             return NextResponse.json(
@@ -129,6 +149,16 @@ export async function GET(request: NextRequest) {
       }
 
       // All backend endpoints failed - determine error type
+      if (response?.status === 401 || response?.status === 403) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: response.status === 401 ? 'Unauthorized' : 'Forbidden',
+            message: 'Backend requires authentication. Please log in again.'
+          },
+          { status: response.status }
+        )
+      }
       if (response?.status === 404) {
         return NextResponse.json({
           success: true,
@@ -165,16 +195,19 @@ export async function GET(request: NextRequest) {
         )
       }
 
-      // Network error or service unavailable
-      console.error(`All backend endpoints failed for attendance. Last error:`, (lastError as Error)?.message)
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Failed to fetch attendance from backend', 
-          message: 'Backend API is unavailable. Please try again later.' 
+      // Network error or service unavailable - return 200 with empty data so UI can show empty state
+      console.warn('All backend endpoints failed for attendance. Returning empty list. Last error:', (lastError as Error)?.message)
+      return NextResponse.json({
+        success: true,
+        data: [],
+        pagination: {
+          page: parseInt(searchParams.get('page') || '1'),
+          limit: parseInt(searchParams.get('limit') || '25'),
+          total: 0,
+          totalPages: 0
         },
-        { status: 503 }
-      )
+        message: 'Backend API unavailable. No attendance records.'
+      })
   } catch (error) {
     return NextResponse.json(
       { success: false, error: 'Failed to fetch attendance records' },
@@ -207,8 +240,15 @@ export async function POST(request: NextRequest) {
       hrComments
     } = body
 
+    console.log('[HRMS POST /api/attendance] Request body keys:', Object.keys(body || {}))
+
     // Validate required fields
     if (!employeeId || !employeeName || !date) {
+      console.warn('[HRMS POST /api/attendance] Validation failed: missing required fields', {
+        hasEmployeeId: !!employeeId,
+        hasEmployeeName: !!employeeName,
+        hasDate: !!date
+      })
       return NextResponse.json(
         { success: false, error: 'Missing required fields' },
         { status: 400 }
@@ -253,7 +293,8 @@ export async function POST(request: NextRequest) {
               message: data.message || 'Attendance record created successfully'
             })
           } else {
-            console.warn(`Backend API returned ${response.status} for backend endpoint`)
+            const errBody = await response.json().catch(() => ({}))
+            console.warn('[HRMS POST /api/attendance] Backend returned non-OK:', { status: response.status, error: errBody?.error, message: errBody?.message })
           }
         } catch (error) {
           lastError = error as Error

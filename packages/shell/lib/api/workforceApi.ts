@@ -22,28 +22,29 @@ interface ApiResponse<T = any> {
 }
 
 // Helper to convert apiClient response to ApiResponse format
-async function apiRequest<T>(method: 'GET' | 'POST' | 'PATCH', url: string, data?: any): Promise<ApiResponse<T>> {
+async function apiRequest<T>(method: 'GET' | 'POST' | 'PATCH', url: string, data?: any, config?: { timeout?: number }): Promise<ApiResponse<T>> {
   try {
+    const axiosConfig = config?.timeout ? { timeout: config.timeout } : {}
     let response: any
     if (method === 'GET') {
-      response = await apiClient.get(url)
+      response = await apiClient.get(url, axiosConfig)
     } else if (method === 'POST') {
-      response = await apiClient.post(url, data)
+      response = await apiClient.post(url, data, axiosConfig)
     } else if (method === 'PATCH') {
-      response = await apiClient.patch(url, data)
+      response = await apiClient.patch(url, data, axiosConfig)
     }
     
-    // Convert Axios response to ApiResponse format
     return {
       success: true,
       data: response.data || response,
       message: response.data?.message
     }
   } catch (error: any) {
+    const msg = error.response?.data?.message ?? error.response?.data?.error ?? error.message ?? 'Request failed'
     return {
       success: false,
-      error: error.response?.data?.message || error.message || 'Request failed',
-      message: error.response?.data?.message || error.message
+      error: msg,
+      message: msg
     }
   }
 }
@@ -60,6 +61,40 @@ const initMockProvider = async () => {
 
 export const workforceApi = {
   // Attendance
+  /** Get today's single record (industry standard) – for Punch In/Out button state. Pass date (YYYY-MM-DD) to use client date and avoid timezone mismatch. */
+  async getTodayAttendance(employeeId: string, date?: string): Promise<ApiResponse<any>> {
+    const today = date || new Date().toISOString().split('T')[0]
+    if (USE_MOCK) {
+      const provider = await initMockProvider()
+      if (provider) {
+        const res = await provider.getAttendance(employeeId, today)
+        return { success: res.success, data: res.data?.[0] ?? null }
+      }
+    }
+    const url = date
+      ? `/api/attendance/today?employeeId=${encodeURIComponent(employeeId)}&date=${encodeURIComponent(date)}`
+      : `/api/attendance/today?employeeId=${encodeURIComponent(employeeId)}`
+    const res = await apiRequest<any>('GET', url)
+    if (!res.success) return res
+    const raw = res.data?.data ?? res.data
+    if (!raw) return { ...res, data: null }
+    return {
+      success: true,
+      data: {
+        id: raw.id ?? raw._id,
+        checkIn: raw.clockIn ?? raw.checkIn ?? raw.check_in ?? undefined,
+        checkOut: raw.clockOut ?? raw.checkOut ?? raw.check_out ?? undefined,
+        isClockedIn: raw.isClockedIn,
+        date: raw.date,
+        employeeId: raw.employeeId ?? employeeId,
+        totalHours: raw.totalHours ?? raw.total_hours,
+        status: raw.status,
+        storeId: raw.storeId ?? raw.store_id,
+        storeCode: raw.storeCode ?? raw.store_code
+      }
+    }
+  },
+
   async getAttendance(employeeId: string, date: string): Promise<ApiResponse<any[]>> {
     if (USE_MOCK) {
       const provider = await initMockProvider()
@@ -70,20 +105,73 @@ export const workforceApi = {
     return apiRequest('GET', `/api/attendance?employeeId=${employeeId}&date=${date}`)
   },
 
-  async checkIn(employeeId: string, location: { lat: number; lng: number }, photo?: string): Promise<ApiResponse<any>> {
+  async checkIn(
+    _employeeId: string,
+    location: { lat: number; lng: number; accuracy?: number; altitude?: number; heading?: number; speed?: number },
+    photo?: string,
+    options?: { notes?: string; timestamp?: number }
+  ): Promise<ApiResponse<any>> {
     if (USE_MOCK) {
       const provider = await initMockProvider()
-      if (provider) return provider.checkIn(employeeId, location, photo)
+      if (provider) return provider.checkIn(_employeeId, location, photo)
     }
-    return apiRequest('POST', '/api/attendance', { employeeId, location, photo })
+    if (location?.lat == null || location?.lng == null) {
+      console.error('[workforceApi.checkIn] Validation failed: location (lat, lng) required')
+      return { success: false, error: 'Location is required', message: 'Location is required' }
+    }
+    // Match clock-in script: do NOT send employeeId — backend derives user from JWT (Authorization header).
+    // Sending wrong id (e.g. MongoDB id) causes backend "Bad Request"; script works because it omits employeeId.
+    const payload: Record<string, unknown> = {
+      latitude: location.lat,
+      longitude: location.lng,
+      notes: options?.notes ?? 'Punch in from dashboard',
+      timestamp: options?.timestamp ?? Date.now(),
+    }
+    if (photo) payload.photo = photo
+    if (location.accuracy != null) payload.accuracy = location.accuracy
+    if (location.altitude != null) payload.altitude = location.altitude
+    if (location.heading != null) payload.heading = location.heading
+    if (location.speed != null) payload.speed = location.speed
+    console.log('[workforceApi.checkIn] Request payload:', { hasLocation: true, hasPhoto: !!photo, hasAccuracy: location.accuracy != null })
+    const result = await apiRequest<any>('POST', '/api/attendance/clock-in', payload, { timeout: 60000 })
+    if (!result.success) {
+      console.error('[workforceApi.checkIn] API error:', result.error, result.message)
+    }
+    return result
   },
 
+  /**
+   * Clock out by attendance record id (PATCH). Prefer checkOutByEmployeeId with location when available (API guide: POST /api/attendance/clock-out with lat/long).
+   */
   async checkOut(attendanceId: string): Promise<ApiResponse<any>> {
     if (USE_MOCK) {
       const provider = await initMockProvider()
       if (provider) return provider.checkOut(attendanceId)
     }
     return apiRequest('PATCH', `/api/attendance/${attendanceId}`, { checkOut: new Date().toISOString() })
+  },
+
+  /** Clock out by employeeId; preferred per API guide. Backend: POST /api/attendance/clock-out with latitude, longitude, notes. */
+  async checkOutByEmployeeId(
+    employeeId: string,
+    location?: { lat: number; lng: number; accuracy?: number } | null,
+    options?: { notes?: string }
+  ): Promise<ApiResponse<any>> {
+    if (USE_MOCK) {
+      const provider = await initMockProvider()
+      if (provider) return provider.checkOut('')
+    }
+    const payload: Record<string, unknown> = {
+      employeeId,
+      timestamp: new Date().toISOString(),
+      notes: options?.notes ?? 'Punch out from dashboard',
+    }
+    if (location?.lat != null && location?.lng != null) {
+      payload.latitude = location.lat
+      payload.longitude = location.lng
+      if (location.accuracy != null) payload.accuracy = location.accuracy
+    }
+    return apiRequest('POST', '/api/attendance/check-out', payload, { timeout: 15000 })
   },
 
   async getAttendanceStats(employeeId: string): Promise<ApiResponse<any>> {
@@ -94,13 +182,13 @@ export const workforceApi = {
     return apiRequest('GET', `/api/attendance/stats?employeeId=${employeeId}`)
   },
 
-  // Time Tracking
+  // Time Tracking (backend: /api/hr/time-tracking per API guide)
   async getTimeEntries(employeeId: string, date: string): Promise<ApiResponse<any[]>> {
     if (USE_MOCK) {
       const provider = await initMockProvider()
       if (provider) return provider.getTimeEntries(employeeId, date)
     }
-    return apiRequest('GET', `/api/time-tracking?employeeId=${employeeId}&date=${date}`)
+    return apiRequest('GET', `/api/hr/time-tracking?employeeId=${employeeId}&date=${date}`)
   },
 
   async startTimer(employeeId: string, taskId?: string, projectName?: string): Promise<ApiResponse<any>> {
@@ -108,7 +196,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.startTimer(employeeId, taskId, projectName)
     }
-    return apiRequest('POST', '/api/time-tracking/start', { employeeId, taskId, projectName })
+    return apiRequest('POST', '/api/hr/time-tracking/start', { employeeId, taskId, projectName })
   },
 
   async stopTimer(timerId: string): Promise<ApiResponse<any>> {
@@ -116,7 +204,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.stopTimer(timerId)
     }
-    return apiRequest('POST', `/api/time-tracking/${timerId}/stop`)
+    return apiRequest('POST', `/api/hr/time-tracking/${timerId}/stop`)
   },
 
   async pauseTimer(timerId: string): Promise<ApiResponse<any>> {
@@ -124,7 +212,7 @@ export const workforceApi = {
       const provider = await initMockProvider()
       if (provider) return provider.pauseTimer(timerId)
     }
-    return apiRequest('POST', `/api/time-tracking/${timerId}/pause`)
+    return apiRequest('POST', `/api/hr/time-tracking/${timerId}/pause`)
   },
 
   // Roster
@@ -173,13 +261,13 @@ export const workforceApi = {
     return apiRequest('GET', `/api/leaves/applications?employeeId=${employeeId}`)
   },
 
-  // Performance
-  async getPerformance(employeeId: string): Promise<ApiResponse<any>> {
+  // Performance (backend: /api/performance/employee/:id not working; use /api/hr/performance/me/metrics per API guide)
+  async getPerformance(employeeId: string, period: 'weekly' | 'monthly' | 'quarterly' = 'monthly'): Promise<ApiResponse<any>> {
     if (USE_MOCK) {
       const provider = await initMockProvider()
       if (provider) return provider.getPerformance(employeeId)
     }
-    return apiRequest('GET', `/api/performance/employee/${employeeId}`)
+    return apiRequest('GET', `/api/hr/performance/me/metrics?period=${period}`)
   },
 
   // Payroll

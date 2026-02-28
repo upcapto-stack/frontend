@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/Modal'
 import { Label } from '@/components/ui/label'
+import { toDisplayTime } from '@etelios/shared'
 import { 
   Calendar, 
   Clock, 
@@ -239,10 +240,10 @@ export default function UnifiedWorkforcePage() {
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{employee.department}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-                        {employee.checkIn || '-'}
+                        {toDisplayTime(employee.checkIn) || '-'}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
-                        {employee.checkOut || '-'}
+                        {toDisplayTime(employee.checkOut) || '-'}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
                         {employee.totalHours}

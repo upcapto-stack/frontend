@@ -1,9 +1,12 @@
 /**
  * Microservice URL Builder with Token Transfer
- * Automatically adds token to HRMS URLs when user is authenticated
+ * Automatically adds token and navigation context to HRMS URLs when user is authenticated
+ * so "Back to Dashboard" on HRMS returns to the exact shell page (e.g. /dashboard).
  */
 
 import { getHRMSUrl, buildMicroserviceUrl as baseBuildMicroserviceUrl } from './microservice-urls'
+
+const NAV_PARAMS_CONTEXT = '_nav_ctx'
 
 /**
  * Build microservice URL with token if user is authenticated
@@ -66,6 +69,22 @@ export function buildMicroserviceUrlWithToken(
                 : undefined
             )
             urlObj.searchParams.set('code', code)
+            // Pass navigation context for "Back to Dashboard"
+            try {
+              let userRole: string | undefined
+              if (userData) {
+                try {
+                  const u = JSON.parse(userData) as { role?: string }
+                  userRole = u.role
+                } catch { /* ignore */ }
+              }
+              urlObj.searchParams.set(NAV_PARAMS_CONTEXT, btoa(JSON.stringify({
+                sourceUrl: window.location.href,
+                sourceModule: 'shell',
+                timestamp: Date.now(),
+                userRole
+              })))
+            } catch (_) { /* ignore */ }
             return urlObj.toString()
           } catch (e) {
             // fall through to token param
@@ -83,6 +102,23 @@ export function buildMicroserviceUrlWithToken(
         if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
           urlObj.searchParams.set('refreshToken', refreshToken)
         }
+        // Pass navigation context so HRMS "Back to Dashboard" returns to this exact page
+        try {
+          let userRole: string | undefined
+          if (userData) {
+            try {
+              const u = JSON.parse(userData) as { role?: string }
+              userRole = u.role
+            } catch { /* ignore */ }
+          }
+          const navContext = {
+            sourceUrl: window.location.href,
+            sourceModule: 'shell',
+            timestamp: Date.now(),
+            userRole
+          }
+          urlObj.searchParams.set(NAV_PARAMS_CONTEXT, btoa(JSON.stringify(navContext)))
+        } catch (_) { /* ignore */ }
         return urlObj.toString()
       } else {
         console.warn('⚠️ [microservice-urls-with-token] No valid token found in localStorage')

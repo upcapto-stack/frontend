@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
         error: 'Backend API is unavailable',
         message: 'Unable to connect to backend server. Please check if the backend is running.',
         code: error.code,
-        hint: 'Check if https://98.70.245.87 is accessible'
+        hint: 'Check NEXT_PUBLIC_API_BASE_URL and backend connectivity'
       }, { status: 503 })
     }
     

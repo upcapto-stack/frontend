@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import Link from 'next/link'
 import { 
   CheckCircle, 
   XCircle, 
@@ -13,7 +14,8 @@ import {
   Clock, 
   Activity,
   ExternalLink,
-  Zap
+  Zap,
+  ListChecks
 } from 'lucide-react'
 import { checkAllAPIs, checkBackendAPIs } from '@/lib/api-health-checker'
 
@@ -114,6 +116,13 @@ export default function APIHealthCheckPage() {
                 Monitor the health of all microservices and backend APIs
               </p>
             </div>
+            <div className="flex items-center gap-2">
+            <Button variant="outline" asChild>
+              <Link href="/api-tester" className="flex items-center gap-2">
+                <ListChecks className="h-4 w-4" />
+                API Tester (kaunsi API galat)
+              </Link>
+            </Button>
             <Button 
               onClick={runHealthCheck} 
               disabled={loading}
@@ -122,6 +131,7 @@ export default function APIHealthCheckPage() {
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               {loading ? 'Checking...' : 'Refresh'}
             </Button>
+          </div>
           </div>
           
           {lastChecked && (

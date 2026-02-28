@@ -118,16 +118,39 @@ export default function SuperAdminDashboard() {
   // Overall loading state - don't block UI for individual API failures
   const loading = false // Let individual components handle their own loading
 
+  // Sync token from cookie to localStorage (middleware sets cookie on _auth_code redirect; client checks localStorage)
+  const syncTokenFromCookie = (): string | null => {
+    if (typeof window === 'undefined') return null
+    const fromStorage = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+    if (fromStorage) return fromStorage
+    const match = document.cookie.match(/access_token=([^;]+)/)
+    const token = match ? decodeURIComponent(match[1]) : null
+    if (token && token.length > 20 && !token.includes('mock')) {
+      localStorage.setItem('access_token', token)
+      try {
+        const payload = token.split('.')[1]
+        if (payload) {
+          const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
+          const role = decoded.role || decoded.userRole
+          if (role) localStorage.setItem('userRole', role)
+        }
+      } catch (_) { /* ignore decode errors */ }
+      return token
+    }
+    return null
+  }
+
   // Authentication check
   useEffect(() => {
     const checkAuth = () => {
-      const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+      const token = syncTokenFromCookie()
       // Normalize role naming: use 'super-admin' (with hyphen) consistently
       const userRole = localStorage.getItem('userRole') || localStorage.getItem('user_role')
-      const normalizedRole = userRole?.toLowerCase().replace('_', '-')
+      const normalizedRole = userRole?.toLowerCase().replace(/_/g, '-')
       
-      // Require proper authentication - no demo credentials
-      if (!token || normalizedRole !== 'super-admin') {
+      // Require proper authentication - no demo credentials (accept super-admin and superadmin)
+      const isSuperAdmin = normalizedRole === 'super-admin' || normalizedRole === 'superadmin'
+      if (!token || !isSuperAdmin) {
         console.error('⚠️ Admin MFE: Authentication required')
         setAuthChecked(true)
         // Redirect to login or show error

@@ -9,3 +9,4 @@ export * from './request-queue';
 export { default as apiClient, apiUtils, checkAPIHealth } from './api-client';
 export * from './navigation-sdk';
 export * from './backend-token-exchange';
+export * from './format-attendance';

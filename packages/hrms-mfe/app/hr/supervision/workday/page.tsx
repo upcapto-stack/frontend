@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import AppLayout from '@/components/AppLayout'
-import { apiClient } from '@etelios/shared'
+import { apiClient, toDisplayTime, toDisplayLocation } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -111,7 +111,7 @@ export default function WorkdaySupervisionPage() {
               : null
 
             // Fetch time tracking
-            const timeResponse = await apiClient.get('/api/time-tracking', {
+            const timeResponse = await apiClient.get('/api/hr/time-tracking', {
               params: { employeeId, date: selectedDate }
             })
             const timeResult = { success: true, data: timeResponse.data }
@@ -130,10 +130,10 @@ export default function WorkdaySupervisionPage() {
                 storeName: roster.storeName
               } : undefined,
               attendance: {
-                checkIn: attendance.checkIn,
-                checkOut: attendance.checkOut,
+                checkIn: toDisplayTime(attendance.checkIn) || '',
+                checkOut: toDisplayTime(attendance.checkOut) || '',
                 status: attendance.status,
-                location: attendance.location,
+                location: toDisplayLocation(attendance.location) || (typeof attendance.location === 'string' ? attendance.location : ''),
                 totalHours: attendance.totalHours
               },
               timeEntries: timeEntries.map((e: any) => ({
@@ -399,12 +399,12 @@ export default function WorkdaySupervisionPage() {
                               </Badge>
                               {record.attendance.checkIn && (
                                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                                  In: {record.attendance.checkIn}
+                                  In: {toDisplayTime(record.attendance.checkIn) || '-'}
                                 </p>
                               )}
                               {record.attendance.checkOut && (
                                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                                  Out: {record.attendance.checkOut}
+                                  Out: {toDisplayTime(record.attendance.checkOut) || '-'}
                                 </p>
                               )}
                               {record.attendance.totalHours && (

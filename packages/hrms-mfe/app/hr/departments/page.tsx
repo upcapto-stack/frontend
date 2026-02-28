@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { apiClient } from '@etelios/shared'
 import { 
   Building2,
   Users,
@@ -30,93 +29,28 @@ import {
   BarChart3,
   TrendingUp,
   ArrowLeft,
-  Loader2
+  Loader2,
+  AlertTriangle
 } from 'lucide-react'
+import { useDepartmentsList } from '@/hooks/useDepartmentsList'
 
 export default function DepartmentsPage() {
   const router = useRouter()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('All Status')
   const [currentPage, setCurrentPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [departments, setDepartments] = useState<any[]>([])
   const itemsPerPage = 6
 
-  useEffect(() => {
-    fetchDepartments()
-  }, [])
+  const { departments, loading, accessError, refetch } = useDepartmentsList()
 
-  // Also fetch when page becomes visible (handles back navigation)
+  // Refresh when page becomes visible (back navigation)
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        console.log('🔄 Page visible - refreshing departments')
-        fetchDepartments()
-      }
+      if (document.visibilityState === 'visible') refetch()
     }
-
     document.addEventListener('visibilitychange', handleVisibilityChange)
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
-  }, [])
-
-  const fetchDepartments = async () => {
-    try {
-      setLoading(true)
-      console.log('🔄 [Departments Page] Fetching departments from API...')
-      
-      // Request all departments with high limit
-      const response = await apiClient.get('/api/hr/departments', {
-        params: { limit: 200, page: 1 }
-      })
-      const result = response.data
-      
-      console.log('📥 [Departments Page] API Response:', {
-        hasData: !!result,
-        dataType: Array.isArray(result) ? 'array' : typeof result,
-        dataLength: Array.isArray(result) ? result.length : 'N/A',
-        pagination: (result as any)?.pagination || null
-      })
-      
-      if (result) {
-        const deptData = Array.isArray(result) ? result : (result.data || [])
-        const pagination = (result as any).pagination || null
-        
-        console.log('✅ [Departments Page] Successfully fetched departments:', deptData.length, 'departments')
-        if (pagination) {
-          const totalRecords = pagination.totalRecords || pagination.total || deptData.length
-          console.log('📊 [Departments Page] Total departments (from pagination):', totalRecords)
-          console.log('📊 [Departments Page] Pagination info:', JSON.stringify(pagination, null, 2))
-        }
-        console.log('📊 [Departments Page] Department details:', deptData.map((d: any) => ({
-          id: d.id || d._id || 'No ID',
-          name: d.name || 'No name',
-          code: d.code || 'No code',
-          manager: d.manager || d.managerName || 'No manager',
-          employees: d.employees || d.employeeCount || 0,
-          status: d.status || 'Unknown'
-        })))
-        
-        // Verify no hardcoded data
-        if (deptData.length > 0) {
-          console.log('🔍 [Departments Page] First department sample:', JSON.stringify(deptData[0], null, 2))
-          console.log('⚠️ [Departments Page] If you see departments you didn\'t create, they are coming from BACKEND API, not frontend mock data.')
-        }
-        
-        setDepartments(deptData)
-      } else {
-        // No mock data - show empty state
-        console.warn('⚠️ [Departments Page] API call failed or returned no data. Showing empty state.')
-        console.error('❌ [Departments Page] Error details:', result.error, result.message)
-        setDepartments([])
-      }
-    } catch (error) {
-      console.error('❌ [Departments Page] Exception fetching departments:', error)
-      // No mock data - show empty state
-      setDepartments([])
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [refetch])
 
   const departmentStats = [
     {
@@ -197,7 +131,7 @@ export default function DepartmentsPage() {
         
         if (result) {
           alert(`Department "${deptName}" deleted successfully!`)
-          fetchDepartments() // Refresh the list
+          refetch() // Refresh the list
         } else {
           alert('Failed to delete department')
         }
@@ -241,7 +175,7 @@ export default function DepartmentsPage() {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <Button 
               variant="outline" 
-              onClick={() => fetchDepartments()} 
+              onClick={() => refetch()} 
               disabled={loading}
               className="min-h-[40px] sm:min-h-auto"
               title="Refresh departments list"
@@ -265,6 +199,20 @@ export default function DepartmentsPage() {
             </Link>
           </div>
         </div>
+
+        {/* 403 Access denied message */}
+        {accessError && (
+          <Card className="border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20">
+            <CardContent className="p-4 flex items-center gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+              <div>
+                <p className="font-medium text-amber-800 dark:text-amber-200">Access restricted</p>
+                <p className="text-sm text-amber-700 dark:text-amber-300">{accessError}</p>
+                <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">If you believe you should have access, contact your administrator.</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Department Statistics - Mobile Optimized */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">

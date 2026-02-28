@@ -64,9 +64,73 @@ export async function GET(request: NextRequest) {
   }
 }
 
+// POST /api/payroll/salary/preview - Create or get salary preview (add salary page)
+export async function POST(request: NextRequest) {
+  try {
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
+    const body = await request.json().catch(() => ({}))
+
+    try {
+      const backendUrl = `${PAYROLL_API_URL}/salary/preview`
+      const response = await fetch(backendUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(request.headers.get('authorization') && {
+            Authorization: request.headers.get('authorization') || ''
+          }),
+          ...(request.headers.get('x-tenant-id') && {
+            'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
+          })
+        },
+        body: JSON.stringify(body),
+        credentials: 'include',
+        signal: AbortSignal.timeout(15000)
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        return NextResponse.json(data.data !== undefined ? data : { success: true, data })
+      }
+
+      const errText = await response.text()
+      let errJson: any = {}
+      try {
+        errJson = JSON.parse(errText)
+      } catch {
+        errJson = { message: errText || response.statusText }
+      }
+      return NextResponse.json(
+        { success: false, error: errJson.error || errJson.message || 'Failed to create preview' },
+        { status: response.status >= 400 ? response.status : 500 }
+      )
+    } catch (backendError) {
+      console.error('Backend API error (POST preview):', backendError)
+    }
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to create salary preview',
+        message: 'Backend API is unavailable. Please try again later.'
+      },
+      { status: 503 }
+    )
+  } catch (error) {
+    console.error('Error in POST salary preview:', error)
+    return NextResponse.json(
+      { success: false, error: 'Failed to create salary preview' },
+      { status: 500 }
+    )
+  }
+}
+
 // PUT /api/payroll/salary/preview - Update salary preview
 export async function PUT(request: NextRequest) {
   try {
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const body = await request.json()
     const { employeeCode, month, year, ...updateData } = body
 

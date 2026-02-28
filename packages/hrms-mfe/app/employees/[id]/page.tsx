@@ -17,6 +17,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   const [employee, setEmployee] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [debugBackend, setDebugBackend] = useState<{ apiUrl: string; keys: string[]; emptyOrMissing: string[]; raw: Record<string, unknown> } | null>(null)
 
   useEffect(() => {
     // Fetch employee data from API
@@ -25,96 +26,139 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         setLoading(true)
         setError(null)
         
-        const response = await apiUtils.get(`/api/hr/employees/${resolvedParams.id}`)
+        const apiUrl = `/api/hr/employees/${resolvedParams.id}`
+        const response = await apiUtils.get(apiUrl)
         const result = response.data
-        
+
+        // Debug: tally backend response vs frontend (see console + debug panel below)
+        const raw = (result || {}) as Record<string, unknown>
+        const backendKeys = Object.keys(raw)
+        const emptyOrMissing = backendKeys.filter((k) => raw[k] == null || raw[k] === '')
+        console.log('[Employee View] API URL:', apiUrl)
+        console.log('[Employee View] Backend response keys:', backendKeys)
+        console.log('[Employee View] Backend raw response:', raw)
+        console.log('[Employee View] Keys empty or missing in backend:', emptyOrMissing)
+        setDebugBackend({ apiUrl, keys: backendKeys, emptyOrMissing, raw })
+        if (typeof window !== 'undefined') {
+          (window as any).__employeeViewBackendResponse = { apiUrl, backendKeys: backendKeys, raw, emptyOrMissing }
+        }
+
         if (result) {
-          // Keep raw API data - no transformation needed for view
-          const apiEmployee = result
+          // Support both camelCase and snake_case from backend (same as edit page)
+          const apiEmployee = result as Record<string, any>
+          const wl = apiEmployee.workLocation || apiEmployee.work_location || {}
+          const ca = apiEmployee.currentAddress || apiEmployee.current_address || {}
+          const ec = apiEmployee.emergencyContact || apiEmployee.emergency_contact || {}
+          const ba = apiEmployee.bankAccount || apiEmployee.bank_account || {}
+          const sb = apiEmployee.salary_breakdown || apiEmployee.salaryBreakdown || {}
+          const pe = apiEmployee.previousEmployment || apiEmployee.previous_employment || {}
+
+          const toDisplayDate = (v: any) => (v ? new Date(v).toLocaleDateString('en-IN') : 'N/A')
+          const orNa = (v: any) => (v != null && v !== '' ? v : 'N/A')
+
           const transformedEmployee = {
             id: apiEmployee.id || resolvedParams.id,
-            employeeId: apiEmployee.employeeId || 'N/A',
-            code: apiEmployee.code || apiEmployee.employeeId || 'N/A',
-            fullName: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || 'N/A',
-            firstName: apiEmployee.firstName || 'N/A',
-            lastName: apiEmployee.lastName || 'N/A',
-            email: apiEmployee.email || 'N/A',
-            phone: apiEmployee.phone || 'N/A',
+            employeeId: orNa(apiEmployee.employeeId ?? apiEmployee.employee_id),
+            code: orNa(apiEmployee.code ?? apiEmployee.employeeId ?? apiEmployee.employee_id),
+            fullName: orNa(apiEmployee.fullName ?? apiEmployee.full_name ?? `${apiEmployee.firstName ?? apiEmployee.first_name ?? ''} ${apiEmployee.lastName ?? apiEmployee.last_name ?? ''}`.trim()),
+            firstName: orNa(apiEmployee.firstName ?? apiEmployee.first_name),
+            lastName: orNa(apiEmployee.lastName ?? apiEmployee.last_name),
+            email: orNa(apiEmployee.email),
+            phone: orNa(apiEmployee.phone),
             avatar: apiEmployee.avatar || '👤',
-            
+
             // Work Details
-            department: apiEmployee.department || 'N/A',
-            designation: apiEmployee.designation || 'N/A',
-            jobTitle: apiEmployee.jobTitle || apiEmployee.designation || 'N/A',
-            roleFamily: apiEmployee.roleFamily || 'N/A',
-            gradeBand: apiEmployee.gradeBand || apiEmployee.grade_band || 'N/A',
-            status: apiEmployee.status === 'active' ? 'Active' : 
-                    apiEmployee.status === 'inactive' ? 'Inactive' :
-                    apiEmployee.status === 'on-leave' ? 'On Leave' :
-                    apiEmployee.status === 'terminated' ? 'Terminated' :
-                    apiEmployee.status === 'pending' ? 'Pending' :
-                    'N/A',
-            salary: apiEmployee.salary || 'N/A',
-            annual_ctc: apiEmployee.annual_ctc || 'N/A',
-            salary_breakdown: apiEmployee.salary_breakdown || {
-              basic: 'N/A',
-              hra: 'N/A',
-              special_allowance: 'N/A',
-              pf_employer: 'N/A',
-              gratuity: 'N/A',
-              other_allowances: 'N/A'
+            department: orNa(apiEmployee.department),
+            designation: orNa(apiEmployee.designation),
+            jobTitle: orNa(apiEmployee.jobTitle ?? apiEmployee.job_title ?? apiEmployee.designation),
+            roleFamily: orNa(apiEmployee.roleFamily ?? apiEmployee.role_family),
+            gradeBand: orNa(apiEmployee.gradeBand ?? apiEmployee.grade_band),
+            status: (() => {
+              const s = (apiEmployee.status ?? apiEmployee.employee_status ?? '').toString().toLowerCase()
+              if (s === 'active') return 'Active'
+              if (s === 'inactive') return 'Inactive'
+              if (s === 'on-leave' || s === 'on_leave') return 'On Leave'
+              if (s === 'terminated') return 'Terminated'
+              if (s === 'pending') return 'Pending'
+              return s ? 'Active' : 'N/A'
+            })(),
+            salary: orNa(apiEmployee.salary),
+            annual_ctc: orNa(apiEmployee.annual_ctc ?? apiEmployee.annualCtc),
+            salary_breakdown: {
+              basic: orNa(sb.basic),
+              hra: orNa(sb.hra),
+              special_allowance: orNa(sb.special_allowance ?? sb.specialAllowance),
+              pf_employer: orNa(sb.pf_employer ?? sb.pfEmployer),
+              gratuity: orNa(sb.gratuity),
+              other_allowances: orNa(sb.other_allowances ?? sb.otherAllowances)
             },
-            
+
             // Dates
-            doj: apiEmployee.doj ? new Date(apiEmployee.doj).toLocaleDateString('en-IN') : 'N/A',
-            dob: apiEmployee.dob ? new Date(apiEmployee.dob).toLocaleDateString('en-IN') : 'N/A',
-            gender: apiEmployee.gender || 'N/A',
-            confirmationDate: apiEmployee.confirmationDate ? new Date(apiEmployee.confirmationDate).toLocaleDateString('en-IN') : 'N/A',
-            
+            doj: toDisplayDate(apiEmployee.doj),
+            dob: toDisplayDate(apiEmployee.dob),
+            gender: orNa(apiEmployee.gender),
+            confirmationDate: toDisplayDate(apiEmployee.confirmationDate ?? apiEmployee.confirmation_date),
+
             // Reporting
-            reportingManager: apiEmployee.reportingManager || 'N/A',
-            reportingManagerName: apiEmployee.reportingManagerName || 'N/A',
-            
+            reportingManager: orNa(apiEmployee.reportingManager ?? apiEmployee.reporting_manager),
+            reportingManagerName: orNa(apiEmployee.reportingManagerName ?? apiEmployee.reporting_manager_name),
+
             // Work Location
-            workLocation: apiEmployee.workLocation || {},
-            storeName: apiEmployee.workLocation?.storeName || 'N/A',
-            storeCity: apiEmployee.workLocation?.city || 'N/A',
-            storeState: apiEmployee.workLocation?.state || 'N/A',
-            storePincode: apiEmployee.workLocation?.pincode || 'N/A',
-            
+            workLocation: wl,
+            storeName: orNa(wl.storeName ?? wl.store_name),
+            storeCity: orNa(wl.city),
+            storeState: orNa(wl.state),
+            storePincode: orNa(wl.pincode),
+
             // Address
-            currentAddress: apiEmployee.currentAddress || {},
-            addressLine1: apiEmployee.currentAddress?.lines?.[0] || 'N/A',
-            addressLine2: apiEmployee.currentAddress?.lines?.[1] || '',
-            addressCity: apiEmployee.currentAddress?.city || 'N/A',
-            addressState: apiEmployee.currentAddress?.state || 'N/A',
-            addressPincode: apiEmployee.currentAddress?.pincode || 'N/A',
-            addressCountry: apiEmployee.currentAddress?.country || 'India',
-            
-            // Emergency Contact
-            emergencyContact: apiEmployee.emergencyContact || {},
-            
+            currentAddress: ca,
+            addressLine1: orNa(ca.lines?.[0] ?? ca.address_line_1 ?? ca.line1),
+            addressLine2: ca.lines?.[1] ?? ca.address_line_2 ?? ca.line2 ?? '',
+            addressCity: orNa(ca.city),
+            addressState: orNa(ca.state),
+            addressPincode: orNa(ca.pincode),
+            addressCountry: ca.country || 'India',
+
+            // Emergency Contact (normalized for display)
+            emergencyContact: {
+              name: orNa(ec.name),
+              relationship: orNa(ec.relationship),
+              phone: orNa(ec.phone ?? ec.contact_number)
+            },
+
             // Statutory
-            uan: apiEmployee.uan || 'N/A',
-            esiNo: apiEmployee.esiNo || 'N/A',
-            panNumber: apiEmployee.panNumber || 'N/A',
-            aadharMasked: apiEmployee.aadharMasked || 'N/A',
-            
-            // Bank Account
-            bankAccount: apiEmployee.bankAccount || {},
-            
-            // Previous Employment
-            previousEmployment: apiEmployee.previousEmployment || {},
-            
+            uan: orNa(apiEmployee.uan),
+            esiNo: orNa(apiEmployee.esiNo ?? apiEmployee.esi_no ?? apiEmployee.esiNumber),
+            panNumber: orNa(apiEmployee.panNumber ?? apiEmployee.pan_number ?? apiEmployee.pan),
+            aadharMasked: orNa(apiEmployee.aadharMasked ?? apiEmployee.aadhar_masked ?? apiEmployee.aadhar),
+
+            // Bank Account (normalized for display)
+            bankAccount: {
+              accountNumber: orNa(ba.accountNumber ?? ba.account_number ?? ba.account_no),
+              ifscCode: orNa(ba.ifscCode ?? ba.ifsc_code ?? ba.ifsc),
+              bankName: orNa(ba.bankName ?? ba.bank_name),
+              branchName: orNa(ba.branchName ?? ba.branch_name ?? ba.branch),
+              accountType: orNa(ba.accountType ?? ba.account_type)
+            },
+
+            // Previous Employment (normalized for display)
+            previousEmployment: {
+              has_previous_employment: pe.has_previous_employment ?? pe.hasPreviousEmployment ?? false,
+              employer_name: pe.employer_name ?? pe.employerName ?? '',
+              from_date: pe.from_date ?? pe.fromDate ?? '',
+              to_date: pe.to_date ?? pe.toDate ?? '',
+              form_16_available: pe.form_16_available ?? pe.form16Available ?? false
+            },
+
             // Documents
             documents: apiEmployee.documents || [],
-            
+
             // Legacy
-            performance: apiEmployee.performance || 4.3,
-            attendance: apiEmployee.attendance || 94.2,
-            leaves: apiEmployee.leaves || 12,
-            training: apiEmployee.training || 8,
-            benefits: apiEmployee.benefits || ['Health Insurance', 'Life Insurance', 'PF']
+            performance: apiEmployee.performance ?? 4.3,
+            attendance: apiEmployee.attendance ?? 94.2,
+            leaves: apiEmployee.leaves ?? 12,
+            training: apiEmployee.training ?? 8,
+            benefits: apiEmployee.benefits ?? ['Health Insurance', 'Life Insurance', 'PF']
           }
           setEmployee(transformedEmployee)
         } else {
@@ -187,6 +231,25 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   return (
     <AppLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+        {/* Debug: Backend response tally (why fields are empty) */}
+        {debugBackend && (
+          <Card className="mb-4 border-2 border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700">
+            <CardHeader className="py-2">
+              <CardTitle className="text-sm">🔍 Backend vs View – Tally</CardTitle>
+              <CardDescription className="text-xs">
+                API: {debugBackend.apiUrl} • Keys from backend: {debugBackend.keys.length}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-xs space-y-2 py-2">
+              <p><strong>All keys from backend:</strong> {debugBackend.keys.join(', ') || '(none)'}</p>
+              <p><strong>Keys empty/missing in backend (reason view shows N/A):</strong> {debugBackend.emptyOrMissing.length ? debugBackend.emptyOrMissing.join(', ') : 'None'}</p>
+              <pre className="bg-white dark:bg-gray-800 p-2 rounded overflow-auto max-h-48 text-[10px]">
+                {JSON.stringify(debugBackend.raw, null, 2)}
+              </pre>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Header */}
         <div className="mb-4 sm:mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">

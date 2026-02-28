@@ -49,7 +49,7 @@ export default function TenantCompanyPage() {
   const fetchCompany = async () => {
     try {
       setLoading(true)
-      const response = await apiUtils.get<{ data: CompanyData }>('/api/tenant/company')
+      const response = await apiUtils.get<{ data: CompanyData }>('/api/tenants/company')
       if (response.data) {
         setCompany(response.data)
       }
@@ -63,7 +63,7 @@ export default function TenantCompanyPage() {
   const handleSave = async () => {
     setSaving(true)
     try {
-      await apiUtils.put('/api/tenant/company', company)
+      await apiUtils.put('/api/tenants/company', company)
       alert('Company details updated successfully!')
     } catch (error: any) {
       console.error('Error saving company:', error)

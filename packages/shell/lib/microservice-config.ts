@@ -101,17 +101,17 @@ export function getMicroserviceDefaultPort(serviceName: string): number {
 }
 
 /**
- * Expected production URLs (for reference only)
- * These are examples - actual URLs come from environment variables
+ * Production URLs come from environment variables (NEXT_PUBLIC_SHELL_URL, etc.)
+ * No hardcoded cloud URLs - set in deployment (e.g. AWS App Runner / ECS).
  */
 export const EXPECTED_PRODUCTION_URLS = {
-  shell: 'https://etelios-hrms-shell.azurewebsites.net',
-  crm: 'https://etelios-hrms-crm.azurewebsites.net',
-  hrms: 'https://etelios-hrms-hrms.azurewebsites.net',
-  inventory: 'https://etelios-hrms-inventory.azurewebsites.net',
-  financial: 'https://etelios-hrms-financial.azurewebsites.net',
-  sales: 'https://etelios-hrms-sales.azurewebsites.net',
-  admin: 'https://etelios-hrms-admin.azurewebsites.net'
+  shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
+  crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001',
+  hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
+  inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003',
+  financial: process.env.NEXT_PUBLIC_FINANCIAL_URL || 'http://localhost:3004',
+  sales: process.env.NEXT_PUBLIC_SALES_URL || 'http://localhost:3005',
+  admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
 } as const
 
 /**

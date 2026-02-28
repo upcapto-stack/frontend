@@ -19,23 +19,19 @@ import {
   Calculator,
   User
 } from 'lucide-react'
-
-interface Employee {
-  code: string
-  name: string
-  department?: string
-}
+import { getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
+import { useEmployeesList } from '@/hooks/useEmployeesList'
 
 export default function AddSalaryPage() {
   const router = useRouter()
-  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [employees, setEmployees] = useState<Employee[]>([])
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+  const { employees, loading } = useEmployeesList(true, 100)
   
   // Form state
   const [formData, setFormData] = useState({
     employeeCode: '',
+    annualCTC: '',
     baseSalary: '',
     basicSalary: '',
     hra: '',
@@ -47,32 +43,25 @@ export default function AddSalaryPage() {
     year: new Date().getFullYear()
   })
 
-  useEffect(() => {
-    fetchEmployees()
-  }, [])
+  // Pura breakdown formula se – sirf Annual CTC daalne par auto-calculate
+  const ctcBreakdown = formData.annualCTC
+    ? getMonthlyBreakdownFromCTC(parseFloat(formData.annualCTC))
+    : null
 
-  const fetchEmployees = async () => {
-    try {
-      setLoading(true)
-      const { apiClient } = await import('@etelios/shared/lib/api-client')
-      const response = await apiClient.get('/api/hr/employees', {
-        params: { limit: 100 }
-      })
-      const result = { success: true, data: response.data }
-      if (result.success && result.data) {
-        const employeesData = Array.isArray(result.data) ? result.data : []
-        setEmployees(employeesData.map((emp: any) => ({
-          code: emp.code || emp.employeeCode,
-          name: emp.name || emp.employeeName,
-          department: emp.department
-        })))
-      }
-    } catch (error) {
-      console.error('Error fetching employees:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
+  // Annual CTC daalte hi pura breakdown auto-fill (formula: basic 50%, HRA 50% of basic, PF cap ₹1800, gratuity 4.81%, etc.)
+  useEffect(() => {
+    const numCtc = parseFloat(String(formData.annualCTC).trim())
+    if (!Number.isFinite(numCtc) || numCtc <= 0) return
+    const breakdown = getMonthlyBreakdownFromCTC(numCtc)
+    if (!breakdown) return
+    setFormData(prev => ({
+      ...prev,
+      baseSalary: formatSalaryDisplay(breakdown.grossMonthly, 2),
+      basicSalary: formatSalaryDisplay(breakdown.basic, 2),
+      hra: formatSalaryDisplay(breakdown.hra, 2),
+      specialAllowance: formatSalaryDisplay(breakdown.specialAllowance, 2)
+    }))
+  }, [formData.annualCTC])
 
   const handleCalculate = () => {
     const baseSalary = parseFloat(formData.baseSalary) || 0
@@ -274,17 +263,63 @@ export default function AddSalaryPage() {
                 </div>
               </div>
 
-              {/* Base Salary */}
+              <div className="rounded-lg border border-orange-200 dark:border-orange-800 bg-orange-50/50 dark:bg-orange-950/20 p-4">
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
+                  Annual CTC (Cost to Company)
+                </Label>
+                <div className="flex gap-2 items-center">
+                  <span className="text-gray-600 dark:text-gray-400">₹</span>
+                  <Input
+                    type="number"
+                    step="1"
+                    value={formData.annualCTC}
+                    onChange={(e) => setFormData({ ...formData, annualCTC: e.target.value })}
+                    placeholder="e.g. 600000"
+                    className="max-w-xs bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                  />
+                </div>
+              </div>
+
+              {/* Pura breakdown formula se (read-only) */}
+              {ctcBreakdown && (
+                <Card className="bg-gray-50 dark:bg-gray-900/50 border-gray-200 dark:border-gray-700">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base text-gray-800 dark:text-gray-200">
+                      Pura breakdown (formula se auto-calculated)
+                    </CardTitle>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Basic 50% of gross · HRA 50% of basic · PF 12% cap ₹1,800 · Gratuity 4.81% · ESIC if gross ≤ ₹21,000
+                    </p>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Gross (monthly)</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.grossMonthly, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Basic</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.basic, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">HRA</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.hra, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Special Allowance</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.specialAllowance, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">PF (Employee)</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.epfEmployee, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">PF (Employer)</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.epfEmployer, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">ESIC (Employee)</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.esicEmployee, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">ESIC (Employer)</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.esicEmployer, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Gratuity</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.gratuity, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Employer contributions</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.employerContributions, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Monthly CTC</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.monthlyCTC, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Annual CTC</span><span className="font-medium">₹{formatSalaryDisplay(ctcBreakdown.monthlyCTC * 12, 0)}</span></div>
+                    <div className="flex justify-between col-span-full pt-2 border-t border-gray-200 dark:border-gray-700"><span className="text-gray-700 dark:text-gray-300 font-medium">Net Take Home (monthly)</span><span className="font-semibold text-green-600 dark:text-green-400">₹{formatSalaryDisplay(ctcBreakdown.netTakeHome, 2)}</span></div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Base Salary (auto-filled from CTC, editable) */}
               <div>
                 <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2 block">
-                  Base Salary <span className="text-red-500">*</span>
+                  Base Salary (monthly) <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   type="number"
                   step="0.01"
                   value={formData.baseSalary}
                   onChange={(e) => setFormData({ ...formData, baseSalary: e.target.value })}
-                  placeholder="Enter base salary"
+                  placeholder="CTC daalne par auto-bhar jayega"
                   className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
                   required
                 />

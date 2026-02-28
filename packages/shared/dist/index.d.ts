@@ -27,3 +27,4 @@ export * from './components/layout';
 export { resolveTenantFromToken, resolveTenantSafe, TenantResolverError, TenantResolutionError } from './lib/tenant-resolver';
 export type { TenantInfo } from './lib/tenant-resolver';
 export { TenantProvider, useTenantContext, useTenantId, useTenantIdSafe } from './contexts/TenantContext';
+export { toDisplayTime, toDisplayLocation, safeAttendanceDisplay } from './lib/format-attendance';

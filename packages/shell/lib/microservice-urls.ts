@@ -48,7 +48,20 @@ export function getMicroserviceUrl(
       
       // Handle full URLs (http:// or https://)
       if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
-        return trimmedUrl
+        // Prevent duplicate path segments (e.g. .../hrms/hrms → .../hrms)
+        try {
+          const u = new URL(trimmedUrl)
+          const segments = u.pathname.replace(/\/$/, '').split('/').filter(Boolean)
+          const deduped: string[] = []
+          for (const seg of segments) {
+            if (deduped.length > 0 && deduped[deduped.length - 1] === seg) continue
+            deduped.push(seg)
+          }
+          u.pathname = deduped.length ? '/' + deduped.join('/') + (trimmedUrl.endsWith('/') ? '/' : '') : '/'
+          return u.toString().replace(/\/$/, '') || trimmedUrl
+        } catch {
+          return trimmedUrl
+        }
       }
       
       // If it's not a relative path or full URL, log warning but return it
@@ -203,19 +216,11 @@ export function getShellUrl(): string {
  * Simple URL constructor for separate app services
  * For separate app services, baseUrl is the full domain (e.g., "https://hrms-app.azurewebsites.net")
  * Path is the route within that service (e.g., "/attendance")
- * 
- * @param baseUrl - The base microservice URL (e.g., "https://hrms-app.azurewebsites.net" or "http://localhost:3002")
- * @param path - The route path (e.g., "/attendance" or "/payroll")
- * @returns The correctly constructed URL
- * 
- * @example
- * // Separate app service (production)
- * buildMicroserviceUrl("https://hrms-app.azurewebsites.net", "/attendance")
- * // Returns: "https://hrms-app.azurewebsites.net/attendance"
- * 
- * // Localhost (development)
- * buildMicroserviceUrl("http://localhost:3002", "/attendance")
- * // Returns: "http://localhost:3002/attendance"
+ * When behind one ALB, baseUrl may already include path (e.g. "http://alb/hrms") - we must not duplicate it.
+ *
+ * @param baseUrl - The base microservice URL (e.g., "http://alb/hrms" or "http://localhost:3002")
+ * @param path - The route path (e.g., "/" or "/attendance" - never pass "/hrms" when baseUrl already has /hrms)
+ * @returns The correctly constructed URL (no .../hrms/hrms)
  */
 export function buildMicroserviceUrl(baseUrl: string, path: string): string {
   if (!baseUrl) {
@@ -237,8 +242,41 @@ export function buildMicroserviceUrl(baseUrl: string, path: string): string {
     normalizedPath = '/' + normalizedPath
   }
 
-  // Simple concatenation - for separate app services, baseUrl is the full domain
-  // No need for complex path prefix handling
-  return `${normalizedBase}${normalizedPath}`
+  // Avoid duplicate path segment (e.g. .../hrms + /hrms => .../hrms, not .../hrms/hrms)
+  try {
+    const baseUrlObj = new URL(normalizedBase)
+    const basePathname = baseUrlObj.pathname.replace(/\/$/, '') // e.g. "" or "/hrms"
+    if (basePathname && basePathname !== '/') {
+      const pathSegment = basePathname.split('/').filter(Boolean).pop() // e.g. "hrms"
+      const pathPrefix = '/' + pathSegment // "/hrms"
+      if (
+        normalizedPath === pathPrefix ||
+        normalizedPath === pathPrefix + '/' ||
+        normalizedPath.startsWith(pathPrefix + '/')
+      ) {
+        const suffix = normalizedPath.slice(pathPrefix.length) || '/'
+        return normalizedBase + suffix
+      }
+    }
+  } catch {
+    // Invalid baseUrl, fall through to simple concat
+  }
+
+  let result = `${normalizedBase}${normalizedPath}`
+
+  // Final guard: strip any duplicate consecutive path segments (e.g. .../hrms/hrms → .../hrms)
+  try {
+    const u = new URL(result)
+    const segments = u.pathname.replace(/\/$/, '').split('/').filter(Boolean)
+    const deduped: string[] = []
+    for (const seg of segments) {
+      if (deduped.length > 0 && deduped[deduped.length - 1] === seg) continue
+      deduped.push(seg)
+    }
+    u.pathname = deduped.length ? '/' + deduped.join('/') + (result.endsWith('/') ? '/' : '') : '/'
+    return u.toString()
+  } catch {
+    return result
+  }
 }
 

@@ -1,5 +1,3 @@
-const { NextFederationPlugin } = require('@module-federation/nextjs-mf');
-
 // When behind one ALB with path-based routing, assets must be under /hrms so ALB routes them to this app.
 // Derive from NEXT_PUBLIC_HRMS_URL (e.g. http://ALB/hrms) so assets load as /hrms/_next/static/...
 // CRITICAL: If URL has no path (e.g. only ALB host), default to /hrms so ALB path rule /hrms* hits this app.
@@ -46,6 +44,7 @@ const publicPath = process.env.NODE_ENV === 'production'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  reactStrictMode: true,
   // Use standalone output for production Docker builds
   output: 'standalone',
   // Support nested route deployments (e.g., /hrms/attendance)
@@ -166,42 +165,9 @@ const nextConfig = {
     // Ensure proper resolution of workspace packages
     config.resolve.symlinks = false;
 
-    // Module Federation configuration - disabled due to App Directory limitation
-    // App Directory is not supported by nextjs-mf, so we disable it completely
-    if (false && !isServer && !dev) {
-      try {
-        config.plugins.push(
-          new NextFederationPlugin({
-            name: 'hrms',
-            filename: 'static/chunks/remoteEntry.js',
-            exposes: {
-              './Dashboard': './app/hr/dashboard/page.tsx',
-              './EmployeeManagement': './app/employees/page.tsx',
-              './StoreManagement': './app/hr/stores/page.tsx',
-              './AttendanceManagement': './app/hr/attendance/page.tsx',
-              './TransferManagement': './app/transfers/page.tsx',
-              './AssetManagement': './app/hr/assets/page.tsx',
-              './DocumentManagement': './app/hr/documents/page.tsx',
-              './ComplianceManagement': './app/hr/compliance/page.tsx',
-            },
-            shared: {
-              react: {
-                singleton: true,
-                requiredVersion: '^19.1.0',
-              },
-              'react-dom': {
-                singleton: true,
-                requiredVersion: '^19.1.0',
-              },
-            },
-            // Set publicPath for remoteEntry loading
-            publicPath: `${publicPath}/_next/`,
-          })
-        );
-      } catch (error) {
-        console.warn('Module Federation plugin error (non-fatal):', error.message);
-      }
-    }
+    // Module Federation: disabled for App Router (nextjs-mf does not support App Directory).
+    // To re-enable when supported: uncomment and add NextFederationPlugin with name 'hrms',
+    // exposes: Dashboard, EmployeeManagement, StoreManagement, etc., and shared react/react-dom.
 
     return config;
   },

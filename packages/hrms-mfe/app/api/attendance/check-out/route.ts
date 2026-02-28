@@ -3,33 +3,41 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
 // API Configuration
 
-// POST /api/attendance/check-out - Check out
+// POST /api/attendance/check-out - Clock out (proxies to backend clock-out)
+// Backend expects: latitude, longitude, notes, optional selfie (multipart).
+// Frontend sends: employeeId, latitude, longitude, notes; we forward and add employee_id for backend.
 export async function POST(request: NextRequest) {
   try {
-    // Get API URL at runtime (environment variables available at runtime)
     const ATTENDANCE_API_URL = getAttendanceApiUrl()
     const HRMS_API_URL = getHrApiUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
-    const body = await request.json()
+    const body = await request.json().catch(() => ({}))
     
-    // Validate required fields
     if (!body.employeeId) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Employee ID is required',
-          message: 'Validation failed'
-        },
+        { success: false, error: 'Employee ID is required', message: 'Validation failed' },
         { status: 400 }
       )
     }
 
-    // Try to check out via backend API
+    // Build backend body: backend doc uses latitude, longitude, notes; may expect employee_id
+    const backendBody = {
+      ...body,
+      employee_id: body.employee_id ?? body.employeeId,
+      latitude: body.latitude,
+      longitude: body.longitude,
+      notes: body.notes ?? 'Clock out from office'
+    }
+
     const possibleEndpoints = [
+      `${ATTENDANCE_API_URL}/clock-out`,
+      `${BACKEND_API_URL}/attendance/clock-out`,
       `${ATTENDANCE_API_URL}/check-out`,
       `${BACKEND_API_URL}/attendance/check-out`,
+      `${HRMS_API_URL}/attendance/clock-out`,
       `${HRMS_API_URL}/attendance/check-out`,
+      `${API_BASE_URL}/api/attendance/clock-out`,
       `${API_BASE_URL}/api/attendance/check-out`
     ]
 
@@ -38,76 +46,53 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to check out at backend endpoint')
-        
         response = await fetch(backendUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
+            ...(request.headers.get('authorization') && { 'Authorization': request.headers.get('authorization') || '' }),
+            ...(request.headers.get('x-tenant-id') && { 'X-Tenant-Id': request.headers.get('x-tenant-id') || '' })
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(backendBody),
           credentials: 'include',
           signal: AbortSignal.timeout(15000)
         })
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully checked out at backend endpoint')
           return NextResponse.json({
             success: true,
             data: result.data || result,
-            message: result.message || 'Check-out successful'
+            message: result.message || 'Clock-out recorded successfully'
           })
         }
 
-        // Handle 404 - resource not found
+        const errBody = await response.json().catch(() => ({}))
+        const errMessage = errBody?.message ?? errBody?.error ?? 'Request failed'
+
+        if (response.status === 400) {
+          return NextResponse.json(
+            { success: false, error: errBody?.error ?? errMessage, message: errMessage },
+            { status: 400 }
+          )
+        }
         if (response.status === 404) {
           return NextResponse.json(
-            {
-              success: false,
-              error: 'Resource not found',
-              message: 'The requested resource was not found'
-            },
+            { success: false, error: errBody?.error ?? 'Resource not found', message: errMessage },
             { status: 404 }
           )
         }
-
-        // Handle 429 - rate limit
         if (response.status === 429) {
           return NextResponse.json(
-            {
-              success: false,
-              error: 'Rate limit exceeded',
-              message: 'Too many requests. Please try again later.'
-            },
+            { success: false, error: 'Rate limit exceeded', message: errMessage },
             { status: 429 }
           )
         }
-
-        // Handle 500 - server error
-        if (response.status === 500) {
-          console.error('Backend returned 500 error')
-          continue // Try next endpoint
-        }
-
-        // Handle 502/503/504 - service unavailable
-        if ([502, 503, 504].includes(response.status)) {
-          console.warn(`Backend returned ${response.status}, trying next endpoint`)
-          continue // Try next endpoint
-        }
-
-        // Other errors - log and continue
-        console.warn(`Backend returned ${response.status}`)
+        if (response.status === 500) continue
+        if ([502, 503, 504].includes(response.status)) continue
         continue
       } catch (error) {
         lastError = error as Error
-        console.warn('❌ Failed to check out at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }

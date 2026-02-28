@@ -15,6 +15,7 @@ export declare function getModuleUrl(module: ModuleType): string;
 /**
  * Build full URL for a module path
  * Handles both same-origin and cross-origin navigation
+ * Avoids duplicate path segments (e.g. .../hrms + /hrms => .../hrms)
  */
 export declare function buildModuleUrl(module: ModuleType, path: string): string;
 /**

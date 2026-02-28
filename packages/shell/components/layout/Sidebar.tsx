@@ -31,6 +31,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { user } = useAuth()
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
+  const [mounted, setMounted] = useState(false)
 
   // Get microservice URLs using helper functions
   const HRMS_URL = getHRMSUrl()
@@ -156,6 +157,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       window.removeEventListener('tokenUpdated', handleTokenUpdate)
     }
   }, [user?.role])
+
+  // Set mounted after first client paint to avoid hydration mismatch (server and initial client both render empty nav)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   // Close sidebar when clicking outside
   useEffect(() => {
@@ -409,7 +415,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
         { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
         { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
-        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildHRMSUrlWithToken( '/stores') }
+        { id: 'store-staff', label: 'Store Staff', icon: Users, href: buildMicroserviceUrl(HRMS_URL, '/stores') }
       ]
     },
     {
@@ -516,15 +522,17 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   ]
 
-  // Menu items are now set via useEffect (with tokens added client-side)
-  // Fallback to base menu items if not yet updated
-  const displayMenuItems = menuItems.length > 0 ? menuItems : (
-    user?.role === 'employee' 
-      ? getEmployeeMenuItems() 
-      : user?.role === 'store-manager' || user?.role === 'store-staff'
-      ? getStoreMenuItems()
-      : getAdminMenuItems()
-  )
+  // Avoid hydration mismatch: render consistent empty menu until mounted, then role-based menu.
+  // (Server and first client paint both use []; after mount we show real items.)
+  const displayMenuItems = !mounted
+    ? []
+    : menuItems.length > 0
+      ? menuItems
+      : user?.role === 'employee'
+        ? getEmployeeMenuItems()
+        : user?.role === 'store-manager' || user?.role === 'store-staff'
+          ? getStoreMenuItems()
+          : getAdminMenuItems()
 
   const toggleExpanded = (itemId: string) => {
     setExpandedItems(prev => 
@@ -753,11 +761,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               <User className="h-4 w-4 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                {user?.name || 'User'}
+              <p className="text-sm font-medium text-gray-900 dark:text-white truncate" suppressHydrationWarning>
+                {mounted ? (user?.name || 'User') : 'User'}
               </p>
-              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium truncate">
-                {user?.email || 'user@example.com'}
+              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium truncate" suppressHydrationWarning>
+                {mounted ? (user?.email || '—') : '—'}
               </p>
             </div>
           </div>

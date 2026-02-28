@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
 
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+const API_BASE_URL = getBackendApiBaseUrl()
+const BACKEND_API_URL = getBackendApiUrl()
 const AUTH_API_URL = `${BACKEND_API_URL}/auth`
+
+// Login backend URL (from env): NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL
+// Hit URL: <BACKEND_API_URL>/auth/login e.g. <base>/api/auth/login
 
 // POST /api/auth/login - User login
 export async function POST(request: NextRequest) {
@@ -13,7 +16,8 @@ export async function POST(request: NextRequest) {
     // Validate required fields - support both 'email' and 'emailOrEmployeeId'
     const emailOrEmployeeId = body.email || body.emailOrEmployeeId
     const password = body.password
-    
+    const tenantId = body.tenantId || body.tenant || body.tenantSlug
+
     if (!emailOrEmployeeId || !password) {
         return NextResponse.json(
           { 
@@ -25,17 +29,17 @@ export async function POST(request: NextRequest) {
         )
       }
 
-    // Transform request body to backend format: { emailOrEmployeeId, password }
-    const backendRequestBody = {
-      emailOrEmployeeId: emailOrEmployeeId,
-      password: password
-    }
+    // Backend multi-tenant auth expects: email, password, tenantId
+    const backendRequestBody: Record<string, string> =
+      tenantId && typeof tenantId === 'string' && tenantId.trim()
+        ? { email: emailOrEmployeeId, password: password, tenantId: tenantId.trim() }
+        : { emailOrEmployeeId: emailOrEmployeeId, password: password }
 
     // Try to login via backend API
     const possibleEndpoints = [
       `${AUTH_API_URL}/login`,
       `${BACKEND_API_URL}/auth/login`,
-      `${API_BASE_URL}/api/auth/login`
+      `${BACKEND_API_URL}/auth/login`
     ]
 
     let response: Response | null = null
@@ -45,7 +49,7 @@ export async function POST(request: NextRequest) {
       try {
   // Log attempt (mask password) for debugging - avoid printing raw passwords
   console.log('🔍 Trying to login user at backend endpoint:', backendUrl)
-  console.log('🔐 Login attempt for:', { emailOrEmployeeId: backendRequestBody.emailOrEmployeeId, password: backendRequestBody.password ? '***' : '(empty)' })
+  console.log('🔐 Login attempt for:', { emailOrEmailOrEmployeeId: backendRequestBody.email || backendRequestBody.emailOrEmployeeId, tenantId: backendRequestBody.tenantId || '(none)', password: backendRequestBody.password ? '***' : '(empty)' })
         
         // Enhanced diagnostics
         console.log('🌐 Network diagnostic info:', {
@@ -127,6 +131,29 @@ export async function POST(request: NextRequest) {
               },
               { status: 500 }
             )
+          }
+
+          // First-login / must change password: support all backend field names (employee + admin, any role)
+          const u = authResponse.user as Record<string, unknown>
+          const d = result?.data as Record<string, unknown> | undefined
+          const r = result as Record<string, unknown>
+          const mustChangePasswordFromBackend = !!(
+            u?.force_change_on_first_login ||
+            u?.forceChange ||
+            u?.mustChangePassword ||
+            u?.force_change ||
+            u?.force_change_password ||
+            u?.passwordTemporary ||
+            u?.password_temporary ||
+            (typeof u?.isFirstLogin === 'boolean' && u.isFirstLogin) ||
+            d?.mustChangePassword ||
+            d?.passwordTemporary ||
+            r?.mustChangePassword ||
+            r?.passwordTemporary
+          )
+          if (mustChangePasswordFromBackend) {
+            (authResponse.user as Record<string, unknown>).mustChangePassword = true
+            (authResponse.user as Record<string, unknown>).passwordTemporary = (authResponse.user as Record<string, unknown>).passwordTemporary ?? true
           }
           
           console.log('✅ Authentication successful, setting cookie')
@@ -224,29 +251,33 @@ export async function POST(request: NextRequest) {
             redirectPath: redirectPath,
             accessToken: authResponse.accessToken, // Include token for client-side storage
             refreshToken: authResponse.refreshToken, // Include refresh token
-            mustChangePassword: authResponse.user.mustChangePassword || result.data?.mustChangePassword || result.mustChangePassword,
-            passwordTemporary: authResponse.user.passwordTemporary || result.data?.passwordTemporary || result.passwordTemporary,
+            mustChangePassword: mustChangePasswordFromBackend || (authResponse.user as Record<string, unknown>).mustChangePassword,
+            passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend,
             user: {
-              id: authResponse.user.id || authResponse.user._id,
+              id: authResponse.user.id || (authResponse.user as Record<string, unknown>)._id,
               email: authResponse.user.email,
               role: authResponse.user.role,
-              name: authResponse.user.name || authResponse.user.fullName,
-              mustChangePassword: authResponse.user.mustChangePassword,
-              passwordTemporary: authResponse.user.passwordTemporary
+              name: authResponse.user.name || (authResponse.user as Record<string, unknown>).fullName,
+              mustChangePassword: mustChangePasswordFromBackend || (authResponse.user as Record<string, unknown>).mustChangePassword,
+              passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend,
+              tenantId: (authResponse.user as Record<string, unknown>).tenantId ?? (result?.data as Record<string, unknown>)?.user?.tenantId,
+              employeeId: (authResponse.user as Record<string, unknown>).employeeId ?? (authResponse.user as Record<string, unknown>).employee_id ?? (result?.data as Record<string, unknown>)?.user?.employeeId ?? (result?.data as Record<string, unknown>)?.user?.employee_id,
             },
             data: {
               user: {
-                id: authResponse.user.id || authResponse.user._id,
+                id: authResponse.user.id || (authResponse.user as Record<string, unknown>)._id,
                 email: authResponse.user.email,
                 role: authResponse.user.role,
-                name: authResponse.user.name || authResponse.user.fullName,
-                mustChangePassword: authResponse.user.mustChangePassword,
-                passwordTemporary: authResponse.user.passwordTemporary
+                name: authResponse.user.name || (authResponse.user as Record<string, unknown>).fullName,
+                mustChangePassword: mustChangePasswordFromBackend || (authResponse.user as Record<string, unknown>).mustChangePassword,
+                passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend,
+                tenantId: (authResponse.user as Record<string, unknown>).tenantId ?? (result?.data as Record<string, unknown>)?.user?.tenantId,
+                employeeId: (authResponse.user as Record<string, unknown>).employeeId ?? (authResponse.user as Record<string, unknown>).employee_id ?? (result?.data as Record<string, unknown>)?.user?.employeeId ?? (result?.data as Record<string, unknown>)?.user?.employee_id,
               },
               accessToken: authResponse.accessToken,
               refreshToken: authResponse.refreshToken,
-              mustChangePassword: authResponse.user.mustChangePassword || result.data?.mustChangePassword || result.mustChangePassword,
-              passwordTemporary: authResponse.user.passwordTemporary || result.data?.passwordTemporary || result.passwordTemporary
+              mustChangePassword: mustChangePasswordFromBackend,
+              passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend
             }
           })
           

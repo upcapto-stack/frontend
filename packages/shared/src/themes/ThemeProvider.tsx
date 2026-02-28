@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { TenantTheme, ThemeContextValue } from './types';
 import { defaultTheme } from './defaultTheme';
 import { themeService } from './themeService';
@@ -161,14 +161,14 @@ export function ThemeProvider({ children, tenantId, initialTheme }: ThemeProvide
     await loadTenantTheme();
   }, [tenantId]);
 
-  const value: ThemeContextValue = {
+  const value = useMemo<ThemeContextValue>(() => ({
     theme,
     isLoading,
     updateTheme,
     resetTheme,
     applyTheme,
     refreshTheme,
-  };
+  }), [theme, isLoading, updateTheme, resetTheme, applyTheme, refreshTheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

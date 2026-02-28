@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
@@ -14,8 +14,44 @@ import { ArrowLeft, ArrowRight, Save, Briefcase, Building, DollarSign, Calendar,
 import Link from 'next/link'
 import { apiClient } from '@etelios/shared'
 import { EmployeeService, DepartmentService } from '@etelios/shared/services/organization'
+import { calculateBreakdownFromCTC, getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
 import type { Department, Employee } from '@etelios/shared/services/organization'
 import { DatePicker } from '@etelios/shared/components/ui'
+
+// Parse address string like "area, city, state, 492001" to { city, state, pincode }
+function parseAddressToLocation(address: string | undefined): { city: string; state: string; pincode: string } {
+  if (!address || typeof address !== 'string') return { city: '', state: '', pincode: '' }
+  const parts = address.split(',').map(p => p.trim()).filter(Boolean)
+  if (parts.length === 0) return { city: '', state: '', pincode: '' }
+  const pincode = parts.length >= 1 && /^\d{6}$/.test(parts[parts.length - 1]) ? parts[parts.length - 1] : ''
+  const state = parts.length >= 2 ? parts[parts.length - 2] : ''
+  const city = parts.length >= 3 ? parts[parts.length - 3] : (parts[0] || '')
+  return { city, state, pincode }
+}
+
+// Get city, state, pincode from address (string or object) or from store-like object (address + top-level city/state)
+function getLocationFromAddress(address: string | Record<string, unknown> | undefined): { city: string; state: string; pincode: string } {
+  if (!address) return { city: '', state: '', pincode: '' }
+  if (typeof address === 'string') return parseAddressToLocation(address)
+  const obj = address as Record<string, unknown>
+  const addr = obj.address as Record<string, unknown> | undefined
+  const city = String(obj.city ?? obj.addressCity ?? addr?.city ?? addr?.addressCity ?? '')
+  const state = String(obj.state ?? obj.addressState ?? addr?.state ?? addr?.addressState ?? '')
+  const pincode = String(obj.pincode ?? obj.zipCode ?? obj.zip ?? addr?.pincode ?? addr?.zipCode ?? addr?.zip ?? '')
+  return { city, state, pincode }
+}
+
+/** Single source of truth: extract work location from any store API response (list item or GET-by-id). */
+function getWorkLocationFromStoreResponse(raw: Record<string, unknown> | null | undefined): { city: string; state: string; pincode: string } {
+  if (!raw || typeof raw !== 'object') return { city: '', state: '', pincode: '' }
+  const r = raw as Record<string, unknown> & { location?: { address?: unknown; city?: string; state?: string; pincode?: string }; workLocation?: { address?: unknown; city?: string; state?: string; pincode?: string } }
+  const addr = raw.address ?? r.location?.address ?? r.workLocation?.address
+  const fromAddr = getLocationFromAddress(addr as string | Record<string, unknown> | undefined)
+  const city = String(raw.city ?? r.location?.city ?? r.workLocation?.city ?? fromAddr.city ?? '')
+  const state = String(raw.state ?? r.location?.state ?? r.workLocation?.state ?? fromAddr.state ?? '')
+  const pincode = String(raw.pincode ?? r.location?.pincode ?? r.workLocation?.pincode ?? fromAddr.pincode ?? '')
+  return { city, state, pincode }
+}
 
 export default function OnboardingStep2Page() {
   const router = useRouter()
@@ -73,25 +109,49 @@ export default function OnboardingStep2Page() {
   const [eligibleManagers, setEligibleManagers] = useState<Employee[]>([])
   const [suggestedManager, setSuggestedManager] = useState<Employee | null>(null)
   const [loadingData, setLoadingData] = useState(false)
-  const [stores, setStores] = useState<Array<{ id: string; name: string; city?: string; state?: string; pincode?: string; address?: string }>>([])
+  const [stores, setStores] = useState<Array<{ id: string; name: string; city?: string; state?: string; pincode?: string; address?: string; addressObject?: Record<string, unknown> }>>([])
+  const [mounted, setMounted] = useState(false)
 
-  // Fetch departments, employees, and stores on mount
+  // Avoid hydration mismatch: placeholder must match server on first client render
   useEffect(() => {
-    fetchDepartments()
-    fetchEmployees()
-    fetchStores()
+    setMounted(true)
   }, [])
 
-  // Update eligible managers when department changes
+  // Default work location for Backoffice / Office (auto-fill when user selects these)
+  const DEFAULT_BACKOFFICE_LOCATION = { city: 'Backoffice', state: 'Head Office', pincode: '' }
+  const DEFAULT_OFFICE_LOCATION = { city: 'Corporate Office', state: 'Head Office', pincode: '' }
+
+  // Safety net: when store is selected but work location still empty (e.g. GET-by-id failed), fetch store by id and fill
   useEffect(() => {
-    if (formData.department) {
-      updateEligibleManagers()
-      suggestDepartmentManager()
-    } else {
-      setEligibleManagers([])
-      setSuggestedManager(null)
-    }
-  }, [formData.department, employees])
+    const s = formData.selected_store
+    if (!s?.id || s.id === 'backoffice' || s.id === 'office' || s.id === 'none') return
+    const empty = !formData.work_location_city && !formData.work_location_state && !formData.work_location_pincode
+    if (!empty) return
+
+    let cancelled = false
+    apiClient.get(`/api/hr/stores/${s.id}`).then(res => {
+      if (cancelled) return
+      const raw = (res.data?.data ?? res.data) as Record<string, unknown> | undefined
+      const { city, state, pincode } = getWorkLocationFromStoreResponse(raw)
+      if (!city && !state && !pincode) return
+      setFormData(prev => ({
+        ...prev,
+        work_location_city: city || prev.work_location_city,
+        work_location_state: state || prev.work_location_state,
+        work_location_pincode: pincode || prev.work_location_pincode,
+        selected_store: prev.selected_store ? { ...prev.selected_store, city, state, pincode, address: [city, state, pincode].filter(Boolean).join(', ') } : prev.selected_store
+      }))
+      setErrors(prev => {
+        const next = { ...prev }
+        delete next.work_location_city
+        delete next.work_location_state
+        delete next.work_location_pincode
+        return next
+      })
+    }).catch(() => { /* ignore */ })
+
+    return () => { cancelled = true }
+  }, [formData.selected_store?.id, formData.work_location_city, formData.work_location_state, formData.work_location_pincode])
 
   const fetchStores = async () => {
     try {
@@ -102,14 +162,46 @@ export default function OnboardingStep2Page() {
       const storesData = Array.isArray(result) ? result : (result?.stores || result?.data || [])
       
       if (storesData && storesData.length > 0) {
-        const transformedStores = storesData.map((store: any) => ({
-          id: store.id || store.storeId || store.code || '',
-          name: store.name || store.storeName || '',
-          city: store.city || store.location?.city || '',
-          state: store.state || store.location?.state || '',
-          pincode: store.pincode || store.location?.pincode || '',
-          address: store.address || store.location?.address || ''
-        })).filter((s: any) => s.id && s.name)
+        const transformedStores = storesData.map((store: any) => {
+          const rawAddress = store.address || store.location?.address || store.workLocation?.address || ''
+          const isAddressObject = rawAddress && typeof rawAddress === 'object' && !Array.isArray(rawAddress)
+          // Top-level and nested address keys (backend may use addressCity, addressState, etc.)
+          let city = store.city || store.location?.city || store.workLocation?.city
+            || (isAddressObject ? (rawAddress.city || rawAddress.addressCity || '') : '')
+          let state = store.state || store.location?.state || store.workLocation?.state
+            || (isAddressObject ? (rawAddress.state || rawAddress.addressState || '') : '')
+          let pincode = store.pincode || store.location?.pincode || store.workLocation?.pincode
+            || (isAddressObject ? (rawAddress.pincode || rawAddress.zipCode || rawAddress.zip || '') : '')
+          if (!city || !state || !pincode) {
+            if (isAddressObject) {
+              if (!city) city = rawAddress.city || rawAddress.addressCity || ''
+              if (!state) state = rawAddress.state || rawAddress.addressState || ''
+              if (!pincode) pincode = rawAddress.pincode || rawAddress.zipCode || rawAddress.zip || ''
+            } else if (typeof rawAddress === 'string') {
+              const parsed = parseAddressToLocation(rawAddress)
+              if (!city) city = parsed.city
+              if (!state) state = parsed.state
+              if (!pincode) pincode = parsed.pincode
+            }
+          }
+          const streetPart = rawAddress && typeof rawAddress === 'object'
+            ? (rawAddress.street || rawAddress.line1 || rawAddress.addressLine1 || '')
+            : ''
+          const addressString = typeof rawAddress === 'string'
+            ? rawAddress
+            : (rawAddress && typeof rawAddress === 'object'
+              ? [streetPart, city, state, pincode].filter(Boolean).join(', ')
+              : '') || [city, state, pincode].filter(Boolean).join(', ')
+          return {
+            id: String(store.id || store._id || store.storeId || store.code || ''),
+            name: store.name || store.storeName || '',
+            city,
+            state,
+            pincode,
+            address: addressString,
+            addressObject: isAddressObject ? rawAddress : (typeof rawAddress === 'string' ? undefined : undefined)
+          }
+        }).filter((s: any) => s.id && s.name)
         
         setStores(transformedStores)
         console.log('✅ Fetched stores from API:', transformedStores.length)
@@ -123,7 +215,7 @@ export default function OnboardingStep2Page() {
     }
   }
 
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     try {
       setLoadingData(true)
       const response = await apiClient.get('/api/hr/departments')
@@ -135,9 +227,9 @@ export default function OnboardingStep2Page() {
     } finally {
       setLoadingData(false)
     }
-  }
+  }, [])
 
-  const fetchEmployees = async () => {
+  const fetchEmployees = useCallback(async () => {
     try {
       // Optimized: Use pagination with reasonable limit for dropdown
       // Fetch first page with 200 records (enough for dropdown selection)
@@ -150,10 +242,18 @@ export default function OnboardingStep2Page() {
       setEmployees(emps)
     } catch (err) {
       console.error('Error fetching employees:', err)
+      setEmployees([])
     }
-  }
+  }, [])
 
-  const updateEligibleManagers = () => {
+  // Fetch departments, employees, and stores on mount (stable deps via useCallback)
+  useEffect(() => {
+    fetchDepartments()
+    fetchEmployees()
+    fetchStores()
+  }, [fetchDepartments, fetchEmployees, fetchStores])
+
+  const updateEligibleManagers = useCallback(() => {
     if (!formData.department) {
       setEligibleManagers([])
       return
@@ -222,9 +322,9 @@ export default function OnboardingStep2Page() {
       console.log('✅ Found managers using fallback (no department object):', managers.length)
       setEligibleManagers(managers)
     }
-  }
+  }, [formData.department, departments, employees])
 
-  const suggestDepartmentManager = () => {
+  const suggestDepartmentManager = useCallback(() => {
     if (!formData.department) {
       setSuggestedManager(null)
       return
@@ -242,13 +342,27 @@ export default function OnboardingStep2Page() {
       )
       setSuggestedManager(suggested)
 
-      // Auto-select suggested manager if available
+      // Auto-select suggested manager if available (setFormData to avoid handleInputChange in deps)
       if (suggested && !formData.reporting_manager_id) {
-        handleInputChange('reporting_manager_id', suggested.id)
-        handleInputChange('reporting_manager_name', suggested.name)
+        setFormData(prev => ({
+          ...prev,
+          reporting_manager_id: suggested.id,
+          reporting_manager_name: suggested.name,
+        }))
       }
     }
-  }
+  }, [formData.department, formData.reporting_manager_id, departments, employees])
+
+  // Update eligible managers when department or employees change
+  useEffect(() => {
+    if (formData.department) {
+      updateEligibleManagers()
+      suggestDepartmentManager()
+    } else {
+      setEligibleManagers([])
+      setSuggestedManager(null)
+    }
+  }, [formData.department, employees, departments, updateEligibleManagers, suggestDepartmentManager])
 
   useEffect(() => {
     // Load saved data
@@ -278,6 +392,26 @@ export default function OnboardingStep2Page() {
     }
   }, [formData.joining_date])
 
+  // Auto-fill salary breakdown when annual_ctc is set (including on load from draft)
+  useEffect(() => {
+    const numCtc = parseFloat(String(formData.annual_ctc).trim())
+    if (!Number.isFinite(numCtc) || numCtc <= 0) return
+    const breakdown = calculateBreakdownFromCTC(numCtc)
+    if (!breakdown) return
+    setFormData(prev => ({
+      ...prev,
+      base_salary: formatSalaryDisplay(breakdown.grossMonthly, 2),
+      salary_breakdown: {
+        basic: formatSalaryDisplay(breakdown.basicAnnual),
+        hra: formatSalaryDisplay(breakdown.hraAnnual),
+        special_allowance: formatSalaryDisplay(breakdown.specialAllowanceAnnual),
+        pf_employer: formatSalaryDisplay(breakdown.pfEmployerAnnual),
+        gratuity: formatSalaryDisplay(breakdown.gratuityAnnual),
+        other_allowances: formatSalaryDisplay(breakdown.otherAllowancesAnnual)
+      }
+    }))
+  }, [formData.annual_ctc])
+
   const handleInputChange = (field: string, value: any) => {
     if (field.includes('.')) {
       const [parent, child] = field.split('.')
@@ -287,6 +421,26 @@ export default function OnboardingStep2Page() {
           ...prev[parent as keyof typeof prev] as any,
           [child]: value
         }
+      }))
+    } else if (field === 'annual_ctc') {
+      const numCtc = typeof value === 'string' ? parseFloat(value) : value
+      const breakdown = Number.isFinite(numCtc) && numCtc > 0 ? calculateBreakdownFromCTC(numCtc) : null
+      setFormData(prev => ({
+        ...prev,
+        annual_ctc: value,
+        ...(breakdown
+          ? {
+              base_salary: formatSalaryDisplay(breakdown.grossMonthly, 2),
+              salary_breakdown: {
+                basic: formatSalaryDisplay(breakdown.basicAnnual),
+                hra: formatSalaryDisplay(breakdown.hraAnnual),
+                special_allowance: formatSalaryDisplay(breakdown.specialAllowanceAnnual),
+                pf_employer: formatSalaryDisplay(breakdown.pfEmployerAnnual),
+                gratuity: formatSalaryDisplay(breakdown.gratuityAnnual),
+                other_allowances: formatSalaryDisplay(breakdown.otherAllowancesAnnual)
+              }
+            }
+          : {})
       }))
     } else {
       setFormData(prev => ({
@@ -303,9 +457,10 @@ export default function OnboardingStep2Page() {
     }
   }
 
-  const handleStoreSelect = (value: string) => {
-    // Handle special cases: Backoffice and Office
+  const handleStoreSelect = async (value: string) => {
+    // Handle special cases: Backoffice and Office — auto-fill work location as per type
     if (value === 'backoffice' || value === 'office') {
+      const defaults = value === 'backoffice' ? DEFAULT_BACKOFFICE_LOCATION : DEFAULT_OFFICE_LOCATION
       setFormData(prev => ({
         ...prev,
         store_id: value,
@@ -313,14 +468,13 @@ export default function OnboardingStep2Page() {
           id: value,
           name: value === 'backoffice' ? 'Backoffice' : 'Office',
           address: '',
-          city: '',
-          state: '',
-          pincode: ''
+          city: defaults.city,
+          state: defaults.state,
+          pincode: defaults.pincode
         },
-        // Clear auto-filled work location so user can enter manually
-        work_location_city: prev.work_location_city || '',
-        work_location_state: prev.work_location_state || '',
-        work_location_pincode: prev.work_location_pincode || ''
+        work_location_city: defaults.city,
+        work_location_state: defaults.state,
+        work_location_pincode: defaults.pincode
       }))
       return
     }
@@ -331,53 +485,61 @@ export default function OnboardingStep2Page() {
         ...prev,
         store_id: '',
         selected_store: null,
-        // Keep work location as is (user can enter manually)
-        work_location_city: prev.work_location_city || '',
-        work_location_state: prev.work_location_state || '',
-        work_location_pincode: prev.work_location_pincode || ''
+        work_location_city: '',
+        work_location_state: '',
+        work_location_pincode: ''
       }))
       return
     }
 
-    // Handle "backoffice" and "office" options (not from API)
-    if (value === 'backoffice' || value === 'office') {
-      setFormData(prev => ({
-        ...prev,
-        store_id: value,
-        selected_store: {
-          id: value,
-          name: value === 'backoffice' ? 'Backoffice' : 'Office',
-          city: '',
-          state: '',
-          pincode: '',
-          address: ''
-        },
-        // Clear auto-filled work location so user can enter manually
-        work_location_city: prev.work_location_city || '',
-        work_location_state: prev.work_location_state || '',
-        work_location_pincode: prev.work_location_pincode || ''
-      }))
-      return
-    }
-
-    // Find store from fetched stores list
-    const store = stores.find(s => s.id === value)
+    // Permanent fix: work location always from GET-by-id (single source of truth), not from list API
+    const valueStr = String(value)
+    const store = stores.find(s => s.id === valueStr || s.id === value)
     if (store) {
+      let city = ''
+      let state = ''
+      let pincode = ''
+
+      if (store.id) {
+        try {
+          const res = await apiClient.get(`/api/hr/stores/${store.id}`)
+          const raw = (res.data?.data ?? res.data) as Record<string, unknown> | undefined
+          const loc = getWorkLocationFromStoreResponse(raw)
+          city = loc.city
+          state = loc.state
+          pincode = loc.pincode
+        } catch (e) {
+          console.warn('Store-by-id fetch failed, using list data as fallback:', e)
+          const listLoc = getWorkLocationFromStoreResponse(store as unknown as Record<string, unknown>)
+          city = store.city ?? listLoc.city
+          state = store.state ?? listLoc.state
+          pincode = store.pincode ?? listLoc.pincode
+        }
+      }
+
+      const addressStr = store.address || [city, state, pincode].filter(Boolean).join(', ')
       setFormData(prev => ({
         ...prev,
-        store_id: value,
+        store_id: valueStr,
         selected_store: {
           id: store.id,
           name: store.name,
-          city: store.city || '',
-          state: store.state || '',
-          pincode: store.pincode || '',
-          address: store.address || ''
+          city,
+          state,
+          pincode,
+          address: addressStr
         },
-        work_location_city: store.city || '',
-        work_location_state: store.state || '',
-        work_location_pincode: store.pincode || ''
+        work_location_city: city,
+        work_location_state: state,
+        work_location_pincode: pincode
       }))
+      setErrors(prev => {
+        const next = { ...prev }
+        delete next.work_location_city
+        delete next.work_location_state
+        delete next.work_location_pincode
+        return next
+      })
     }
   }
 
@@ -499,10 +661,8 @@ export default function OnboardingStep2Page() {
     return Math.round((filled.length / required.length) * 100)
   })()
 
-  // Get department names for dropdown (from API or fallback)
-  const departmentNames = departments.length > 0 
-    ? departments.map(dept => dept.name)
-    : ['Sales', 'Optometry', 'Tech', 'Finance', 'HR', 'Operations', 'Warehouse', 'Lab', 'Fitting', 'Delivery']
+  // Department dropdown: only from backend (no hardcoded fallback)
+  const departmentNames = departments.map(dept => dept.name || dept.code || '').filter(Boolean)
   const categories = ['SALES', 'BACKEND', 'LAB', 'HR', 'MANAGEMENT', 'TECH']
   
   // Common grade bands for suggestions (different companies use different structures)
@@ -656,7 +816,7 @@ export default function OnboardingStep2Page() {
                       disabled={loadingData}
                     >
                       <SelectTrigger className={errors.department ? 'border-red-500 dark:border-red-400' : ''}>
-                        <SelectValue placeholder={loadingData ? "Loading departments..." : "Select Department"} />
+                        <SelectValue placeholder={!mounted ? "Select Department" : loadingData ? "Loading departments..." : departmentNames.length === 0 ? "No departments from backend" : "Select Department"} />
                       </SelectTrigger>
                       <SelectContent>
                         {departmentNames.map((dept) => (
@@ -665,11 +825,14 @@ export default function OnboardingStep2Page() {
                       </SelectContent>
                     </Select>
                     {errors.department && <p className="text-sm text-red-500 dark:text-red-400">{errors.department}</p>}
-                    {loadingData && (
+                    {mounted && loadingData && (
                       <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center">
                         <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                         Loading departments...
                       </p>
+                    )}
+                    {mounted && !loadingData && departmentNames.length === 0 && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400">Departments are loaded from backend. None found—add departments in settings or check API.</p>
                     )}
                   </div>
 
@@ -793,7 +956,7 @@ export default function OnboardingStep2Page() {
                             </p>
                           )}
                           {(formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office') && (
-                            <p className="text-xs text-gray-600 dark:text-gray-400">Enter work location details below manually.</p>
+                            <p className="text-xs text-gray-600 dark:text-gray-400">Work location below is auto-filled as per type; you can edit if needed.</p>
                           )}
                           <Button
                             variant="outline"
@@ -809,10 +972,11 @@ export default function OnboardingStep2Page() {
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-gray-900 dark:text-gray-100">
+                      <Label htmlFor="work_location_city" className="text-gray-900 dark:text-gray-100">
                         Work Location City <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
+                        id="work_location_city"
                         value={formData.work_location_city}
                         onChange={(e) => handleInputChange('work_location_city', e.target.value)}
                         className={errors.work_location_city ? 'border-red-500 dark:border-red-400' : ''}
@@ -822,10 +986,11 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-gray-900 dark:text-gray-100">
+                      <Label htmlFor="work_location_state" className="text-gray-900 dark:text-gray-100">
                         Work Location State <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
+                        id="work_location_state"
                         value={formData.work_location_state}
                         onChange={(e) => handleInputChange('work_location_state', e.target.value)}
                         className={errors.work_location_state ? 'border-red-500 dark:border-red-400' : ''}
@@ -835,10 +1000,11 @@ export default function OnboardingStep2Page() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-gray-900 dark:text-gray-100">
+                      <Label htmlFor="work_location_pincode" className="text-gray-900 dark:text-gray-100">
                         Work Location Pincode <span className="text-red-500 dark:text-red-400">*</span>
                       </Label>
                       <Input
+                        id="work_location_pincode"
                         value={formData.work_location_pincode}
                         onChange={(e) => handleInputChange('work_location_pincode', e.target.value)}
                         className={errors.work_location_pincode ? 'border-red-500 dark:border-red-400' : ''}
@@ -873,8 +1039,10 @@ export default function OnboardingStep2Page() {
                         }}
                       >
                         <SelectValue placeholder={
-                          !formData.department 
-                            ? "Select department first" 
+                          !mounted
+                            ? "Select Reporting Manager"
+                            : !formData.department
+                            ? "Select department first"
                             : eligibleManagers.length === 0
                             ? "No employees available in this department"
                             : "Select Reporting Manager"
@@ -994,7 +1162,6 @@ export default function OnboardingStep2Page() {
                         className="flex-1"
                       />
                     </div>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">Total annual cost to company</p>
                   </div>
 
                   <div className="space-y-2">
@@ -1003,14 +1170,49 @@ export default function OnboardingStep2Page() {
                       <span className="self-center text-gray-600 dark:text-gray-400">₹</span>
                       <Input
                         type="text"
-                        value={formData.annual_ctc ? (parseFloat(formData.annual_ctc) / 12).toFixed(2) : '0'}
+                        value={formData.base_salary || (formData.annual_ctc ? (parseFloat(formData.annual_ctc) / 12).toFixed(2) : '')}
                         disabled
                         className="flex-1 bg-gray-50 dark:bg-gray-800 dark:bg-gray-800"
                       />
                     </div>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">Auto-calculated from CTC</p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">Auto-calculated from CTC (enter CTC above)</p>
                   </div>
                 </div>
+
+                {/* Pura breakdown formula se (read-only) */}
+                {formData.annual_ctc && getMonthlyBreakdownFromCTC(parseFloat(formData.annual_ctc)) && (
+                  <Card className="bg-gray-50 dark:bg-gray-900/50 border-gray-200 dark:border-gray-700">
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-base text-gray-800 dark:text-gray-200">
+                        Pura breakdown (formula se auto-calculated)
+                      </CardTitle>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Basic 50% of gross · HRA 50% of basic · PF 12% cap ₹1,800 · Gratuity 4.81% · ESIC if gross ≤ ₹21,000
+                      </p>
+                    </CardHeader>
+                    <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                      {(() => {
+                        const b = getMonthlyBreakdownFromCTC(parseFloat(formData.annual_ctc))!
+                        return (
+                          <>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Gross (monthly)</span><span className="font-medium">₹{formatSalaryDisplay(b.grossMonthly, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Basic</span><span className="font-medium">₹{formatSalaryDisplay(b.basic, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">HRA</span><span className="font-medium">₹{formatSalaryDisplay(b.hra, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Special Allowance</span><span className="font-medium">₹{formatSalaryDisplay(b.specialAllowance, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">PF (Employee)</span><span className="font-medium">₹{formatSalaryDisplay(b.epfEmployee, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">PF (Employer)</span><span className="font-medium">₹{formatSalaryDisplay(b.epfEmployer, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">ESIC (Employee)</span><span className="font-medium">₹{formatSalaryDisplay(b.esicEmployee, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">ESIC (Employer)</span><span className="font-medium">₹{formatSalaryDisplay(b.esicEmployer, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Gratuity</span><span className="font-medium">₹{formatSalaryDisplay(b.gratuity, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Monthly CTC</span><span className="font-medium">₹{formatSalaryDisplay(b.monthlyCTC, 2)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Annual CTC</span><span className="font-medium">₹{formatSalaryDisplay(b.monthlyCTC * 12, 0)}</span></div>
+                            <div className="flex justify-between col-span-full pt-2 border-t border-gray-200 dark:border-gray-700"><span className="text-gray-700 dark:text-gray-300 font-medium">Net Take Home (monthly)</span><span className="font-semibold text-green-600 dark:text-green-400">₹{formatSalaryDisplay(b.netTakeHome, 2)}</span></div>
+                          </>
+                        )
+                      })()}
+                    </CardContent>
+                  </Card>
+                )}
 
                 {/* Salary Breakdown */}
                 <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">

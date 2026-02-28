@@ -61,6 +61,19 @@ export async function GET(request: NextRequest) {
           })
         }
 
+        // Handle 401/403 - forward auth errors
+        if (response.status === 401 || response.status === 403) {
+          const errBody = await response.json().catch(() => ({}))
+          return NextResponse.json(
+            {
+              success: false,
+              error: errBody?.error || (response.status === 401 ? 'Unauthorized' : 'Forbidden'),
+              message: errBody?.message || errBody?.hint || (response.status === 401 ? 'Access token required' : 'Access denied')
+            },
+            { status: response.status }
+          )
+        }
+
         // Handle 404 - return empty data
         if (response.status === 404) {
           return NextResponse.json({

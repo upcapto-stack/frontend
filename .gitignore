@@ -47,6 +47,13 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cloudflare tunnel credentials (NEVER commit)
+.cloudflared/credentials.json
+~/.cloudflared/credentials.json
+
+# e2e script output (contains employee password)
+scripts/e2e-employee-credentials.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -113,9 +113,12 @@ export const useAuthStore = create()(persist((set, get) => {
                 return;
             }
             // SECURITY: Override user.tenantId with token-derived value
+            // Normalize employee id (backend may send employee_id; we use employeeId for punch in/out)
+            const rawUser = user;
             const secureUser = {
                 ...user,
                 tenantId: tenantInfo.tenantId, // ✅ Token is source of truth
+                employeeId: (user.employeeId ?? rawUser?.employee_id),
             };
             set({
                 user: secureUser,

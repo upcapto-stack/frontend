@@ -2,13 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { tenantsService } from '@/lib/services/tenants.service'
 import { getAuthHeader, createFetchOptions } from '@/lib/api-route-helpers'
 
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
+// API Configuration - env only (set NEXT_PUBLIC_API_BASE_URL)
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || process.env.API_BASE_URL?.trim() || ''
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const ADMIN_API_URL = `${BACKEND_API_URL}/admin`
-
-// CRITICAL: Use IP address for backend (domain doesn't resolve)
-const BACKEND_IP_URL = 'https://98.70.245.87'
+const BACKEND_IP_URL = API_BASE_URL || ''
 
 // CRITICAL: Disable SSL verification for self-signed certificates (development only!)
 // Set environment variable to bypass SSL verification in Node.js

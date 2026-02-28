@@ -181,9 +181,7 @@ export async function validateJWTToken(token) {
             console.error('❌ SECURITY: Mock tokens are not allowed');
             return null;
         }
-        // Normalize API base URL:
-        // - Some environments provide host-only (e.g. http://98.70.245.87)
-        // - Others provide /api already (e.g. http://98.70.245.87/api)
+        // Normalize API base URL: some envs provide host-only, others include /api
         // Backend auth profile lives under /api/auth/profile.
         const apiRoot = apiBaseUrl.replace(/\/$/, '');
         const apiWithApiPrefix = apiRoot.endsWith('/api') ? apiRoot : `${apiRoot}/api`;

@@ -128,7 +128,7 @@ apiClient.interceptors.response.use(
     return response
   },
   async (error: AxiosError) => {
-    const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean }
+    const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean; _retryCount?: number }
 
     // Handle 401 Unauthorized - Try to refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -138,14 +138,12 @@ apiClient.interceptors.response.use(
         const newToken = await authService.refreshAccessToken()
         
         if (newToken) {
-          // Retry original request with new token
           originalRequest.headers = {
             ...originalRequest.headers,
             Authorization: `Bearer ${newToken}`,
           }
           return apiClient(originalRequest)
         } else {
-          // Refresh failed, redirect to login
           if (typeof window !== 'undefined') {
             window.location.href = '/auth/login'
           }
@@ -156,6 +154,19 @@ apiClient.interceptors.response.use(
           window.location.href = '/auth/login'
         }
       }
+    }
+
+    // Retry for 5xx and network errors (idempotent methods only)
+    const retryCount = (originalRequest._retryCount ?? 0) + 1
+    const isRetryableStatus = error.response?.status != null && error.response.status >= 500 && error.response.status < 600
+    const isNetworkError = !error.response && error.request
+    const method = (originalRequest?.method ?? 'GET').toUpperCase()
+    const isIdempotent = method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
+    if ((isRetryableStatus || isNetworkError) && isIdempotent && retryCount <= API_RETRY_ATTEMPTS) {
+      (originalRequest as AxiosRequestConfig & { _retryCount: number })._retryCount = retryCount
+      const delayMs = Math.min(1000 * Math.pow(2, retryCount - 1), 10000)
+      await new Promise((r) => setTimeout(r, delayMs))
+      return apiClient(originalRequest)
     }
 
     // Handle other errors

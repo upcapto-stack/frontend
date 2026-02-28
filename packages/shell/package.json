@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@module-federation/nextjs-mf": "^8.0.0",
+    "@playwright/test": "^1.58.2",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

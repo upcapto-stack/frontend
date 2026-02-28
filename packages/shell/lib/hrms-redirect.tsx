@@ -18,8 +18,12 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
   const router = useRouter()
   const pathname = usePathname()
   
-  // Use provided route or current pathname
-  const targetRoute = route || pathname || '/'
+  // Use provided route or current pathname; avoid passing /hrms when baseUrl already has it (prevents .../hrms/hrms)
+  const rawRoute = route || pathname || '/'
+  let targetRoute = rawRoute === '/hrms' || rawRoute === '/hrms/' ? '/' : rawRoute
+  // Strip leading /hrms so we never append it again (e.g. /hrms/employees → /employees)
+  if (targetRoute.startsWith('/hrms/')) targetRoute = targetRoute.slice(5) || '/'
+  if (targetRoute.startsWith('/hrms')) targetRoute = '/'
 
   useEffect(() => {
     // Prevent infinite loops - don't redirect if already redirected

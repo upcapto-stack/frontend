@@ -27,6 +27,7 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
   const router = useRouter()
   const { user } = useAuth()
   const { toggleTheme, resolvedTheme, isMounted } = useGlobalTheme()
+  const [userMounted, setUserMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showMessages, setShowMessages] = useState(false)
@@ -38,6 +39,11 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
   const searchRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Avoid hydration mismatch: user comes from client-side auth (Zustand/localStorage)
+  useEffect(() => {
+    setUserMounted(true)
+  }, [])
 
   // Static searchable modules and pages
   const staticSearchItems: SearchResult[] = [
@@ -569,10 +575,10 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
                 </div>
                 <div className="hidden sm:block text-left">
                   <p className="text-sm font-medium text-gray-900 dark:text-white">
-                    {user?.name || 'Admin User'}
+                    {userMounted ? (user?.name || 'Admin User') : 'Admin User'}
                   </p>
                   <p className="text-xs text-gray-600 dark:text-gray-300">
-                    {user?.role?.replace('_', ' ').toUpperCase() || 'ADMIN'}
+                    {userMounted ? (user?.role?.replace('_', ' ').toUpperCase() || 'ADMIN') : 'ADMIN'}
                   </p>
                 </div>
               </Button>
@@ -586,10 +592,10 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-gray-900 dark:text-white">
-                          {user?.name || 'Admin User'}
+                          {userMounted ? (user?.name || 'Admin User') : 'Admin User'}
                         </p>
                         <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">
-                          {user?.email || 'admin@etelios.com'}
+                          {userMounted ? (user?.email || 'admin@etelios.com') : 'admin@etelios.com'}
                         </p>
                       </div>
                     </div>

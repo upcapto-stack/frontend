@@ -241,7 +241,7 @@ export async function safeFetch<T = any>(
           if (refreshToken && store.isReady) {
             console.log('🔄 [safeFetch] Attempting token refresh...')
             
-            const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://98.70.245.87'
+            const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
             const refreshEndpoint = API_BASE_URL.includes('/api') 
               ? `${API_BASE_URL}/auth/refresh`
               : `${API_BASE_URL}/api/auth/refresh`
@@ -424,7 +424,7 @@ export async function safeFetch<T = any>(
         error: errorDetails,
         duration: `${duration}ms`,
         note: 'Browser cannot bypass SSL validation. Use Next.js API proxy instead of direct backend URLs.',
-        suggestion: 'Use relative API paths like "/api/hr/employees" instead of absolute URLs like "https://98.70.245.87/api/hr/employees"'
+        suggestion: 'Use relative API paths (e.g. /api/hr/employees) instead of direct backend URLs'
       })
       
       return {
@@ -436,7 +436,7 @@ export async function safeFetch<T = any>(
           url: fullUrl,
           duration: `${duration}ms`,
           errorDetails,
-          suggestion: 'Use relative API paths like "/api/hr/employees" instead of absolute URLs like "https://98.70.245.87/api/hr/employees"'
+          suggestion: 'Use relative API paths (e.g. /api/hr/employees) instead of direct backend URLs'
         }
       }
     }
@@ -505,7 +505,7 @@ export function shouldUseMock(): boolean {
  * 
  * @example
  * const url = getBackendUrl('/api/hr/departments')
- * // Returns: https://98.70.245.87/api/hr/departments
+ * // Returns: {NEXT_PUBLIC_API_BASE_URL}/api/hr/departments (or relative path if unset)
  */
 export function getBackendUrl(path: string): string {
   if (path.startsWith('http://') || path.startsWith('https://')) {

@@ -6,6 +6,7 @@
 import { AxiosInstance, AxiosRequestConfig } from 'axios';
 declare const apiClient: AxiosInstance;
 export default apiClient;
+export { apiClient };
 export declare const apiUtils: {
     /**
      * Make authenticated API request

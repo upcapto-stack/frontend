@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   description: 'FINANCIAL Module',
 }
 
+export const dynamic = 'force-dynamic'
+
 export default function RootLayout({
   children,
 }: {

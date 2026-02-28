@@ -106,7 +106,7 @@ export default function TimeTrackingPage() {
   const fetchTimeEntries = async () => {
     try {
       setLoading(true)
-      const response = await fetch('/api/time-tracking', {
+      const response = await fetch('/api/hr/time-tracking', {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -134,7 +134,7 @@ export default function TimeTrackingPage() {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('/api/time-tracking/stats', {
+      const response = await fetch('/api/hr/time-tracking/stats', {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -247,7 +247,7 @@ export default function TimeTrackingPage() {
             hourlyRate: newEntry.hourlyRate
           }
 
-      const response = await fetch('/api/time-tracking/start', {
+      const response = await fetch('/api/hr/time-tracking/start', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -293,7 +293,7 @@ export default function TimeTrackingPage() {
 
   const handleStopTimer = async (entryId: string) => {
     try {
-      const response = await fetch(`/api/time-tracking/${entryId}/stop`, {
+      const response = await fetch(`/api/hr/time-tracking/${entryId}/stop`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -334,7 +334,7 @@ export default function TimeTrackingPage() {
     if (!confirm('Are you sure you want to delete this time entry?')) return
 
     try {
-      const response = await fetch(`/api/time-tracking/${id}`, {
+      const response = await fetch(`/api/hr/time-tracking/${id}`, {
         method: 'DELETE',
         credentials: 'include'
       })

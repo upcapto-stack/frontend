@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   description: 'Complete Human Resource Management System with Day/Night Mode',
 }
 
+export const dynamic = 'force-dynamic'
+
 export default function RootLayout({
   children,
 }: {

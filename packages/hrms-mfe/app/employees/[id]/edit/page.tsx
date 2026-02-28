@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox'
 import { ArrowLeft, Save, X, Search, FileText, Download } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
+import { calculateBreakdownFromCTC, getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
 
 // Complete employee state matching backend API spec
 interface EmployeeState {
@@ -237,96 +238,105 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         const result = response.data
         
         if (result) {
-          const apiEmployee = result
-          
-          // Transform API data to complete state structure
+          const apiEmployee = result as Record<string, any>
+          // Support both camelCase and snake_case from backend
+          const wl = apiEmployee.workLocation || apiEmployee.work_location || {}
+          const ca = apiEmployee.currentAddress || apiEmployee.current_address || {}
+          const ec = apiEmployee.emergencyContact || apiEmployee.emergency_contact || {}
+          const ba = apiEmployee.bankAccount || apiEmployee.bank_account || {}
+          const sb = apiEmployee.salary_breakdown || apiEmployee.salaryBreakdown || {}
+          const pe = apiEmployee.previousEmployment || apiEmployee.previous_employment || {}
+
+          const toDate = (v: any) => (v && typeof v === 'string' ? v.split('T')[0] : '')
+
           const transformedEmployee: EmployeeState = {
             id: apiEmployee.id || resolvedParams.id,
-            employeeId: apiEmployee.employeeId || '',
-            code: apiEmployee.code || apiEmployee.employeeId || '',
-            firstName: apiEmployee.firstName || '',
-            lastName: apiEmployee.lastName || '',
-            fullName: apiEmployee.fullName || `${apiEmployee.firstName || ''} ${apiEmployee.lastName || ''}`.trim() || '',
+            employeeId: apiEmployee.employeeId || apiEmployee.employee_id || '',
+            code: apiEmployee.code || apiEmployee.employeeId || apiEmployee.employee_id || '',
+            firstName: apiEmployee.firstName || apiEmployee.first_name || '',
+            lastName: apiEmployee.lastName || apiEmployee.last_name || '',
+            fullName: apiEmployee.fullName || apiEmployee.full_name || `${apiEmployee.firstName || apiEmployee.first_name || ''} ${apiEmployee.lastName || apiEmployee.last_name || ''}`.trim() || '',
             email: apiEmployee.email || '',
             phone: apiEmployee.phone || '',
             avatar: apiEmployee.avatar || '',
-            
+
             department: apiEmployee.department || '',
             designation: apiEmployee.designation || '',
-            jobTitle: apiEmployee.jobTitle || apiEmployee.designation || '',
-            roleFamily: apiEmployee.roleFamily || '',
+            jobTitle: apiEmployee.jobTitle || apiEmployee.job_title || apiEmployee.designation || '',
+            roleFamily: apiEmployee.roleFamily || apiEmployee.role_family || '',
             gradeBand: apiEmployee.gradeBand || apiEmployee.grade_band || '',
             grade_band: apiEmployee.grade_band || apiEmployee.gradeBand || '',
-            status: apiEmployee.status === 'active' ? 'Active' : 
-                    apiEmployee.status === 'inactive' ? 'Inactive' :
-                    apiEmployee.status === 'on-leave' ? 'On Leave' :
-                    apiEmployee.status === 'terminated' ? 'Terminated' :
-                    apiEmployee.status === 'pending' ? 'Pending' :
-                    'Active',
+            status: (() => {
+              const s = (apiEmployee.status || apiEmployee.employee_status || '').toString().toLowerCase()
+              if (s === 'active') return 'Active'
+              if (s === 'inactive') return 'Inactive'
+              if (s === 'on-leave' || s === 'on_leave') return 'On Leave'
+              if (s === 'terminated') return 'Terminated'
+              if (s === 'pending') return 'Pending'
+              return s ? 'Active' : 'Active'
+            })(),
             salary: apiEmployee.salary || '',
-            annual_ctc: apiEmployee.annual_ctc || '',
+            annual_ctc: apiEmployee.annual_ctc || apiEmployee.annualCtc || '',
             salary_breakdown: {
-              basic: apiEmployee.salary_breakdown?.basic || '',
-              hra: apiEmployee.salary_breakdown?.hra || '',
-              special_allowance: apiEmployee.salary_breakdown?.special_allowance || '',
-              pf_employer: apiEmployee.salary_breakdown?.pf_employer || '',
-              gratuity: apiEmployee.salary_breakdown?.gratuity || '',
-              other_allowances: apiEmployee.salary_breakdown?.other_allowances || ''
+              basic: sb.basic || '',
+              hra: sb.hra || '',
+              special_allowance: sb.special_allowance || sb.specialAllowance || '',
+              pf_employer: sb.pf_employer || sb.pfEmployer || '',
+              gratuity: sb.gratuity || '',
+              other_allowances: sb.other_allowances || sb.otherAllowances || ''
             },
-            
-            doj: apiEmployee.doj?.split('T')[0] || '',
-            dob: apiEmployee.dob?.split('T')[0] || '',
+
+            doj: toDate(apiEmployee.doj) || '',
+            dob: toDate(apiEmployee.dob) || '',
             gender: apiEmployee.gender || '',
-            confirmationDate: apiEmployee.confirmationDate?.split('T')[0] || '',
-            
-            reportingManager: apiEmployee.reportingManager || '',
-            reportingManagerName: apiEmployee.reportingManagerName || '',
-            
+            confirmationDate: toDate(apiEmployee.confirmationDate || apiEmployee.confirmation_date) || '',
+
+            reportingManager: apiEmployee.reportingManager || apiEmployee.reporting_manager || '',
+            reportingManagerName: apiEmployee.reportingManagerName || apiEmployee.reporting_manager_name || '',
+
             workLocation: {
-              storeId: apiEmployee.workLocation?.storeId || '',
-              storeName: apiEmployee.workLocation?.storeName || '',
-              city: apiEmployee.workLocation?.city || '',
-              state: apiEmployee.workLocation?.state || '',
-              pincode: apiEmployee.workLocation?.pincode || ''
+              storeId: wl.storeId || wl.store_id || '',
+              storeName: wl.storeName || wl.store_name || '',
+              city: wl.city || '',
+              state: wl.state || '',
+              pincode: wl.pincode || ''
             },
-            
+
             currentAddress: {
-              lines: Array.isArray(apiEmployee.currentAddress?.lines) 
-                ? apiEmployee.currentAddress.lines 
-                : ['', ''],
-              city: apiEmployee.currentAddress?.city || '',
-              state: apiEmployee.currentAddress?.state || '',
-              pincode: apiEmployee.currentAddress?.pincode || '',
-              country: apiEmployee.currentAddress?.country || 'India'
+              lines: Array.isArray(ca.lines) ? ca.lines : [ca.address_line_1 || ca.line1 || '', ca.address_line_2 || ca.line2 || ''],
+              city: ca.city || '',
+              state: ca.state || '',
+              pincode: ca.pincode || '',
+              country: ca.country || 'India'
             },
-            
+
             emergencyContact: {
-              name: apiEmployee.emergencyContact?.name || '',
-              relationship: apiEmployee.emergencyContact?.relationship || '',
-              phone: apiEmployee.emergencyContact?.phone || ''
+              name: ec.name || '',
+              relationship: ec.relationship || '',
+              phone: ec.phone || ec.contact_number || ''
             },
-            
+
             uan: apiEmployee.uan || '',
-            esiNo: apiEmployee.esiNo || '',
-            panNumber: apiEmployee.panNumber || '',
-            aadharMasked: apiEmployee.aadharMasked || '',
-            
+            esiNo: apiEmployee.esiNo || apiEmployee.esi_no || apiEmployee.esiNumber || '',
+            panNumber: apiEmployee.panNumber || apiEmployee.pan_number || apiEmployee.pan || '',
+            aadharMasked: apiEmployee.aadharMasked || apiEmployee.aadhar_masked || apiEmployee.aadhar || '',
+
             bankAccount: {
-              accountNumber: apiEmployee.bankAccount?.accountNumber || '',
-              ifscCode: apiEmployee.bankAccount?.ifscCode || '',
-              bankName: apiEmployee.bankAccount?.bankName || '',
-              branchName: apiEmployee.bankAccount?.branchName || '',
-              accountType: apiEmployee.bankAccount?.accountType || ''
+              accountNumber: ba.accountNumber || ba.account_number || ba.account_no || '',
+              ifscCode: ba.ifscCode || ba.ifsc_code || ba.ifsc || '',
+              bankName: ba.bankName || ba.bank_name || '',
+              branchName: ba.branchName || ba.branch_name || ba.branch || '',
+              accountType: ba.accountType || ba.account_type || ''
             },
-            
+
             previousEmployment: {
-              has_previous_employment: apiEmployee.previousEmployment?.has_previous_employment || false,
-              employer_name: apiEmployee.previousEmployment?.employer_name || '',
-              from_date: apiEmployee.previousEmployment?.from_date?.split('T')[0] || '',
-              to_date: apiEmployee.previousEmployment?.to_date?.split('T')[0] || '',
-              form_16_available: apiEmployee.previousEmployment?.form_16_available || false
+              has_previous_employment: pe.has_previous_employment ?? pe.hasPreviousEmployment ?? false,
+              employer_name: pe.employer_name || pe.employerName || '',
+              from_date: toDate(pe.from_date || pe.fromDate) || '',
+              to_date: toDate(pe.to_date || pe.toDate) || '',
+              form_16_available: pe.form_16_available ?? pe.form16Available ?? false
             },
-            
+
             documents: apiEmployee.documents || []
           }
           
@@ -376,6 +386,26 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
           }
         })
       }
+    } else if (field === 'annual_ctc') {
+      const numCtc = typeof value === 'string' ? parseFloat(value) : value
+      const breakdown = Number.isFinite(numCtc) && numCtc > 0 ? calculateBreakdownFromCTC(numCtc) : null
+      setEmployee(prev => ({
+        ...prev,
+        annual_ctc: value,
+        ...(breakdown
+          ? {
+              salary: formatSalaryDisplay(breakdown.grossMonthly, 2),
+              salary_breakdown: {
+                basic: formatSalaryDisplay(breakdown.basicAnnual),
+                hra: formatSalaryDisplay(breakdown.hraAnnual),
+                special_allowance: formatSalaryDisplay(breakdown.specialAllowanceAnnual),
+                pf_employer: formatSalaryDisplay(breakdown.pfEmployerAnnual),
+                gratuity: formatSalaryDisplay(breakdown.gratuityAnnual),
+                other_allowances: formatSalaryDisplay(breakdown.otherAllowancesAnnual)
+              }
+            }
+          : {})
+      }))
     } else {
       setEmployee(prev => ({
         ...prev,
@@ -518,7 +548,8 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         // Dates
         doj: employee.doj,
         dob: employee.dob,
-        gender: employee.gender,
+        // Omit gender when empty – backend enum does not accept ''
+        ...(employee.gender?.trim() && { gender: employee.gender.trim() }),
         confirmationDate: employee.confirmationDate,
         
         // Reporting
@@ -543,21 +574,25 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
           country: employee.currentAddress.country
         },
         
-        // Emergency Contact
-        emergencyContact: employee.emergencyContact,
+        // Emergency Contact (omit empty relationship – backend enum does not accept '')
+        emergencyContact: {
+          name: employee.emergencyContact.name,
+          ...(employee.emergencyContact.relationship?.trim() && { relationship: employee.emergencyContact.relationship.trim() }),
+          phone: employee.emergencyContact.phone
+        },
         
         // Statutory
         uan: employee.uan,
         esiNo: employee.esiNo,
         panNumber: employee.panNumber,
         
-        // Bank Account
+        // Bank Account (omit empty accountType – backend enum does not accept '')
         bankAccount: {
           accountNumber: employee.bankAccount.accountNumber,
           ifscCode: employee.bankAccount.ifscCode,
           bankName: employee.bankAccount.bankName,
           branchName: employee.bankAccount.branchName,
-          accountType: employee.bankAccount.accountType
+          ...(employee.bankAccount.accountType?.trim() && { accountType: employee.bankAccount.accountType.trim() })
         },
         
         // Previous Employment
@@ -890,7 +925,6 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                       className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                     />
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Total annual cost to company</p>
                 </div>
 
                 <div>
@@ -899,14 +933,49 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     <span className="self-center text-gray-500 dark:text-gray-400">₹</span>
                     <Input
                       type="text"
-                      value={employee.annual_ctc ? (parseFloat(employee.annual_ctc) / 12).toFixed(2) : '0'}
+                      value={employee.salary || (employee.annual_ctc ? (parseFloat(employee.annual_ctc) / 12).toFixed(2) : '')}
                       disabled
                       className="flex-1 h-10 sm:h-12 text-sm sm:text-base bg-gray-50 dark:bg-gray-700 border-2 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600"
                     />
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Auto-calculated from CTC</p>
+                  <p className="text-xs text-gray-500 mt-1">Auto-calculated from CTC (enter CTC above)</p>
                 </div>
               </div>
+
+              {/* Pura breakdown formula se (read-only) */}
+              {employee.annual_ctc && getMonthlyBreakdownFromCTC(parseFloat(employee.annual_ctc)) && (
+                <Card className="bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base text-gray-800 dark:text-gray-200">
+                      Pura breakdown (formula se auto-calculated)
+                    </CardTitle>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Basic 50% of gross · HRA 50% of basic · PF 12% cap ₹1,800 · Gratuity 4.81% · ESIC if gross ≤ ₹21,000
+                    </p>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                    {(() => {
+                      const b = getMonthlyBreakdownFromCTC(parseFloat(employee.annual_ctc))!
+                      return (
+                        <>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Gross (monthly)</span><span className="font-medium">₹{formatSalaryDisplay(b.grossMonthly, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Basic</span><span className="font-medium">₹{formatSalaryDisplay(b.basic, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">HRA</span><span className="font-medium">₹{formatSalaryDisplay(b.hra, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Special Allowance</span><span className="font-medium">₹{formatSalaryDisplay(b.specialAllowance, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">PF (Employee)</span><span className="font-medium">₹{formatSalaryDisplay(b.epfEmployee, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">PF (Employer)</span><span className="font-medium">₹{formatSalaryDisplay(b.epfEmployer, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">ESIC (Employee)</span><span className="font-medium">₹{formatSalaryDisplay(b.esicEmployee, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">ESIC (Employer)</span><span className="font-medium">₹{formatSalaryDisplay(b.esicEmployer, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Gratuity</span><span className="font-medium">₹{formatSalaryDisplay(b.gratuity, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Monthly CTC</span><span className="font-medium">₹{formatSalaryDisplay(b.monthlyCTC, 2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-600 dark:text-gray-400">Annual CTC</span><span className="font-medium">₹{formatSalaryDisplay(b.monthlyCTC * 12, 0)}</span></div>
+                          <div className="flex justify-between col-span-full pt-2 border-t border-gray-200 dark:border-gray-700"><span className="text-gray-700 dark:text-gray-300 font-medium">Net Take Home (monthly)</span><span className="font-semibold text-green-600 dark:text-green-400">₹{formatSalaryDisplay(b.netTakeHome, 2)}</span></div>
+                        </>
+                      )
+                    })()}
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Salary Breakdown */}
               <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">

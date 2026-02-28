@@ -19,11 +19,6 @@ function getShellUrlBase(): string {
       envShellUrl.includes('${') || 
       envShellUrl.trim() === '' ||
       (!envShellUrl.startsWith('http://') && !envShellUrl.startsWith('https://'))) {
-    // Use production fallback
-    if (process.env.NODE_ENV === 'production') {
-      return 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
-    }
-    // Development fallback
     return 'http://localhost:3000'
   }
   
@@ -201,9 +196,7 @@ export async function validateJWTToken(token: string): Promise<any> {
       return null
     }
     
-    // Normalize API base URL:
-    // - Some environments provide host-only (e.g. http://98.70.245.87)
-    // - Others provide /api already (e.g. http://98.70.245.87/api)
+    // Normalize API base URL: some envs provide host-only, others include /api
     // Backend auth profile lives under /api/auth/profile.
     const apiRoot = apiBaseUrl.replace(/\/$/, '')
     const apiWithApiPrefix = apiRoot.endsWith('/api') ? apiRoot : `${apiRoot}/api`

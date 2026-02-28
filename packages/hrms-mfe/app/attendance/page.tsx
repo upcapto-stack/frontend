@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
-import { apiUtils } from '@etelios/shared'
+import { apiUtils, toDisplayTime, toDisplayLocation } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -53,12 +53,21 @@ function AttendanceDashboardContent() {
   const [photo, setPhoto] = useState<string | null>(null)
   const [showCamera, setShowCamera] = useState(false)
   const [capturingPhoto, setCapturingPhoto] = useState(false)
+  const [showCheckOutModal, setShowCheckOutModal] = useState(false)
+  const [photoCheckOut, setPhotoCheckOut] = useState<string | null>(null)
+  const [checkoutNotes, setCheckoutNotes] = useState('Clock out from office')
+  const [mounted, setMounted] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   // Force employee view if view=employee query parameter is present
   const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+
+  // Avoid hydration mismatch: only show client-only UI (e.g. badges) after mount
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   useEffect(() => {
     const role = getUserRole()
@@ -223,68 +232,96 @@ function AttendanceDashboardContent() {
     }
   }, [])
 
+  // Normalize API response to array (handles data, records, items, results, or raw array)
+  const getAttendanceList = (res: any): any[] => {
+    if (res == null) return []
+    if (Array.isArray(res)) return res
+    const raw = res?.data ?? res?.records ?? res?.items ?? res?.results ?? res
+    return Array.isArray(raw) ? raw : []
+  }
+
   // Fetch attendance data from backend
   useEffect(() => {
     const fetchAttendanceData = async () => {
       try {
         setLoading(true)
-        
-        if (isEmployee && employeeId) {
-          // Employee view: Fetch only their own data
-          const today = new Date().toISOString().split('T')[0]
-          
-          // Fetch today's attendance
-          const todayResponse = await apiUtils.get('/api/attendance', {
-            params: { employeeId, date: today }
-          })
-          const todayResult = todayResponse.data
-          if (todayResult && Array.isArray(todayResult) && todayResult.length > 0) {
-            setMyTodayAttendance(todayResult[0])
-          }
+        const today = new Date().toISOString().split('T')[0]
+        const empId = employeeId || getCurrentEmployeeId() || null
 
-          // Fetch attendance history for selected month
+        if (isEmployee && empId) {
+          // Employee view: Fetch only their own data
+          // Try /api/attendance/today first, then fallback to list by date
+          let todayRecord: any = null
+          try {
+            const todayRes = await apiUtils.get<any>('/api/attendance/today', { params: { employeeId: empId } })
+            const todayData = (todayRes as any)?.data ?? todayRes
+            if (todayData && typeof todayData === 'object') {
+              todayRecord = Array.isArray(todayData) ? todayData[0] : todayData
+            }
+          } catch (_) {
+            // ignore, will use list endpoint
+          }
+          if (!todayRecord) {
+            const todayResponse = await apiUtils.get<any>('/api/attendance', {
+              params: { employeeId: empId, date: today }
+            })
+            const todayList = getAttendanceList((todayResponse as any)?.data ?? todayResponse)
+            todayRecord = todayList.length > 0 ? todayList[0] : null
+          }
+          setMyTodayAttendance(todayRecord)
+
           const monthStart = `${selectedMonth}-01`
           const monthEnd = `${selectedMonth}-31`
-          const historyResponse = await apiUtils.get('/api/attendance', {
-            params: { employeeId, startDate: monthStart, endDate: monthEnd }
+          const historyResponse = await apiUtils.get<any>('/api/attendance', {
+            params: { employeeId: empId, dateFrom: monthStart, dateTo: monthEnd }
           })
-          const historyResult = historyResponse.data
-          if (historyResult.success) {
-            setAttendanceHistory(historyResult.data || [])
-          }
+          const historyList = getAttendanceList((historyResponse as any)?.data ?? historyResponse)
+          setAttendanceHistory(historyList)
 
-          // Fetch employee stats
-          const statsResponse = await apiUtils.get('/api/attendance/stats', {
-            params: { employeeId }
-          })
-          const statsResult = statsResponse.data
-          if (statsResult.success) {
-            setEmployeeStats(statsResult.data || {
-              thisMonthPresent: 0,
-              thisMonthAbsent: 0,
-              totalPresent: 0,
-              averageHours: 0,
-              totalHours: 0
-            })
+          try {
+            const statsResponse = await apiUtils.get<any>('/api/attendance/stats', { params: { employeeId: empId } })
+            const statsResult = (statsResponse as any)?.data ?? statsResponse
+            const d = (statsResult?.success && statsResult?.data) ? statsResult.data : statsResult
+            if (d && typeof d === 'object') {
+              setEmployeeStats({
+                thisMonthPresent: d.thisMonthPresent ?? d.present ?? 0,
+                thisMonthAbsent: d.thisMonthAbsent ?? d.absent ?? 0,
+                totalPresent: d.totalPresent ?? d.present ?? 0,
+                averageHours: Number(d.averageHours ?? d.avgHours ?? 0),
+                totalHours: Number(d.totalHours ?? 0)
+              })
+            }
+          } catch (_) {
+            setEmployeeStats(prev => ({ ...prev }))
           }
-        } else {
+        } else if (!isEmployee) {
           // Admin/Manager view: Fetch all employees data
-          const statsResponse = await apiUtils.get('/api/attendance/stats')
-          const statsResult = statsResponse.data
-          if (statsResult) {
-            setAttendanceStats(statsResult.overall || statsResult.data?.overall || attendanceStats)
+          try {
+            const statsResponse = await apiUtils.get<any>('/api/attendance/stats')
+            const statsResult = (statsResponse as any)?.data ?? statsResponse
+            const overall = statsResult?.overall ?? statsResult?.data?.overall ?? statsResult?.data ?? statsResult
+            if (overall && typeof overall === 'object') {
+              setAttendanceStats(prev => ({ ...prev, ...overall }))
+            }
+          } catch (_) {
+            // keep previous stats
           }
 
-          const attendanceResponse = await apiUtils.get('/api/attendance', {
-            params: { page: 1, limit: 5 }
+          const attendanceResponse = await apiUtils.get<any>('/api/attendance', {
+            params: { page: 1, limit: 25, date: today }
           })
-          const attendanceResult = attendanceResponse.data
-          if (attendanceResult) {
-            setTodayAttendance(attendanceResult.data || [])
-          }
+          const list = getAttendanceList((attendanceResponse as any)?.data ?? attendanceResponse)
+          setTodayAttendance(list)
+        } else {
+          setMyTodayAttendance(null)
+          setAttendanceHistory([])
+          setTodayAttendance([])
         }
       } catch (error) {
         console.error('Error fetching attendance data:', error)
+        setMyTodayAttendance(null)
+        setAttendanceHistory([])
+        setTodayAttendance([])
       } finally {
         setLoading(false)
       }
@@ -310,95 +347,163 @@ function AttendanceDashboardContent() {
     setLocationError(null)
   }
 
+  // Open check-out modal (optional selfie + location + notes)
+  const openCheckOutModal = async () => {
+    setShowCheckOutModal(true)
+    setPhotoCheckOut(null)
+    setCheckoutNotes('Clock out from office')
+    setCurrentLocation(null)
+    setLocationError(null)
+    await getCurrentLocation()
+    await startCamera()
+  }
+
+  // Close check-out modal
+  const closeCheckOutModal = () => {
+    stopCamera()
+    setShowCheckOutModal(false)
+    setPhotoCheckOut(null)
+    setLocationError(null)
+  }
+
+  // Capture photo for check-out (optional selfie)
+  const capturePhotoForCheckOut = async () => {
+    if (!videoRef.current || !canvasRef.current) return
+    setCapturingPhoto(true)
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    const context = canvas.getContext('2d')
+    if (context && video.videoWidth > 0 && video.videoHeight > 0) {
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      context.drawImage(video, 0, 0)
+      setPhotoCheckOut(canvas.toDataURL('image/jpeg', 0.8))
+      stopCamera()
+    }
+    setCapturingPhoto(false)
+  }
+
   const handleCheckIn = async () => {
     if (!employeeId) return
-    
+
     if (!photo) {
       alert('Please capture a photo first')
       return
     }
-    
+
     if (!currentLocation) {
       alert('Please allow location access')
       return
     }
-    
+
     setIsCheckingIn(true)
     try {
       const today = new Date().toISOString().split('T')[0]
-      const now = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
-      
-      const locationStr = `${currentLocation.lat}, ${currentLocation.lng}`
 
-      const response = await apiUtils.post('/api/attendance', {
-        employeeId,
-        employeeName: 'Employee', // You may want to get this from user data
-        date: today,
-        checkIn: now,
-        status: 'Present',
-        location: locationStr,
-        photo: photo // Include photo in the request
-      })
-      const result = response.data
+      // Use dedicated check-in API: POST /api/attendance/check-in
+      const response = await apiUtils.post<{ success?: boolean; data?: unknown; error?: string; message?: string }>(
+        '/api/attendance/check-in',
+        {
+          employeeId,
+          selfie: photo,
+          latitude: currentLocation.lat,
+          longitude: currentLocation.lng,
+          location: `${currentLocation.lat}, ${currentLocation.lng}`
+        }
+      )
+      const result = response?.data ?? response
+      const success = (result as any)?.success !== false && (result as any)?.data != null || (result as any)?.id != null
 
-      if (result) {
+      if (success || (result as any)?.success === true) {
         closeCheckInModal()
-        // Refresh data
-        const todayResponse = await apiUtils.get('/api/attendance', {
-          params: { employeeId, date: today }
-        })
-        const todayResult = todayResponse.data
-        if (todayResult && Array.isArray(todayResult) && todayResult.length > 0) {
-          setMyTodayAttendance(todayResult.data[0])
+        // Refresh today's record (from list or /today)
+        try {
+          const todayRes = await apiUtils.get<any>('/api/attendance/today', { params: { employeeId } })
+          const todayData = (todayRes as any)?.data ?? todayRes
+          if (todayData && typeof todayData === 'object') {
+            setMyTodayAttendance(Array.isArray(todayData) ? todayData[0] : todayData)
+          } else {
+            const todayResponse = await apiUtils.get('/api/attendance', {
+              params: { employeeId, date: today }
+            })
+            const todayResult = (todayResponse as any)?.data ?? todayResponse
+            const todayList = Array.isArray(todayResult) ? todayResult : (todayResult?.data ?? [])
+            if (todayList.length > 0) setMyTodayAttendance(todayList[0])
+          }
+        } catch (_) {
+          /* refresh best-effort */
         }
         alert('Check-in successful!')
       } else {
-        alert(result.error || 'Failed to check in. Please try again.')
+        alert((result as any)?.error || (result as any)?.message || 'Failed to check in. Please try again.')
       }
     } catch (error) {
       console.error('Error checking in:', error)
-      alert('An error occurred while checking in. Please try again.')
+      const msg = getErrorMessage(error)
+      alert(msg || 'An error occurred while checking in. Please try again.')
     } finally {
       setIsCheckingIn(false)
     }
   }
 
-  const handleCheckOut = async () => {
-    if (!employeeId || !myTodayAttendance?.id) {
-      alert('Attendance record not found. Please refresh the page.')
+  const handleCheckOut = async (selfie?: string | null, notes?: string) => {
+    if (!employeeId) {
+      alert('Employee not found. Please refresh the page.')
       return
     }
-    
-    if (!confirm('Are you sure you want to check out?')) {
+
+    const location = currentLocation ?? (await getCurrentLocation())
+    if (!location) {
+      alert('Location is required for clock-out. Please enable location permissions and try again.')
       return
     }
-    
+
+    closeCheckOutModal()
     setIsCheckingOut(true)
     try {
-      const now = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
-      
-      const response = await apiUtils.patch(`/api/attendance/${myTodayAttendance.id}`, {
-        checkOut: now
-      })
-      const result = response.data
+      const body = {
+        employeeId,
+        latitude: location.lat,
+        longitude: location.lng,
+        notes: notes ?? checkoutNotes ?? 'Clock out from office'
+      } as Record<string, unknown>
+      if (myTodayAttendance?.id) body.attendanceId = myTodayAttendance.id
+      if (selfie) body.selfie = selfie
 
-      if (result) {
-        // Refresh data
+      const response = await apiUtils.post<{ success?: boolean; data?: unknown; error?: string; message?: string }>(
+        '/api/attendance/check-out',
+        body
+      )
+      const result = response?.data ?? response
+      const success = (result as any)?.success === true || (result as any)?.data != null
+
+      if (success) {
         const today = new Date().toISOString().split('T')[0]
-        const todayResponse = await apiUtils.get('/api/attendance', {
-          params: { employeeId, date: today }
-        })
-        const todayResult = todayResponse.data
-        if (todayResult && Array.isArray(todayResult) && todayResult.length > 0) {
-          setMyTodayAttendance(todayResult.data[0])
+        try {
+          const todayRes = await apiUtils.get<any>('/api/attendance/today', { params: { employeeId } })
+          const todayData = (todayRes as any)?.data ?? todayRes
+          if (todayData && typeof todayData === 'object') {
+            setMyTodayAttendance(Array.isArray(todayData) ? todayData[0] : todayData)
+          } else {
+            const todayResponse = await apiUtils.get('/api/attendance', {
+              params: { employeeId, date: today }
+            })
+            const todayResult = (todayResponse as any)?.data ?? todayResponse
+            const todayList = Array.isArray(todayResult) ? todayResult : (todayResult?.data ?? [])
+            if (todayList.length > 0) setMyTodayAttendance(todayList[0])
+          }
+        } catch (_) {
+          setMyTodayAttendance(null)
         }
         alert('Check-out successful!')
       } else {
-        alert(result.error || 'Failed to check out. Please try again.')
+        // Show backend error e.g. "No open clock-in session found."
+        alert((result as any)?.error || (result as any)?.message || 'Failed to check out. Please try again.')
       }
     } catch (error) {
       console.error('Error checking out:', error)
-      alert('An error occurred while checking out. Please try again.')
+      const msg = getErrorMessage(error)
+      alert(msg || 'An error occurred while checking out. Please try again.')
     } finally {
       setIsCheckingOut(false)
     }
@@ -415,11 +520,11 @@ function AttendanceDashboardContent() {
     const headers = ['Date', 'Check In', 'Check Out', 'Hours', 'Status', 'Location']
     const rows = attendanceHistory.map(record => [
       new Date(record.date).toLocaleDateString('en-US'),
-      record.checkIn || '--',
-      record.checkOut || '--',
+      toDisplayTime(record.checkIn) || '--',
+      toDisplayTime(record.checkOut) || '--',
       record.totalHours ? `${record.totalHours}h` : '--',
       record.status || '--',
-      record.location || '--'
+      toDisplayLocation(record.location) || '--'
     ])
 
     const csvContent = [
@@ -454,9 +559,14 @@ function AttendanceDashboardContent() {
     }
   }
 
-  const formatTime = (time: string | null) => {
-    if (!time) return '--'
-    return time
+  const formatTime = (time: string | null | unknown) => {
+    const str = toDisplayTime(time)
+    if (!str) return '--'
+    const date = new Date(str)
+    if (!Number.isNaN(date.getTime())) {
+      return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    }
+    return str
   }
 
   // Employee View
@@ -530,10 +640,10 @@ function AttendanceDashboardContent() {
                       <p className="text-2xl font-bold text-gray-900 dark:text-white">
                         {formatTime(myTodayAttendance?.checkIn || null)}
                       </p>
-                      {myTodayAttendance?.location && (
+                      {(toDisplayLocation(myTodayAttendance?.location) || (typeof myTodayAttendance?.location === 'string' ? myTodayAttendance.location : '')) && (
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
                           <MapPin className="h-3 w-3" />
-                          {myTodayAttendance.location}
+                          {toDisplayLocation(myTodayAttendance?.location) || (typeof myTodayAttendance?.location === 'string' ? myTodayAttendance.location : '')}
                         </p>
                       )}
                     </div>
@@ -562,7 +672,7 @@ function AttendanceDashboardContent() {
                     )}
                     {myTodayAttendance?.checkIn && !myTodayAttendance?.checkOut && (
                       <Button 
-                        onClick={handleCheckOut} 
+                        onClick={openCheckOutModal} 
                         disabled={isCheckingOut}
                         className="flex-1 bg-red-600 hover:bg-red-700 text-white"
                       >
@@ -630,7 +740,7 @@ function AttendanceDashboardContent() {
             </Card>
           </div>
 
-          {/* Attendance History */}
+          {/* Attendance History — filtered by current employee (employeeId in fetch) */}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -638,8 +748,15 @@ function AttendanceDashboardContent() {
                   <CardTitle className="flex items-center gap-2">
                     <CalendarDays className="h-5 w-5" />
                     Attendance History
+                    {mounted && employeeId && (
+                      <Badge variant="secondary" className="text-xs font-normal">
+                        Your records
+                      </Badge>
+                    )}
                   </CardTitle>
-                  <CardDescription>View your attendance records for the selected month</CardDescription>
+                  <CardDescription>
+                    View your attendance records for the selected month
+                  </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                   <input
@@ -690,12 +807,15 @@ function AttendanceDashboardContent() {
                           </td>
                           <td className="py-3 px-4">{getStatusBadge(record.status)}</td>
                           <td className="py-3 px-4 text-sm text-gray-600 dark:text-gray-400">
-                            {record.location ? (
-                              <span className="flex items-center gap-1">
-                                <MapPin className="h-3 w-3" />
-                                {record.location.length > 20 ? `${record.location.substring(0, 20)}...` : record.location}
-                              </span>
-                            ) : '--'}
+                            {(() => {
+                              const loc = toDisplayLocation(record.location) || (typeof record.location === 'string' ? record.location : '')
+                              return loc ? (
+                                <span className="flex items-center gap-1">
+                                  <MapPin className="h-3 w-3" />
+                                  {loc.length > 20 ? `${loc.substring(0, 20)}...` : loc}
+                                </span>
+                              ) : '--'
+                            })()}
                           </td>
                         </tr>
                       ))}
@@ -791,6 +911,93 @@ function AttendanceDashboardContent() {
                   className="flex-1 bg-green-600 hover:bg-green-700 text-white"
                 >
                   {isCheckingIn ? 'Checking In...' : 'Confirm Check In'}
+                </Button>
+              </div>
+            </div>
+          </Modal>
+
+          {/* Check-Out Modal — optional selfie, location, notes */}
+          <Modal
+            isOpen={showCheckOutModal}
+            onClose={closeCheckOutModal}
+            title="Check Out"
+            size="lg"
+          >
+            <div className="space-y-4">
+              {/* Optional selfie */}
+              <div>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Selfie (optional)</p>
+                {!photoCheckOut ? (
+                  <div className="space-y-2">
+                    {showCamera && (
+                      <div className="relative bg-black rounded-lg overflow-hidden">
+                        <video ref={videoRef} autoPlay playsInline className="w-full h-auto max-h-[320px]" />
+                        <div className="absolute bottom-3 left-0 right-0 flex justify-center">
+                          <Button onClick={capturePhotoForCheckOut} disabled={capturingPhoto} className="bg-white text-black hover:bg-gray-200">
+                            <Camera className="h-4 w-4 mr-2" />
+                            {capturingPhoto ? 'Capturing...' : 'Capture Photo'}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    {!showCamera && <p className="text-sm text-gray-500">Starting camera...</p>}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <img src={photoCheckOut} alt="Check out" className="w-full h-auto max-h-[280px] object-contain rounded-lg bg-black" />
+                    <Button variant="outline" size="sm" onClick={() => { setPhotoCheckOut(null); startCamera(); }}>
+                      <RotateCcw className="h-4 w-4 mr-2" />
+                      Retake
+                    </Button>
+                  </div>
+                )}
+              </div>
+              {/* Location */}
+              <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="h-4 w-4 text-blue-600" />
+                  <span className="font-medium text-gray-900 dark:text-white">Location</span>
+                </div>
+                {currentLocation ? (
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    {currentLocation.lat.toFixed(6)}, {currentLocation.lng.toFixed(6)}
+                  </p>
+                ) : locationError ? (
+                  <p className="text-sm text-red-600 dark:text-red-400">{locationError}</p>
+                ) : (
+                  <p className="text-sm text-gray-500">Fetching location...</p>
+                )}
+              </div>
+              {/* Notes */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+                <input
+                  type="text"
+                  value={checkoutNotes}
+                  onChange={(e) => setCheckoutNotes(e.target.value)}
+                  placeholder="e.g. Clock out from office"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                />
+              </div>
+              {/* Actions */}
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button variant="outline" onClick={closeCheckOutModal} className="flex-1 min-w-[120px]">
+                  Cancel
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleCheckOut(null, checkoutNotes)}
+                  disabled={!currentLocation || isCheckingOut}
+                  className="flex-1 min-w-[160px]"
+                >
+                  Check out without photo
+                </Button>
+                <Button
+                  onClick={() => handleCheckOut(photoCheckOut || undefined, checkoutNotes)}
+                  disabled={!currentLocation || isCheckingOut}
+                  className="flex-1 min-w-[140px] bg-red-600 hover:bg-red-700 text-white"
+                >
+                  {isCheckingOut ? 'Checking Out...' : 'Confirm Check Out'}
                 </Button>
               </div>
             </div>
@@ -968,22 +1175,22 @@ function AttendanceDashboardContent() {
             ) : todayAttendance.length > 0 ? (
               <div className="space-y-3 sm:space-y-4">
                 {todayAttendance.map((record: any, index: number) => (
-                  <div key={index} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-900/30 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all duration-200">
+                  <div key={record.id ?? index} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-900/30 hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all duration-200">
                     <div className="flex items-center space-x-3 sm:space-x-4 flex-1 min-w-0">
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium text-sm sm:text-base truncate text-gray-900 dark:text-white">{record.employeeName || record.employee?.name || 'Unknown'}</p>
+                        <p className="font-medium text-sm sm:text-base truncate text-gray-900 dark:text-white">{record.employeeName || record.employee?.name || record.employeeId || 'Unknown'}</p>
                         <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">
-                          {record.department || record.employee?.department || 'N/A'}
+                          {record.department || record.employee?.department || record.employeeId || '—'}
                         </p>
                       </div>
                     </div>
                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full sm:w-auto">
                       <div className="text-left sm:text-right w-full sm:w-auto">
                         <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
-                          <span className="font-medium">Check In:</span> <span className="text-gray-600 dark:text-gray-400">{record.checkIn || 'N/A'}</span>
+                          <span className="font-medium">Check In:</span> <span className="text-gray-600 dark:text-gray-400">{formatTime(record.checkIn)}</span>
                         </p>
                         <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300">
-                          <span className="font-medium">Check Out:</span> <span className="text-gray-600 dark:text-gray-400">{record.checkOut || 'N/A'}</span>
+                          <span className="font-medium">Check Out:</span> <span className="text-gray-600 dark:text-gray-400">{formatTime(record.checkOut)}</span>
                         </p>
                       </div>
                       <div className="flex items-center gap-2 w-full sm:w-auto">

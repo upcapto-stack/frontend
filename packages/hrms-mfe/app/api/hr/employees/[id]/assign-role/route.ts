@@ -1,37 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getHrApiUrl } from '@/lib/api-config-helper'
-import { getAuthHeader } from '@/lib/api-route-helpers'
-
-// API Configuration - Helper function called at runtime (not module level)
+import { getAuthHeader, validateTenantHeader } from '@/lib/api-route-helpers'
 
 /**
  * POST /api/hr/employees/[id]/assign-role - Assign role to employee
- * Proxies to backend API
+ * Proxies to backend API (requires X-Tenant-Id from client)
  */
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const tenantError = validateTenantHeader(request)
+  if (tenantError) return tenantError
+
   try {
     const { id } = await params
     const body = await request.json()
-    // Use helper function to get auth header from headers or cookies
     const authHeader = getAuthHeader(request)
+    const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || ''
     
-    // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     const backendUrl = `${HR_API_URL}/employees/${id}/assign-role`
     
     console.log('🔄 Proxying to backend:', backendUrl)
     console.log('🔄 Request body:', JSON.stringify(body, null, 2))
     console.log('🔄 Auth header:', authHeader ? 'Present' : 'Missing')
+    console.log('🔄 X-Tenant-Id:', tenantId ? 'Present' : 'Missing')
     
-    // Forward request to backend
     const response = await fetch(backendUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(authHeader ? { 'Authorization': authHeader } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       body: JSON.stringify(body),
     })

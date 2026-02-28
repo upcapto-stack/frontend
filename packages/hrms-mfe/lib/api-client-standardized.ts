@@ -158,7 +158,7 @@ export async function apiRequest<T = any>(
             if (refreshToken && store.isReady) {
               console.log('🔄 [apiRequest] Attempting token refresh...')
               
-              const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://98.70.245.87'
+              const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
               const refreshEndpoint = API_BASE_URL.includes('/api') 
                 ? `${API_BASE_URL}/auth/refresh`
                 : `${API_BASE_URL}/api/auth/refresh`

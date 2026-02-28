@@ -15,3 +15,6 @@ export * from './navigation-sdk';
 // Backend Token Exchange - Secure token transfer
 export * from './backend-token-exchange';
 
+// Attendance display (safe string from API objects e.g. { time, location, selfie })
+export * from './format-attendance';
+

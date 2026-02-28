@@ -324,11 +324,14 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       // is not a function or throws (defensive programming).
       if (typeof originalError === 'function') {
         try {
-          originalError.apply(console, args)
+          const safeArgs = Array.isArray(args) ? args : [args]
+          originalError.apply(console, safeArgs)
         } catch (err) {
-          // If even console.error throws (very rare), swallow to avoid
-          // cascading failures in the client. We could optionally log to
-          // a safe fallback (like navigator.sendBeacon) but keep silent.
+          try {
+            originalError(Array.isArray(args) ? args[0] : args)
+          } catch {
+            // If even console.error throws, swallow to avoid cascading failures.
+          }
         }
       }
     }

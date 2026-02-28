@@ -23,6 +23,7 @@ const publicPath = process.env.NODE_ENV === 'production'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  reactStrictMode: true,
   output: 'standalone',
   basePath,
   assetPrefix: basePath,

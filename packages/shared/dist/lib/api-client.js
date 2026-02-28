@@ -226,22 +226,13 @@ apiClient.interceptors.request.use(async (config) => {
     config.withCredentials = true;
     // Debug: Log request config (first 50 chars of URL only)
     if (process.env.NODE_ENV === 'development') {
-        // Calculate final URL that will be used by Axios
         const finalUrl = config.baseURL
             ? `${config.baseURL}${config.url?.startsWith('/') ? '' : '/'}${config.url || ''}`
             : (typeof window !== 'undefined' ? window.location.origin : '') + (config.url || '');
-        // CRITICAL: Check if final URL is going to backend instead of Next.js API route
-        const isBackendUrl = finalUrl.includes('98.70.245.87') || finalUrl.startsWith('https://98.70.245.87');
-        const isLocalUrl = finalUrl.includes('localhost:3002') || finalUrl.startsWith('http://localhost:3002');
-        if (isBackendUrl && !isLocalUrl) {
-            console.error('❌ [api-client] CRITICAL: Request is going directly to backend!', {
-                originalUrl: config.url,
-                baseURL: config.baseURL || 'empty',
-                finalUrl: finalUrl,
-                currentOrigin: typeof window !== 'undefined' ? window.location.origin : 'N/A',
-                expectedUrl: typeof window !== 'undefined' ? `${window.location.origin}${config.url}` : 'N/A',
-                message: 'Request should go to Next.js API route (localhost:3002), not directly to backend!'
-            });
+        const expectedOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+        const isDirectBackend = API_BASE_URL && (finalUrl.startsWith(API_BASE_URL) || (typeof window !== 'undefined' && !finalUrl.startsWith(window.location.origin)));
+        if (isDirectBackend) {
+            console.warn('⚠️ [api-client] Request may be going directly to backend; prefer relative paths for Next.js API routes.', { url: config.url?.substring(0, 50) });
         }
         console.log(`🔍 [api-client] Request config:`, {
             url: config.url?.substring(0, 50),
@@ -250,10 +241,7 @@ apiClient.interceptors.request.use(async (config) => {
             withCredentials: config.withCredentials,
             baseURL: config.baseURL || 'empty (relative)',
             finalUrl: finalUrl.substring(0, 80),
-            isBackendUrl,
-            isLocalUrl,
             hasAuthHeader: !!config.headers?.Authorization,
-            allHeaders: Object.keys(config.headers || {})
         });
     }
     // SECURITY: Enforce tenant context (FAIL-FAST)
@@ -336,6 +324,18 @@ apiClient.interceptors.response.use((response) => {
             }
         }
     }
+    // Retry for 5xx and network errors (idempotent methods only)
+    const retryCount = (originalRequest._retryCount ?? 0) + 1;
+    const isRetryableStatus = error.response?.status != null && error.response.status >= 500 && error.response.status < 600;
+    const isNetworkError = !error.response && error.request;
+    const method = (originalRequest?.method ?? 'GET').toUpperCase();
+    const isIdempotent = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
+    if ((isRetryableStatus || isNetworkError) && isIdempotent && retryCount <= API_RETRY_ATTEMPTS) {
+        originalRequest._retryCount = retryCount;
+        const delayMs = Math.min(1000 * Math.pow(2, retryCount - 1), 10000);
+        await new Promise((r) => setTimeout(r, delayMs));
+        return apiClient(originalRequest);
+    }
     // Handle other errors
     if (error.response) {
         const status = error.response.status;
@@ -347,15 +347,38 @@ apiClient.interceptors.response.use((response) => {
             case 400:
                 console.error(`❌ Bad Request [${endpoint}]:`, message);
                 break;
-            case 403:
-                console.error(`❌ Forbidden [${endpoint}]:`, message);
+            case 403: {
+                const isPermissionDenied = /required permission|access denied|permission|forbidden/i.test(String(message));
+                if (isPermissionDenied) {
+                    // GET to optional read endpoints (e.g. time-tracking): log at debug so UI can show empty data without noisy console
+                    const method = (originalRequest?.method || '').toLowerCase();
+                    const isOptionalRead = method === 'get' && /\/api\/hr\/time-tracking|\/time-tracking\b/.test(String(endpoint));
+                    if (isOptionalRead) {
+                        console.debug(`Permission denied (optional read) [${endpoint}]:`, message);
+                    }
+                    else {
+                        console.warn(`⚠️ Permission denied [${endpoint}]:`, message, '(User may not have this permission – UI will show empty/restricted data)');
+                    }
+                }
+                else {
+                    console.error(`❌ Forbidden [${endpoint}]:`, message);
+                }
                 break;
+            }
             case 404:
                 console.error(`❌ Not Found [${endpoint}]:`, message);
                 break;
-            case 500:
-                console.error(`❌ Server Error [${endpoint}]:`, message);
+            case 500: {
+                const isOptionalTimeTracking = (originalRequest?.method || '').toLowerCase() === 'get' &&
+                    /\/api\/hr\/time-tracking|\/time-tracking\b/.test(String(originalRequest?.url || ''));
+                if (isOptionalTimeTracking) {
+                    console.debug(`[${endpoint}] Backend returned 500 (optional); UI will show empty list.`, message);
+                }
+                else {
+                    console.error(`❌ Server Error [${endpoint}]:`, message);
+                }
                 break;
+            }
             default:
                 console.error(`❌ API Error [${endpoint}] (${status}):`, message);
         }
@@ -370,8 +393,9 @@ apiClient.interceptors.response.use((response) => {
     }
     return Promise.reject(error);
 });
-// Export configured client
+// Export configured client (default and named for dynamic import: const { apiClient } = await import(...))
 export default apiClient;
+export { apiClient };
 // Export utility functions
 export const apiUtils = {
     /**

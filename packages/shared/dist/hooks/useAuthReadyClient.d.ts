@@ -1,10 +1,10 @@
 /**
  * Client-Safe Auth Readiness Hook
- * Ensures useAuthReady is only called on client-side
- * Prevents SSG/SSR evaluation errors
+ * Wrapper for useAuthReady - MUST call the same hooks every render (Rules of Hooks).
+ * Never conditionally call useAuthReadyBase - that causes "Rendered fewer hooks than expected".
  */
 /**
- * Client-safe wrapper for useAuthReady
- * Only executes on client side, returns false on server
+ * Client-safe wrapper for useAuthReady.
+ * Always calls useAuthReadyBase so hook count is consistent (SSR + client).
  */
 export declare function useAuthReadyClient(): boolean;

@@ -7,8 +7,8 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BAS
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const ADMIN_API_URL = `${BACKEND_API_URL}/admin`
 
-// CRITICAL: Use IP address for backend (domain doesn't resolve)
-const BACKEND_IP_URL = 'https://98.70.245.87'
+// Backend URL from env (set NEXT_PUBLIC_API_BASE_URL)
+const BACKEND_IP_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || process.env.API_BASE_URL?.trim() || ''
 
 // CRITICAL: Disable SSL verification for self-signed certificates (development only!)
 if (process.env.NODE_ENV !== 'production') {

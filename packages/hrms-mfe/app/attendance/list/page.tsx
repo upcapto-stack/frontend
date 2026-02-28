@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
-import { apiUtils } from '@etelios/shared'
+import { apiUtils, toDisplayTime } from '@etelios/shared'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -51,9 +51,9 @@ export default function AttendanceListPage() {
         if (selectedEmployee && selectedEmployee !== 'All Employees') params.append('employeeId', selectedEmployee)
         if (selectedDateRange && selectedDateRange !== 'All Time') {
           const today = new Date()
-          const dateFrom = new Date(today.getTime() - (7 * 24 * 60 * 60 * 1000))
-          params.append('dateFrom', dateFrom.toISOString().split('T')[0])
-          params.append('dateTo', today.toISOString().split('T')[0])
+          const start = new Date(today.getTime() - (7 * 24 * 60 * 60 * 1000))
+          params.append('startDate', start.toISOString().split('T')[0])
+          params.append('endDate', today.toISOString().split('T')[0])
         }
 
         const response = await apiUtils.get('/api/attendance', {
@@ -62,7 +62,11 @@ export default function AttendanceListPage() {
         const result = response.data
         
         if (result) {
-          const recordsData = Array.isArray(result) ? result : (result.data || [])
+          const raw = Array.isArray(result) ? result : (result.data || [])
+          // Normalize id: backend may send _id (e.g. MongoDB); list and view links need a single id
+          const recordsData = Array.isArray(raw)
+            ? raw.map((r: any) => ({ ...r, id: r?.id ?? r?._id }))
+            : []
           setAttendanceRecords(recordsData)
           setPagination(result.pagination || (result as any).pagination || pagination)
         }
@@ -344,8 +348,8 @@ export default function AttendanceListPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredRecords.map((record) => (
-                      <tr key={record.id} className="border-b hover:bg-gray-50 dark:hover:bg-gray-800">
+                    {filteredRecords.map((record, index) => (
+                      <tr key={record.id ?? `row-${index}`} className="border-b hover:bg-gray-50 dark:hover:bg-gray-800">
                         <td className="p-2">
                           <Checkbox
                             checked={selectedRecords.includes(record.id)}
@@ -359,8 +363,8 @@ export default function AttendanceListPage() {
                           </div>
                         </td>
                         <td className="p-2">{record.date || 'N/A'}</td>
-                        <td className="p-2">{record.checkIn || '-'}</td>
-                        <td className="p-2">{record.checkOut || '-'}</td>
+                        <td className="p-2">{toDisplayTime(record.checkIn) || '-'}</td>
+                        <td className="p-2">{toDisplayTime(record.checkOut) || '-'}</td>
                         <td className="p-2">{record.totalHours || '-'}</td>
                         <td className="p-2">{getStatusBadge(record.status || 'N/A')}</td>
                         <td className="p-2">

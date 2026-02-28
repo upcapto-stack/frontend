@@ -150,6 +150,20 @@ function cleanupExpiredCodes(): void {
 }
 
 /**
+ * Normalize pathname to remove duplicate consecutive segments (e.g. /hrms/hrms → /hrms)
+ * Prevents 404s when Shell redirects with an extra /hrms and Next.js then fetches RSC for that URL
+ */
+function normalizePathname(pathname: string): string {
+  const segments = pathname.replace(/\/$/, '').split('/').filter(Boolean)
+  const deduped: string[] = []
+  for (const seg of segments) {
+    if (deduped.length > 0 && deduped[deduped.length - 1] === seg) continue
+    deduped.push(seg)
+  }
+  return deduped.length ? '/' + deduped.join('/') + (pathname.endsWith('/') ? '/' : '') : '/'
+}
+
+/**
  * Remove code from URL without page reload
  */
 export function removeCodeFromUrl(): void {
@@ -160,7 +174,8 @@ export function removeCodeFromUrl(): void {
   
   if (codeParam && codeParam.startsWith(CODE_PREFIX)) {
     url.searchParams.delete('code')
-    const newUrl = url.pathname + (url.search ? url.search : '') + url.hash
+    const pathname = normalizePathname(url.pathname)
+    const newUrl = pathname + (url.search ? url.search : '') + url.hash
     window.history.replaceState({}, '', newUrl)
     console.log('🔒 [SecureTokenTransfer] Code removed from URL')
   }

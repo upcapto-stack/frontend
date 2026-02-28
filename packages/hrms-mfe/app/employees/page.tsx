@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
 import { useAuthReady, apiClient, useAuthStore, getTokenBroadcastChannel, receiveTokenFromMFE } from '@etelios/shared'
+import { useHrFilterOptions } from '@/hooks/useHrFilterOptions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,7 +13,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
-import { Search, Filter, Download, Mail, UserPlus, Users, Eye, Edit, Trash2, UserCheck, UserX, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CheckCircle, XCircle, AlertCircle, Loader2, ArrowRightLeft, Calendar, Plus, FileText, BarChart3, Clock, Calculator } from 'lucide-react'
+import {
+  Search,
+  Filter,
+  Download,
+  Mail,
+  UserPlus,
+  UserCheck,
+  UserX,
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Loader2,
+  ArrowRightLeft,
+  Calendar,
+  Plus,
+  FileText,
+  BarChart3,
+  Clock,
+  Calculator,
+} from 'lucide-react'
+import { EmployeesTable } from './components/EmployeesTable'
 
 interface Employee {
   id: string
@@ -304,82 +329,15 @@ export default function EmployeeManagementPage() {
     hasPrev: false
   })
 
-  const [departments, setDepartments] = useState<string[]>(['All Departments'])
-  const [stores, setStores] = useState<string[]>(['All Stores'])
+  const filterOptions = useHrFilterOptions(Boolean(isAuthReady && tokenAvailable))
+  const { departments, stores, managers } = filterOptions
   const [statuses] = useState<string[]>(['All', 'ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED']) // Status enum - fixed
   const [roles, setRoles] = useState<string[]>(['All Roles'])
-  const [managers, setManagers] = useState<string[]>(['All Managers'])
 
   // Reset actualTotalRecords when filters change
   useEffect(() => {
     setActualTotalRecords(null) // Reset on filter change to re-fetch total
   }, [searchTerm, selectedDepartment, selectedStore, selectedStatus, selectedRole, selectedManager])
-
-  // Fetch filter options from APIs (NO MOCK DATA)
-  useEffect(() => {
-    // CRITICAL: Wait for BOTH auth ready AND token available
-    if (!isAuthReady || !tokenAvailable) {
-      console.log('⏳ [employees] Waiting for auth ready:', isAuthReady, 'token available:', tokenAvailable)
-      return
-    }
-    const fetchFilterOptions = async () => {
-      try {
-        // Fetch departments
-        try {
-          const deptResponse = await apiClient.get('/api/hr/departments', {
-            params: { limit: 200, page: 1 }
-          })
-          const deptData = Array.isArray(deptResponse.data) ? deptResponse.data : (deptResponse.data?.data || [])
-          if (Array.isArray(deptData)) {
-            setDepartments(['All Departments', ...deptData.map((d: any) => d.name || d.code || '').filter(Boolean)])
-          }
-        } catch (error) {
-          console.error('Error fetching departments:', error)
-        }
-        
-        // Fetch stores
-        try {
-          const storesResponse = await apiClient.get('/api/hr/stores', {
-            params: { limit: 200, page: 1 }
-          })
-          const storesData = Array.isArray(storesResponse.data) ? storesResponse.data : (storesResponse.data?.data || [])
-          if (Array.isArray(storesData)) {
-            setStores(['All Stores', ...storesData.map((s: any) => s.name || s.storeName || '').filter(Boolean)])
-          }
-        } catch (error) {
-          console.error('Error fetching stores:', error)
-        }
-        
-        // Fetch managers (from employees - extract unique reporting managers)
-        try {
-          const managersResponse = await apiClient.get('/api/hr/employees', {
-            params: { limit: 200, page: 1 }
-          })
-          const managersData = Array.isArray(managersResponse.data) ? managersResponse.data : (managersResponse.data?.data || [])
-          if (Array.isArray(managersData)) {
-            const uniqueManagers = new Set<string>()
-            managersData.forEach((emp: any) => {
-              if (emp.reportingManager) {
-                uniqueManagers.add(emp.reportingManager)
-              }
-              // Also add employees who are managers
-              if (emp.roleFamily?.toLowerCase().includes('manager') || emp.designation?.toLowerCase().includes('manager')) {
-                const name = emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.name || ''
-                if (name) uniqueManagers.add(name)
-              }
-            })
-            setManagers(['All Managers', ...Array.from(uniqueManagers)])
-          }
-        } catch (error) {
-          console.error('Error fetching managers:', error)
-        }
-      } catch (error) {
-        console.error('Error fetching filter options:', error)
-      }
-    }
-    
-    fetchFilterOptions()
-  }, [isAuthReady, tokenAvailable])
 
   // Fetch employees from API
   useEffect(() => {
@@ -957,7 +915,14 @@ export default function EmployeeManagementPage() {
               </Button>
             </Link>
             <div className="flex items-center space-x-2 sm:space-x-3">
-              <Users className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
+              <span className="flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" aria-hidden>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 sm:h-6 sm:w-6">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
                 Employee Management
               </h1>
@@ -1205,168 +1170,17 @@ export default function EmployeeManagementPage() {
         </Card>
 
         {/* Employees Table */}
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg mb-4 sm:mb-6 lg:mb-8">
-          <CardHeader className="pb-3 sm:pb-4">
-            <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
-              👥 Employees Table
-            </CardTitle>
-            <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
-              {loading ? 'Loading...' : `${pagination.totalRecords} employees found`}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0">
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-                <span className="ml-3 text-gray-600 dark:text-gray-300">Loading employees...</span>
-              </div>
-            ) : employees.length === 0 ? (
-              <div className="text-center py-12">
-                <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-600 dark:text-gray-300">No employees found</p>
-              </div>
-            ) : (
-              <>
-                {/* Desktop Table View */}
-                <div className="hidden lg:block overflow-x-auto">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-gray-200 dark:border-gray-700">
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">
-                          <Checkbox
-                            checked={selectAll}
-                            onCheckedChange={handleSelectAll}
-                            className="w-4 h-4"
-                          />
-                        </th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Employee ID</th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Name</th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Email</th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Department</th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Designation</th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Store</th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Status</th>
-                        <th className="text-left py-2 sm:py-3 px-2 sm:px-4 font-semibold text-gray-700 dark:text-gray-300 text-sm">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {employees.map((employee) => (
-                        <tr key={employee.id} className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-all duration-300">
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <Checkbox
-                              checked={selectedEmployees.includes(employee.id)}
-                              onCheckedChange={() => handleSelectEmployee(employee.id)}
-                              className="w-4 h-4"
-                            />
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <span className="font-mono text-xs sm:text-sm text-gray-600 dark:text-gray-400">{employee.employeeId}</span>
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <span className="font-medium text-gray-700 dark:text-gray-300 text-sm sm:text-base">{employee.fullName}</span>
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <span className="text-gray-600 dark:text-gray-400 text-sm">{employee.email}</span>
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <span className="text-gray-600 dark:text-gray-400 text-sm">{employee.department}</span>
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <span className="text-gray-600 dark:text-gray-400 text-sm">{employee.designation}</span>
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <span className="text-gray-600 dark:text-gray-400 text-sm">{employee.workLocation?.storeName || 'N/A'}</span>
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            {getStatusBadge(employee.status)}
-                          </td>
-                          <td className="py-2 sm:py-4 px-2 sm:px-4">
-                            <div className="flex space-x-1 sm:space-x-2">
-                              <Link href={`/employees/${employee.id}`}>
-                                <Button variant="outline" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95">
-                                  <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
-                                </Button>
-                              </Link>
-                              <Link href={`/employees/${employee.id}/edit`}>
-                                <Button variant="outline" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95">
-                                  <Edit className="h-3 w-3 sm:h-4 sm:w-4" />
-                                </Button>
-                              </Link>
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                className="h-8 w-8 sm:h-9 sm:w-9 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95 text-red-600 hover:text-red-700"
-                                onClick={() => handleDeleteEmployee(employee.id)}
-                              >
-                                <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Mobile/Tablet Card View */}
-                <div className="lg:hidden space-y-4">
-                  {employees.map((employee) => (
-                    <Card key={employee.id} className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between mb-3">
-                          <div className="flex items-center space-x-3">
-                            <Checkbox
-                              checked={selectedEmployees.includes(employee.id)}
-                              onCheckedChange={() => handleSelectEmployee(employee.id)}
-                              className="w-4 h-4"
-                            />
-                            <div>
-                              <h3 className="font-semibold text-gray-900 dark:text-white text-base">{employee.fullName}</h3>
-                              <p className="text-sm text-gray-600 dark:text-gray-400">{employee.employeeId}</p>
-                            </div>
-                          </div>
-                          <div className="flex space-x-2">
-                            <Link href={`/employees/${employee.id}`}>
-                              <Button variant="outline" size="sm" className="h-8 w-8 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95">
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                            </Link>
-                            <Link href={`/employees/${employee.id}/edit`}>
-                              <Button variant="outline" size="sm" className="h-8 w-8 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95">
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            </Link>
-                          </div>
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-3 text-sm">
-                          <div>
-                            <span className="text-gray-500 dark:text-gray-400">Department:</span>
-                            <p className="font-medium text-gray-900 dark:text-white">{employee.department}</p>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 dark:text-gray-400">Designation:</span>
-                            <p className="font-medium text-gray-900 dark:text-white">{employee.designation}</p>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 dark:text-gray-400">Store:</span>
-                            <p className="font-medium text-gray-900 dark:text-white">{employee.workLocation?.storeName || 'N/A'}</p>
-                          </div>
-                          <div className="col-span-2">
-                            <span className="text-gray-500 dark:text-gray-400">Status:</span>
-                            <div className="mt-1">
-                              {getStatusBadge(employee.status)}
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <EmployeesTable
+          employees={employees}
+          loading={loading}
+          totalRecords={pagination.totalRecords}
+          selectAll={selectAll}
+          selectedEmployees={selectedEmployees}
+          onSelectAll={handleSelectAll}
+          onSelectEmployee={handleSelectEmployee}
+          onDelete={handleDeleteEmployee}
+          renderStatusBadge={getStatusBadge}
+        />
 
         {/* Pagination */}
         {!loading && employees.length > 0 && (

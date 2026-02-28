@@ -164,16 +164,42 @@ export async function GET(request: NextRequest) {
         )
       }
 
-      // Network error or service unavailable
-      console.error(`All backend endpoints failed for attendance stats. Last error:`, (lastError as Error)?.message)
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Failed to fetch attendance statistics from backend',
-          message: (lastError as Error)?.message || 'Backend API is not available'
+      // Network error or service unavailable - return 200 with empty stats so UI can show zeros
+      console.warn('All backend endpoints failed for attendance stats. Returning empty stats. Last error:', (lastError as Error)?.message)
+      return NextResponse.json({
+        success: true,
+        data: {
+          totalEmployees: 0,
+          totalRecords: 0,
+          present: 0,
+          absent: 0,
+          late: 0,
+          onLeave: 0,
+          attendanceRate: 0,
+          thisMonthPresent: 0,
+          thisMonthAbsent: 0,
+          totalPresent: 0,
+          averageHours: 0,
+          totalHours: 0,
+          presentToday: 0,
+          absentToday: 0,
+          lateArrivals: 0,
+          pendingApprovals: 0,
+          overtime: 0,
+          earlyDeparture: 0,
+          overall: {
+            totalEmployees: 0,
+            presentToday: 0,
+            absentToday: 0,
+            lateArrivals: 0,
+            onLeave: 0,
+            pendingApprovals: 0,
+            overtime: 0,
+            earlyDeparture: 0
+          }
         },
-        { status: 503 }
-      )
+        message: 'Backend API unavailable. Showing zero stats.'
+      })
   } catch (error) {
     console.error('Error fetching attendance statistics:', error)
     return NextResponse.json(

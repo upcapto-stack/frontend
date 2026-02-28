@@ -487,6 +487,48 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
 }
 
 /**
+ * Resolve EMP-* employee code to backend id (_id) when backend routes expect _id in path.
+ * Calls GET /api/hr/employees?employee_id=... or ?search=... and returns first match's id/_id.
+ */
+export async function resolveEmployeeBackendId(employeeId: string): Promise<string> {
+  if (!employeeId || typeof employeeId !== 'string') return employeeId
+  const trimmed = employeeId.trim()
+  // If it doesn't look like EMP-*, assume it's already a backend id (e.g. MongoDB ObjectId)
+  if (!/^EMP-/i.test(trimmed)) return trimmed
+  try {
+    const params = new URLSearchParams()
+    params.set('employee_id', trimmed)
+    params.set('limit', '10')
+    let url = `/api/hr/employees?${params.toString()}`
+    let response = await apiClient.get(url)
+    let data = response.data?.data ?? response.data
+    let list = Array.isArray(data) ? data : (data?.employees ?? data?.list ?? data?.data ?? [])
+    let first = Array.isArray(list) ? list[0] : null
+    if (!first && trimmed) {
+      params.delete('employee_id')
+      params.set('search', trimmed)
+      url = `/api/hr/employees?${params.toString()}`
+      response = await apiClient.get(url)
+      data = response.data?.data ?? response.data
+      list = Array.isArray(data) ? data : (data?.employees ?? data?.list ?? data?.data ?? [])
+    }
+    const arr = Array.isArray(list) ? list : []
+    const match = arr.find((e: any) => (e.employee_id || e.employeeId || '').toString().trim() === trimmed)
+    first = match || (arr[0] ?? first)
+    if (first && (first.id || first._id)) {
+      const backendId = String(first.id ?? first._id)
+      console.log('✅ [resolveEmployeeBackendId] Resolved', trimmed, '→', backendId)
+      return backendId
+    }
+    const single = data && !Array.isArray(data) && (data.id || data._id) ? data : null
+    if (single) return String(single.id ?? single._id)
+  } catch (e) {
+    console.warn('⚠️ [resolveEmployeeBackendId] Could not resolve', trimmed, e)
+  }
+  return trimmed
+}
+
+/**
  * Update employee statutory info (Step 3)
  * Uses field transformer to convert frontend field names to backend format
  */

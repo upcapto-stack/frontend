@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   description: 'ADMIN Module',
 }
 
+// Avoid Next.js 15 workUnitAsyncStorage prerender bug (InvariantError during static generation)
+export const dynamic = 'force-dynamic'
+
 export default function RootLayout({
   children,
 }: {

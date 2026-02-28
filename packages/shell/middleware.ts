@@ -116,10 +116,7 @@ function getShellLoginUrlSafe(request: NextRequest): string {
     return getShellLoginUrl(request.url)
   } catch (error) {
     console.error('❌ Error getting Shell login URL:', error)
-    const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 
-                     (process.env.NODE_ENV === 'production' 
-                       ? 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
-                       : 'http://localhost:3000')
+    const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
     
     try {
       const loginUrl = new URL('/auth/login', shellBase)
@@ -153,8 +150,7 @@ async function validateJWTToken(token: string): Promise<any> {
     }
     
     // Normalize API base URL:
-    // - Some envs provide host-only (e.g. http://98.70.245.87)
-    // - Others provide /api already (e.g. http://98.70.245.87/api)
+    // - Some envs provide host-only, others include /api (use NEXT_PUBLIC_API_BASE_URL)
     // Backend auth profile lives under /api/auth/profile.
     const apiRoot = apiBaseUrl.replace(/\/$/, '')
     const apiWithApiPrefix = apiRoot.endsWith('/api') ? apiRoot : `${apiRoot}/api`
@@ -252,13 +248,16 @@ export async function middleware(request: NextRequest) {
       user.role = 'moc'
     }
     
-    // Force password change check
+    // First login: sab roles (employee, admin, etc.) ko change-password pe bhejo agar backend ne flag diya
     const mustChangePassword = !!(
-      user.force_change_on_first_login ||
-      user.forceChange ||
-      user.mustChangePassword ||
-      user.force_change ||
-      user.force_change_password
+      (user as Record<string, unknown>).force_change_on_first_login ||
+      (user as Record<string, unknown>).forceChange ||
+      (user as Record<string, unknown>).mustChangePassword ||
+      (user as Record<string, unknown>).force_change ||
+      (user as Record<string, unknown>).force_change_password ||
+      (user as Record<string, unknown>).passwordTemporary ||
+      (user as Record<string, unknown>).password_temporary ||
+      ((user as Record<string, unknown>).isFirstLogin === true)
     )
     
     const changePasswordPaths = ['/auth/change-password', '/auth/login', '/auth/logout']

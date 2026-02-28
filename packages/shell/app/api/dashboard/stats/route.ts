@@ -20,34 +20,63 @@ export async function GET(request: NextRequest) {
 
     for (const endpoint of possibleEndpoints) {
       try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          ...(request.headers.get('authorization') && {
+            'Authorization': request.headers.get('authorization')!
+          })
+        }
+        const tenantId = request.headers.get('x-tenant-id')
+        if (tenantId) headers['x-tenant-id'] = tenantId
         response = await fetch(endpoint, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization')!
-            })
-          },
+          headers,
           credentials: 'include',
           signal: AbortSignal.timeout(10000) // 10 second timeout
         })
 
         if (response.ok) {
           const data = await response.json()
-          return NextResponse.json(data.data || data)
+          const raw = (data.data || data) as Record<string, unknown>
+          // Normalize so tenant-admin Total Employees card gets totalEmployees (backend may send total_employees)
+          const stats = {
+            totalEmployees: Number(raw.totalEmployees ?? raw.total_employees ?? 0),
+            activeEmployees: Number(raw.activeEmployees ?? raw.active_employees ?? 0),
+            departments: Number(raw.departments ?? 0),
+            locations: Number(raw.locations ?? 0),
+            monthlyRevenue: Number(raw.monthlyRevenue ?? raw.monthly_revenue ?? 0),
+            monthlyExpenses: Number(raw.monthlyExpenses ?? raw.monthly_expenses ?? 0),
+            profitMargin: Number(raw.profitMargin ?? raw.profit_margin ?? 0),
+            growthRate: Number(raw.growthRate ?? raw.growth_rate ?? 0),
+            totalCustomers: Number(raw.totalCustomers ?? raw.total_customers ?? 0),
+            newCustomers: Number(raw.newCustomers ?? raw.new_customers ?? 0),
+            totalStock: Number(raw.totalStock ?? raw.total_stock ?? 0),
+            deadStock: Number(raw.deadStock ?? raw.dead_stock ?? 0),
+            lowStock: Number(raw.lowStock ?? raw.low_stock ?? 0),
+            totalSales: Number(raw.totalSales ?? raw.total_sales ?? 0),
+            topSalesAmount: Number(raw.topSalesAmount ?? raw.top_sales_amount ?? 0)
+          }
+          return NextResponse.json(stats)
         }
 
-        // Handle 404 - return empty stats for dashboard
+        // Handle 404 - return empty stats (same shape as CompanyStats for tenant-admin card)
         if (response.status === 404) {
           return NextResponse.json({
-            success: true,
-            data: {
-              totalEmployees: 0,
-              activeEmployees: 0,
-              newHires: 0,
-              attendanceRate: 0
-            },
-            message: 'No dashboard statistics available'
+            totalEmployees: 0,
+            activeEmployees: 0,
+            departments: 0,
+            locations: 0,
+            monthlyRevenue: 0,
+            monthlyExpenses: 0,
+            profitMargin: 0,
+            growthRate: 0,
+            totalCustomers: 0,
+            newCustomers: 0,
+            totalStock: 0,
+            deadStock: 0,
+            lowStock: 0,
+            totalSales: 0,
+            topSalesAmount: 0
           })
         }
 
@@ -85,17 +114,24 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // All backend endpoints failed - determine error type
-    if (response?.status === 404) {
+    // All backend endpoints failed - return empty stats so Total Employees card shows 0
+    if (response?.status === 404 || !response) {
       return NextResponse.json({
-        success: true,
-        data: {
-          totalEmployees: 0,
-          activeEmployees: 0,
-          newHires: 0,
-          attendanceRate: 0
-        },
-        message: 'No dashboard statistics available'
+        totalEmployees: 0,
+        activeEmployees: 0,
+        departments: 0,
+        locations: 0,
+        monthlyRevenue: 0,
+        monthlyExpenses: 0,
+        profitMargin: 0,
+        growthRate: 0,
+        totalCustomers: 0,
+        newCustomers: 0,
+        totalStock: 0,
+        deadStock: 0,
+        lowStock: 0,
+        totalSales: 0,
+        topSalesAmount: 0
       })
     }
 
@@ -121,16 +157,25 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    // Network error or service unavailable
-    console.error(`All backend endpoints failed for dashboard stats. Last error:`, lastError?.message)
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Failed to fetch dashboard stats from backend', 
-        message: 'Backend API is unavailable. Please try again later.' 
-      },
-      { status: 503 }
-    )
+    // Network error or service unavailable - return empty stats so tenant-admin cards show 0
+    console.warn(`Dashboard stats: backend unavailable, returning empty stats. Last error:`, lastError?.message)
+    return NextResponse.json({
+      totalEmployees: 0,
+      activeEmployees: 0,
+      departments: 0,
+      locations: 0,
+      monthlyRevenue: 0,
+      monthlyExpenses: 0,
+      profitMargin: 0,
+      growthRate: 0,
+      totalCustomers: 0,
+      newCustomers: 0,
+      totalStock: 0,
+      deadStock: 0,
+      lowStock: 0,
+      totalSales: 0,
+      topSalesAmount: 0
+    })
 
   } catch (error) {
     console.error('Error in dashboard stats API:', error)

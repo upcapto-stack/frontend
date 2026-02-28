@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
 import { getErrorMessage } from '@/lib/api-utils'
-import { apiUtils } from '@etelios/shared'
+import { apiUtils, toDisplayTime, toDisplayLocation } from '@etelios/shared'
 import { 
   Clock, 
   ChevronRight,
@@ -31,59 +31,61 @@ export default function AttendanceDetailPage() {
   const attendanceId = params.id
   const [isLoading, setIsLoading] = useState(true)
   const [notification, setNotification] = useState({ type: '', message: '' })
-  
-  // NO HARDCODED URL - Use safeFetch which automatically uses env variables
-  // All API calls should use safeFetch from @/lib/api-utils
-  
-  const [attendance, setAttendance] = useState({
-    id: 1,
-    employee: 'Sarah Johnson',
-    department: 'Optometry',
-    checkIn: '09:00 AM',
-    checkOut: '06:00 PM',
-    totalHours: 9.0,
-    status: 'present',
-    location: 'Mumbai Store',
-    overtime: 1.0,
-    rating: 4.8,
-    date: '2024-01-15',
-    notes: 'Regular working day',
-    breakStart: '12:00 PM',
-    breakEnd: '01:00 PM',
-    breakDuration: 1.0,
-    checkInPhoto: null,
-    checkOutPhoto: null,
-    checkInLocation: null,
-    checkOutLocation: null
-  })
+  const [attendance, setAttendance] = useState<Record<string, any> | null>(null)
 
-  // Fetch attendance data
+  // Map backend record (employeeId, checkIn: { time, location }, checkOut, etc.) to display shape
+  const mapRecordToDisplay = (record: any): Record<string, any> => {
+    if (!record || typeof record !== 'object') return {}
+    const checkInRaw = record.checkIn ?? record.check_in
+    const checkOutRaw = record.checkOut ?? record.check_out
+    const dateRaw = record.date
+    const dateStr = dateRaw ? (typeof dateRaw === 'string' ? dateRaw.slice(0, 10) : String(dateRaw)) : ''
+    const locationStr =
+      record.location?.address ??
+      record.checkIn?.location?.address ??
+      ((typeof record.location === 'string' ? record.location : '') || '')
+    return {
+      id: record.id ?? record._id,
+      employeeId: record.employeeId ?? record.employee_id,
+      employee: record.employeeName ?? record.employee?.name ?? record.employeeId ?? record.employee_id ?? '—',
+      department: record.department ?? record.employee?.department ?? '—',
+      checkIn: checkInRaw ?? null,
+      checkOut: checkOutRaw ?? null,
+      totalHours: record.totalHours ?? record.total_hours ?? 0,
+      status: record.status ?? 'present',
+      location: locationStr || record.location,
+      overtime: record.overtime ?? 0,
+      rating: record.rating ?? null,
+      date: dateStr,
+      notes: record.notes ?? record.remarks ?? '',
+      breakStart: record.breakStart ?? null,
+      breakEnd: record.breakEnd ?? null,
+      breakDuration: record.breakDuration ?? null,
+      checkInPhoto: record.checkIn?.selfie ?? record.check_in?.selfie ?? null,
+      checkOutPhoto: record.checkOut?.selfie ?? record.check_out?.selfie ?? null,
+      checkInLocation: record.checkIn?.location ?? record.check_in?.location ?? null,
+      checkOutLocation: record.checkOut?.location ?? record.check_out?.location ?? null,
+    }
+  }
+
   const fetchAttendanceData = async () => {
+    if (!attendanceId) return
     try {
       setIsLoading(true)
-      
-      try {
-        const response = await apiUtils.get(`/api/attendance/${attendanceId}`)
-        const result = { success: true, data: response.data }
-        
-        if (result.success && result.data) {
-          setAttendance(result.data || attendance)
-          return
-        } else {
-          // API returned error
-        }
-      } catch (apiError: unknown) {
-        // Error fetching attendance
+      setNotification({ type: '', message: '' })
+      const response = await apiUtils.get<any>(`/api/attendance/${attendanceId}`)
+      const raw = (response as any)?.data ?? response
+      const record = raw?.data ?? raw
+      if (record && (record.id || record._id)) {
+        setAttendance(mapRecordToDisplay(record))
+      } else {
+        setAttendance(null)
+        setNotification({ type: 'error', message: 'Record not found' })
       }
-      
-      // Use mock data for demo
-      setAttendance(attendance)
-      setNotification({ type: 'info', message: 'Using demo data - Backend API not available' })
-      
     } catch (error) {
       console.error('Error fetching attendance:', error)
-      setAttendance(attendance)
-      setNotification({ type: 'info', message: 'Using demo data - Backend API not available' })
+      setAttendance(null)
+      setNotification({ type: 'error', message: getErrorMessage(error) || 'Failed to load attendance record' })
     } finally {
       setIsLoading(false)
     }
@@ -104,37 +106,14 @@ export default function AttendanceDetailPage() {
   }
 
   const handleDelete = async () => {
-    if (window.confirm('Are you sure you want to delete this attendance record?')) {
-      try {
-        try {
-          const response = await fetch(`${API_BASE_URL}/api/attendance/${attendanceId}`, {
-            method: 'DELETE',
-            headers: {
-              'Authorization': `Bearer ${localStorage.getItem('token')}`,
-            }
-          })
-          
-          if (response.ok) {
-            setNotification({ type: 'success', message: 'Attendance record deleted successfully' })
-            setTimeout(() => {
-              router.push('/hr/attendance')
-            }, 1500)
-            return
-          }
-        } catch (apiError: unknown) {
-          // Error deleting attendance
-        }
-        
-        // Simulate deletion for demo
-        setNotification({ type: 'success', message: 'Attendance record deleted (Demo Mode)' })
-        setTimeout(() => {
-          router.push('/hr/attendance')
-        }, 1500)
-        
-      } catch (error) {
-        console.error('Error deleting attendance:', error)
-        setNotification({ type: 'error', message: 'Failed to delete attendance record' })
-      }
+    if (!window.confirm('Are you sure you want to delete this attendance record?')) return
+    try {
+      await apiUtils.delete(`/api/attendance/${attendanceId}`)
+      setNotification({ type: 'success', message: 'Attendance record deleted successfully' })
+      setTimeout(() => router.push('/attendance'), 1500)
+    } catch (error) {
+      console.error('Error deleting attendance:', error)
+      setNotification({ type: 'error', message: getErrorMessage(error) || 'Failed to delete attendance record' })
     }
   }
 
@@ -149,6 +128,25 @@ export default function AttendanceDetailPage() {
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-slate-600 dark:text-slate-400">Loading attendance details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!attendance) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <AlertCircle className="w-16 h-16 text-amber-500 mx-auto mb-4" />
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">Record not found</h1>
+          <p className="text-slate-600 dark:text-slate-400 mb-6">This attendance record may have been removed or the ID is invalid.</p>
+          <Link
+            href="/attendance"
+            className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
+          >
+            <ChevronRight className="w-4 h-4 rotate-180" />
+            <span>Back to Attendance</span>
+          </Link>
         </div>
       </div>
     )
@@ -181,7 +179,7 @@ export default function AttendanceDetailPage() {
         <div className="px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
-              <Link href="/hr/attendance" className="flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
+              <Link href="/attendance" className="flex items-center space-x-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">
                 <ChevronRight className="w-4 h-4 rotate-180" />
                 <span className="text-sm font-medium">Back to Attendance</span>
               </Link>
@@ -199,7 +197,7 @@ export default function AttendanceDetailPage() {
             
             <div className="flex items-center space-x-3">
               <Link
-                href={`/hr/attendance/${attendanceId}/edit`}
+                href={`/attendance/${attendanceId}/edit`}
                 className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
               >
                 <Edit className="w-4 h-4" />
@@ -223,7 +221,7 @@ export default function AttendanceDetailPage() {
           <div className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 rounded-xl p-6">
             <div className="flex items-start space-x-6">
               <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-xl">
-                {attendance.employee.split(' ').map(n => n[0]).join('')}
+                {(attendance.employee || '—').toString().split(' ').filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2) || '—'}
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between">
@@ -236,10 +234,12 @@ export default function AttendanceDetailPage() {
                     <span className={`px-3 py-1 text-sm font-medium rounded-full ${getStatusColor(attendance.status)}`}>
                       {attendance.status.toUpperCase()}
                     </span>
+                    {attendance.rating != null && attendance.rating !== '' && (
                     <div className="flex items-center space-x-1 mt-2">
                       <span className="text-sm font-medium text-slate-900 dark:text-white">{attendance.rating}</span>
                       <Award className="w-4 h-4 text-yellow-500" />
                     </div>
+                  )}
                   </div>
                 </div>
               </div>
@@ -256,14 +256,14 @@ export default function AttendanceDetailPage() {
                   <LogIn className="w-5 h-5 text-green-600" />
                   <div>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Check In</p>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">{attendance.checkIn}</p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">{toDisplayTime(attendance.checkIn) || '-'}</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-3">
                   <LogOut className="w-5 h-5 text-red-600" />
                   <div>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Check Out</p>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">{attendance.checkOut}</p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">{toDisplayTime(attendance.checkOut) || '-'}</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-3">
@@ -291,7 +291,7 @@ export default function AttendanceDetailPage() {
                   <MapPin className="w-5 h-5 text-slate-400" />
                   <div>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Location</p>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">{attendance.location}</p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">{toDisplayLocation(attendance.location) || (typeof attendance.location === 'string' ? attendance.location : '') || '-'}</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-3">
@@ -340,7 +340,7 @@ export default function AttendanceDetailPage() {
                         className="w-full h-auto object-cover"
                       />
                       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
-                        <p className="text-xs text-white font-medium">{attendance.checkIn}</p>
+                        <p className="text-xs text-white font-medium">{toDisplayTime(attendance.checkIn) || '-'}</p>
                         {attendance.checkInLocation && (
                           <div className="flex items-center space-x-1 text-xs text-white/80 mt-1">
                             <MapPin className="w-3 h-3" />
@@ -366,7 +366,7 @@ export default function AttendanceDetailPage() {
                         className="w-full h-auto object-cover"
                       />
                       <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
-                        <p className="text-xs text-white font-medium">{attendance.checkOut}</p>
+                        <p className="text-xs text-white font-medium">{toDisplayTime(attendance.checkOut) || '-'}</p>
                         {attendance.checkOutLocation && (
                           <div className="flex items-center space-x-1 text-xs text-white/80 mt-1">
                             <MapPin className="w-3 h-3" />

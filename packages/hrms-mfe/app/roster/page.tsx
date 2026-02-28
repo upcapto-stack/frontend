@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -80,12 +80,22 @@ const SHIFTS = [
   { value: 'NIGHT', label: 'Night', start: '22:00', end: '06:00', color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' }
 ]
 
+/** Returns [roster, setRoster]. roster is always an array, never object. */
+function useRosterState(initial: RosterEntry[] = []): [RosterEntry[], (value: unknown) => void] {
+  const [state, setState] = useState<RosterEntry[]>(initial)
+  const setRoster = useCallback((value: unknown) => {
+    setState(Array.isArray(value) ? value : [])
+  }, [])
+  const roster = useMemo(() => (Array.isArray(state) ? state : []), [state])
+  return [roster, setRoster]
+}
+
 function RosterManagementContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [roster, setRoster] = useState<RosterEntry[]>([])
+  const [rosterList, setRoster] = useRosterState([])
   const [employees, setEmployees] = useState<Employee[]>([])
   const [stores, setStores] = useState<Store[]>([])
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
@@ -116,16 +126,6 @@ function RosterManagementContent() {
     shiftEnd: '18:00'
   })
 
-  // Fetch employees
-  useEffect(() => {
-    fetchEmployees()
-  }, [])
-
-  // Fetch stores
-  useEffect(() => {
-    fetchStores()
-  }, [])
-
   // Format date for display (client-side only to avoid hydration mismatch)
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -140,36 +140,7 @@ function RosterManagementContent() {
     }
   }, [selectedDate])
 
-  // Fetch roster
-  useEffect(() => {
-    fetchRoster()
-  }, [selectedDate, selectedStore, selectedShift, isEmployee])
-
-  // Refresh roster when page becomes visible (e.g., coming back from unified workforce)
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        // Refresh roster when page becomes visible (e.g., coming back from unified workforce)
-        fetchRoster()
-      }
-    }
-
-    const handleFocus = () => {
-      // Refresh roster when window regains focus
-      fetchRoster()
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    window.addEventListener('focus', handleFocus)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-      window.removeEventListener('focus', handleFocus)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []) // Only run once on mount - fetchRoster is stable
-
-  const fetchEmployees = async () => {
+  const fetchEmployees = useCallback(async () => {
     try {
       // Optimized: Use pagination - fetch first 200 active employees
       // For roster, we can implement lazy loading or search if more needed
@@ -184,9 +155,9 @@ function RosterManagementContent() {
     } catch (error) {
       console.error('Error fetching employees:', error)
     }
-  }
+  }, [])
 
-  const fetchStores = async () => {
+  const fetchStores = useCallback(async () => {
     try {
       // OPTIMIZED: Use pagination for stores list
       const response = await apiClient.get('/api/hr/stores', {
@@ -214,9 +185,9 @@ function RosterManagementContent() {
     } catch (error) {
       console.error('Error fetching stores:', error)
     }
-  }
+  }, [])
 
-  const fetchRoster = async () => {
+  const fetchRoster = useCallback(async () => {
     try {
       setLoading(true)
       const queryParams = new URLSearchParams()
@@ -237,17 +208,45 @@ function RosterManagementContent() {
         params: Object.fromEntries(queryParams)
       })
       const result = response.data
-      
-      if (result) {
-        const rosterList = Array.isArray(result) ? result : (result.roster || result.data || [])
-        setRoster(rosterList)
+      let rosterList: RosterEntry[] = []
+      if (Array.isArray(result)) {
+        rosterList = result
+      } else if (result && typeof result === 'object') {
+        const raw = result.roster ?? result.data ?? result.items ?? result.list ?? result.records
+        rosterList = Array.isArray(raw) ? raw : []
       }
+      setRoster(rosterList)
     } catch (error) {
       console.error('Error fetching roster:', error)
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedDate, selectedStore, selectedShift, isEmployee])
+
+  // Fetch employees and stores on mount
+  useEffect(() => {
+    fetchEmployees()
+    fetchStores()
+  }, [fetchEmployees, fetchStores])
+
+  // Fetch roster when filters change
+  useEffect(() => {
+    fetchRoster()
+  }, [fetchRoster])
+
+  // Refresh roster when page becomes visible or window regains focus
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') fetchRoster()
+    }
+    const handleFocus = () => fetchRoster()
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('focus', handleFocus)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleFocus)
+    }
+  }, [fetchRoster])
   
   // getCurrentEmployeeId is now imported from auth-helpers (uses Zustand store)
 
@@ -401,13 +400,17 @@ function RosterManagementContent() {
     }
   }
 
-  const filteredRoster = roster.filter(entry => {
-    const matchesSearch = 
-      entry.employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.employeeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      entry.storeName.toLowerCase().includes(searchTerm.toLowerCase())
-    return matchesSearch
-  })
+  // Single source of truth: never use rosterList directly for .filter/.map/.length
+  const safeList = useMemo<RosterEntry[]>(() => (Array.isArray(rosterList) ? rosterList : []), [rosterList])
+  const filteredRoster = useMemo(() => {
+    return safeList.filter((entry: RosterEntry) => {
+      const name = (entry?.employeeName ?? '').toString()
+      const id = (entry?.employeeId ?? '').toString()
+      const store = (entry?.storeName ?? '').toString()
+      const term = (searchTerm ?? '').toLowerCase()
+      return name.toLowerCase().includes(term) || id.toLowerCase().includes(term) || store.toLowerCase().includes(term)
+    })
+  }, [safeList, searchTerm])
 
   const getShiftBadge = (shift: string) => {
     const shiftConfig = SHIFTS.find(s => s.value === shift)
@@ -477,12 +480,23 @@ function RosterManagementContent() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                </div>
-              ) : roster.length > 0 ? (
                 <div className="space-y-4">
-                  {roster.map((entry) => {
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="p-4 border rounded-lg animate-pulse">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-2">
+                          <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-600" />
+                          <div className="h-4 w-32 rounded bg-gray-200 dark:bg-gray-600" />
+                          <div className="h-3 w-40 rounded bg-gray-200 dark:bg-gray-600" />
+                        </div>
+                        <div className="h-5 w-20 rounded bg-gray-200 dark:bg-gray-600" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : safeList.length > 0 ? (
+                <div className="space-y-4">
+                  {safeList.map((entry) => {
                     const shiftConfig = SHIFTS.find(s => s.value === entry.shift)
                     return (
                       <div key={entry.id} className="p-4 border rounded-lg hover:shadow-md transition-shadow">
@@ -863,8 +877,17 @@ function RosterManagementContent() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+                <div className="space-y-3">
+                  {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+                    <div key={i} className="flex items-center gap-4 border-b border-gray-100 dark:border-gray-700 pb-3 animate-pulse">
+                      <div className="h-4 w-28 rounded bg-gray-200 dark:bg-gray-600" />
+                      <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-600" />
+                      <div className="h-4 w-20 rounded bg-gray-200 dark:bg-gray-600" />
+                      <div className="h-4 w-32 rounded bg-gray-200 dark:bg-gray-600" />
+                      <div className="h-4 w-16 rounded bg-gray-200 dark:bg-gray-600" />
+                      <div className="h-4 w-16 rounded bg-gray-200 dark:bg-gray-600 ml-auto" />
+                    </div>
+                  ))}
                 </div>
               ) : filteredRoster.length === 0 ? (
                 <div className="text-center py-12">

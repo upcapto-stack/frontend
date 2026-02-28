@@ -1,20 +1,17 @@
 /**
  * Client-Safe Auth Readiness Hook
- * Ensures useAuthReady is only called on client-side
- * Prevents SSG/SSR evaluation errors
+ * Wrapper for useAuthReady - MUST call the same hooks every render (Rules of Hooks).
+ * Never conditionally call useAuthReadyBase - that causes "Rendered fewer hooks than expected".
  */
 'use client';
 import { useAuthReady as useAuthReadyBase } from './useAuthReady';
 /**
- * Client-safe wrapper for useAuthReady
- * Only executes on client side, returns false on server
+ * Client-safe wrapper for useAuthReady.
+ * Always calls useAuthReadyBase so hook count is consistent (SSR + client).
  */
 export function useAuthReadyClient() {
-    // Check if we're on client side
-    if (typeof window === 'undefined') {
-        // Return false for SSR/SSG (auth not ready during build)
+    const ready = useAuthReadyBase();
+    if (typeof window === 'undefined')
         return false;
-    }
-    // Client-side: use actual hook
-    return useAuthReadyBase();
+    return ready;
 }

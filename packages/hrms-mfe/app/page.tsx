@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import Navigation from '@/components/Navigation'
@@ -37,11 +37,23 @@ export default function HRMSDashboard() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   
+  // State to track if token is available (declared early so token detection can set it)
+  const [tokenAvailable, setTokenAvailable] = useState(false)
+  // Prevent duplicate dashboard fetch when tokenAvailable/isAuthReady flip during init (100ms/500ms/1000ms timeouts)
+  const hasFetchedDashboardRef = useRef(false)
+
   // CRITICAL: Token detection and synchronization
   // Priority: URL params > localStorage > Zustand store > Redirect to login
   useEffect(() => {
     if (typeof window === 'undefined') return
-    
+
+    const urlParams = new URLSearchParams(window.location.search)
+    const hasCodeOrToken = !!urlParams.get('code') || !!urlParams.get('token')
+    // Fallback: if URL has auth params, allow dashboard to try after 1.5s (avoids infinite load if exchange is slow)
+    const fallbackTimer = hasCodeOrToken
+      ? setTimeout(() => setTokenAvailable(true), 1500)
+      : undefined
+
     console.log('🔍 [HRMS] Starting token detection:', {
       currentUrl: window.location.href,
       searchParams: window.location.search,
@@ -91,6 +103,9 @@ export default function HRMSDashboard() {
             // Remove code from URL immediately
             removeCodeFromUrl()
 
+            // So dashboard stops loading and renders
+            setTokenAvailable(true)
+
             // CRITICAL (production): persist token for middleware by setting HttpOnly cookie on HRMS origin
             try {
               await fetch('/api/auth/sync-token', {
@@ -114,9 +129,8 @@ export default function HRMSDashboard() {
         console.error('❌ [HRMS] Secure code exchange failed:', error)
       }
     })()
-    
+
     // FALLBACK: Legacy token from URL params (for backward compatibility - INSECURE)
-    const urlParams = new URLSearchParams(window.location.search)
     const tokenFromUrl = urlParams.get('token')
     const userFromUrl = urlParams.get('user')
     const refreshTokenFromUrl = urlParams.get('refreshToken')
@@ -166,9 +180,10 @@ export default function HRMSDashboard() {
       const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '')
       window.history.replaceState({}, '', newUrl)
       console.log('🔒 [HRMS] Legacy token removed from URL for security')
+      setTokenAvailable(true)
       return // Exit early - token found and stored
     }
-    
+
     // PRIORITY 2: Receive token from token transfer utilities (for direct navigation)
     const received = receiveTokenFromMFE()
     if (received.token) {
@@ -177,6 +192,7 @@ export default function HRMSDashboard() {
       
       if (received.user) {
         setAuth(received.user, received.token, received.refreshToken || '')
+        setTokenAvailable(true)
         console.log('✅ Zustand store updated with token from transfer utilities')
       } else {
         // Try to get user from localStorage
@@ -186,6 +202,7 @@ export default function HRMSDashboard() {
             const user = JSON.parse(userData)
             if (user && user.email) {
               setAuth(user, received.token, received.refreshToken || '')
+              setTokenAvailable(true)
               console.log('✅ Zustand store updated with token (user from localStorage)')
             }
           } catch (e) {
@@ -193,6 +210,7 @@ export default function HRMSDashboard() {
           }
         }
       }
+      setTokenAvailable(true)
       return // Exit early - token found and stored
     }
     
@@ -214,6 +232,7 @@ export default function HRMSDashboard() {
             const user = JSON.parse(userData)
             if (user && user.email) {
               setAuth(user, currentToken, refreshToken || '')
+              setTokenAvailable(true)
               console.log('✅ Zustand store synced with localStorage token')
             }
           } catch (e) {
@@ -221,9 +240,10 @@ export default function HRMSDashboard() {
           }
         }
       }
+      setTokenAvailable(true)
       return // Token found, exit
     }
-    
+
     // PRIORITY 4: Check refresh token (access token may have expired)
     const refreshToken = localStorage.getItem('refresh_token')
     if (refreshToken && refreshToken.length > 20 && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
@@ -261,13 +281,14 @@ export default function HRMSDashboard() {
     
     // PRIORITY 6: No tokens found - wait for token transfer, then redirect to Shell login
     // CRITICAL FIX: Only set timeout if auth is ready AND no token was found in priorities 1-4
-    // This prevents race condition where timeout fires before token is stored
-    // Also check isAuthReady to ensure auth store has hydrated
+    // Do NOT set redirect when URL has token/code - we are still receiving auth from Shell (cross-origin)
+    const hasAuthParamsInUrl = !!urlParams.get('token') || !!urlParams.get('code')
     let redirectTimeout: NodeJS.Timeout | null = null
     
     // Only set redirect timeout if we reached here (no token found in priorities 1-4)
     // AND auth store is ready (prevents race condition)
-    if (isAuthReady) {
+    // AND URL has no auth params (otherwise we're mid-transfer and would redirect too soon and "close" dashboard)
+    if (isAuthReady && !hasAuthParamsInUrl) {
       redirectTimeout = setTimeout(() => {
         // Re-check token (might have arrived via BroadcastChannel or async storage)
         const finalToken = localStorage.getItem('access_token') || 
@@ -281,6 +302,12 @@ export default function HRMSDashboard() {
         // Token might have been added to URL after initial check
         const currentUrlParams = new URLSearchParams(window.location.search)
         const tokenInUrl = currentUrlParams.get('token')
+        const codeInUrl = currentUrlParams.get('code')
+        // Never redirect while URL still has auth params (token/code) - client may still be processing
+        if (tokenInUrl || (codeInUrl && String(codeInUrl).startsWith('etelios_auth_'))) {
+          console.log('⏳ [HRMS] URL still has auth params - skipping redirect (dashboard stays open)')
+          return
+        }
         
         const isValidToken = (token: string | null) => {
           if (!token) return false
@@ -334,9 +361,11 @@ export default function HRMSDashboard() {
             storeIsReady: store.isReady
           })
         }
-      }, 3000) // Increased to 3s to allow for slower networks and async token transfer
+      }, 5000) // 5s to allow for slow networks and async token transfer; never redirect when URL has token/code
       
-      console.log('⏳ [HRMS] Redirect timeout set (3s) - will check for token again')
+      console.log('⏳ [HRMS] Redirect timeout set (5s) - will check for token again')
+    } else if (hasAuthParamsInUrl) {
+      console.log('⏳ [HRMS] URL has token/code - not setting redirect (dashboard stays open)')
     } else {
       console.log('⏳ [HRMS] Auth not ready yet - skipping redirect timeout (will check when ready)')
     }
@@ -344,6 +373,7 @@ export default function HRMSDashboard() {
     // Cleanup: Cancel timeout and unsubscribe from BroadcastChannel
     return () => {
       unsubscribe()
+      if (fallbackTimer) clearTimeout(fallbackTimer)
       if (redirectTimeout) {
         clearTimeout(redirectTimeout)
         console.log('🧹 [HRMS] Redirect timeout cancelled')
@@ -572,9 +602,6 @@ export default function HRMSDashboard() {
 
   // User role is now from Zustand store (no useEffect needed)
 
-  // State to track if token is available
-  const [tokenAvailable, setTokenAvailable] = useState(false)
-
   // CRITICAL: Ensure token is available before making API calls
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -607,14 +634,19 @@ export default function HRMSDashboard() {
     }
   }, [isAuthReady]) // Re-check when auth is ready
 
-  // Fetch HR dashboard data from backend API
+  // Fetch HR dashboard data from backend API (once per mount to avoid burst of requests)
   useEffect(() => {
     // CRITICAL: Wait for BOTH auth ready AND token available
     if (!isAuthReady || !tokenAvailable) {
       console.log('⏳ Waiting for auth ready:', isAuthReady, 'token available:', tokenAvailable)
       return
     }
-    
+    // Avoid duplicate fetch when multiple useEffects set tokenAvailable at 100ms/500ms/1000ms
+    if (hasFetchedDashboardRef.current) {
+      return
+    }
+    hasFetchedDashboardRef.current = true
+
     const fetchDashboardData = async () => {
       try {
         setIsLoading(true)
@@ -668,7 +700,7 @@ export default function HRMSDashboard() {
         // safeFetch automatically uses NEXT_PUBLIC_API_BASE_URL from env
         if (process.env.NEXT_PUBLIC_API_BASE_URL) {
           try {
-            // Fetch HR dashboard stats (using shared API client)
+            // Fetch HR dashboard stats (8s timeout so dashboard loads even if backend is slow)
             const statsResponse = await apiClient.get<{
               success: boolean
               data?: {
@@ -687,7 +719,7 @@ export default function HRMSDashboard() {
                 totalCost?: number
                 satisfaction?: number
               }
-            }>('/api/hrms/dashboard/stats')
+            }>('/api/hrms/dashboard/stats', { timeout: 8000 })
 
             // apiClient.get() returns AxiosResponse, so access response.data
             const responseData = statsResponse.data
@@ -719,7 +751,7 @@ export default function HRMSDashboard() {
               }))
             }
 
-            // Fetch recent activities
+            // Fetch recent activities (short timeout so dashboard doesn't wait 30s if API is slow)
             try {
               const activitiesResponse = await apiClient.get<Array<{
                 id: number
@@ -728,7 +760,7 @@ export default function HRMSDashboard() {
                 department: string
                 time: string
                 status: string
-              }>>('/api/hrms/dashboard/recent-activities')
+              }>>('/api/hrms/dashboard/recent-activities', { timeout: 8000 })
 
               // Handle response - apiClient.get() returns AxiosResponse, so access .data
               const responseData = activitiesResponse.data as any
@@ -743,19 +775,19 @@ export default function HRMSDashboard() {
                 setRecentActivities([])
               }
             } catch (error) {
-              // Handle any unexpected errors (network, parsing, etc.)
-              console.error('Error fetching recent activities:', error)
+              // Handle timeout / network errors – show empty activities, don't block dashboard
+              console.warn('Recent activities unavailable (timeout or error):', (error as Error)?.message || error)
               setRecentActivities([])
             }
 
-            // Fetch department stats
+            // Fetch department stats (short timeout so dashboard doesn't wait 30s if API is slow)
             try {
               const departmentsResponse = await apiClient.get<Array<{
                 name: string
                 employees: number
                 growth: number
                 color?: string
-              }>>('/api/hrms/dashboard/departments')
+              }>>('/api/hrms/dashboard/departments', { timeout: 8000 })
 
               // Handle response - apiClient.get() returns AxiosResponse, so access .data
               const responseData = departmentsResponse.data as any
@@ -783,8 +815,8 @@ export default function HRMSDashboard() {
                   setDepartments([])
                 }
             } catch (error) {
-              // Handle any unexpected errors
-              console.error('Error fetching departments:', error)
+              // Handle timeout / network errors – show empty departments, don't block dashboard
+              console.warn('Departments unavailable (timeout or error):', (error as Error)?.message || error)
               setDepartments([])
             }
           } catch (apiError) {

@@ -1,35 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getHrApiUrl } from '@/lib/api-config-helper'
-import { getAuthHeader } from '@/lib/api-route-helpers'
-
-// API Configuration - Helper function called at runtime (not module level)
+import { getAuthHeader, validateTenantHeader } from '@/lib/api-route-helpers'
 
 /**
  * GET /api/hr/employees/[id] - Get employee by ID
  * PUT /api/hr/employees/[id] - Update employee
- * Proxies to backend API
+ * Proxies to backend API (requires X-Tenant-Id from client)
  */
+function tenantHeaders(request: NextRequest) {
+  const authHeader = getAuthHeader(request)
+  const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || ''
+  return {
+    'Content-Type': 'application/json',
+    ...(authHeader ? { 'Authorization': authHeader } : {}),
+    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+  }
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const tenantError = validateTenantHeader(request)
+  if (tenantError) return tenantError
+
   try {
     const { id } = await params
-    
-    // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
-    
-    // Use helper function to get auth header from headers or cookies
-    const authHeader = getAuthHeader(request)
-    
     console.log(`[API Proxy] GET ${HR_API_URL}/employees/${id}`)
     
     const response = await fetch(`${HR_API_URL}/employees/${id}`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authHeader ? { 'Authorization': authHeader } : {}),
-      },
+      headers: tenantHeaders(request),
     })
 
     // Check if response is JSON before parsing
@@ -95,26 +97,19 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const tenantError = validateTenantHeader(request)
+  if (tenantError) return tenantError
+
   try {
     const { id } = await params
     const body = await request.json()
-    
-    // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
-    
-    // Use helper function to get auth header from headers or cookies
-    const authHeader = getAuthHeader(request)
-    
     console.log(`[API Proxy] PUT ${HR_API_URL}/employees/${id}`)
     console.log(`[API Proxy] Request body:`, JSON.stringify(body, null, 2))
-    console.log(`[API Proxy] Auth header:`, authHeader ? 'Present' : 'Missing')
     
     const response = await fetch(`${HR_API_URL}/employees/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(authHeader ? { 'Authorization': authHeader } : {}),
-      },
+      headers: tenantHeaders(request),
       body: JSON.stringify(body),
     })
     

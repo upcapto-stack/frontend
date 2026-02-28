@@ -35,7 +35,7 @@ export function getModuleUrl(module: ModuleType): string {
       console.warn(
         `⚠️  NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL is not set. ` +
         `Cross-module navigation to ${module} will not work. ` +
-        `Please set the environment variable in your Azure App Service configuration.`
+        `Please set the environment variable in your deployment (e.g. environment configuration).`
       )
       // Development fallback: use localhost only in dev mode
       const devFallbacks: Record<ModuleType, string> = {
@@ -53,7 +53,7 @@ export function getModuleUrl(module: ModuleType): string {
       console.error(
         `❌ NEXT_PUBLIC_${module.toUpperCase()}_MFE_URL is not set. ` +
         `This is required for production deployment. ` +
-        `Please configure it in Azure App Service Configuration settings.`
+        `Please configure it in your deployment environment settings.`
       )
       return ''
     }
@@ -63,8 +63,22 @@ export function getModuleUrl(module: ModuleType): string {
 }
 
 /**
+ * Path segment that matches the module's base (e.g. /hrms for hrms).
+ * Avoids .../hrms/hrms when path is "/hrms" and moduleUrl already ends with /hrms.
+ */
+const MODULE_PATH_SEGMENTS: Partial<Record<ModuleType, string>> = {
+  hrms: 'hrms',
+  crm: 'crm',
+  financial: 'financial',
+  inventory: 'inventory',
+  sales: 'sales',
+  admin: 'admin',
+}
+
+/**
  * Build full URL for a module path
  * Handles both same-origin and cross-origin navigation
+ * Avoids duplicate path segments (e.g. .../hrms + /hrms => .../hrms)
  */
 export function buildModuleUrl(module: ModuleType, path: string): string {
   const moduleUrl = getModuleUrl(module)
@@ -76,7 +90,24 @@ export function buildModuleUrl(module: ModuleType, path: string): string {
   }
   
   // Remove leading slash from path if present
-  const cleanPath = path.startsWith('/') ? path.slice(1) : path
+  let cleanPath = path.startsWith('/') ? path.slice(1) : path
+  
+  // If path is exactly the module segment or starts with it, avoid duplicating (e.g. path "/hrms" when base is .../hrms)
+  try {
+    const modulePathSegment = MODULE_PATH_SEGMENTS[module]
+    const baseUrl = new URL(moduleUrl)
+    const basePath = baseUrl.pathname.replace(/\/$/, '')
+    if (modulePathSegment && basePath.endsWith(modulePathSegment)) {
+      const prefix = `/${modulePathSegment}`
+      if (cleanPath === modulePathSegment || cleanPath === `${modulePathSegment}/`) {
+        cleanPath = ''
+      } else if (cleanPath.startsWith(`${modulePathSegment}/`)) {
+        cleanPath = cleanPath.slice(modulePathSegment.length + 1)
+      }
+    }
+  } catch {
+    // ignore
+  }
   
   // Check if we're navigating to the same origin (same app service)
   if (typeof window !== 'undefined') {
@@ -86,7 +117,9 @@ export function buildModuleUrl(module: ModuleType, path: string): string {
       
       // If same origin, use relative path for better performance
       if (currentOrigin === moduleOrigin) {
-        return `/${cleanPath}`
+        if (cleanPath) return `/${cleanPath}`
+        const modPath = new URL(moduleUrl).pathname.replace(/\/$/, '')
+        return modPath || '/'
       }
     } catch (e) {
       // If URL parsing fails, continue with full URL construction
@@ -95,9 +128,8 @@ export function buildModuleUrl(module: ModuleType, path: string): string {
   }
   
   // Cross-origin navigation: use full URL
-  // Ensure moduleUrl doesn't end with slash and path starts with slash
   const normalizedModuleUrl = moduleUrl.endsWith('/') ? moduleUrl.slice(0, -1) : moduleUrl
-  return `${normalizedModuleUrl}/${cleanPath}`
+  return cleanPath ? `${normalizedModuleUrl}/${cleanPath}` : `${normalizedModuleUrl}/`
 }
 
 /**

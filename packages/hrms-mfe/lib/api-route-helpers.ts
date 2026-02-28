@@ -144,7 +144,8 @@ export function createFetchOptions(
       ...options.headers,
     },
     credentials: 'include',
-    signal: AbortSignal.timeout(30000),
+    // 25s so we respond before client timeout (30s) and return 504 JSON instead of "No response received"
+    signal: AbortSignal.timeout(25000),
   }
 }
 

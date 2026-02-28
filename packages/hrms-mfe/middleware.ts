@@ -24,10 +24,7 @@ function getShellLoginUrlSafe(request: NextRequest): string {
   } catch (error) {
     // Fallback: construct URL manually
     console.error('❌ Error getting Shell login URL:', error)
-    const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 
-                     (process.env.NODE_ENV === 'production' 
-                       ? 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
-                       : 'http://localhost:3000')
+    const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
     
     try {
       const loginUrl = new URL('/auth/login', shellBase)
@@ -244,8 +241,31 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
  * - Validates authentication token and redirects to Shell login if invalid
  * - NEVER crashes - all errors handled gracefully
  */
+/**
+ * Normalize path by removing duplicate consecutive segments (e.g. /hrms/hrms → /hrms)
+ * Prevents 404 when Shell or client navigates to .../hrms/hrms
+ */
+function normalizeDuplicatePath(pathname: string): string | null {
+  const segments = pathname.replace(/\/$/, '').split('/').filter(Boolean)
+  const deduped: string[] = []
+  for (const seg of segments) {
+    if (deduped.length > 0 && deduped[deduped.length - 1] === seg) continue
+    deduped.push(seg)
+  }
+  const normalized = deduped.length ? '/' + deduped.join('/') + (pathname.endsWith('/') ? '/' : '') : '/'
+  return normalized !== pathname ? normalized : null
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Fix duplicate path segments (e.g. /hrms/hrms → /hrms) to prevent 404 on RSC/dashboard
+  const normalizedPath = normalizeDuplicatePath(pathname)
+  if (normalizedPath) {
+    const url = request.nextUrl.clone()
+    url.pathname = normalizedPath
+    return NextResponse.redirect(url, 307)
+  }
   
   // CRITICAL: Early return for static files and assets
   // This prevents middleware from running on files that don't need auth

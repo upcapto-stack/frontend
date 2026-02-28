@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
@@ -143,19 +143,11 @@ export default function UnifiedRosterPage() {
     leaves?: Array<{ type: string; count: number }>
   } | null>(null)
   const [rosterSettings, setRosterSettings] = useState<Record<string, { minimumRequired: number; maximumAllowed: number }>>({})
+  const storesRef = useRef<Store[]>([])
+  useEffect(() => { storesRef.current = stores }, [stores])
 
-  // Fetch stores and roster data
-  useEffect(() => {
-    fetchStores()
-    fetchRoster()
-    fetchRosterSettings()
-    if (screen === 'calendar') {
-      fetchWeeklyRoster()
-    }
-  }, [selectedDate, selectedStoreId, screen])
-
-  // Fetch roster settings for all stores
-  const fetchRosterSettings = async () => {
+  // Fetch roster settings for all stores (stable)
+  const fetchRosterSettings = useCallback(async () => {
     try {
       const response = await apiClient.get('/api/roster/settings')
       const result = { success: true, data: response.data }
@@ -173,16 +165,9 @@ export default function UnifiedRosterPage() {
     } catch (error) {
       console.error('Error fetching roster settings:', error)
     }
-  }
+  }, [])
 
-  // Fetch employee profile data when employee is selected
-  useEffect(() => {
-    if (screen === 'profile' && selectedEmployee?.employeeId) {
-      fetchEmployeeProfileData(selectedEmployee.employeeId)
-    }
-  }, [screen, selectedEmployee])
-
-  const fetchStores = async () => {
+  const fetchStores = useCallback(async () => {
     try {
       setLoading(true)
       // OPTIMIZED: Use pagination for stores/branches list
@@ -248,9 +233,9 @@ export default function UnifiedRosterPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  const fetchRoster = async () => {
+  const fetchRoster = useCallback(async () => {
     try {
       setLoading(true)
       const queryParams = new URLSearchParams()
@@ -263,23 +248,35 @@ export default function UnifiedRosterPage() {
       })
       const result = { success: true, data: response.data }
       if (result.success && result.data) {
-        const roster = Array.isArray(result.data) ? result.data : (result.data.roster || [])
-        setRosterEntries(roster)
-        
-        // Transform roster entries to store team format
-        const storesWithTeam = stores.map(store => {
-          const storeRoster = roster.filter((r: RosterEntry) => r.storeId === store.id)
-          const team: Employee[] = storeRoster.map((r: RosterEntry) => ({
-            id: r.employeeId,
-            name: r.employeeName,
-            employeeId: r.employeeId,
-            shift: `${r.shiftStart} – ${r.shiftEnd}`,
-            leave: r.status === 'CANCELLED',
-            storeId: r.storeId
-          }))
-          return { ...store, team }
-        })
-        setStores(storesWithTeam)
+        const raw = result.data
+        const list: RosterEntry[] = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.roster)
+            ? raw.roster
+            : Array.isArray(raw?.data)
+              ? raw.data
+              : Array.isArray(raw?.items)
+                ? raw.items
+                : []
+        setRosterEntries(list)
+
+        // Transform roster entries to store team format (use ref for latest stores)
+        const currentStores = storesRef.current
+        if (currentStores.length > 0) {
+          const storesWithTeam = currentStores.map(store => {
+            const storeRoster = list.filter((r: RosterEntry) => r.storeId === store.id)
+            const team: Employee[] = storeRoster.map((r: RosterEntry) => ({
+              id: r.employeeId,
+              name: r.employeeName,
+              employeeId: r.employeeId,
+              shift: `${r.shiftStart} – ${r.shiftEnd}`,
+              leave: r.status === 'CANCELLED',
+              storeId: r.storeId
+            }))
+            return { ...store, team }
+          })
+          setStores(storesWithTeam)
+        }
       } else {
         // No mock data - show error message
         setRosterEntries([])
@@ -301,9 +298,9 @@ export default function UnifiedRosterPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedDate, selectedStoreId])
 
-  const fetchWeeklyRoster = async () => {
+  const fetchWeeklyRoster = useCallback(async () => {
     try {
       // Calculate start and end of current week
       const today = new Date(selectedDate)
@@ -323,10 +320,19 @@ export default function UnifiedRosterPage() {
       })
       const result = { success: true, data: response.data }
       if (result.success && result.data) {
-        const roster = Array.isArray(result.data) ? result.data : (result.data.roster || [])
+        const raw = result.data
+        const list: RosterEntry[] = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.roster)
+            ? raw.roster
+            : Array.isArray(raw?.data)
+              ? raw.data
+              : Array.isArray(raw?.items)
+                ? raw.items
+                : []
         // Group by date
         const grouped: Record<string, RosterEntry[]> = {}
-        roster.forEach((r: RosterEntry) => {
+        list.forEach((r: RosterEntry) => {
           if (!grouped[r.date]) grouped[r.date] = []
           grouped[r.date].push(r)
         })
@@ -336,9 +342,9 @@ export default function UnifiedRosterPage() {
       console.error('Error fetching weekly roster:', error)
       setWeeklyRoster({})
     }
-  }
+  }, [selectedDate, selectedStoreId])
 
-  const fetchEmployeeProfileData = async (employeeId: string) => {
+  const fetchEmployeeProfileData = useCallback(async (employeeId: string) => {
     try {
       setLoading(true)
       // Fetch attendance stats
@@ -385,7 +391,28 @@ export default function UnifiedRosterPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  // Fetch stores, settings, and weekly roster (when calendar)
+  useEffect(() => {
+    fetchStores()
+    fetchRosterSettings()
+    if (screen === 'calendar') {
+      fetchWeeklyRoster()
+    }
+  }, [selectedDate, selectedStoreId, screen, fetchStores, fetchRosterSettings, fetchWeeklyRoster])
+
+  // Fetch roster when date/store change or after stores loaded (roster maps entries to store teams)
+  useEffect(() => {
+    fetchRoster()
+  }, [selectedDate, selectedStoreId, stores.length, fetchRoster])
+
+  // Fetch employee profile data when employee is selected
+  useEffect(() => {
+    if (screen === 'profile' && selectedEmployee?.employeeId) {
+      fetchEmployeeProfileData(selectedEmployee.employeeId)
+    }
+  }, [screen, selectedEmployee, fetchEmployeeProfileData])
 
   const filteredStores = useMemo(() => {
     return stores.filter(s => {

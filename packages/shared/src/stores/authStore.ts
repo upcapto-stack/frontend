@@ -158,9 +158,12 @@ export const useAuthStore = create<AuthState>()(
           }
           
           // SECURITY: Override user.tenantId with token-derived value
+          // Normalize employee id (backend may send employee_id; we use employeeId for punch in/out)
+          const rawUser = user as unknown as Record<string, unknown>
           const secureUser: User = {
             ...user,
             tenantId: tenantInfo.tenantId,  // ✅ Token is source of truth
+            employeeId: (user.employeeId ?? rawUser?.employee_id) as string | undefined,
           }
           
           set({ 

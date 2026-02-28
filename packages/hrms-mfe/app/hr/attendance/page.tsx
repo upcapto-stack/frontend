@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { toDisplayLocation } from '@etelios/shared'
 import { 
   Clock, 
   MapPin, 
@@ -41,7 +42,13 @@ export default function AttendanceManagementPage() {
     const fetchAttendance = async () => {
       setLoading(true)
       try {
-        const { apiClient } = await import('@etelios/shared/lib/api-client')
+        const module = await import('@etelios/shared/lib/api-client')
+        const apiClient = module.default ?? module.apiClient
+        if (!apiClient?.get) {
+          console.error('apiClient not available from @etelios/shared/lib/api-client')
+          setAttendance([])
+          return
+        }
         const response = await apiClient.get('/api/attendance')
         const result = { success: true, data: response.data }
 
@@ -62,10 +69,13 @@ export default function AttendanceManagementPage() {
   }, [])
 
   const filteredAttendance = attendance.filter(record => {
-    const matchesSearch = record.employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         record.employeeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         record.location.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesStatus = filterStatus === 'all' || record.status === filterStatus
+    const name = typeof record.employeeName === 'string' ? record.employeeName : ''
+    const empId = typeof record.employeeId === 'string' ? record.employeeId : ''
+    const loc = toDisplayLocation(record.location) || (typeof record.location === 'string' ? record.location : '')
+    const term = searchTerm.toLowerCase()
+    const matchesSearch = name.toLowerCase().includes(term) || empId.toLowerCase().includes(term) || loc.toLowerCase().includes(term)
+    const statusStr = typeof record.status === 'string' ? record.status : ''
+    const matchesStatus = filterStatus === 'all' || statusStr === filterStatus
     return matchesSearch && matchesStatus
   })
 

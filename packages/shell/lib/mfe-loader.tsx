@@ -93,7 +93,7 @@ function getMFEUrl(envVar: string | undefined, moduleName: string, defaultPort: 
     console.warn(
       `⚠️  NEXT_PUBLIC_${moduleName.toUpperCase()}_MFE_URL is not set. ` +
       `Using localhost:${defaultPort} for development. ` +
-      `For production, please set the environment variable in Azure App Service configuration.`
+      `For production, please set the environment variable in your deployment configuration.`
     )
     return `http://localhost:${defaultPort}`
   }
@@ -102,7 +102,7 @@ function getMFEUrl(envVar: string | undefined, moduleName: string, defaultPort: 
   console.error(
     `❌ NEXT_PUBLIC_${moduleName.toUpperCase()}_MFE_URL is not set. ` +
     `This is required for production deployment. ` +
-    `Please configure it in Azure App Service Configuration settings.`
+    `Please configure it in your deployment environment settings.`
   )
   
   // Return empty string to prevent loading from wrong URL

@@ -22,10 +22,7 @@ function getShellLoginUrlSafe(request: NextRequest): string {
     return getShellLoginUrl(request.url)
   } catch (error) {
     console.error('❌ Error getting Shell login URL:', error)
-    const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 
-                     (process.env.NODE_ENV === 'production' 
-                       ? 'https://etelios-shell-appservice-ewgde3dpewhubzhs.centralindia-01.azurewebsites.net'
-                       : 'http://localhost:3000')
+    const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
     
     try {
       const loginUrl = new URL('/auth/login', shellBase)

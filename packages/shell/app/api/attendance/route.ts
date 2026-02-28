@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
 
-// API Configuration
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
-const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
+export const dynamic = 'force-dynamic'
+
+const API_BASE_URL = getBackendApiBaseUrl()
+const BACKEND_API_URL = getBackendApiUrl()
 const HR_API_URL = `${BACKEND_API_URL}/hr`
 
 // GET /api/attendance - Get attendance data
@@ -10,25 +12,37 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const employeeId = searchParams.get('employeeId')
-    const startDate = searchParams.get('startDate')
-    const endDate = searchParams.get('endDate')
+    const date = searchParams.get('date')
+    const startDate = searchParams.get('startDate') || date
+    const endDate = searchParams.get('endDate') || date
     const month = searchParams.get('month')
     const year = searchParams.get('year')
 
-    // Build query parameters
+    // Build query parameters (camelCase; backend may expect employeeId or employee_id)
     const params = new URLSearchParams()
     if (employeeId) params.append('employeeId', employeeId)
+    if (date) params.append('date', date)
     if (startDate) params.append('startDate', startDate)
     if (endDate) params.append('endDate', endDate)
     if (month) params.append('month', month)
     if (year) params.append('year', year)
+    const paramsSnake = new URLSearchParams()
+    if (employeeId) paramsSnake.append('employee_id', employeeId)
+    if (date) paramsSnake.append('date', date)
+    if (startDate) paramsSnake.append('start_date', startDate)
+    if (endDate) paramsSnake.append('end_date', endDate)
+    if (month) paramsSnake.append('month', month)
+    if (year) paramsSnake.append('year', year)
 
     // Try to fetch attendance from backend API
     const possibleEndpoints = [
       `${HR_API_URL}/attendance?${params.toString()}`,
+      `${HR_API_URL}/attendance?${paramsSnake.toString()}`,
       `${BACKEND_API_URL}/hr/attendance?${params.toString()}`,
+      `${BACKEND_API_URL}/hr/attendance?${paramsSnake.toString()}`,
       `${API_BASE_URL}/api/hr/attendance?${params.toString()}`,
       `${BACKEND_API_URL}/attendance?${params.toString()}`,
+      `${BACKEND_API_URL}/attendance?${paramsSnake.toString()}`,
       `${API_BASE_URL}/api/attendance?${params.toString()}`
     ]
 
@@ -48,7 +62,8 @@ export async function GET(request: NextRequest) {
             })
           },
           credentials: 'include',
-          signal: AbortSignal.timeout(10000)
+          signal: AbortSignal.timeout(10000),
+          cache: 'no-store'
         })
 
         if (response.ok) {
@@ -92,6 +107,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
+    const bodyKeys = Object.keys(body || {})
+    console.log('[Shell POST /api/attendance] Request body keys:', bodyKeys)
 
     // Handle different request formats (check-in/check-out vs standard attendance)
     const isCheckInOut = body.type === 'check-in' || body.type === 'check-out'
@@ -184,6 +201,11 @@ export async function POST(request: NextRequest) {
     // Standard attendance format
     // Validate required fields
     if (!body.employeeId || !body.date) {
+      console.warn('[Shell POST /api/attendance] Validation failed: missing required fields', {
+        hasEmployeeId: !!body.employeeId,
+        hasDate: !!body.date,
+        bodyKeys
+      })
       return NextResponse.json(
         { 
           success: false, 
@@ -233,6 +255,12 @@ export async function POST(request: NextRequest) {
           }, { status: 201 })
         } else {
           const errorData = await response.json().catch(() => ({}))
+          console.warn('[Shell POST /api/attendance] Backend returned non-OK:', {
+            status: response.status,
+            error: errorData.error,
+            message: errorData.message,
+            errors: errorData.errors
+          })
           if (errorData.error || errorData.message) {
             return NextResponse.json(
               { 
@@ -252,7 +280,7 @@ export async function POST(request: NextRequest) {
     }
 
     // All backend endpoints failed - return error
-    console.error(`All backend endpoints failed for attendance marking. Last error:`, lastError?.message)
+    console.error('[Shell POST /api/attendance] All backend endpoints failed. Last error:', lastError?.message)
     return NextResponse.json(
       { 
         success: false, 

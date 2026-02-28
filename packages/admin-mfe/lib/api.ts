@@ -50,9 +50,16 @@ class ApiClient {
       ? (localStorage.getItem('auth-token') || localStorage.getItem('access_token'))
       : null
     
-    // If URL is relative (starts with /), use it as is (for Admin MFE's own API routes)
-    // Otherwise, prepend adminURL for backend API calls
-    const fullUrl = url.startsWith('/') ? url : `${this.adminURL}${url.startsWith('/') ? url : `/${url}`}`
+    // If URL is already absolute (http/https), use as-is. If relative (starts with /), use as-is (Admin MFE's API routes).
+    // Otherwise prepend adminURL for backend paths like "system/health".
+    let fullUrl: string
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      fullUrl = url
+    } else if (url.startsWith('/')) {
+      fullUrl = url
+    } else {
+      fullUrl = `${this.adminURL}${url.startsWith('/') ? url : `/${url}`}`
+    }
     
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -210,9 +217,9 @@ class ApiClient {
     return this.request(`/api/analytics?timeRange=${timeRange}`)
   }
 
-  // System Health
+  // System Health (via Admin MFE proxy to avoid double-URL and CORS)
   async getSystemHealth() {
-    return this.request(`${this.adminURL}/system/health`)
+    return this.request('/api/system/health')
   }
 
   // Billing

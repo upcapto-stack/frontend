@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Save, X, CheckCircle, XCircle, Clock, MapPin, User, Building, Calendar } from 'lucide-react'
+import { toDisplayTime, toDisplayLocation } from '@etelios/shared'
 
 export default function AttendanceEditPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -65,16 +66,16 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
             },
             date: data.date || '',
             status: data.status || '',
-            checkIn: data.checkIn || '',
-            checkOut: data.checkOut || '',
+            checkIn: toDisplayTime(data.checkIn) || (typeof data.checkIn === 'string' ? data.checkIn : ''),
+            checkOut: toDisplayTime(data.checkOut) || (typeof data.checkOut === 'string' ? data.checkOut : ''),
             totalHours: data.totalHours?.toString() || '',
             breakStart: data.breakStart || '',
             breakEnd: data.breakEnd || '',
             totalBreakTime: data.totalBreakTime?.toString() || '',
             overtimeHours: data.overtimeHours?.toString() || data.overtime?.toString() || '',
             overtimeReason: data.overtimeReason || '',
-            checkInLocation: data.checkInLocation || data.location || '',
-            checkOutLocation: data.checkOutLocation || data.location || '',
+            checkInLocation: toDisplayLocation(data.checkInLocation ?? data.location) || (typeof (data.checkInLocation ?? data.location) === 'string' ? (data.checkInLocation ?? data.location) : ''),
+            checkOutLocation: toDisplayLocation(data.checkOutLocation ?? data.location) || (typeof (data.checkOutLocation ?? data.location) === 'string' ? (data.checkOutLocation ?? data.location) : ''),
             hrComments: data.hrComments || ''
           })
         } else {
@@ -214,7 +215,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
                   <Label htmlFor="checkIn">Check In</Label>
                   <Input
                     id="checkIn"
-                    value={attendance.checkIn}
+                    value={typeof attendance.checkIn === 'string' ? attendance.checkIn : (toDisplayTime(attendance.checkIn) || '')}
                     onChange={(e) => handleInputChange('checkIn', e.target.value)}
                   />
                 </div>
@@ -222,7 +223,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
                   <Label htmlFor="checkOut">Check Out</Label>
                   <Input
                     id="checkOut"
-                    value={attendance.checkOut}
+                    value={typeof attendance.checkOut === 'string' ? attendance.checkOut : (toDisplayTime(attendance.checkOut) || '')}
                     onChange={(e) => handleInputChange('checkOut', e.target.value)}
                   />
                 </div>

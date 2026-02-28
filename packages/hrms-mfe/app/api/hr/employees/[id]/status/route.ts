@@ -1,36 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getHrApiUrl } from '@/lib/api-config-helper'
-import { getAuthHeader } from '@/lib/api-route-helpers'
+import { getAuthHeader, validateTenantHeader } from '@/lib/api-route-helpers'
 
 // API Configuration - Helper function called at runtime (not module level)
 
 /**
  * PATCH /api/hr/employees/[id]/status - Update employee status
- * Proxies to backend API
+ * Proxies to backend API (requires X-Tenant-Id from client)
  */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const tenantError = validateTenantHeader(request)
+  if (tenantError) return tenantError
+
   try {
     const { id } = await params
     const body = await request.json()
     
-    // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
-    
-    // Use helper function to get auth header from headers or cookies
     const authHeader = getAuthHeader(request)
+    const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || ''
     
     console.log(`[API Proxy] PATCH ${HR_API_URL}/employees/${id}/status`)
     console.log(`[API Proxy] Request body:`, JSON.stringify(body, null, 2))
     console.log(`[API Proxy] Auth header:`, authHeader ? 'Present' : 'Missing')
+    console.log(`[API Proxy] X-Tenant-Id:`, tenantId ? 'Present' : 'Missing')
     
     const response = await fetch(`${HR_API_URL}/employees/${id}/status`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
         ...(authHeader ? { 'Authorization': authHeader } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       body: JSON.stringify(body),
     })

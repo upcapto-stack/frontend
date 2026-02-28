@@ -9,6 +9,7 @@ import { useState, useEffect } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Calendar, Clock, LogIn, LogOut, Coffee, TrendingUp, MapPin } from 'lucide-react'
 import { workforceApi } from '@/lib/api/workforceApi'
+import { toDisplayTime } from '@etelios/shared'
 import type { User } from '@/lib/rbac'
 
 interface AttendanceWidgetProps {
@@ -108,8 +109,11 @@ export default function AttendanceWidget({ user }: AttendanceWidgetProps) {
         let totalHours = 0
         presentDays.forEach(record => {
           if (record.checkIn && record.checkOut) {
-            const checkInTime = new Date(`${record.date}T${record.checkIn}`)
-            const checkOutTime = new Date(`${record.date}T${record.checkOut}`)
+            const ci = toDisplayTime(record.checkIn) || ''
+            const co = toDisplayTime(record.checkOut) || ''
+            if (!ci || !co) return
+            const checkInTime = new Date(`${record.date}T${ci}`)
+            const checkOutTime = new Date(`${record.date}T${co}`)
             const diff = checkOutTime.getTime() - checkInTime.getTime()
             let hours = diff / (1000 * 60 * 60)
             if (record.totalBreakTime) {
@@ -263,10 +267,16 @@ export default function AttendanceWidget({ user }: AttendanceWidgetProps) {
               // Calculate total working hours (before breaks)
               let totalHours = 0
               if (record.checkIn && record.checkOut) {
-                const checkInTime = new Date(`${record.date}T${record.checkIn}`)
-                const checkOutTime = new Date(`${record.date}T${record.checkOut}`)
-                const diff = checkOutTime.getTime() - checkInTime.getTime()
-                totalHours = diff / (1000 * 60 * 60)
+                const ci = toDisplayTime(record.checkIn) || ''
+                const co = toDisplayTime(record.checkOut) || ''
+                if (ci && co) {
+                  const checkInTime = new Date(`${record.date}T${ci}`)
+                  const checkOutTime = new Date(`${record.date}T${co}`)
+                  if (!Number.isNaN(checkInTime.getTime()) && !Number.isNaN(checkOutTime.getTime())) {
+                    const diff = checkOutTime.getTime() - checkInTime.getTime()
+                    totalHours = diff / (1000 * 60 * 60)
+                  }
+                }
               } else if (record.workingHours) {
                 totalHours = record.workingHours
               }
@@ -299,13 +309,13 @@ export default function AttendanceWidget({ user }: AttendanceWidgetProps) {
                         {record.checkIn && (
                           <div className="flex items-center gap-0.5 sm:gap-1 text-gray-600 dark:text-gray-400">
                             <LogIn className="h-2 w-2 sm:h-2.5 sm:w-2.5 md:h-3 md:w-3 flex-shrink-0" />
-                            <span className="font-medium">{record.checkIn}</span>
+                            <span className="font-medium">{toDisplayTime(record.checkIn) || '--'}</span>
                           </div>
                         )}
                         {record.checkOut && (
                           <div className="flex items-center gap-0.5 sm:gap-1 text-gray-600 dark:text-gray-400">
                             <LogOut className="h-2 w-2 sm:h-2.5 sm:w-2.5 md:h-3 md:w-3 flex-shrink-0" />
-                            <span className="font-medium">{record.checkOut}</span>
+                            <span className="font-medium">{toDisplayTime(record.checkOut) || '--'}</span>
                           </div>
                         )}
                       </div>

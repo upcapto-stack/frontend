@@ -18,7 +18,8 @@ import {
   updateStatutoryInfo, 
   uploadDocument, 
   assignRole, 
-  updateEmployeeStatus 
+  updateEmployeeStatus,
+  resolveEmployeeBackendId
 } from '@/lib/services/onboarding-api'
 
 export default function OnboardingStep5Page() {
@@ -174,6 +175,17 @@ export default function OnboardingStep5Page() {
     }
 
     setIsSubmitting(true)
+
+    // Helper: backend often expects MongoDB _id in URLs; prefer id/_id over employee_id (EMP-*) for subsequent API calls
+    const getBackendEmployeeId = (data: any): string | null => {
+      if (!data) return null
+      const d = data.data ?? data
+      const id = d.id ?? d._id ?? d.employeeId ?? d.employee_id
+      if (id) return String(id)
+      const user = d.user ?? data.user
+      if (user) return String(user.id ?? user._id ?? user.employeeId ?? user.employee_id ?? '')
+      return null
+    }
 
     // Enhanced error tracking with detailed debugging
     const debugInfo: any = {
@@ -339,15 +351,13 @@ export default function OnboardingStep5Page() {
             alert(`❌ Registration Failed\n\n${errorMsg}\n\nPlease check the information and try again, or contact support if the issue persists.`)
           } else {
             console.log('✅ Registration successful:', registerResult.data)
-            
-            // Check if registration already created employee record
-            // If backend returns employee ID/data, it means employee was already created
-            if (registerResult.data?.id || registerResult.data?.employeeId || registerResult.data?.employee_id) {
-              const registeredEmployeeId = registerResult.data.id || registerResult.data.employeeId || registerResult.data.employee_id
-              console.log('ℹ️ Registration already created employee record:', registeredEmployeeId)
+            // Prefer backend id/_id (MongoDB) for subsequent API calls; backend routes often expect _id in URL
+            const registeredEmployeeId = getBackendEmployeeId(registerResult) ?? registerResult.data?.id ?? registerResult.data?._id ?? registerResult.data?.employeeId ?? registerResult.data?.employee_id
+            if (registeredEmployeeId) {
+              console.log('ℹ️ Registration created employee record; using backend id for subsequent calls:', registeredEmployeeId)
               debugInfo.skipEmployeeCreation = true
               debugInfo.skipReason = 'Employee already created during registration'
-              debugInfo.actualEmployeeId = registeredEmployeeId
+              debugInfo.actualEmployeeId = String(registeredEmployeeId)
               warnings.push('Employee was already created during registration. Skipping duplicate employee creation.')
             }
           }
@@ -452,11 +462,11 @@ export default function OnboardingStep5Page() {
             })
           } else {
             console.log('✅ Employee created successfully:', createResult.data)
-            // Update employeeId if backend returned a different ID
-            if (createResult.data?.id || createResult.data?.employeeId) {
-              const backendEmployeeId = createResult.data.id || createResult.data.employeeId
-              console.log(`ℹ️ Backend returned employee ID: ${backendEmployeeId}`)
-              debugInfo.actualEmployeeId = backendEmployeeId
+            // Prefer backend id/_id (MongoDB) for status/assign-role/statutory calls
+            const backendEmployeeId = getBackendEmployeeId(createResult) ?? createResult.data?.id ?? createResult.data?._id ?? createResult.data?.employeeId ?? createResult.data?.employee_id
+            if (backendEmployeeId) {
+              console.log(`ℹ️ Using backend employee id for subsequent calls: ${backendEmployeeId}`)
+              debugInfo.actualEmployeeId = String(backendEmployeeId)
             }
           }
         } catch (error: any) {
@@ -493,6 +503,20 @@ export default function OnboardingStep5Page() {
           hasWorkDetails: !!onboardingData.workDetails
         }
         errors.push('Employee creation skipped: Missing required data')
+      }
+
+      // Resolve EMP-* to backend _id so status/assign-role/statutory don't get 404
+      const rawId = debugInfo.actualEmployeeId || employeeId
+      if (rawId && /^EMP-/i.test(String(rawId).trim())) {
+        try {
+          const resolvedId = await resolveEmployeeBackendId(rawId)
+          if (resolvedId && resolvedId !== rawId) {
+            debugInfo.actualEmployeeId = resolvedId
+            console.log('ℹ️ Resolved employee id for API calls:', rawId, '→', resolvedId)
+          }
+        } catch (e) {
+          console.warn('⚠️ Could not resolve employee id, will use', rawId, e)
+        }
       }
 
       // Step 3: Update statutory info (UAN, ESI, Bank details, etc.)

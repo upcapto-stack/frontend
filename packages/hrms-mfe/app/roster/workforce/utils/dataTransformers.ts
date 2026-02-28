@@ -90,6 +90,10 @@ export function transformBackendDataToRoster(
   stores: BackendStore[],
   rosterEntries: BackendRosterEntry[]
 ): RosterData {
+  const safeEmployees = Array.isArray(employees) ? employees : []
+  const safeStores = Array.isArray(stores) ? stores : []
+  const safeRosterEntries = Array.isArray(rosterEntries) ? rosterEntries : []
+
   const roster: RosterData = {
     retail: [],
     office: [],
@@ -105,7 +109,7 @@ export function transformBackendDataToRoster(
     lab: [],
   }
 
-  stores.forEach((store) => {
+  safeStores.forEach((store) => {
     const env = getEnvironmentFromStoreType(store.type, store.name || store.storeName)
     storesByEnv[env].push(store)
   })
@@ -120,12 +124,12 @@ export function transformBackendDataToRoster(
       const managerName = store.manager?.name || store.managerName || 'Manager'
 
       // Get employees for this store from roster entries
-      const storeRosterEntries = rosterEntries.filter((r) => r.storeId === storeId)
+      const storeRosterEntries = safeRosterEntries.filter((r) => r.storeId === storeId)
       
       // Get employees assigned to this store
       const storeEmployees: Employee[] = storeRosterEntries.map((entry) => {
         // Find employee details
-        const employee = employees.find(
+        const employee = safeEmployees.find(
           (e) => e.id === entry.employeeId || e.employeeId === entry.employeeId
         )
 
@@ -170,7 +174,7 @@ export function transformBackendDataToRoster(
 
       // If no roster entries, try to get employees directly assigned to store
       if (storeEmployees.length === 0) {
-        const directEmployees = employees.filter(
+        const directEmployees = safeEmployees.filter(
           (e) => e.storeId === storeId || e.branchId === storeId
         )
         

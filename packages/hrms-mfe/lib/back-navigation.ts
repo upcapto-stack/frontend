@@ -38,29 +38,7 @@ function getShellUrl(): string {
     }
   }
 
-  // For Azure deployments, try to construct shell URL from current hostname
   const currentHost = window.location.hostname
-  if (currentHost.includes('azurewebsites.net')) {
-    // Extract the app service name pattern and construct shell URL
-    // Example: etelios-hrms-appservice-xxx -> etelios-shell-appservice-xxx
-    const hostParts = currentHost.split('.')
-    if (hostParts.length > 0) {
-      const appServiceName = hostParts[0]
-      // Replace microservice name with 'shell' in the app service name
-      const shellAppServiceName = appServiceName
-        .replace(/hrms-mfe|hrms|financial-mfe|financial|crm-mfe|crm|inventory-mfe|inventory|sales-mfe|sales|admin-mfe|admin/, 'shell')
-        .replace(/-mfe-appservice/, '-appservice')
-        .replace(/-appservice-appservice/, '-appservice')
-      
-      // If the name changed, construct new URL
-      if (shellAppServiceName !== appServiceName) {
-        const region = hostParts.length > 1 ? hostParts[1] : 'centralindia-01'
-        return `https://${shellAppServiceName}.${region}.azurewebsites.net`
-      }
-    }
-  }
-
-  // Fallback: try to detect from current origin pattern
   // For local development
   if (currentHost.includes('localhost') || currentHost.includes('127.0.0.1')) {
     return window.location.origin.replace(/:\d+$/, ':3000')
@@ -148,11 +126,9 @@ function isShellUrl(url: string): boolean {
       }
     }
     
-    // Check if URL is from shell based on Azure hostname pattern
-    if (urlObj.hostname.includes('azurewebsites.net')) {
-      if (urlObj.hostname.includes('shell')) {
-        return true
-      }
+    // Check if URL is from shell (hostname contains 'shell' - works for any deployment)
+    if (urlObj.hostname.includes('shell')) {
+      return true
     }
     
     // Check if pathname indicates shell routes
@@ -264,27 +240,14 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
   try {
     const currentHost = window.location.hostname
     
-    // For Azure deployments, try to construct shell URL
-    if (currentHost.includes('azurewebsites.net')) {
-      const hostParts = currentHost.split('.')
-      if (hostParts.length > 0) {
-        const appServiceName = hostParts[0]
-        const shellAppServiceName = appServiceName
-          .replace(/hrms-mfe|hrms|financial-mfe|financial|crm-mfe|crm|inventory-mfe|inventory|sales-mfe|sales|admin-mfe|admin/, 'shell')
-          .replace(/-mfe-appservice/, '-appservice')
-          .replace(/-appservice-appservice/, '-appservice')
-        
-        if (shellAppServiceName !== appServiceName) {
-          const region = hostParts.length > 1 ? hostParts[1] : 'centralindia-01'
-          const fallbackShellUrl = `https://${shellAppServiceName}.${region}.azurewebsites.net`
-          const dashboardUrl = getDashboardUrl(fallbackShellUrl)
-          // Don't log URLs to prevent exposing sensitive environment variables
-          window.location.href = dashboardUrl
-          return
-        }
-      }
+    // Use env-based shell URL (works for AWS, Azure, or any deployment)
+    const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
+    if (shellUrl && (shellUrl.startsWith('http://') || shellUrl.startsWith('https://'))) {
+      const dashboardUrl = getDashboardUrl(shellUrl.replace(/\/$/, ''))
+      window.location.href = dashboardUrl
+      return
     }
-    
+
     // For localhost, try port 3000
     if (currentHost.includes('localhost') || currentHost.includes('127.0.0.1')) {
       const fallbackShellUrl = window.location.origin.replace(/:\d+$/, ':3000')

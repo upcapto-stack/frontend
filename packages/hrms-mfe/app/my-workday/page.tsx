@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import AppLayout from '@/components/AppLayout'
-import { apiClient } from '@etelios/shared'
+import { apiClient, toDisplayTime, toDisplayLocation } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -51,6 +51,8 @@ interface AttendanceRecord {
   status: 'Present' | 'Absent' | 'Late' | 'On Leave' | 'Half Day'
   location?: string
   approved: boolean
+  /** From API when available (Attendance Status API v2) */
+  isClockedIn?: boolean
 }
 
 interface TimeEntry {
@@ -163,24 +165,86 @@ export default function MyWorkdayPage() {
     }
   }
 
+  /**
+   * Fetch today's attendance for button state (industry standard).
+   * Step 1: Try GET /api/attendance/today?employeeId= (single record: clockIn, clockOut, status).
+   * Step 2: If no /today or empty, fallback to GET /api/attendance?date=&employeeId= and use first record.
+   */
   const fetchTodayAttendance = async (empId: string, date: string) => {
     try {
-      const response = await apiClient.get('/api/attendance', {
-        params: { date, employeeId: empId }
-      })
-      const result = response.data
-      const data = Array.isArray(result) ? result : (result?.data || [])
-      if (data.length > 0) {
-        setTodayAttendance(data[0])
+      // Prefer dedicated today endpoint
+      let record: AttendanceRecord | null = null
+      try {
+        const todayRes = await apiClient.get('/api/attendance/today', {
+          params: { employeeId: empId }
+        })
+        const todayData = todayRes.data?.data ?? todayRes.data
+        if (todayData) {
+          // Normalize: use API isClockedIn when present (Attendance Status API v2), else derive from checkIn/checkOut
+          const clockIn = todayData.clockIn ?? todayData.checkIn
+          const clockOut = todayData.clockOut ?? todayData.checkOut
+          const isClockedIn =
+            typeof todayData.isClockedIn === 'boolean' ? todayData.isClockedIn : !!(clockIn && !clockOut)
+          const checkInStr = toDisplayTime(clockIn) || undefined
+          const checkOutStr = toDisplayTime(clockOut) || undefined
+          const locationStr = toDisplayLocation(todayData.location) || undefined
+          record = {
+            id: todayData.id ?? todayData._id ?? '',
+            employeeId: todayData.employeeId ?? empId,
+            date: todayData.date ?? date,
+            checkIn: checkInStr,
+            checkOut: checkOutStr,
+            totalHours: todayData.totalHours,
+            status: (todayData.status === 'CLOCKED_IN' || isClockedIn ? 'Present' : todayData.status) ?? 'Present',
+            location: locationStr ?? (typeof todayData.location === 'string' ? todayData.location : undefined),
+            approved: todayData.approved ?? false,
+            isClockedIn
+          }
+        }
+      } catch {
+        // Fallback: list by date
       }
+      if (!record) {
+        const response = await apiClient.get('/api/attendance', {
+          params: { date, employeeId: empId }
+        })
+        const result = response.data
+        const data = Array.isArray(result) ? result : (result?.data || [])
+        if (data.length > 0) {
+          const raw = data[0] as Record<string, unknown>
+          const rCheckIn = raw.checkIn ?? raw.check_in ?? raw.clockIn
+          const rCheckOut = raw.checkOut ?? raw.check_out ?? raw.clockOut
+          record = {
+            ...raw,
+            id: raw.id ?? raw._id ?? '',
+            checkIn: toDisplayTime(rCheckIn) || undefined,
+            checkOut: toDisplayTime(rCheckOut) || undefined,
+            location: toDisplayLocation(raw.location) || (typeof raw.location === 'string' ? raw.location : undefined),
+          } as AttendanceRecord
+        }
+      }
+      // If we got record from /today but missing id (needed for clock-out), fetch from list to get id
+      if (record && !record.id) {
+        try {
+          const listRes = await apiClient.get('/api/attendance', { params: { date, employeeId: empId } })
+          const listData = Array.isArray(listRes.data) ? listRes.data : (listRes.data?.data || [])
+          if (listData.length > 0 && listData[0].id) {
+            record = { ...record, id: listData[0].id }
+          }
+        } catch {
+          // keep record as-is
+        }
+      }
+      setTodayAttendance(record)
     } catch (error) {
       console.error('Error fetching attendance:', error)
+      setTodayAttendance(null)
     }
   }
 
   const fetchTodayTimeEntries = async (empId: string, date: string) => {
     try {
-      const response = await apiClient.get('/api/time-tracking', {
+      const response = await apiClient.get('/api/hr/time-tracking', {
         params: { employeeId: empId, date }
       })
       const result = response.data
@@ -218,7 +282,7 @@ export default function MyWorkdayPage() {
       weekStart.setDate(weekStart.getDate() - weekStart.getDay())
       const weekStartStr = weekStart.toISOString().split('T')[0]
       
-      const timeResponse = await apiClient.get('/api/time-tracking', {
+      const timeResponse = await apiClient.get('/api/hr/time-tracking', {
         params: { employeeId: empId, startDate: weekStartStr }
       })
       const timeResult = timeResponse.data
@@ -306,7 +370,7 @@ export default function MyWorkdayPage() {
       
       // Stop any active timers first
       if (activeTimer) {
-        await apiClient.post(`/api/time-tracking/${activeTimer.id}/stop`, {})
+        await apiClient.post(`/api/hr/time-tracking/${activeTimer.id}/stop`, {})
       }
 
       const response = await apiClient.put(`/api/attendance/${todayAttendance.id}`, {
@@ -334,7 +398,7 @@ export default function MyWorkdayPage() {
         await jtsClient.startTimer(taskId)
       } else {
         // Start general time tracking
-        await apiClient.post('/api/time-tracking/start', {
+        await apiClient.post('/api/hr/time-tracking/start', {
           employeeId,
           projectName: 'General Work',
           task: 'Daily Tasks'
@@ -350,7 +414,7 @@ export default function MyWorkdayPage() {
     if (!activeTimer || !employeeId) return
 
     try {
-      await apiClient.post(`/api/time-tracking/${activeTimer.id}/stop`, {})
+      await apiClient.post(`/api/hr/time-tracking/${activeTimer.id}/stop`, {})
       await fetchTodayTimeEntries(employeeId, new Date().toISOString().split('T')[0])
     } catch (error) {
       console.error('Error stopping timer:', error)
@@ -370,8 +434,12 @@ export default function MyWorkdayPage() {
     })
   }
 
+  // Use isClockedIn from API when present (Attendance Status API v2), else derive from checkIn/checkOut
   const canCheckIn = !todayAttendance?.checkIn
-  const canCheckOut = todayAttendance?.checkIn && !todayAttendance?.checkOut
+  const canCheckOut =
+    typeof todayAttendance?.isClockedIn === 'boolean'
+      ? todayAttendance.isClockedIn
+      : !!(todayAttendance?.checkIn && !todayAttendance?.checkOut)
 
   return (
     <AppLayout>
@@ -416,7 +484,7 @@ export default function MyWorkdayPage() {
                     <div className="flex items-center gap-2">
                       <LogIn className="w-4 h-4 text-green-600" />
                       <span className="text-gray-700 dark:text-gray-300">
-                        Checked In: {todayAttendance.checkIn}
+                        Checked In: {toDisplayTime(todayAttendance.checkIn) || '-'}
                       </span>
                     </div>
                   )}
@@ -424,7 +492,7 @@ export default function MyWorkdayPage() {
                     <div className="flex items-center gap-2">
                       <LogOut className="w-4 h-4 text-orange-600" />
                       <span className="text-gray-700 dark:text-gray-300">
-                        Checked Out: {todayAttendance.checkOut}
+                        Checked Out: {toDisplayTime(todayAttendance.checkOut) || '-'}
                       </span>
                     </div>
                   )}
@@ -678,13 +746,13 @@ export default function MyWorkdayPage() {
                         {todayAttendance.checkIn && (
                           <div>
                             <p className="text-sm text-gray-600 dark:text-gray-400">Check In</p>
-                            <p className="font-medium text-gray-900 dark:text-white">{todayAttendance.checkIn}</p>
+                            <p className="font-medium text-gray-900 dark:text-white">{toDisplayTime(todayAttendance.checkIn) || '-'}</p>
                           </div>
                         )}
                         {todayAttendance.checkOut && (
                           <div>
                             <p className="text-sm text-gray-600 dark:text-gray-400">Check Out</p>
-                            <p className="font-medium text-gray-900 dark:text-white">{todayAttendance.checkOut}</p>
+                            <p className="font-medium text-gray-900 dark:text-white">{toDisplayTime(todayAttendance.checkOut) || '-'}</p>
                           </div>
                         )}
                         {todayAttendance.totalHours && (
@@ -696,7 +764,7 @@ export default function MyWorkdayPage() {
                         {todayAttendance.location && (
                           <div className="col-span-2">
                             <p className="text-sm text-gray-600 dark:text-gray-400">Location</p>
-                            <p className="font-medium text-gray-900 dark:text-white">{todayAttendance.location}</p>
+                            <p className="font-medium text-gray-900 dark:text-white">{toDisplayLocation(todayAttendance.location) || (typeof todayAttendance.location === 'string' ? todayAttendance.location : '') || '-'}</p>
                           </div>
                         )}
                       </div>

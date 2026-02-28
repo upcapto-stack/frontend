@@ -79,3 +79,6 @@ export {
 export type { TenantInfo } from './lib/tenant-resolver';
 export { TenantProvider, useTenantContext, useTenantId, useTenantIdSafe } from './contexts/TenantContext';
 
+// Attendance display (safe string from API objects e.g. { time, location, selfie })
+export { toDisplayTime, toDisplayLocation, safeAttendanceDisplay } from './lib/format-attendance';
+

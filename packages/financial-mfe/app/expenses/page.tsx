@@ -89,7 +89,7 @@ function handleBackToShell(referrerKey: string = 'shell_referrer'): void {
       if (referrerUrl.hostname.includes('shell') || 
           referrerUrl.pathname.includes('tenant-admin') ||
           (!window.location.hostname.includes(referrerUrl.hostname) && 
-           (referrerUrl.hostname.includes('localhost') || referrerUrl.hostname.includes('azurewebsites')))) {
+           (referrerUrl.hostname.includes('localhost') || referrerUrl.hostname.includes('shell')))) {
         window.location.href = document.referrer
         return
       }

@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  reactStrictMode: true,
   // Production optimizations - only use standalone in production
   ...(process.env.NODE_ENV === 'production' && { output: 'standalone' }),
   compress: true,

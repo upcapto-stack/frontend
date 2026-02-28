@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const [rosterResult, attendanceResult, timeTrackingResult] = await Promise.all([
       safeFetch(`/api/roster?date=${date}&employeeId=${employeeId}`),
       safeFetch(`/api/attendance?date=${date}&employeeId=${employeeId}`),
-      safeFetch(`/api/time-tracking?employeeId=${employeeId}&date=${date}`)
+      safeFetch(`/api/hr/time-tracking?employeeId=${employeeId}&date=${date}`)
     ])
 
     // Combine results
@@ -118,12 +118,12 @@ export async function POST(request: NextRequest) {
           const attendanceId = attendanceResult.data[0].id
 
           // Stop active timers
-          const timeResult = await safeFetch(`/api/time-tracking?employeeId=${employeeId}&date=${date}`)
+          const timeResult = await safeFetch(`/api/hr/time-tracking?employeeId=${employeeId}&date=${date}`)
           if (timeResult.success && timeResult.data) {
             const entries = Array.isArray(timeResult.data) ? timeResult.data : timeResult.data.data || []
             const activeTimers = entries.filter((e: any) => e.status === 'running')
             for (const timer of activeTimers) {
-              await safeFetch(`/api/time-tracking/${timer.id}/stop`, { method: 'POST' })
+              await safeFetch(`/api/hr/time-tracking/${timer.id}/stop`, { method: 'POST' })
             }
           }
 
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        result = await safeFetch('/api/time-tracking/start', {
+        result = await safeFetch('/api/hr/time-tracking/start', {
           method: 'POST',
           body: JSON.stringify({
             employeeId,
@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           )
         }
-        result = await safeFetch(`/api/time-tracking/${data.timerId}/stop`, {
+        result = await safeFetch(`/api/hr/time-tracking/${data.timerId}/stop`, {
           method: 'POST'
         })
         break

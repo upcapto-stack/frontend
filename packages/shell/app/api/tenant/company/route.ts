@@ -19,6 +19,7 @@ export async function GET(request: NextRequest) {
     }
 
     const possibleEndpoints = [
+      `${BACKEND_API_URL}/tenants/company`,
       `${BACKEND_API_URL}/tenants/${tenantId}`,
       `${BACKEND_API_URL}/tenants/${tenantId}/company`,
       `${API_BASE_URL}/api/tenants/${tenantId}`
@@ -61,6 +62,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const possibleEndpoints = [
+      `${BACKEND_API_URL}/tenants/company`,
       `${BACKEND_API_URL}/tenants/${tenantId}`,
       `${BACKEND_API_URL}/tenants/${tenantId}/company`,
       `${API_BASE_URL}/api/tenants/${tenantId}`

@@ -54,25 +54,11 @@ export default function BackButton({
       }
     }
 
-    // For Azure deployments, try to construct shell URL from current hostname
-    const currentHost = window.location.hostname
-    if (currentHost.includes('azurewebsites.net')) {
-      const hostParts = currentHost.split('.')
-      if (hostParts.length > 0) {
-        const appServiceName = hostParts[0]
-        const shellAppServiceName = appServiceName
-          .replace(/financial-mfe|financial|hrms-mfe|hrms|crm-mfe|crm|inventory-mfe|inventory|sales-mfe|sales|admin-mfe|admin/, 'shell')
-          .replace(/-mfe-appservice/, '-appservice')
-          .replace(/-appservice-appservice/, '-appservice')
-        
-        if (shellAppServiceName !== appServiceName) {
-          const region = hostParts.length > 1 ? hostParts[1] : 'centralindia-01'
-          return `https://${shellAppServiceName}.${region}.azurewebsites.net`
-        }
-      }
+    const envShell = process.env.NEXT_PUBLIC_SHELL_URL
+    if (envShell && (envShell.startsWith('http://') || envShell.startsWith('https://'))) {
+      return envShell.replace(/\/$/, '')
     }
-
-    // Fallback: try to detect from current origin pattern
+    const currentHost = window.location.hostname
     if (currentHost.includes('localhost') || currentHost.includes('127.0.0.1')) {
       return window.location.origin.replace(/:\d+$/, ':3000')
     }

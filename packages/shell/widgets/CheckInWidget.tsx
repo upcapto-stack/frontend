@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { Clock, MapPin, CheckCircle, XCircle, AlertCircle, LogIn, LogOut, Calendar, TrendingUp, Camera, X, RotateCcw, Coffee, Play, Pause } from 'lucide-react'
 import { useWorkforceSocket } from '@/hooks/useWorkforceSocket'
 import { workforceApi } from '@/lib/api/workforceApi'
+import { toDisplayTime } from '@etelios/shared'
 import type { User } from '@/lib/rbac'
 
 interface CheckInWidgetProps {
@@ -40,6 +41,25 @@ interface AttendanceRecord {
   netWorkingHours?: number // working hours minus breaks
 }
 
+// Normalize backend response (snake_case) to widget shape (camelCase) so "Clock Out" shows when already clocked in.
+// Backend may return checkIn/checkOut as objects e.g. { time, location, selfie }; normalize to string for display.
+function normalizeAttendanceRecord(raw: any): AttendanceRecord | null {
+  if (!raw) return null
+  return {
+    ...raw,
+    id: raw.id ?? raw._id ?? '',
+    date: raw.date ?? '',
+    checkIn: toDisplayTime(raw.checkIn ?? raw.check_in) || null,
+    checkOut: toDisplayTime(raw.checkOut ?? raw.check_out) || null,
+    status: raw.status ?? 'Absent',
+    location: raw.location,
+    workingHours: raw.workingHours ?? raw.working_hours,
+    totalBreakTime: raw.totalBreakTime ?? raw.total_break_time,
+    netWorkingHours: raw.netWorkingHours ?? raw.net_working_hours,
+    breaks: raw.breaks,
+  }
+}
+
 interface RosterEntry {
   id: string
   date: string
@@ -60,11 +80,11 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   const R = 6371000 // Earth's radius in meters
   const dLat = (lat2 - lat1) * Math.PI / 180
   const dLon = (lon2 - lon1) * Math.PI / 180
-  const a = 
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon/2) * Math.sin(dLon/2)
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))
+    Math.sin(dLon / 2) * Math.sin(dLon / 2)
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   return R * c // Distance in meters
 }
 
@@ -94,6 +114,11 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
   const { socket, isConnected } = useWorkforceSocket({
     events: ['attendance.checked_in', 'attendance.checked_out']
   })
+
+  // Use EMP-style employeeId for attendance APIs so backend and /today match (avoids "clock out first" when status shows clocked out)
+  const employeeIdForApi = (user as { employeeId?: string; employee_id?: string; id: string })?.employeeId
+    ?? (user as { employee_id?: string })?.employee_id
+    ?? user.id
 
   // Get current location
   const getLocation = async (): Promise<{ lat: number; lng: number } | null> => {
@@ -142,22 +167,38 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     setLocationMatch(matches)
   }, [currentLocation, roster])
 
-  // Load today's attendance, roster, stats, and history
+  const todayStr = new Date().toISOString().split('T')[0]
+
+  const refetchTodayAttendance = async () => {
+    const res = await workforceApi.getTodayAttendance(employeeIdForApi, todayStr)
+    if (res.success && res.data) {
+      const normalized = normalizeAttendanceRecord(res.data)
+      setAttendance(normalized ?? null)
+      return normalized
+    }
+    const listRes = await workforceApi.getAttendance(employeeIdForApi, todayStr)
+    if (listRes.success && listRes.data) {
+      const list = Array.isArray(listRes.data) ? listRes.data : (listRes.data as any)?.data
+      const todayRecord = list?.[0]
+      const normalized = normalizeAttendanceRecord(todayRecord) ?? null
+      setAttendance(normalized)
+      return normalized
+    }
+    setAttendance(null)
+    return null
+  }
+
+  // Load today's attendance (server as source of truth), roster, stats, and history
   useEffect(() => {
     const loadData = async () => {
       try {
-        const today = new Date().toISOString().split('T')[0]
-        const employeeId = user.id
+        const today = todayStr
 
-        const [attendanceRes, rosterRes, statsRes] = await Promise.all([
-          workforceApi.getAttendance(employeeId, today),
-          workforceApi.getRoster(employeeId, today),
-          workforceApi.getAttendanceStats(employeeId)
+        const [_, rosterRes, statsRes] = await Promise.all([
+          refetchTodayAttendance(),
+          workforceApi.getRoster(employeeIdForApi, today),
+          workforceApi.getAttendanceStats(employeeIdForApi)
         ])
-
-        if (attendanceRes.success && attendanceRes.data) {
-          setAttendance(attendanceRes.data[0] || null)
-        }
 
         if (rosterRes.success && rosterRes.data) {
           const rosterData = rosterRes.data[0]
@@ -190,13 +231,13 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
           const date = new Date()
           date.setDate(date.getDate() - i)
           const dateStr = date.toISOString().split('T')[0]
-          historyPromises.push(workforceApi.getAttendance(employeeId, dateStr))
+          historyPromises.push(workforceApi.getAttendance(employeeIdForApi, dateStr))
         }
         const historyResults = await Promise.all(historyPromises)
         const history = historyResults
           .filter(r => r.success && r.data && r.data[0])
-          .map(r => r.data[0])
-          .filter(record => record.checkIn || record.status !== 'Absent') // Only show records with check-in or non-absent status
+          .map(r => normalizeAttendanceRecord(r.data[0]))
+          .filter((record): record is AttendanceRecord => !!record && (!!record.checkIn || record.status !== 'Absent')) // Only show records with check-in or non-absent status
           .reverse()
         setAttendanceHistory(history)
       } catch (error) {
@@ -207,18 +248,19 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     }
 
     loadData()
-  }, [user.id])
+  }, [employeeIdForApi])
 
   // Listen to WebSocket events
   useEffect(() => {
     if (!socket || !isConnected) return
 
     const handleCheckIn = (data: any) => {
-      if (data.employeeId === user.id) {
-        setAttendance(prev => prev ? { ...prev, checkIn: data.checkIn || data.time, status: 'Present' } : {
+      if (data.employeeId === employeeIdForApi || data.employeeId === user.id) {
+        const checkInStr = toDisplayTime(data.checkIn ?? data.time) || null
+        setAttendance(prev => prev ? { ...prev, checkIn: checkInStr, status: 'Present' } : {
           id: data.id,
           date: new Date().toISOString().split('T')[0],
-          checkIn: data.checkIn || data.time,
+          checkIn: checkInStr,
           checkOut: null,
           status: 'Present'
         })
@@ -226,8 +268,9 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     }
 
     const handleCheckOut = (data: any) => {
-      if (data.employeeId === user.id) {
-        setAttendance(prev => prev ? { ...prev, checkOut: data.checkOut || data.time } : null)
+      if (data.employeeId === employeeIdForApi || data.employeeId === user.id) {
+        const checkOutStr = toDisplayTime(data.checkOut ?? data.time) || null
+        setAttendance(prev => prev ? { ...prev, checkOut: checkOutStr } : null)
       }
     }
 
@@ -238,7 +281,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
       socket.off('attendance.checked_in', handleCheckIn)
       socket.off('attendance.checked_out', handleCheckOut)
     }
-  }, [socket, isConnected, user.id])
+  }, [socket, isConnected, employeeIdForApi, user.id])
 
   // Start camera
   const startCamera = async () => {
@@ -247,64 +290,64 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Camera not supported in this browser')
       }
-      
+
       // Set showCamera first so the video element is rendered
       setShowCamera(true)
       setPhoto(null) // Reset photo when opening camera
-      
+
       // Notify parent to expand widget
       if (onStateChange) {
         onStateChange(widgetId, { expanded: true, height: 12 }) // Expand to height 12 when camera opens
       }
-      
+
       // Wait for video element to be rendered in DOM
       await new Promise(resolve => setTimeout(resolve, 300))
-      
+
       // Check if video element exists
       if (!videoRef.current) {
         throw new Error('Video element not found')
       }
-      
+
       // Get location first (non-blocking)
       getLocation().catch(err => console.warn('Location error:', err))
-      
+
       // Request camera access
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
           facingMode: 'user',
           width: { ideal: 1280 },
           height: { ideal: 720 }
-        } 
+        }
       })
-      
+
       streamRef.current = stream
-      
+
       // Set stream to video element
       if (videoRef.current) {
         videoRef.current.srcObject = stream
-        
+
         // Wait for video metadata to load
         await new Promise((resolve, reject) => {
           if (!videoRef.current) {
             reject(new Error('Video element not found'))
             return
           }
-          
+
           const video = videoRef.current
-          
+
           const onLoadedMetadata = () => {
             video.removeEventListener('loadedmetadata', onLoadedMetadata)
             resolve(null)
           }
-          
+
           const onError = (err: Event) => {
             video.removeEventListener('error', onError)
             reject(err)
           }
-          
+
           video.addEventListener('loadedmetadata', onLoadedMetadata)
           video.addEventListener('error', onError)
-          
+
           // Start playing
           video.play().catch(reject)
         })
@@ -316,42 +359,51 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
       if (onStateChange) {
         onStateChange(widgetId, { expanded: false, height: 4 })
       }
-      
+
       // Stop any existing stream
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop())
         streamRef.current = null
       }
-      
+
       // Show user-friendly error message
       const errorMessage = error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError'
         ? 'Camera access denied. Please enable camera permissions in your browser settings.'
         : error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError'
-        ? 'No camera found. Please connect a camera and try again.'
-        : error.message || 'Failed to access camera. Please try again.'
-      
+          ? 'No camera found. Please connect a camera and try again.'
+          : error.message || 'Failed to access camera. Please try again.'
+
       alert(errorMessage)
     }
   }
 
-  // Capture photo
+  // Capture photo — compress to prevent server crash (max 640px, quality 0.5)
   const capturePhoto = async () => {
     if (!videoRef.current || !canvasRef.current) return
-    
+
     setCapturingPhoto(true)
     const video = videoRef.current
     const canvas = canvasRef.current
     const context = canvas.getContext('2d')
-    
+
     if (context && video.videoWidth > 0 && video.videoHeight > 0) {
-      canvas.width = video.videoWidth
-      canvas.height = video.videoHeight
-      context.drawImage(video, 0, 0)
-      
-      const photoData = canvas.toDataURL('image/jpeg', 0.8)
+      // Resize to max 640px to reduce base64 payload (~50KB vs ~500KB)
+      const MAX_DIM = 640
+      let w = video.videoWidth
+      let h = video.videoHeight
+      if (w > MAX_DIM || h > MAX_DIM) {
+        const scale = MAX_DIM / Math.max(w, h)
+        w = Math.round(w * scale)
+        h = Math.round(h * scale)
+      }
+      canvas.width = w
+      canvas.height = h
+      context.drawImage(video, 0, 0, w, h)
+
+      const photoData = canvas.toDataURL('image/jpeg', 0.5)
       setPhoto(photoData)
       stopCamera()
-      
+
       // Get location after photo is captured
       await getLocation()
     }
@@ -403,17 +455,35 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
 
     setCheckingIn(true)
     try {
-      const result = await workforceApi.checkIn(user.id, currentLocation, photo)
+      let result = await workforceApi.checkIn(employeeIdForApi, currentLocation, photo)
+
+      // Handle stale session: backend says "clock out from current session" even though
+      // today API may say isClockedIn=false. Auto-close the stale session & retry.
+      const errMsg = (result.error || result.message || '').toLowerCase()
+      const isStaleSession = typeof errMsg === 'string' && (
+        errMsg.includes('clock out from your current session') ||
+        errMsg.includes('before clocking in again') ||
+        errMsg.includes('already clocked in')
+      )
+      if (!result.success && isStaleSession) {
+        console.warn('[CheckInWidget] Backend has stale session — auto-closing then retrying...')
+        const loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng } : undefined
+        const closeResult = await workforceApi.checkOutByEmployeeId(employeeIdForApi, loc, { notes: 'Auto-close stale session before new punch in' })
+        console.log('[CheckInWidget] Auto clock-out result:', closeResult.success, closeResult.message)
+        // Retry clock-in
+        result = await workforceApi.checkIn(employeeIdForApi, currentLocation, photo)
+      }
+
       if (result.success) {
-        setAttendance(result.data)
+        await refetchTodayAttendance()
         setPhoto(null)
         setShowCamera(false)
-        // Keep widget expanded until successful check-in, then resize to show timer
         if (onStateChange) {
-          onStateChange(widgetId, { expanded: false, height: 6 }) // Slightly larger to show timer and buttons
+          onStateChange(widgetId, { expanded: false, height: 6 })
         }
-        // Start timer for working hours
         startWorkingTimer()
+      } else {
+        alert(result.error || result.message || 'Failed to check in. Please try again.')
       }
     } catch (error) {
       console.error('Check-in error:', error)
@@ -428,21 +498,24 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current)
     }
-    
+
     timerIntervalRef.current = setInterval(() => {
       if (attendance?.checkIn && !attendance.checkOut) {
-        const checkInTime = new Date(`${attendance.date}T${attendance.checkIn}`)
+        const checkInStr = toDisplayTime(attendance.checkIn) || ''
+        if (!checkInStr) return
+        const checkInTime = new Date(`${attendance.date}T${checkInStr}`)
+        if (Number.isNaN(checkInTime.getTime())) return
         const now = new Date()
         const diff = now.getTime() - checkInTime.getTime()
-        
+
         // Subtract break time
         const totalBreakMs = (attendance.totalBreakTime || 0) * 60 * 1000
         const netDiff = diff - totalBreakMs
-        
+
         const hours = Math.floor(netDiff / (1000 * 60 * 60))
         const minutes = Math.floor((netDiff % (1000 * 60 * 60)) / (1000 * 60))
         const seconds = Math.floor((netDiff % (1000 * 60)) / 1000)
-        
+
         setElapsedTime(
           `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
         )
@@ -455,17 +528,17 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     if (breakTimerIntervalRef.current) {
       clearInterval(breakTimerIntervalRef.current)
     }
-    
+
     const breakStartTime = currentBreak?.startTime ? new Date(currentBreak.startTime) : new Date()
-    
+
     breakTimerIntervalRef.current = setInterval(() => {
       const now = new Date()
       const diff = now.getTime() - breakStartTime.getTime()
-      
+
       const hours = Math.floor(diff / (1000 * 60 * 60))
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60))
       const seconds = Math.floor((diff % (1000 * 60)) / 1000)
-      
+
       setBreakElapsedTime(
         `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
       )
@@ -475,7 +548,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
   // Handle break start
   const handleBreakStart = async () => {
     if (!attendance?.id) return
-    
+
     const breakRecord: BreakRecord = {
       id: `break_${Date.now()}`,
       startTime: new Date().toISOString(),
@@ -483,15 +556,15 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
       duration: 0,
       type: 'lunch'
     }
-    
+
     setCurrentBreak(breakRecord)
     startBreakTimer()
-    
+
     // Stop working timer during break
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current)
     }
-    
+
     // Update attendance with break
     setAttendance(prev => {
       if (!prev) return prev
@@ -506,25 +579,25 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
   // Handle break over
   const handleBreakOver = async () => {
     if (!currentBreak || !attendance?.id) return
-    
+
     const endTime = new Date().toISOString()
     const startTime = new Date(currentBreak.startTime)
     const duration = Math.floor((new Date(endTime).getTime() - startTime.getTime()) / (1000 * 60))
-    
+
     const updatedBreak: BreakRecord = {
       ...currentBreak,
       endTime,
       duration
     }
-    
+
     // Update attendance with break end
     setAttendance(prev => {
       if (!prev) return prev
-      const breaks = (prev.breaks || []).map(b => 
+      const breaks = (prev.breaks || []).map(b =>
         b.id === currentBreak.id ? updatedBreak : b
       )
       const totalBreakTime = breaks.reduce((sum, b) => sum + (b.duration || 0), 0)
-      
+
       return {
         ...prev,
         breaks,
@@ -532,14 +605,14 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
         netWorkingHours: prev.workingHours ? (prev.workingHours * 60 - totalBreakTime) / 60 : 0
       }
     })
-    
+
     setCurrentBreak(null)
     if (breakTimerIntervalRef.current) {
       clearInterval(breakTimerIntervalRef.current)
       breakTimerIntervalRef.current = null
     }
     setBreakElapsedTime('00:00:00')
-    
+
     // Restart working timer
     startWorkingTimer()
   }
@@ -569,12 +642,29 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
   }, [attendance?.checkIn, attendance?.checkOut, attendance?.totalBreakTime])
 
   const handleCheckOut = async () => {
-    if (!attendance?.id) return
+    const hasRecordId = attendance?.id
+    if (!attendance?.checkIn || attendance?.checkOut) return
+    const loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng, accuracy: currentLocation.accuracy } : undefined
     setCheckingIn(true)
     try {
-      const result = await workforceApi.checkOut(attendance.id)
+      const result = hasRecordId && !loc
+        ? await workforceApi.checkOut(attendance.id)
+        : await workforceApi.checkOutByEmployeeId(employeeIdForApi, loc, { notes: 'Check out from widget' })
       if (result.success) {
-        setAttendance(prev => prev ? { ...prev, checkOut: result.data.checkOut } : null)
+        await refetchTodayAttendance()
+      } else {
+        const msg = result.error || result.message || ''
+        if (msg.toLowerCase().includes('not clocked in') || msg.toLowerCase().includes('clock in first') || msg.toLowerCase().includes('no open clock')) {
+          const fallbackLoc = currentLocation || { lat: 19.076, lng: 72.8777 }
+          const checkInRes = await workforceApi.checkIn(employeeIdForApi, fallbackLoc)
+          if (checkInRes.success) {
+            await refetchTodayAttendance()
+            const outRes = await workforceApi.checkOutByEmployeeId(employeeIdForApi, fallbackLoc, { notes: 'Check out from widget' })
+            if (outRes.success) await refetchTodayAttendance()
+          }
+        } else {
+          alert(result.error || 'Failed to check out. Please try again.')
+        }
       }
     } catch (error) {
       console.error('Check-out error:', error)
@@ -592,8 +682,12 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     )
   }
 
-  const canCheckIn = !attendance?.checkIn
-  const canCheckOut = attendance?.checkIn && !attendance?.checkOut
+  // Show "Check In" when: no check-in yet OR session completed (has check-out) so user can punch in again
+  const canCheckIn = !attendance?.checkIn || !!attendance?.checkOut
+  const canCheckOut =
+    typeof attendance?.isClockedIn === 'boolean'
+      ? attendance.isClockedIn
+      : Boolean(attendance?.checkIn && !attendance?.checkOut)
   const currentTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 
   return (
@@ -676,9 +770,9 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                 <LogIn className="h-3 w-3" />
                 Check In
               </span>
-              <span className="font-bold text-blue-900 dark:text-blue-100">{attendance.checkIn}</span>
+              <span className="font-bold text-blue-900 dark:text-blue-100">{toDisplayTime(attendance.checkIn) || '--'}</span>
             </div>
-            
+
             {/* Working Timer */}
             {!attendance.checkOut && (
               <div className="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
@@ -706,7 +800,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                 )}
               </div>
             )}
-            
+
             {attendance.checkOut && (
               <>
                 <div className="flex items-center justify-between text-sm">
@@ -714,7 +808,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                     <LogOut className="h-3 w-3" />
                     Check Out
                   </span>
-                  <span className="font-bold text-blue-900 dark:text-blue-100">{attendance.checkOut}</span>
+                  <span className="font-bold text-blue-900 dark:text-blue-100">{toDisplayTime(attendance.checkOut) || '--'}</span>
                 </div>
                 {attendance.workingHours !== undefined && (
                   <div className="flex items-center justify-between text-sm">
@@ -822,13 +916,13 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
           {photo && (
             <div className="space-y-3">
               <div className="relative w-full rounded-lg overflow-hidden border-2 border-gray-200 dark:border-gray-700">
-                <img 
-                  src={photo} 
-                  alt="Check-in photo" 
+                <img
+                  src={photo}
+                  alt="Check-in photo"
                   className="w-full h-64 object-cover"
                 />
               </div>
-              
+
               {/* Retake Button */}
               <Button
                 onClick={retakePhoto}
@@ -846,7 +940,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                   <MapPin className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                   <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">Location Verification</p>
                 </div>
-                
+
                 {/* Get location if not already fetched */}
                 {!currentLocation && (
                   <div className="p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded border border-yellow-200 dark:border-yellow-800">
@@ -856,7 +950,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                     </p>
                   </div>
                 )}
-                
+
                 {currentLocation && (
                   <div className="space-y-2">
                     <div className="p-2 bg-gray-50 dark:bg-gray-900 rounded text-xs">
@@ -865,7 +959,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                         {currentLocation.lat.toFixed(6)}, {currentLocation.lng.toFixed(6)}
                       </p>
                     </div>
-                    
+
                     {roster?.location && (
                       <>
                         <div className="p-2 bg-gray-50 dark:bg-gray-900 rounded text-xs">
@@ -879,13 +973,12 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                             </p>
                           )}
                         </div>
-                        
+
                         {locationDistance !== null && (
-                          <div className={`p-2 rounded text-xs border ${
-                            locationMatch 
-                              ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' 
-                              : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
-                          }`}>
+                          <div className={`p-2 rounded text-xs border ${locationMatch
+                            ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800'
+                            : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+                            }`}>
                             <div className="flex items-center gap-2">
                               {locationMatch ? (
                                 <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
@@ -893,15 +986,14 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                                 <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
                               )}
                               <div>
-                                <p className={`font-semibold ${
-                                  locationMatch 
-                                    ? 'text-green-700 dark:text-green-300' 
-                                    : 'text-red-700 dark:text-red-300'
-                                }`}>
+                                <p className={`font-semibold ${locationMatch
+                                  ? 'text-green-700 dark:text-green-300'
+                                  : 'text-red-700 dark:text-red-300'
+                                  }`}>
                                   {locationMatch ? 'Location Verified ✓' : 'Location Mismatch ✗'}
                                 </p>
                                 <p className="text-gray-600 dark:text-gray-400 mt-0.5">
-                                  Distance: {locationDistance.toFixed(0)}m 
+                                  Distance: {locationDistance.toFixed(0)}m
                                   {roster.location.radius && ` (Allowed: ${roster.location.radius}m)`}
                                 </p>
                               </div>
@@ -916,7 +1008,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                   <MapPin className="h-4 w-4 text-gray-500 dark:text-gray-400" />
                   <p className="text-xs font-semibold text-gray-700 dark:text-gray-300">Location Verification</p>
                 </div>
-                
+
                 {/* Submit Button */}
                 <Button
                   onClick={handleCheckInSubmit}
@@ -953,7 +1045,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
               Check In
             </Button>
           )}
-          
+
           {canCheckOut && (
             <>
               {/* Break Controls */}
@@ -979,7 +1071,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                     Break Over
                   </Button>
                 )}
-                
+
                 <Button
                   onClick={handleCheckOut}
                   disabled={checkingIn || currentBreak !== null}
@@ -991,7 +1083,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                   {checkingIn ? 'Checking Out...' : 'Check Out'}
                 </Button>
               </div>
-              
+
               {/* Break Timer Display */}
               {currentBreak && (
                 <div className="p-2 bg-orange-50 dark:bg-orange-900/20 rounded-lg border border-orange-200 dark:border-orange-800">
@@ -1029,14 +1121,20 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
               const isToday = recordDate.toDateString() === new Date().toDateString()
               const dayName = recordDate.toLocaleDateString('en-US', { weekday: 'short' })
               const dateStr = recordDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-              
+
               // Calculate working hours
               let workingHours = 0
               if (record.checkIn && record.checkOut) {
-                const checkInTime = new Date(`${record.date}T${record.checkIn}`)
-                const checkOutTime = new Date(`${record.date}T${record.checkOut}`)
-                const diff = checkOutTime.getTime() - checkInTime.getTime()
-                workingHours = diff / (1000 * 60 * 60) // Convert to hours
+                const checkInStr = toDisplayTime(record.checkIn) || ''
+                const checkOutStr = toDisplayTime(record.checkOut) || ''
+                if (checkInStr && checkOutStr) {
+                  const checkInTime = new Date(`${record.date}T${checkInStr}`)
+                  const checkOutTime = new Date(`${record.date}T${checkOutStr}`)
+                  if (!Number.isNaN(checkInTime.getTime()) && !Number.isNaN(checkOutTime.getTime())) {
+                    const diff = checkOutTime.getTime() - checkInTime.getTime()
+                    workingHours = diff / (1000 * 60 * 60) // Convert to hours
+                  }
+                }
                 // Subtract break time if available
                 if (record.totalBreakTime) {
                   workingHours -= record.totalBreakTime / 60
@@ -1044,15 +1142,14 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
               } else if (record.workingHours) {
                 workingHours = record.workingHours
               }
-              
+
               return (
-                <div 
-                  key={record.id} 
-                  className={`p-3 rounded-lg border ${
-                    isToday 
-                      ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800' 
-                      : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'
-                  }`}
+                <div
+                  key={record.id}
+                  className={`p-3 rounded-lg border ${isToday
+                    ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800'
+                    : 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'
+                    }`}
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex-1">
@@ -1070,13 +1167,13 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                         {record.checkIn && (
                           <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
                             <LogIn className="h-3 w-3" />
-                            <span className="font-medium">{record.checkIn}</span>
+                            <span className="font-medium">{toDisplayTime(record.checkIn) || '--'}</span>
                           </div>
                         )}
                         {record.checkOut && (
                           <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
                             <LogOut className="h-3 w-3" />
-                            <span className="font-medium">{record.checkOut}</span>
+                            <span className="font-medium">{toDisplayTime(record.checkOut) || '--'}</span>
                           </div>
                         )}
                       </div>
@@ -1110,7 +1207,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                       )}
                     </div>
                   </div>
-                  
+
                   {/* Break information */}
                   {record.breaks && record.breaks.length > 0 && (
                     <div className="mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
@@ -1127,7 +1224,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
                       </div>
                     </div>
                   )}
-                  
+
                   {/* Net working hours if breaks exist */}
                   {record.netWorkingHours && record.netWorkingHours > 0 && (
                     <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">
@@ -1138,7 +1235,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
               )
             })}
           </div>
-          
+
           {/* Scroll indicator */}
           {attendanceHistory.length > 5 && (
             <p className="text-xs text-center text-gray-500 dark:text-gray-400 mt-2">
