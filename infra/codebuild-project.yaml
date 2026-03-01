@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CodeBuild project etelios-frontend-build (uses existing role).
+
+Parameters:
+  RoleArn:
+    Type: String
+    Default: 'arn:aws:iam::383234048604:role/codebuild-etelios-frontend-service-role'
+    Description: CodeBuild service role ARN (already created)
+
+Resources:
+  CodeBuildProject:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: etelios-frontend-build
+      Description: Build 7 Docker images and push to ECR
+      ServiceRole: !Ref RoleArn
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: buildspec.yml
+      Artifacts:
+        Type: NO_ARTIFACTS
+      Environment:
+        Type: LINUX_CONTAINER
+        Image: aws/codebuild/standard:7.0
+        ComputeType: BUILD_GENERAL1_MEDIUM
+        PrivilegedMode: true
+        EnvironmentVariables:
+          - Name: AWS_ACCOUNT_ID
+            Value: '383234048604'
+            Type: PLAINTEXT
+          - Name: AWS_REGION
+            Value: ap-south-1
+            Type: PLAINTEXT
+          - Name: IMAGE_TAG
+            Value: latest
+            Type: PLAINTEXT
+          - Name: ECR_URI_SHELL
+            Value: 383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-shell
+            Type: PLAINTEXT
+          - Name: ECR_URI_CRM
+            Value: 383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-crm
+            Type: PLAINTEXT
+          - Name: ECR_URI_HRMS
+            Value: 383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-hrms
+            Type: PLAINTEXT
+          - Name: ECR_URI_INVENTORY
+            Value: 383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-inventory
+            Type: PLAINTEXT
+          - Name: ECR_URI_FINANCIAL
+            Value: 383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-financial
+            Type: PLAINTEXT
+          - Name: ECR_URI_SALES
+            Value: 383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-sales
+            Type: PLAINTEXT
+          - Name: ECR_URI_ADMIN
+            Value: 383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-admin
+            Type: PLAINTEXT
+          - Name: NEXT_PUBLIC_SHELL_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_SHELL_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_CRM_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_CRM_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_HRMS_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_HRMS_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_INVENTORY_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_INVENTORY_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_FINANCIAL_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_FINANCIAL_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_SALES_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_SALES_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_ADMIN_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_ADMIN_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_API_BASE_URL
+            Value: 'http://k8s-ingressn-ingressn-3df442ea60-74e6b4f94ffda83f.elb.ap-south-1.amazonaws.com'
+            Type: PLAINTEXT
+          - Name: NEXT_PUBLIC_WS_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_WS_URL
+            Type: PARAMETER_STORE
+      Cache:
+        Type: NO_CACHE
+
+Outputs:
+  ProjectName:
+    Value: !Ref CodeBuildProject
+    Description: CodeBuild project name

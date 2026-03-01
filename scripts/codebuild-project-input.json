@@ -1,0 +1,44 @@
+{
+  "name": "etelios-frontend-build",
+  "description": "Build 7 Docker images and push to ECR (Phase 3)",
+  "source": {
+    "type": "CODECOMMIT",
+    "location": "https://git-codecommit.ap-south-1.amazonaws.com/v1/repos/etelios-frontend",
+    "buildspec": "buildspec.yml",
+    "gitCloneDepth": 1
+  },
+  "artifacts": {
+    "type": "NO_ARTIFACTS"
+  },
+  "cache": {
+    "type": "NO_CACHE"
+  },
+  "environment": {
+    "type": "LINUX_CONTAINER",
+    "image": "aws/codebuild/standard:7.0",
+    "computeType": "BUILD_GENERAL1_MEDIUM",
+    "privilegedMode": true,
+    "environmentVariables": [
+      {"name": "AWS_ACCOUNT_ID", "value": "383234048604", "type": "PLAINTEXT"},
+      {"name": "AWS_REGION", "value": "ap-south-1", "type": "PLAINTEXT"},
+      {"name": "IMAGE_TAG", "value": "latest", "type": "PLAINTEXT"},
+      {"name": "ECR_URI_SHELL", "value": "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-shell", "type": "PLAINTEXT"},
+      {"name": "ECR_URI_CRM", "value": "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-crm", "type": "PLAINTEXT"},
+      {"name": "ECR_URI_HRMS", "value": "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-hrms", "type": "PLAINTEXT"},
+      {"name": "ECR_URI_INVENTORY", "value": "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-inventory", "type": "PLAINTEXT"},
+      {"name": "ECR_URI_FINANCIAL", "value": "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-financial", "type": "PLAINTEXT"},
+      {"name": "ECR_URI_SALES", "value": "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-sales", "type": "PLAINTEXT"},
+      {"name": "ECR_URI_ADMIN", "value": "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-admin", "type": "PLAINTEXT"},
+      {"name": "NEXT_PUBLIC_SHELL_URL", "value": "/etelios/frontend/NEXT_PUBLIC_SHELL_URL", "type": "PARAMETER_STORE"},
+      {"name": "NEXT_PUBLIC_CRM_URL", "value": "/etelios/frontend/NEXT_PUBLIC_CRM_URL", "type": "PARAMETER_STORE"},
+      {"name": "NEXT_PUBLIC_HRMS_URL", "value": "/etelios/frontend/NEXT_PUBLIC_HRMS_URL", "type": "PARAMETER_STORE"},
+      {"name": "NEXT_PUBLIC_INVENTORY_URL", "value": "/etelios/frontend/NEXT_PUBLIC_INVENTORY_URL", "type": "PARAMETER_STORE"},
+      {"name": "NEXT_PUBLIC_FINANCIAL_URL", "value": "/etelios/frontend/NEXT_PUBLIC_FINANCIAL_URL", "type": "PARAMETER_STORE"},
+      {"name": "NEXT_PUBLIC_SALES_URL", "value": "/etelios/frontend/NEXT_PUBLIC_SALES_URL", "type": "PARAMETER_STORE"},
+      {"name": "NEXT_PUBLIC_ADMIN_URL", "value": "/etelios/frontend/NEXT_PUBLIC_ADMIN_URL", "type": "PARAMETER_STORE"},
+      {"name": "NEXT_PUBLIC_API_BASE_URL", "value": "http://k8s-ingressn-ingressn-3df442ea60-74e6b4f94ffda83f.elb.ap-south-1.amazonaws.com", "type": "PLAINTEXT"},
+      {"name": "NEXT_PUBLIC_WS_URL", "value": "/etelios/frontend/NEXT_PUBLIC_WS_URL", "type": "PARAMETER_STORE"}
+    ]
+  },
+  "serviceRole": "arn:aws:iam::383234048604:role/codebuild-etelios-frontend-service-role"
+}
