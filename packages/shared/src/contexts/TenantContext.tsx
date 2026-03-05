@@ -176,9 +176,11 @@ export function TenantProvider({
         return
       }
 
-      // Token changed
+      // Token changed (e.g. after refresh) – revalidate tenant
       if (currentToken !== lastTokenRef.current) {
-        console.warn('[TenantContext] Token changed - revalidating')
+        if (typeof process !== 'undefined' && process.env.NODE_ENV === 'development') {
+          console.debug('[TenantContext] Token updated - revalidating')
+        }
         resolveTenant()
         return
       }

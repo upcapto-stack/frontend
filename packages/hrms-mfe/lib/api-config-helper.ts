@@ -57,8 +57,16 @@ export function getAttendanceApiUrl(): string {
 }
 
 /**
- * Get Auth API URL
+ * Get Auth API URL (for login, register, refresh).
+ * If AUTH_API_URL or NEXT_PUBLIC_AUTH_API_URL is set (e.g. separate auth service), use that;
+ * otherwise use same backend base + /auth.
  */
 export function getAuthApiUrl(): string {
+  const explicit =
+    process.env.AUTH_API_URL ||
+    process.env.NEXT_PUBLIC_AUTH_API_URL
+  if (explicit && explicit.trim() !== '' && !explicit.includes('$(')) {
+    return explicit.trim().replace(/\/+$/, '')
+  }
   return `${getBackendApiUrl()}/auth`
 }

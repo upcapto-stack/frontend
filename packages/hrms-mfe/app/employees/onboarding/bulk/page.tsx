@@ -2,7 +2,12 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import AppLayout from '@/components/AppLayout'
+import dynamic from 'next/dynamic'
+
+const AppLayout = dynamic(
+  () => import('@/components/AppLayout').then(m => m.default).catch(() => () => <div />),
+  { ssr: false, loading: () => <div className="min-h-screen bg-gray-50 dark:bg-gray-900" /> }
+)
 import { getErrorMessage } from '@/lib/api-utils'
 import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'

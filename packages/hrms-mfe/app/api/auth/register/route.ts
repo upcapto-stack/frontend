@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getAuthApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
-import { getAuthHeader } from '@/lib/api-route-helpers'
+
+// Register = auth service (user/login account). HR create = HR service (employee in DB).
+// If HR APIs work but register returns 401, auth service may need to accept same Bearer + X-Tenant-Id.
+import { getAuthHeader, getTenantIdFromRequest } from '@/lib/api-route-helpers'
 // API Configuration - Uses environment variables
 // POST /api/auth/register - Register new employee
 export async function POST(request: NextRequest) {
@@ -257,13 +260,29 @@ export async function POST(request: NextRequest) {
       address: body.address && typeof body.address === 'object' ? body.address : undefined
     }
 
-    // Try to register via backend API
-    // According to API spec: POST /api/auth/register (PUBLIC - no auth required)
+    // Registration requires auth (admin/HR must be logged in) – fail fast if missing
+    const authHeader = getAuthHeader(request)
+    const tenantId = getTenantIdFromRequest(request)
+    if (!authHeader) {
+      console.warn('⚠️ [register] No Authorization header or cookie – request blocked before calling backend')
+      return NextResponse.json({
+        success: false,
+        error: 'Unauthorized',
+        message: 'You must be logged in to register an employee. Open the app from the main dashboard and log in, then try again.',
+        code: 'AUTH_REQUIRED'
+      }, { status: 401 })
+    }
+    if (process.env.NODE_ENV === 'development') {
+      console.log('🔑 [register] Auth: present, X-Tenant-Id:', tenantId ? tenantId : '(none from header/JWT)')
+    }
+
+    // Try to register via auth service (user account). Use getAuthApiUrl() so AUTH_API_URL can point to separate auth service.
+    const authBase = getAuthApiUrl()
     const possibleEndpoints = [
-        `${BACKEND_API_URL}/auth/register`, // Primary: Backend actual endpoint
+        `${authBase}/register`,           // Primary: Auth service (or same backend /auth/register)
+        `${BACKEND_API_URL}/auth/register`,
         `${API_BASE_URL}/api/auth/register`,
-        // Fallback: Try HR service if auth service doesn't have register endpoint
-        `${getHrApiUrl()}/employees` // HR service create employee (requires auth)
+        `${getHrApiUrl()}/employees`      // Fallback: HR create (employee in DB only; login may need separate step)
       ]
 
       let response: Response | null = null
@@ -274,10 +293,6 @@ export async function POST(request: NextRequest) {
           console.log('🔍 Trying to register employee at backend endpoint:', backendUrl)
           console.log('📦 Request payload:', JSON.stringify(requestBody, null, 2))
           console.log('🔑 Role being sent:', requestBody.role)
-          
-          // Registration endpoint requires auth token (part of onboarding flow)
-          // Get auth token from headers or cookies using helper function
-          const authHeader = getAuthHeader(request)
           
           // Check if backend returned HTML (endpoint doesn't exist)
           // If /api/auth/register returns HTML, it means endpoint doesn't exist
@@ -292,7 +307,8 @@ export async function POST(request: NextRequest) {
               'Host': 'api.etelios.com', // Add Host header for backend routing
               // Note: According to API spec, /api/auth/register is PUBLIC (no auth required)
               // But if endpoint doesn't exist, HR service endpoint requires auth
-              ...(authHeader ? { 'Authorization': authHeader } : {})
+              ...(authHeader ? { 'Authorization': authHeader } : {}),
+              ...(tenantId ? { 'X-Tenant-Id': tenantId } : {})
             },
             body: JSON.stringify(requestBody),
             credentials: 'include',
@@ -336,25 +352,25 @@ export async function POST(request: NextRequest) {
               
               // Handle 401 Unauthorized - This means endpoint exists but needs auth
               if (response.status === 401) {
-                console.warn('⚠️ Registration endpoint requires authentication. Checking if auth token is available...')
-                console.warn('Auth header:', authHeader ? 'Present' : 'Missing')
-                
-                // If this is the first endpoint and auth is missing, try with auth from next iteration
-                // But if auth is present and still 401, it means token is invalid
+                console.warn('⚠️ Registration endpoint returned 401. Auth header:', authHeader ? 'Present' : 'Missing')
                 if (!authHeader) {
-                  console.warn('⚠️ No auth token provided. Registration endpoint requires authentication.')
-                  // Continue to next endpoint which might not require auth
-                  continue
-                } else {
-                  // Auth token was provided but still got 401 - token might be invalid
+                  console.warn('⚠️ No auth token in request. Frontend may be on a different origin (e.g. MFE port) – token not sent. Ask user to open app from Shell or log in again.')
                   return NextResponse.json({
                     success: false,
                     error: 'Unauthorized',
-                    message: errorData.message || 'Authentication failed. Please login with admin or HR role and try again.',
+                    message: 'You must be logged in to complete onboarding. Open the app from the main dashboard where you logged in, or log in again and retry.',
                     details: errorData,
-                    hint: 'The registration endpoint requires a valid authentication token. Please ensure you are logged in with admin or HR role.'
+                    code: 'AUTH_REQUIRED'
                   }, { status: 401 })
                 }
+                return NextResponse.json({
+                  success: false,
+                  error: 'Unauthorized',
+                  message: errorData.message || 'Authentication failed. Please log in again with admin or HR role and try again.',
+                  details: errorData,
+                  hint: 'Your session may have expired. Log in again and retry.',
+                  code: 'TOKEN_INVALID_OR_EXPIRED'
+                }, { status: 401 })
               }
               
               // Handle other 4xx errors

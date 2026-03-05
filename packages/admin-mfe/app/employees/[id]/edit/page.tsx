@@ -103,6 +103,7 @@ export default function EditEmployee({ params }: { params: Promise<{ id: string 
     try {
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000))
+      console.log('Employee updated successfully!')
       
       // Show success message
       alert('Employee updated successfully!')

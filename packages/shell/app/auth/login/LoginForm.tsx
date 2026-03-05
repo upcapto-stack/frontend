@@ -1,0 +1,481 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Eye,
+  EyeOff,
+  User as UserIcon,
+  Lock,
+  Smartphone,
+  AlertCircle,
+  Mail,
+  Key,
+  Check} from 'lucide-react'
+import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
+
+export function LoginForm() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const { setAuth } = useAuthStore()
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+    rememberMe: false
+  })
+  const [showPassword, setShowPassword] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  
+  useEffect(() => {
+    const message = searchParams?.get('message')
+    if (message === 'password_changed') {
+      setSuccessMessage('Password changed successfully! Please login with your new password.')
+      setTimeout(() => setSuccessMessage(null), 5000)
+    }
+  }, [searchParams])
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked } = e.target
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }))
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }))
+    }
+  }
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {}
+    if (!formData.email) {
+      newErrors.email = 'Email is required'
+    } else {
+      const looksLikeEmail = formData.email.includes('@')
+      if (looksLikeEmail && !/\S+@\S+\.\S+/.test(formData.email)) {
+        newErrors.email = 'Email is invalid'
+      }
+    }
+    if (!formData.password) {
+      newErrors.password = 'Password is required'
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters'
+    }
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!validateForm()) return
+    
+    setIsLoading(true)
+    setErrors({})
+    
+    try {
+      const loginResponse = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+          rememberMe: formData.rememberMe
+        }),
+        credentials: 'include',
+      })
+      
+      if (loginResponse.ok) {
+        const data = await loginResponse.json()
+        const accessToken = data.accessToken || data.data?.accessToken
+        if (accessToken) {
+          localStorage.setItem('access_token', accessToken)
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('tokenUpdated'))
+          }
+        }
+        
+        const refreshToken = data.refreshToken || data.data?.refreshToken
+        if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+          localStorage.setItem('refresh_token', refreshToken)
+          localStorage.setItem('refreshToken', refreshToken)
+        } else if (refreshToken) {
+          localStorage.removeItem('refresh_token')
+          localStorage.removeItem('refreshToken')
+        }
+        
+        const user = data.user || data.data?.user
+        
+        if (user && accessToken) {
+          setAuth(user, accessToken, refreshToken || '')
+          try {
+            localStorage.setItem('user_data', JSON.stringify(user))
+            localStorage.setItem('userData', JSON.stringify(user))
+          } catch (e) {
+            console.error('Failed to store user data:', e)
+          }
+          const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL
+          if (hrmsUrl) {
+            try {
+              transferTokenToMFE(accessToken, hrmsUrl, user, refreshToken || '')
+            } catch (error) {
+              console.warn('Failed to broadcast token:', error)
+            }
+          }
+        }
+        
+        // First login / must change password: sab roles (employee, admin, etc.) → change-password pe bhejo
+        const mustChangePassword = !!(
+          data.mustChangePassword ||
+          data.data?.mustChangePassword ||
+          user?.mustChangePassword ||
+          (user as Record<string, unknown>)?.passwordTemporary ||
+          (user as Record<string, unknown>)?.password_temporary ||
+          (user as Record<string, unknown>)?.force_change_on_first_login ||
+          (user as Record<string, unknown>)?.forceChange ||
+          (user as Record<string, unknown>)?.force_change ||
+          (user as Record<string, unknown>)?.force_change_password ||
+          ((user as Record<string, unknown>)?.isFirstLogin === true)
+        )
+        if (mustChangePassword) {
+          if (accessToken) sessionStorage.setItem('temp_auth_token', accessToken)
+          router.push('/auth/change-password?reason=first_login')
+          return
+        }
+
+        const userRole = user?.role?.toLowerCase()
+        if (userRole === 'superadmin' || userRole === 'super-admin') {
+          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
+          const superAdminUrl = `${adminMfeUrl}/super-admin`
+          try {
+            localStorage.setItem('user_data', JSON.stringify(user))
+            localStorage.setItem('userData', JSON.stringify(user))
+          } catch (e) {
+            console.error('Failed to store user data:', e)
+          }
+          if (accessToken) {
+            window.location.href = `${superAdminUrl}?_auth_code=${encodeURIComponent(accessToken)}`
+            return
+          }
+        }
+        
+        let redirectUrl = data.redirectPath || '/dashboard'
+        const currentOrigin = window.location.origin
+        let shouldPassToken = false
+        
+        try {
+          const redirectUrlObj = redirectUrl.startsWith('http') 
+            ? new URL(redirectUrl) 
+            : new URL(redirectUrl, currentOrigin)
+          if (redirectUrlObj.origin !== currentOrigin) shouldPassToken = true
+        } catch {}
+        
+        const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL
+        if (hrmsUrl && !shouldPassToken) {
+          try {
+            const hrmsUrlObj = new URL(hrmsUrl)
+            const redirectUrlObj = redirectUrl.startsWith('http') 
+              ? new URL(redirectUrl) 
+              : new URL(redirectUrl, currentOrigin)
+            if (redirectUrlObj.origin === hrmsUrlObj.origin) shouldPassToken = true
+          } catch {}
+        }
+        
+        if (!shouldPassToken && hrmsUrl) {
+          try {
+            const redirectUrlObj = redirectUrl.startsWith('http') 
+              ? new URL(redirectUrl) 
+              : new URL(redirectUrl, currentOrigin)
+            if (redirectUrlObj.origin !== currentOrigin) {
+              const hrmsPaths = ['/hrms', '/employees', '/dashboard', '/roster', '/payroll', '/attendance']
+              if (hrmsPaths.some(path => redirectUrl.includes(path))) shouldPassToken = true
+            }
+          } catch {}
+        }
+        
+        if (shouldPassToken) {
+          try {
+            const { storeTokenWithCode } = await import('@etelios/shared/lib/secure-token-transfer')
+            const code = storeTokenWithCode(accessToken, user, refreshToken || undefined)
+            const separator = redirectUrl.includes('?') ? '&' : '?'
+            redirectUrl = `${redirectUrl}${separator}code=${encodeURIComponent(code)}`
+          } catch (error) {
+            if (process.env.NODE_ENV === 'development') {
+              const separator = redirectUrl.includes('?') ? '&' : '?'
+              redirectUrl = `${redirectUrl}${separator}token=${encodeURIComponent(accessToken)}`
+              if (user) {
+                try {
+                  redirectUrl = `${redirectUrl}&user=${encodeURIComponent(btoa(JSON.stringify(user)))}`
+                } catch (e) {}
+              }
+              if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
+                redirectUrl = `${redirectUrl}&refreshToken=${encodeURIComponent(refreshToken)}`
+              }
+            }
+          }
+        }
+        
+        window.location.href = redirectUrl
+        return
+      }
+      
+      const isRedirect = loginResponse.status === 307 || 
+                        loginResponse.status === 308 || 
+                        (loginResponse.status === 0 && loginResponse.type === 'opaqueredirect')
+      
+      if (isRedirect) {
+        let redirectUrl = '/dashboard'
+        try {
+          const customRedirectPath = loginResponse.headers.get('X-Redirect-Path')
+          if (customRedirectPath) {
+            redirectUrl = customRedirectPath.startsWith('/') ? customRedirectPath : `/${customRedirectPath}`
+          } else {
+            const location = loginResponse.headers.get('Location')
+            if (location) {
+              try {
+                const url = new URL(location, window.location.origin)
+                redirectUrl = url.pathname + url.search + url.hash
+              } catch {
+                redirectUrl = location.startsWith('/') ? location : `/${location}`
+              }
+            }
+          }
+        } catch {}
+        window.location.href = redirectUrl
+        return
+      }
+      
+      if (loginResponse.status >= 400) {
+        const errorData = await loginResponse.json().catch(() => ({}))
+        const msg = errorData.message || errorData.error || 'Login failed. Please check your credentials.'
+        const isDenied = /access denied|denied|forbidden/i.test(String(msg))
+        setErrors({ 
+          general: msg,
+          ...(isDenied ? { firstLoginHint: 'First time with a temporary password? Your account should prompt you to change it. Ask your administrator to enable "Force password change on first login" so login succeeds and you can set a new password.' } : {})
+        })
+        setIsLoading(false)
+        return
+      }
+      
+      if (loginResponse.status === 0 && loginResponse.type !== 'opaqueredirect') {
+        await new Promise(resolve => setTimeout(resolve, 300))
+        window.location.href = '/dashboard'
+        return
+      }
+      
+      setErrors({ general: 'Unexpected response from server. Please try again.' })
+      setIsLoading(false)
+    } catch (error: any) {
+      setErrors({ 
+        general: error.message || 'Login failed. Please check your credentials and try again.' 
+      })
+      setIsLoading(false)
+    } finally {
+      if (typeof window !== 'undefined' && window.location.pathname === '/auth/login') {
+        setIsLoading(false)
+      }
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-teal-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-teal-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-md">
+        <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border border-gray-300/30 dark:border-gray-700/50 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="bg-gradient-to-r from-blue-800 via-blue-900 to-blue-800 p-8">
+            <div className="flex items-center justify-center mb-6">
+              <div className="flex items-center justify-center">
+                <img
+                  src="/Etelios.png"
+                  alt="Etelios Logo"
+                  className="h-16 sm:h-20 object-contain"
+                  style={{ maxHeight: '80px' }}
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none'
+                  }}
+                />
+              </div>
+            </div>
+            <div className="text-center">
+              <h1 className="text-3xl font-bold text-white mb-2">LOGIN</h1>
+              <p className="text-blue-200 text-lg">your business operating system</p>
+            </div>
+          </div>
+
+          <div className="p-8">
+            <div className="max-w-md mx-auto">
+              <div className="bg-white/10 dark:bg-gray-700/20 backdrop-blur-sm border border-white/20 dark:border-gray-600/20 rounded-xl p-6 shadow-lg">
+                <h2 className="text-xl font-bold text-center text-gray-900 dark:text-white mb-6">
+                  LOGIN FORM
+                </h2>
+                
+                {successMessage && (
+                  <div className="mb-4 bg-green-50 dark:bg-green-900/20 border-2 border-green-500 dark:border-green-600 rounded-lg p-4">
+                    <div className="flex items-center">
+                      <Check className="h-5 w-5 text-green-600 dark:text-green-400 mr-3 flex-shrink-0" />
+                      <p className="text-sm font-medium text-green-800 dark:text-green-200">
+                        {successMessage}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                
+                <form method="post" onSubmit={(e) => { e.preventDefault(); handleSubmit(e); }} className="space-y-6">
+                  {errors.general && (
+                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 space-y-2">
+                      <div className="flex items-center">
+                        <AlertCircle className="h-5 w-5 text-red-500 mr-2 flex-shrink-0" />
+                        <p className="text-sm text-red-700 dark:text-red-300">{errors.general}</p>
+                      </div>
+                      {errors.firstLoginHint && (
+                        <p className="text-sm text-amber-700 dark:text-amber-300 pl-7 border-t border-amber-200 dark:border-amber-800 pt-2 mt-2">
+                          {errors.firstLoginHint}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Email/Employee ID:
+                    </Label>
+                    <div className="relative">
+                      <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="Enter your email or employee ID"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        className={`pl-10 h-12 text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 ${errors.email ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'}`}
+                      />
+                    </div>
+                    {errors.email && (
+                      <p className="text-sm text-red-600 dark:text-red-400 flex items-center font-medium">
+                        <AlertCircle className="h-4 w-4 mr-1" />
+                        {errors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Password:
+                    </Label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Input
+                        id="password"
+                        name="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Enter your password"
+                        value={formData.password}
+                        onChange={handleInputChange}
+                        className={`pl-10 pr-10 h-12 text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 ${errors.password ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    {errors.password && (
+                      <p className="text-sm text-red-600 dark:text-red-400 flex items-center font-medium">
+                        <AlertCircle className="h-4 w-4 mr-1" />
+                        {errors.password}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="rememberMe"
+                      name="rememberMe"
+                      checked={formData.rememberMe}
+                      onCheckedChange={(checked) => 
+                        setFormData(prev => ({ ...prev, rememberMe: checked as boolean }))
+                      }
+                      className="border-gray-300 dark:border-gray-600 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                    />
+                    <Label htmlFor="rememberMe" className="text-sm text-gray-700 dark:text-gray-300">
+                      Remember Me
+                    </Label>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    className="w-full h-12 text-base font-semibold bg-blue-600 hover:bg-blue-700 text-white"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? (
+                      <div className="flex items-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Logging in...
+                      </div>
+                    ) : (
+                      'LOGIN'
+                    )}
+                  </Button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => router.push('/auth/forgot-password')}
+                      className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline font-medium"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div className="mt-8">
+              <div className="bg-white/10 dark:bg-gray-700/20 backdrop-blur-sm border border-white/20 dark:border-gray-600/20 rounded-xl p-4 md:p-6 shadow-lg">
+                <h3 className="text-base md:text-lg font-bold text-center text-gray-900 dark:text-white mb-3 md:mb-4">
+                  ALTERNATIVE LOGIN METHODS
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                    onClick={() => router.push('/auth/2fa')}
+                  >
+                    <Smartphone className="h-6 w-6 md:h-8 md:w-8 text-blue-500" />
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-green-50 dark:hover:bg-green-900/20"
+                    onClick={() => router.push('/auth/2fa')}
+                  >
+                    <Key className="h-6 w-6 md:h-8 md:w-8 text-green-500" />
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                    onClick={() => router.push('/auth/2fa')}
+                  >
+                    <Mail className="h-6 w-6 md:h-8 md:w-8 text-purple-500" />
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    className="flex items-center justify-center p-4 md:p-6 h-auto min-h-[60px] md:min-h-[80px] border-gray-300 dark:border-gray-600 hover:bg-orange-50 dark:hover:bg-orange-900/20"
+                    onClick={() => alert('SSO Login - Coming Soon!')}
+                  >
+                    <Key className="h-6 w-6 md:h-8 md:w-8 text-orange-500" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -400,9 +400,9 @@ function AttendanceDashboardContent() {
     try {
       const today = new Date().toISOString().split('T')[0]
 
-      // Use dedicated check-in API: POST /api/attendance/check-in
+      // Use correct API: POST /api/attendance/clock-in (shell/canonical endpoint)
       const response = await apiUtils.post<{ success?: boolean; data?: unknown; error?: string; message?: string }>(
-        '/api/attendance/check-in',
+        '/api/attendance/clock-in',
         {
           employeeId,
           selfie: photo,

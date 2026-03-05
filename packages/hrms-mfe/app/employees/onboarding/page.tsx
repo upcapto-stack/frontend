@@ -156,8 +156,10 @@ export default function EmployeeOnboardingPage() {
     (progress.step1 + progress.step2 + progress.step3 + progress.step4 + progress.step5) / 5
   )
 
+  const LayoutWrapper = typeof AppLayout === 'function' ? AppLayout : 'div'
+
   return (
-    <AppLayout>
+    <LayoutWrapper>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-800 dark:bg-gray-900 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
           {/* Header */}
@@ -197,7 +199,7 @@ export default function EmployeeOnboardingPage() {
                     const stepProgress = progress[`step${step.id}` as keyof typeof progress] || 0
                     const isCompleted = stepProgress === 100
                     const isCurrent = currentStep === step.id
-                    const StepIcon = step.icon
+                    const StepIcon = step.icon ?? User
                     
                     return (
                       <div key={step.id} className="space-y-2">
@@ -212,8 +214,10 @@ export default function EmployeeOnboardingPage() {
                             }`}>
                               {isCompleted ? (
                                 <CheckCircle2 className="w-5 h-5" />
-                              ) : (
+                              ) : typeof StepIcon === 'function' ? (
                                 <StepIcon className="w-5 h-5" />
+                              ) : (
+                                <User className="w-5 h-5" />
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -267,7 +271,7 @@ export default function EmployeeOnboardingPage() {
               const stepProgress = progress[`step${step.id}` as keyof typeof progress] || 0
               const isCompleted = stepProgress === 100
               const isCurrent = currentStep === step.id
-              const StepIcon = step.icon
+              const StepIcon = step.icon ?? User
               const canNavigate = step.id <= currentStep || (step.id === currentStep + 1 && progress[`step${currentStep}` as keyof typeof progress] === 100)
               
               return (
@@ -291,9 +295,15 @@ export default function EmployeeOnboardingPage() {
                           ? 'bg-blue-600 dark:bg-blue-500' 
                           : 'bg-[#E5E7EB] dark:bg-gray-700'
                       }`}>
-                        <StepIcon className={`w-6 h-6 sm:w-7 sm:h-7 ${
-                          isCompleted || isCurrent ? 'text-white' : 'text-gray-600 dark:text-gray-400 dark:text-gray-400'
-                        }`} />
+                        {typeof StepIcon === 'function' ? (
+                          <StepIcon className={`w-6 h-6 sm:w-7 sm:h-7 ${
+                            isCompleted || isCurrent ? 'text-white' : 'text-gray-600 dark:text-gray-400 dark:text-gray-400'
+                          }`} />
+                        ) : (
+                          <User className={`w-6 h-6 sm:w-7 sm:h-7 ${
+                            isCompleted || isCurrent ? 'text-white' : 'text-gray-600 dark:text-gray-400 dark:text-gray-400'
+                          }`} />
+                        )}
                       </div>
                       <div>
                         <h3 className={`text-sm sm:text-base font-semibold mb-1 ${
@@ -354,6 +364,6 @@ export default function EmployeeOnboardingPage() {
           </Card>
         </div>
       </div>
-    </AppLayout>
+    </LayoutWrapper>
   )
 }

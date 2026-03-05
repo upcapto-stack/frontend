@@ -14,12 +14,13 @@ import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
 // during `next build`, which can trigger Dynamic Server Usage errors.
 export const dynamic = 'force-dynamic'
 
-// Load Poppins font using Next.js font optimization
+// Preload disabled to avoid browser warning: "preloaded but not used within a few seconds"
 const poppins = Poppins({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
   variable: '--font-poppins',
+  preload: false,
 })
 
 export const metadata: Metadata = {

@@ -2,7 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import AppLayout from '@/components/AppLayout'
+import dynamic from 'next/dynamic'
+
+const AppLayout = dynamic(
+  () => import('@/components/AppLayout').then(m => m.default).catch(() => () => <div />),
+  { ssr: false, loading: () => <div className="min-h-screen bg-gray-50 dark:bg-gray-900" /> }
+)
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,6 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Progress } from '@/components/ui/progress'
 import { ArrowLeft, Save, CheckCircle2, Eye, User, Mail, Phone, Building, MapPin, Calendar, Shield, Settings, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
+import { getAuthToken } from '@etelios/shared'
 import { 
   registerEmployee, 
   createEmployee, 
@@ -170,6 +176,19 @@ export default function OnboardingStep5Page() {
       return
     }
 
+    // Avoid 401: registration requires a logged-in admin/HR; ensure token is present
+    const token = getAuthToken()
+    if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) {
+      alert(
+        'You need to be logged in to complete onboarding.\n\n' +
+        'Please open the app from the main dashboard (Shell) where you logged in, or you will be redirected to log in.'
+      )
+      const shellUrl = typeof window !== 'undefined' ? (process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000') : 'http://localhost:3000'
+      const returnUrl = typeof window !== 'undefined' ? window.location.href : ''
+      window.location.href = `${shellUrl.replace(/\/$/, '')}/auth/login?redirect=${encodeURIComponent(returnUrl)}`
+      return
+    }
+
     if (!confirm('Are you sure you want to complete the onboarding process? This will create the employee account in the database.')) {
       return
     }
@@ -321,33 +340,43 @@ export default function OnboardingStep5Page() {
           
           if (!registerResult.success) {
             let errorMsg = `Registration failed: ${registerResult.error || registerResult.message || 'Unknown error'}`
-            
-            // Provide more specific error messages
-            if (registerResult.error === 'Backend service unavailable' || 
-                registerResult.message?.includes('500') || 
+            const isAuthError =
+              registerResult.message?.includes('401') ||
+              registerResult.error?.includes('401') ||
+              /unauthorized|session expired|Authentication required/i.test(String(registerResult.error || registerResult.message || ''))
+
+            if (isAuthError) {
+              errorMsg = 'Your session has expired or you are not authorized. Please log in again from the main app and then complete onboarding.'
+              errors.push(errorMsg)
+              console.error('❌ Registration failed (auth):', registerResult)
+              alert(`❌ Registration Failed\n\n${errorMsg}\n\nYou will be redirected to log in.`)
+              const shellUrl = typeof window !== 'undefined' ? (process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000') : 'http://localhost:3000'
+              const returnUrl = typeof window !== 'undefined' ? window.location.href : ''
+              window.location.href = `${shellUrl.replace(/\/$/, '')}/auth/login?redirect=${encodeURIComponent(returnUrl)}`
+              return
+            }
+            if (registerResult.error === 'Backend service unavailable' ||
+                registerResult.message?.includes('500') ||
                 registerResult.message?.includes('Internal Server Error')) {
               errorMsg = 'Registration service is temporarily unavailable. Please try again in a few moments or contact support if the issue persists.'
             } else if (registerResult.message?.includes('Invalid role') || registerResult.error?.includes('role')) {
               errorMsg = 'Invalid role specified. Please contact administrator to verify role configuration.'
-            } else if (registerResult.message?.includes('already exists') || 
+            } else if (registerResult.message?.includes('already exists') ||
                        registerResult.message?.includes('duplicate') ||
                        registerResult.error?.includes('Conflict')) {
               errorMsg = 'An employee with this email or employee ID already exists. Please use a different email or employee ID.'
-              // If employee already exists, skip employee creation step
               debugInfo.skipEmployeeCreation = true
               debugInfo.skipReason = 'Employee already exists from registration'
             } else if (registerResult.message?.includes('validation') || registerResult.error?.includes('validation')) {
               errorMsg = `Registration validation failed: ${registerResult.message || registerResult.error}. Please check all required fields.`
             }
-            
+
             errors.push(errorMsg)
             console.error('❌ Registration failed:', {
               error: registerResult.error,
               message: registerResult.message,
               fullResponse: registerResult
             })
-            
-            // Show user-friendly alert
             alert(`❌ Registration Failed\n\n${errorMsg}\n\nPlease check the information and try again, or contact support if the issue persists.`)
           } else {
             console.log('✅ Registration successful:', registerResult.data)

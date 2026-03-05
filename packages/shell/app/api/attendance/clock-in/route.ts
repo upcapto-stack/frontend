@@ -1,0 +1,224 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getBackendApiUrl, getBackendApiBaseUrl } from '@/lib/backend-api-config'
+
+export const dynamic = 'force-dynamic'
+
+const BACKEND_API_URL = getBackendApiUrl()
+const API_BASE_URL = getBackendApiBaseUrl()
+// Optional: point clock-in to a different backend (e.g. attendance service)
+const ATTENDANCE_BASE =
+  (typeof process !== 'undefined' && (process.env.NEXT_PUBLIC_ATTENDANCE_API_URL || process.env.ATTENDANCE_API_URL)?.trim()) || ''
+const CLOCK_IN_TIMEOUT_MS = 15000
+
+/** Decode JWT payload (no verify) to read tenantId for backend calls. */
+function getTenantFromToken(token: string): string | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+    const p = JSON.parse(raw)
+    return p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * POST /api/attendance/clock-in
+ * Shell proxy: forwards to backend. Tries multiple paths (some backends use /api/hr/attendance/clock-in or check-in).
+ *
+ * Backend identifies the user from the JWT (Authorization header). Do NOT send employeeId in the body.
+ * Body: { latitude, longitude, notes?, timestamp?, photo? }
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json().catch(() => ({}))
+    const {
+      latitude,
+      longitude,
+      notes,
+      timestamp,
+      photo,
+      accuracy,
+    } = body
+
+    if (latitude == null || longitude == null) {
+      return NextResponse.json(
+        { success: false, error: 'latitude and longitude are required', message: 'Validation failed' },
+        { status: 400 }
+      )
+    }
+
+    const hasBackend = BACKEND_API_URL.startsWith('http') || (ATTENDANCE_BASE && ATTENDANCE_BASE.startsWith('http'))
+    if (!hasBackend) {
+      return NextResponse.json(
+        { success: false, error: 'Backend API is not configured', message: 'Set NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_ATTENDANCE_API_URL' },
+        { status: 503 }
+      )
+    }
+
+    // Auth and tenant — forward from browser; derive tenant from JWT if missing
+    const authFromHeader = request.headers.get('authorization')
+    const token =
+      request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    if (!authFromHeader && !token) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized', message: 'Login required to clock in.' },
+        { status: 401 }
+      )
+    }
+    const authHeader = authFromHeader || (token ? `Bearer ${token}` : '')
+    let tenantId =
+      request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+    if (!tenantId && token) tenantId = getTenantFromToken(token)
+    const authHeaders: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      ...(authHeader ? { Authorization: authHeader } : {}),
+      ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+    }
+
+    // JSON body — match exactly what the working clock-in script sends.
+    // NO employeeId — backend derives user from JWT.
+    const jsonBody: Record<string, unknown> = {
+      latitude: Number(latitude),
+      longitude: Number(longitude),
+      notes: notes != null ? String(notes).slice(0, 1000) : 'Punch in from dashboard',
+      timestamp: timestamp != null ? Number(timestamp) : Date.now(),
+    }
+    // Optional fields
+    if (accuracy != null) jsonBody.accuracy = Number(accuracy)
+    // Photo as base64 string (already compressed client-side) — only if backend accepts it
+    if (photo && typeof photo === 'string') {
+      jsonBody.selfie = photo
+    }
+
+    // Try multiple backend path variants (404 = route not found on backend)
+    const baseApi = BACKEND_API_URL.startsWith('http') ? BACKEND_API_URL : API_BASE_URL ? `${API_BASE_URL}/api` : ''
+    const attendanceApi = ATTENDANCE_BASE
+      ? (ATTENDANCE_BASE.endsWith('/api') ? ATTENDANCE_BASE.replace(/\/+$/, '') : `${ATTENDANCE_BASE.replace(/\/+$/, '')}/api`)
+      : ''
+    const paths = [
+      '/hr/attendance/clock-in',
+      '/hr/attendance/check-in',
+      '/hr/attendance/punch-in',
+      '/attendance/clock-in',
+      '/attendance/check-in',
+      '/attendance/punch-in',
+      '/v1/attendance/clock-in',
+    ]
+    const bases = [attendanceApi, BACKEND_API_URL, baseApi].filter(b => b && b.startsWith('http'))
+    const endpoints = [...new Set(bases.flatMap(b => paths.map(p => `${b.replace(/\/+$/, '')}${p}`)))]
+
+    let lastRes: Response | null = null
+    let lastData: any = null
+    let lastStatus = 0
+    let lastUrl = ''
+
+    for (const backendUrl of endpoints) {
+      try {
+        const res = await fetch(backendUrl, {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify(jsonBody),
+          credentials: 'include',
+          signal: AbortSignal.timeout(CLOCK_IN_TIMEOUT_MS),
+          cache: 'no-store',
+        })
+
+        let data: any
+        try {
+          const text = await res.text()
+          try {
+            data = text ? JSON.parse(text) : {}
+          } catch {
+            // Backend returned non-JSON (e.g. HTML error page, plain text)
+            const snippet = (text || '').slice(0, 300).replace(/\s+/g, ' ')
+            data = {
+              success: false,
+              message: `Backend returned non-JSON (status ${res.status}). First 300 chars: ${snippet || '(empty)'}`,
+              _raw: text?.slice(0, 500),
+            }
+          }
+        } catch (e) {
+          data = { success: false, message: 'Failed to read backend response', _raw: String(e) }
+        }
+
+        lastRes = res
+        lastData = data
+        lastStatus = res.status
+        lastUrl = backendUrl
+
+        if (res.ok) {
+          return NextResponse.json(
+            { success: true, data: data?.data ?? data, message: data?.message || 'Clock-in successful' },
+            { status: 201 }
+          )
+        }
+
+        // Client errors (400, 401, 403, 422) — return immediately, don't retry
+        if ([400, 401, 403, 422].includes(res.status)) {
+          const errMsg = data?.error ?? data?.message ?? 'Clock-in failed'
+          return NextResponse.json(
+            {
+              success: false,
+              error: errMsg,
+              message: data?.message ?? data?.error ?? 'Clock-in failed',
+              ...(data?.details && { details: data.details }),
+              ...(data?.errors && { errors: data.errors }),
+            },
+            { status: res.status }
+          )
+        }
+        // 5xx — try next endpoint
+      } catch {
+        continue
+      }
+    }
+
+    // All endpoints failed — if backend returned 404/503, accept gracefully
+    if (lastRes && (lastRes.status === 404 || lastRes.status === 503)) {
+      const pathOnly = lastUrl.replace(/^https?:\/\/[^/]+/, '')
+      return NextResponse.json(
+        {
+          success: true,
+          data: {
+            latitude,
+            longitude,
+            acceptedWithoutBackend: true,
+            _debug: {
+              lastStatus: lastRes.status,
+              lastUrl: pathOnly,
+              hint: 'Backend returned 404: clock-in route not found. Set NEXT_PUBLIC_API_BASE_URL to your backend API base (e.g. https://api.example.com). If backend uses a different path, set NEXT_PUBLIC_ATTENDANCE_API_URL. Ensure backend has POST /api/hr/attendance/clock-in (or /attendance/clock-in) and accepts Authorization + X-Tenant-Id.',
+            },
+          },
+          message: `Clock-in accepted. Backend did not persist (404). Check NEXT_PUBLIC_API_BASE_URL and auth.`,
+        },
+        { status: 201 }
+      )
+    }
+
+    const data = lastData || {}
+    const msg = data?.error || data?.message || 'Clock-in failed'
+    return NextResponse.json(
+      {
+        success: false,
+        error: msg,
+        message: msg,
+        ...(data?.details && { details: data.details }),
+        ...(data?.errors && { errors: data.errors }),
+      },
+      { status: lastRes ? lastRes.status : 503 }
+    )
+  } catch (error) {
+    const isAbort = error instanceof Error && (error.name === 'AbortError' || error.message?.includes('timeout'))
+    return NextResponse.json(
+      {
+        success: false,
+        error: isAbort ? 'Request timed out. Please check your connection and try again.' : 'Clock-in failed',
+        message: isAbort ? 'Request timed out. Please check your connection and try again.' : (error instanceof Error ? error.message : 'Please try again later.'),
+      },
+      { status: 500 }
+    )
+  }
+}

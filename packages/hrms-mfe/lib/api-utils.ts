@@ -224,10 +224,17 @@ export async function safeFetch<T = any>(
     
     // Handle 401 Unauthorized - Try token refresh first before clearing
     if (response.status === 401) {
+      const method = (options?.method || 'GET').toUpperCase()
+      const isWrite = method === 'POST' || method === 'PUT' || method === 'PATCH'
+      const isOnboardingOrEmployeeWrite =
+        /auth\/register|hr\/employees|hr\/onboarding|documents\/upload/.test(fullUrl)
+      const skipRedirectOn401 = isWrite && isOnboardingOrEmployeeWrite
+
       console.warn(`⚠️ [safeFetch:${requestId}] 401 Unauthorized - attempting token refresh:`, {
         url: fullUrl,
         hasToken: !!authToken,
-        tokenPreview: authToken ? `${authToken.substring(0, 20)}...` : 'none'
+        tokenPreview: authToken ? `${authToken.substring(0, 20)}...` : 'none',
+        skipRedirectOn401
       })
       
       // Try to refresh token before clearing
@@ -241,10 +248,8 @@ export async function safeFetch<T = any>(
           if (refreshToken && store.isReady) {
             console.log('🔄 [safeFetch] Attempting token refresh...')
             
-            const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
-            const refreshEndpoint = API_BASE_URL.includes('/api') 
-              ? `${API_BASE_URL}/auth/refresh`
-              : `${API_BASE_URL}/api/auth/refresh`
+            // Use same-origin /api/auth/refresh (Shell/MFE proxy → backend) to avoid CORS
+            const refreshEndpoint = '/api/auth/refresh'
             
             try {
               const refreshResponse = await fetch(refreshEndpoint, {
@@ -258,9 +263,9 @@ export async function safeFetch<T = any>(
               
               if (refreshResponse.ok) {
                 const refreshData = await refreshResponse.json()
-                if (refreshData.accessToken) {
+                const newToken = refreshData.accessToken ?? refreshData.data?.accessToken ?? refreshData.data?.access_token
+                if (newToken) {
                   // Update tokens
-                  const newToken = refreshData.accessToken
                   localStorage.setItem('access_token', newToken)
                   if (store.setToken) {
                     store.setToken(newToken)
@@ -299,7 +304,7 @@ export async function safeFetch<T = any>(
         }
         
         // Only clear tokens if refresh failed or no refresh token available
-        console.error(`❌ [safeFetch:${requestId}] Token refresh failed or unavailable - clearing tokens and redirecting`)
+        console.error(`❌ [safeFetch:${requestId}] Token refresh failed or unavailable - clearing tokens${skipRedirectOn401 ? ' (skipping redirect for onboarding/employee write)' : ' and redirecting'}`)
         
         localStorage.removeItem('access_token')
         localStorage.removeItem('accessToken')
@@ -322,9 +327,11 @@ export async function safeFetch<T = any>(
           // Auth store not available, continue
         }
         
-        // Redirect to shell login page
-        const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
-        redirectToShellLogin()
+        // Do not redirect on 401 for onboarding/employee write – let UI show error
+        if (!skipRedirectOn401) {
+          const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
+          redirectToShellLogin()
+        }
       }
       
       return {

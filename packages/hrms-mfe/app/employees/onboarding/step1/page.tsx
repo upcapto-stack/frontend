@@ -2,7 +2,12 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import AppLayout from '@/components/AppLayout'
+import dynamic from 'next/dynamic'
+
+const AppLayout = dynamic(
+  () => import('@/components/AppLayout').then(m => m.default).catch(() => () => <div />),
+  { ssr: false, loading: () => <div className="min-h-screen bg-gray-50 dark:bg-gray-900" /> }
+)
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -196,56 +201,62 @@ export default function OnboardingStep1Page() {
     }
   }, [formData.current_address.city, formData.current_address.state, formData.current_address.pincode])
 
-  // Fetch tenant company name
+  // Fetch tenant company name for Employee ID/Code prefix (e.g. ETELIOS-SALES-001, ACME-2024-001)
+  // Uses: API /api/tenants/company → company name → uppercase alphanumeric prefix → setCompanyName
   useEffect(() => {
+    const setPrefixFromName = (name: string) => {
+      if (!name) return
+      const prefix = name.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 10)
+      setCompanyName(prefix || 'ETELIOS')
+    }
+
     const fetchCompanyName = async () => {
+      setIsLoadingCompany(true)
       try {
-        setIsLoadingCompany(true)
-        // Try to get company name from API
-        const response = await fetch('/api/tenants/company', {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          credentials: 'include'
-        })
-        
-        if (response.ok) {
-          const data = await response.json()
-          const name = data.data?.name || data.name || ''
-          if (name) {
-            // Generate prefix from company name (uppercase, remove spaces and special chars)
-            const prefix = name
-              .toUpperCase()
-              .replace(/[^A-Z0-9]/g, '')
-              .substring(0, 10) // Limit to 10 characters
-            setCompanyName(prefix || 'ETELIOS')
-          }
-        }
-      } catch (error) {
-        console.warn('Failed to fetch company name, using default:', error)
-        // Try to get from user object or localStorage as fallback
-        try {
-          const userData = localStorage.getItem('user_data')
-          if (userData) {
+        // 1) Prefer localStorage (user_data) to avoid API 404 when HRMS is embedded in shell
+        const userData = typeof localStorage !== 'undefined' ? localStorage.getItem('user_data') : null
+        if (userData) {
+          try {
             const user = JSON.parse(userData)
-            const name = user?.companyName || (user as any)?.company?.name || ''
+            const name = user?.companyName || (user as { company?: { name?: string } })?.company?.name || ''
             if (name) {
-              const prefix = name
-                .toUpperCase()
-                .replace(/[^A-Z0-9]/g, '')
-                .substring(0, 10)
-              setCompanyName(prefix || 'ETELIOS')
+              setPrefixFromName(name)
+              return
             }
+          } catch {
+            // ignore parse error, fall through to API
           }
-        } catch (e) {
-          console.warn('Could not get company name from localStorage')
         }
+
+        // 2) Try same-origin API (HRMS)
+        const envBase = (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BASE_PATH) || ''
+        const pathBase = typeof window !== 'undefined' && window.location.pathname.startsWith('/hrms') ? '/hrms' : ''
+        const base = envBase || pathBase
+        const url = `${base}/api/tenants/company`
+        const response = await fetch(url, { method: 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'include' })
+
+        let res = response
+        if (response.status === 404 && typeof window !== 'undefined') {
+          const altBase = base ? '' : '/hrms'
+          const altUrl = `${altBase}/api/tenants/company`
+          if (altUrl !== url) {
+            const alt = await fetch(altUrl, { method: 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'include' })
+            if (alt.ok) res = alt
+          }
+        }
+
+        if (res.ok) {
+          const data = await res.json()
+          const name = data.data?.name || data.name || ''
+          if (name) setPrefixFromName(name)
+        }
+      } catch {
+        // Already tried localStorage first; no need to log
       } finally {
         setIsLoadingCompany(false)
       }
     }
-    
+
     fetchCompanyName()
   }, [])
 

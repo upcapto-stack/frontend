@@ -683,7 +683,9 @@ export default function TenantAdminDashboard() {
               try {
                 return await Promise.race([promise, timeoutPromise])
               } catch (error) {
-                console.warn('API call timeout or error:', error)
+                if (process.env.NODE_ENV === 'development') {
+                  console.debug('Dashboard API call timeout or error (UI will show empty data):', error instanceof Error ? error.message : error)
+                }
                 return null
               }
             }

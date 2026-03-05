@@ -1,0 +1,6 @@
+[
+  { "ParameterKey": "VpcId", "ParameterValue": "vpc-0750d6d31bd014e24" },
+  { "ParameterKey": "SubnetIds", "ParameterValue": "subnet-0df79d1a245f70f4e,subnet-02add7baf130e7539,subnet-096519b6a18f2da56" },
+  { "ParameterKey": "UseExistingCluster", "ParameterValue": "true" },
+  { "ParameterKey": "ExistingClusterName", "ParameterValue": "etelios-frontend" }
+]

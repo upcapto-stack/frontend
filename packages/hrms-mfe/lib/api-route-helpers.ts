@@ -3,7 +3,7 @@
  * Use these functions in all API route handlers
  */
 
-import { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 
 /**
  * Extract and normalize Authorization header from request
@@ -16,33 +16,33 @@ import { NextRequest } from 'next/server'
 export function getAuthHeader(request: NextRequest): string | null {
   // PRIORITY 1: Authorization header (from client-side apiClient)
   // This is the primary method - client sends token in header
-  let authHeader = 
+  let authHeader =
     request.headers.get('authorization') ||
     request.headers.get('Authorization') ||
     request.headers.get('AUTHORIZATION')
-  
+
   // PRIORITY 2: HttpOnly cookie (from login - server-side only)
   // This is the fallback when client doesn't send header (e.g., different port)
   if (!authHeader) {
     const accessToken = request.cookies.get('access_token')?.value
-    if (accessToken && 
-        accessToken.length > 20 && 
-        !accessToken.includes('mock') && 
-        !accessToken.startsWith('mock-')) {
+    if (accessToken &&
+      accessToken.length > 20 &&
+      !accessToken.includes('mock') &&
+      !accessToken.startsWith('mock-')) {
       authHeader = `Bearer ${accessToken}`
       if (process.env.NODE_ENV === 'development') {
         console.log('🔑 [getAuthHeader] Using access_token from HttpOnly cookie')
       }
     }
   }
-  
+
   // PRIORITY 3: Check refresh token (access token may have expired)
   if (!authHeader) {
     const refreshToken = request.cookies.get('refresh_token')?.value
-    if (refreshToken && 
-        refreshToken.length > 20 && 
-        !refreshToken.includes('mock') && 
-        !refreshToken.startsWith('mock-')) {
+    if (refreshToken &&
+      refreshToken.length > 20 &&
+      !refreshToken.includes('mock') &&
+      !refreshToken.startsWith('mock-')) {
       if (process.env.NODE_ENV === 'development') {
         console.warn('⚠️ [getAuthHeader] access_token missing but refresh_token present - token may have expired')
         console.warn('⚠️ [getAuthHeader] Returning null to trigger 401 and client-side token refresh')
@@ -51,14 +51,14 @@ export function getAuthHeader(request: NextRequest): string | null {
       return null
     }
   }
-  
+
   if (!authHeader) {
     if (process.env.NODE_ENV === 'development') {
       console.warn('⚠️ [getAuthHeader] No auth token found in headers or cookies')
     }
     return null
   }
-  
+
   // Ensure Bearer prefix is present
   if (authHeader.startsWith('Bearer ')) {
     return authHeader
@@ -67,6 +67,30 @@ export function getAuthHeader(request: NextRequest): string | null {
   } else {
     // Add Bearer prefix if missing
     return `Bearer ${authHeader}`
+  }
+}
+
+/**
+ * Get tenant ID from request (header or JWT payload).
+ * Used by routes that need to forward tenant to backend (e.g. register, document upload).
+ */
+export function getTenantIdFromRequest(request: NextRequest): string | null {
+  const fromHeader =
+    request.headers.get('x-tenant-id') ||
+    request.headers.get('X-Tenant-Id') ||
+    request.headers.get('X-TENANT-ID')
+  if (fromHeader) return fromHeader
+  const authHeader = getAuthHeader(request)
+  if (!authHeader) return null
+  try {
+    const token = authHeader.replace(/^Bearer\s+/i, '')
+    const payloadBase64 = token.split('.')[1]
+    if (!payloadBase64) return null
+    const payloadStr = Buffer.from(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()
+    const payload = JSON.parse(payloadStr)
+    return payload.tenantId ?? payload.tenant_id ?? payload.organizationId ?? payload.companyId ?? null
+  } catch {
+    return null
   }
 }
 
@@ -85,16 +109,16 @@ export function validateTenantHeader(
     allowSuperAdminWithoutTenant?: boolean
   } = { requireTenant: true, allowSuperAdminWithoutTenant: false }
 ): NextResponse | null {
-  const tenantId = request.headers.get('x-tenant-id') || 
-                   request.headers.get('X-Tenant-Id') ||
-                   request.headers.get('X-TENANT-ID')
-  
+  const tenantId = request.headers.get('x-tenant-id') ||
+    request.headers.get('X-Tenant-Id') ||
+    request.headers.get('X-TENANT-ID')
+
   // If tenant is required and missing
   if (options.requireTenant && !tenantId) {
     if (!options.allowSuperAdminWithoutTenant) {
       console.error('❌ [API Route] SECURITY: Request blocked - missing X-Tenant-Id header')
       return NextResponse.json(
-        { 
+        {
           error: 'TENANT_REQUIRED',
           message: 'X-Tenant-Id header is required for this endpoint'
         },
@@ -102,7 +126,7 @@ export function validateTenantHeader(
       )
     }
   }
-  
+
   return null
 }
 
@@ -119,21 +143,45 @@ export function createFetchOptions(
   options: RequestInit = {}
 ): RequestInit {
   const authHeader = getAuthHeader(request)
-  
+
   if (!authHeader) {
     console.warn('[API Route] No Authorization header found in request')
   }
-  
+
   // CRITICAL: Extract X-Tenant-Id from incoming request
-  const tenantId = request.headers.get('x-tenant-id') || 
-                   request.headers.get('X-Tenant-Id') ||
-                   request.headers.get('X-TENANT-ID')
-  
+  let tenantId = request.headers.get('x-tenant-id') ||
+    request.headers.get('X-Tenant-Id') ||
+    request.headers.get('X-TENANT-ID')
+
+  // FALLBACK: Extract tenantId from Authorization header if missing
+  if (!tenantId && authHeader) {
+    try {
+      // Decode JWT safely to extract tenantId
+      const token = authHeader.replace(/^Bearer\s+/i, '')
+      const payloadBase64 = token.split('.')[1]
+      if (payloadBase64) {
+        const payloadStr = Buffer.from(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()
+        const payload = JSON.parse(payloadStr)
+
+        tenantId = payload.tenantId ||
+          payload.tenant_id ||
+          payload.organizationId ||
+          payload.companyId
+
+        if (tenantId && process.env.NODE_ENV === 'development') {
+          console.log(`[API Route] Extracted tenantId ${tenantId} from token payload`)
+        }
+      }
+    } catch (err) {
+      console.error('[API Route] Failed to parse tenantId from token:', err)
+    }
+  }
+
   // SECURITY: Tenant header MUST be present (validated by caller via validateTenantHeader)
   if (!tenantId) {
     throw new Error('SECURITY: X-Tenant-Id header missing - request should have been blocked by validateTenantHeader')
   }
-  
+
   return {
     ...options,
     headers: {
@@ -160,7 +208,7 @@ export function createFetchOptions(
 export function handleApiError(error: any, response?: Response): { status: number; response: any } {
   // Try to import error classifier (may not be available in all contexts)
   let classified: { type: string; status: number; message: string; retryable: boolean } | null = null
-  
+
   try {
     // Dynamic import to avoid circular dependencies
     const { classifyError } = require('@etelios/shared')
@@ -174,22 +222,28 @@ export function handleApiError(error: any, response?: Response): { status: numbe
       retryable: false,
     }
   }
-  
-  // Use classified error
+
+  // Use classified error safely
+  const errorObj = classified || {
+    type: 'unknown',
+    status: 500,
+    message: error.message || 'An unexpected error occurred',
+    retryable: false,
+  }
+
   return {
-    status: classified.status,
+    status: errorObj.status,
     response: {
       success: false,
-      error: classified.type === 'network' ? 'Network Error' 
-           : classified.type === 'auth' ? 'Authentication Error'
-           : classified.type === 'backend' ? 'Backend Error'
-           : 'Error',
-      message: classified.message,
-      type: classified.type,
-      retryable: classified.retryable,
+      error: errorObj.type === 'network' ? 'Network Error'
+        : errorObj.type === 'auth' ? 'Authentication Error'
+          : errorObj.type === 'backend' ? 'Backend Error'
+            : 'Error',
+      message: errorObj.message,
+      type: errorObj.type,
+      retryable: errorObj.retryable,
       code: error.code,
       name: error.name
     }
   }
 }
-

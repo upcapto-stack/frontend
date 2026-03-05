@@ -16,6 +16,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const { user, isAuthenticated, loading, isReady } = useAuth()
   const router = useRouter()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [hasMounted, setHasMounted] = useState(false)
 
   // CRITICAL FIX: Only redirect if auth is ready AND not authenticated
   useEffect(() => {
@@ -24,8 +25,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     }
   }, [isReady, isAuthenticated, loading, router])
 
-  // PERFORMANCE OPTIMIZATION: Render shell immediately, show overlay during hydration
-  const isHydrating = !isReady && loading
+  useEffect(() => {
+    setHasMounted(true)
+  }, [])
+
+  // PERFORMANCE: Show overlay only on client after mount to avoid hydration mismatch.
+  // (Server and first client render both have hasMounted=false, so no overlay = same HTML.)
+  const isHydrating = hasMounted && !isReady && loading
 
   // CRITICAL: Only check authentication after isReady
   if (isReady && !loading && (!isAuthenticated || !user)) {

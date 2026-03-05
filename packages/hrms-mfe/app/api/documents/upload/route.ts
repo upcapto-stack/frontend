@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBackendApiUrl } from '@/lib/api-config-helper'
+import { getTenantIdFromRequest, validateTenantHeader } from '@/lib/api-route-helpers'
 
 // API Configuration - Uses environment variables ONLY (no hardcoded URLs)
+// Document upload requires auth + tenant (same as other onboarding APIs)
 export async function POST(request: NextRequest) {
+  const tenantError = validateTenantHeader(request, { requireTenant: true, allowSuperAdminWithoutTenant: false })
+  if (tenantError) return tenantError
+
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File
@@ -43,11 +48,13 @@ export async function POST(request: NextRequest) {
         console.log('🔄 Uploading document to backend:', backendUrl)
         
         const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+        const tenantId = getTenantIdFromRequest(request)
         
         const response = await fetch(backendUrl, {
           method: 'POST',
           headers: {
-            ...(authHeader ? { 'Authorization': authHeader } : {})
+            ...(authHeader ? { 'Authorization': authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
             // Don't set Content-Type, let browser set it with boundary for FormData
           },
           body: backendFormData,

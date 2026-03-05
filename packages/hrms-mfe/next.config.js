@@ -82,10 +82,11 @@ const nextConfig = {
     return `build-${Date.now()}`;
   },
   
-  // Expose BUILD_ID to runtime via environment variable
+  // Expose BUILD_ID and basePath to runtime (client needs basePath for API fetch URLs when deployed under /hrms)
   env: {
     BUILD_ID: process.env.BUILD_ID || process.env.BUILD_NUMBER || `build-${Date.now()}`,
     BUILD_NUMBER: process.env.BUILD_NUMBER || 'unknown',
+    NEXT_PUBLIC_BASE_PATH: basePath || '',
   },
   // Transpile shared package
   transpilePackages: ['@etelios/shared'],

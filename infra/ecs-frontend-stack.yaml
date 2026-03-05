@@ -1,0 +1,534 @@
+# CloudFormation: ECS Fargate + ALB skeleton for Etelios frontend (7 services).
+# Run as admin or with permissions: ecs:*, elasticloadbalancing:*, iam:CreateRole, iam:PassRole, ec2:Describe*.
+# Usage: aws cloudformation create-stack --stack-name etelios-frontend --template-body file://infra/ecs-frontend-stack.yaml --capabilities CAPABILITY_NAMED_IAM --region ap-south-1
+# After stack create: update task definitions to use your ECR images and env vars; then deploy.
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Etelios frontend - ECS Fargate cluster, ALB, 7 target groups, 7 services (placeholder images).
+
+Parameters:
+  ClusterName:
+    Type: String
+    Default: etelios-frontend
+  UseExistingCluster:
+    Type: String
+    Default: "true"
+    AllowedValues: [ "true", "false" ]
+    Description: If true, use existing cluster (pass name via ExistingClusterName). If false, create new cluster.
+  ExistingClusterName:
+    Type: String
+    Default: etelios-frontend
+    Description: Name of existing ECS cluster (used when UseExistingCluster=true)
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC (e.g. default VPC)
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Comma-separated list of at least 2 subnet IDs
+  ECRUriShell:
+    Type: String
+    Default: "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-shell:latest"
+  ECRUriCrm:
+    Type: String
+    Default: "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-crm:latest"
+  ECRUriHrms:
+    Type: String
+    Default: "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-hrms:latest"
+  ECRUriInventory:
+    Type: String
+    Default: "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-inventory:latest"
+  ECRUriFinancial:
+    Type: String
+    Default: "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-financial:latest"
+  ECRUriSales:
+    Type: String
+    Default: "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-sales:latest"
+  ECRUriAdmin:
+    Type: String
+    Default: "383234048604.dkr.ecr.ap-south-1.amazonaws.com/etelios-admin:latest"
+
+Conditions:
+  UseDefaultVpc: !Equals [ !Ref VpcId, '' ]
+  CreateNewCluster: !Equals [ !Ref UseExistingCluster, "false" ]
+
+Resources:
+  Cluster:
+    Condition: CreateNewCluster
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Ref ClusterName
+      CapacityProviders:
+        - FARGATE
+        - FARGATE_SPOT
+      DefaultCapacityProviderStrategy:
+        - CapacityProvider: FARGATE
+          Weight: 1
+
+  TaskExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: etelios-ecs-task-execution-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+  TaskExecutionRolePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: etelios-ecs-execution-policy
+      Roles: [ !Ref TaskExecutionRole ]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action:
+              - ecr:GetAuthorizationToken
+            Resource: '*'
+          - Effect: Allow
+            Action:
+              - ecr:BatchCheckLayerAvailability
+              - ecr:GetDownloadUrlForLayer
+              - ecr:BatchGetImage
+            Resource: !Sub 'arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/etelios-*'
+          - Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: '*'
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /ecs/etelios-frontend
+      RetentionInDays: 7
+
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ALB for Etelios frontend
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+  Alb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: etelios-frontend-alb
+      Type: application
+      Scheme: internet-facing
+      SecurityGroups: [ !Ref AlbSecurityGroup ]
+      Subnets: !Ref SubnetIds
+  AlbListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    DependsOn: [Alb, TgShell]
+    Properties:
+      LoadBalancerArn: !Ref Alb
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref TgShell
+
+  # Listener rules so all target groups are associated with ALB (required for ECS services)
+  ListenerRuleCrm:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref AlbListener
+      Priority: 10
+      Actions: [{ Type: forward, TargetGroupArn: !Ref TgCrm }]
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: ['/crm*'] } }]
+  ListenerRuleHrms:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref AlbListener
+      Priority: 20
+      Actions: [{ Type: forward, TargetGroupArn: !Ref TgHrms }]
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: ['/hrms*'] } }]
+  ListenerRuleInventory:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref AlbListener
+      Priority: 30
+      Actions: [{ Type: forward, TargetGroupArn: !Ref TgInventory }]
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: ['/inventory*'] } }]
+  ListenerRuleFinancial:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref AlbListener
+      Priority: 40
+      Actions: [{ Type: forward, TargetGroupArn: !Ref TgFinancial }]
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: ['/financial*'] } }]
+  ListenerRuleSales:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref AlbListener
+      Priority: 50
+      Actions: [{ Type: forward, TargetGroupArn: !Ref TgSales }]
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: ['/sales*'] } }]
+  ListenerRuleAdmin:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref AlbListener
+      Priority: 60
+      Actions: [{ Type: forward, TargetGroupArn: !Ref TgAdmin }]
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: ['/admin*'] } }]
+
+  # Target groups (7) - one per app
+  TgShell:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: etelios-shell-tg
+      Port: 3000
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /api/health
+      HealthCheckProtocol: HTTP
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 5
+  # MFE target groups: HealthCheckPath must use basePath (e.g. /hrms/api/health) so Next.js app responds
+  TgCrm:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: etelios-crm-tg
+      Port: 3001
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /crm/api/health
+      HealthCheckProtocol: HTTP
+  TgHrms:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: etelios-hrms-tg
+      Port: 3002
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /hrms/api/health
+      HealthCheckProtocol: HTTP
+  TgInventory:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: etelios-inventory-tg
+      Port: 3003
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /inventory/api/health
+      HealthCheckProtocol: HTTP
+  TgFinancial:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: etelios-financial-tg
+      Port: 3004
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /financial/api/health
+      HealthCheckProtocol: HTTP
+  TgSales:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: etelios-sales-tg
+      Port: 3005
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /sales/api/health
+      HealthCheckProtocol: HTTP
+  TgAdmin:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: etelios-admin-tg
+      Port: 3006
+      Protocol: HTTP
+      VpcId: !Ref VpcId
+      TargetType: ip
+      HealthCheckPath: /admin/api/health
+      HealthCheckProtocol: HTTP
+
+  # Security group for ECS tasks (allow ALB to reach tasks)
+  EcsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ECS tasks Etelios frontend
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 3000
+          ToPort: 3006
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+
+  # Task definition - Shell (example; others similar)
+  TaskDefShell:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: etelios-shell
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [ FARGATE ]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: shell
+          Image: !Ref ECRUriShell
+          PortMappings:
+            - ContainerPort: 3000
+              Protocol: tcp
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+
+  ServiceShell:
+    Type: AWS::ECS::Service
+    DependsOn: AlbListener
+    Properties:
+      ServiceName: etelios-shell
+      Cluster: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+      TaskDefinition: !Ref TaskDefShell
+      DesiredCount: 1
+      LaunchType: FARGATE
+      HealthCheckGracePeriodSeconds: 240
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups: [ !Ref EcsSecurityGroup ]
+      LoadBalancers:
+        - TargetGroupArn: !Ref TgShell
+          ContainerName: shell
+          ContainerPort: 3000
+
+  TaskDefCrm:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: etelios-crm
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [ FARGATE ]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: crm
+          Image: !Ref ECRUriCrm
+          PortMappings: [ { ContainerPort: 3001, Protocol: tcp } ]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: ecs }
+  ServiceCrm:
+    Type: AWS::ECS::Service
+    DependsOn: [AlbListener, ListenerRuleCrm]
+    Properties:
+      ServiceName: etelios-crm
+      Cluster: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+      TaskDefinition: !Ref TaskDefCrm
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups: [ !Ref EcsSecurityGroup ]
+      LoadBalancers:
+        - TargetGroupArn: !Ref TgCrm
+          ContainerName: crm
+          ContainerPort: 3001
+
+  TaskDefHrms:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: etelios-hrms
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [ FARGATE ]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: hrms
+          Image: !Ref ECRUriHrms
+          PortMappings: [ { ContainerPort: 3002, Protocol: tcp } ]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: ecs }
+  ServiceHrms:
+    Type: AWS::ECS::Service
+    DependsOn: [AlbListener, ListenerRuleHrms]
+    Properties:
+      ServiceName: etelios-hrms
+      Cluster: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+      TaskDefinition: !Ref TaskDefHrms
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups: [ !Ref EcsSecurityGroup ]
+      LoadBalancers:
+        - TargetGroupArn: !Ref TgHrms
+          ContainerName: hrms
+          ContainerPort: 3002
+
+  TaskDefInventory:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: etelios-inventory
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [ FARGATE ]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: inventory
+          Image: !Ref ECRUriInventory
+          PortMappings: [ { ContainerPort: 3003, Protocol: tcp } ]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: ecs }
+  ServiceInventory:
+    Type: AWS::ECS::Service
+    DependsOn: [AlbListener, ListenerRuleInventory]
+    Properties:
+      ServiceName: etelios-inventory
+      Cluster: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+      TaskDefinition: !Ref TaskDefInventory
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups: [ !Ref EcsSecurityGroup ]
+      LoadBalancers:
+        - TargetGroupArn: !Ref TgInventory
+          ContainerName: inventory
+          ContainerPort: 3003
+
+  TaskDefFinancial:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: etelios-financial
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [ FARGATE ]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: financial
+          Image: !Ref ECRUriFinancial
+          PortMappings: [ { ContainerPort: 3004, Protocol: tcp } ]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: ecs }
+  ServiceFinancial:
+    Type: AWS::ECS::Service
+    DependsOn: [AlbListener, ListenerRuleFinancial]
+    Properties:
+      ServiceName: etelios-financial
+      Cluster: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+      TaskDefinition: !Ref TaskDefFinancial
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups: [ !Ref EcsSecurityGroup ]
+      LoadBalancers:
+        - TargetGroupArn: !Ref TgFinancial
+          ContainerName: financial
+          ContainerPort: 3004
+
+  TaskDefSales:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: etelios-sales
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [ FARGATE ]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: sales
+          Image: !Ref ECRUriSales
+          PortMappings: [ { ContainerPort: 3005, Protocol: tcp } ]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: ecs }
+  ServiceSales:
+    Type: AWS::ECS::Service
+    DependsOn: [AlbListener, ListenerRuleSales]
+    Properties:
+      ServiceName: etelios-sales
+      Cluster: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+      TaskDefinition: !Ref TaskDefSales
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups: [ !Ref EcsSecurityGroup ]
+      LoadBalancers:
+        - TargetGroupArn: !Ref TgSales
+          ContainerName: sales
+          ContainerPort: 3005
+
+  TaskDefAdmin:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: etelios-admin
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [ FARGATE ]
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !GetAtt TaskExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: admin
+          Image: !Ref ECRUriAdmin
+          PortMappings: [ { ContainerPort: 3006, Protocol: tcp } ]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options: { awslogs-group: !Ref LogGroup, awslogs-region: !Ref AWS::Region, awslogs-stream-prefix: ecs }
+  ServiceAdmin:
+    Type: AWS::ECS::Service
+    DependsOn: [AlbListener, ListenerRuleAdmin]
+    Properties:
+      ServiceName: etelios-admin
+      Cluster: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+      TaskDefinition: !Ref TaskDefAdmin
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups: [ !Ref EcsSecurityGroup ]
+      LoadBalancers:
+        - TargetGroupArn: !Ref TgAdmin
+          ContainerName: admin
+          ContainerPort: 3006
+
+Outputs:
+  ClusterName:
+    Value: !If [ CreateNewCluster, !Ref Cluster, !Ref ExistingClusterName ]
+  AlbDnsName:
+    Value: !GetAtt Alb.DNSName
+  AlbUrl:
+    Value: !Sub 'http://${Alb.DNSName}'
+  TaskExecutionRoleArn:
+    Value: !GetAtt TaskExecutionRole.Arn

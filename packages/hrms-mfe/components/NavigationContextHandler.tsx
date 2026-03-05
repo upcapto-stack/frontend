@@ -28,6 +28,15 @@ export function NavigationContextHandler() {
   const hasProcessed = useRef(false)
   const [sdkLoaded, setSdkLoaded] = useState(false)
 
+  // Set base path for apiClient so /api/* requests hit /hrms/api/* when app is under /hrms
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const base =
+      (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BASE_PATH) ||
+      (window.location.pathname.startsWith('/hrms') ? '/hrms' : '')
+    ;(window as Window & { __BASE_PATH__?: string }).__BASE_PATH__ = base || ''
+  }, [])
+
   // Load SDK on client side only
   useEffect(() => {
     if (typeof window !== 'undefined' && !NavigationContextManager) {

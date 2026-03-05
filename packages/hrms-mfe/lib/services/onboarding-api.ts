@@ -6,7 +6,7 @@
 import { ApiResponse } from '../api-utils'
 import { API_BASE_URL } from '../api-config'
 import { transformOnboardingData } from '@etelios/shared/utils'
-import { apiClient } from '@etelios/shared'
+import { apiClient, getAuthToken, resolveTenantSafe } from '@etelios/shared'
 
 // API Base URL from environment - Use backend API URL, not frontend
 // Check if API_BASE_URL already includes /api, if not add it
@@ -253,9 +253,22 @@ export async function registerEmployee(
     ...(data.emergency_contact && { emergency_contact: data.emergency_contact })
   }
   
+  // Ensure auth token and tenant are sent so API route and backend get them (avoids 401 / "Authentication required to register users")
+  const token = typeof window !== 'undefined' ? getAuthToken() : null
+  const headers: Record<string, string> = {}
+  if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
+    headers.Authorization = `Bearer ${token}`
+    const tenantInfo = resolveTenantSafe(token)
+    if (tenantInfo?.tenantId) {
+      headers['X-Tenant-Id'] = tenantInfo.tenantId
+    }
+  }
+
   console.log('🔐 [registerEmployee] Request:', {
     url,
     method: 'POST',
+    hasAuth: !!headers.Authorization,
+    hasTenant: !!headers['X-Tenant-Id'],
     body: {
       ...requestBody,
       password: '***HIDDEN***'
@@ -263,7 +276,9 @@ export async function registerEmployee(
   })
   
   try {
-    const response = await apiClient.post(url, requestBody)
+    const response = await apiClient.post(url, requestBody, {
+      headers: Object.keys(headers).length ? headers : undefined
+    })
     
     console.log('🔐 [registerEmployee] Response:', {
       success: true,

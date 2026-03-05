@@ -30,6 +30,8 @@ export async function POST(request: NextRequest) {
       }
 
     // Backend multi-tenant auth expects: email, password, tenantId
+    // First login: backend MUST return 200 with user + accessToken + mustChangePassword (or force_change_password)
+    // so user is redirected to change-password instead of getting "Access denied".
     const backendRequestBody: Record<string, string> =
       tenantId && typeof tenantId === 'string' && tenantId.trim()
         ? { email: emailOrEmployeeId, password: password, tenantId: tenantId.trim() }

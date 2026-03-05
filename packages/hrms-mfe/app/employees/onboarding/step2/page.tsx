@@ -1,8 +1,13 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import AppLayout from '@/components/AppLayout'
+import dynamic from 'next/dynamic'
+
+const AppLayout = dynamic(
+  () => import('@/components/AppLayout').then(m => m.default).catch(() => () => <div />),
+  { ssr: false, loading: () => <div className="min-h-screen bg-gray-50 dark:bg-gray-900" /> }
+)
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -109,6 +114,7 @@ export default function OnboardingStep2Page() {
   const [eligibleManagers, setEligibleManagers] = useState<Employee[]>([])
   const [suggestedManager, setSuggestedManager] = useState<Employee | null>(null)
   const [loadingData, setLoadingData] = useState(false)
+  const [dataFetchError, setDataFetchError] = useState<string | null>(null)
   const [stores, setStores] = useState<Array<{ id: string; name: string; city?: string; state?: string; pincode?: string; address?: string; addressObject?: Record<string, unknown> }>>([])
   const [mounted, setMounted] = useState(false)
 
@@ -153,14 +159,14 @@ export default function OnboardingStep2Page() {
     return () => { cancelled = true }
   }, [formData.selected_store?.id, formData.work_location_city, formData.work_location_state, formData.work_location_pincode])
 
-  const fetchStores = async () => {
+  const fetchStores = useCallback(async () => {
     try {
       const response = await apiClient.get('/api/hr/stores', {
         params: { limit: 200, page: 1 }
       })
       const result = response.data
       const storesData = Array.isArray(result) ? result : (result?.stores || result?.data || [])
-      
+
       if (storesData && storesData.length > 0) {
         const transformedStores = storesData.map((store: any) => {
           const rawAddress = store.address || store.location?.address || store.workLocation?.address || ''
@@ -202,7 +208,7 @@ export default function OnboardingStep2Page() {
             addressObject: isAddressObject ? rawAddress : (typeof rawAddress === 'string' ? undefined : undefined)
           }
         }).filter((s: any) => s.id && s.name)
-        
+
         setStores(transformedStores)
         console.log('✅ Fetched stores from API:', transformedStores.length)
       } else {
@@ -213,17 +219,26 @@ export default function OnboardingStep2Page() {
       console.error('Error fetching stores:', error)
       setStores([])
     }
-  }
+  }, [])
 
   const fetchDepartments = useCallback(async () => {
+    setLoadingData(true)
+    setDataFetchError(null)
+    const timeoutMs = 15000
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Departments request timed out')), timeoutMs)
+    )
     try {
-      setLoadingData(true)
-      const response = await apiClient.get('/api/hr/departments')
+      const response = await Promise.race([
+        apiClient.get('/api/hr/departments'),
+        timeoutPromise
+      ])
       const result = response.data
       const depts: Department[] = Array.isArray(result) ? result : (Array.isArray(result?.data) ? result.data : [])
       setDepartments(depts)
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching departments:', err)
+      setDataFetchError(err?.message || 'Failed to load departments')
     } finally {
       setLoadingData(false)
     }
@@ -246,12 +261,13 @@ export default function OnboardingStep2Page() {
     }
   }, [])
 
-  // Fetch departments, employees, and stores on mount (stable deps via useCallback)
+  // Fetch departments, employees, and stores once on mount (empty deps = run only once, no loop)
   useEffect(() => {
     fetchDepartments()
     fetchEmployees()
     fetchStores()
-  }, [fetchDepartments, fetchEmployees, fetchStores])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: run only on mount to avoid request loop
+  }, [])
 
   const updateEligibleManagers = useCallback(() => {
     if (!formData.department) {
@@ -271,15 +287,15 @@ export default function OnboardingStep2Page() {
         null, // No employeeId yet (new employee)
         employees
       )
-      
+
       // If no managers found, try fallback matching
       if (managers.length === 0) {
         console.warn('⚠️ No managers found using EmployeeService, trying fallback matching')
-        
+
         // Fallback: Match by department name, code, or ID
         const fallbackManagers = employees.filter(emp => {
           const isActive = emp.status === 'ACTIVE' || emp.status === 'active' || !emp.status
-          const matchesDepartment = 
+          const matchesDepartment =
             emp.departmentId === department.id ||
             emp.departmentId === department.name ||
             emp.departmentId === department.code ||
@@ -290,35 +306,35 @@ export default function OnboardingStep2Page() {
               emp.department.name === formData.department
             )) ||
             (typeof emp.department === 'string' && emp.department === formData.department)
-          
+
           return isActive && matchesDepartment
         })
-        
+
         if (fallbackManagers.length > 0) {
           console.log('✅ Found managers using fallback matching:', fallbackManagers.length)
           setEligibleManagers(fallbackManagers)
           return
         }
       }
-      
+
       setEligibleManagers(managers)
     } else {
       // Fallback: filter by department name (when department object not found)
       console.warn('⚠️ Department object not found, using fallback matching by name')
       const managers = employees.filter(emp => {
         const isActive = emp.status === 'ACTIVE' || emp.status === 'active' || !emp.status
-        const matchesDepartment = 
-          emp.departmentId === formData.department || 
+        const matchesDepartment =
+          emp.departmentId === formData.department ||
           (emp.department && (
             emp.department.name === formData.department ||
             emp.department.id === formData.department ||
             emp.department.code === formData.department
           )) ||
           (typeof emp.department === 'string' && emp.department === formData.department)
-        
+
         return isActive && matchesDepartment
       })
-      
+
       console.log('✅ Found managers using fallback (no department object):', managers.length)
       setEligibleManagers(managers)
     }
@@ -430,16 +446,16 @@ export default function OnboardingStep2Page() {
         annual_ctc: value,
         ...(breakdown
           ? {
-              base_salary: formatSalaryDisplay(breakdown.grossMonthly, 2),
-              salary_breakdown: {
-                basic: formatSalaryDisplay(breakdown.basicAnnual),
-                hra: formatSalaryDisplay(breakdown.hraAnnual),
-                special_allowance: formatSalaryDisplay(breakdown.specialAllowanceAnnual),
-                pf_employer: formatSalaryDisplay(breakdown.pfEmployerAnnual),
-                gratuity: formatSalaryDisplay(breakdown.gratuityAnnual),
-                other_allowances: formatSalaryDisplay(breakdown.otherAllowancesAnnual)
-              }
+            base_salary: formatSalaryDisplay(breakdown.grossMonthly, 2),
+            salary_breakdown: {
+              basic: formatSalaryDisplay(breakdown.basicAnnual),
+              hra: formatSalaryDisplay(breakdown.hraAnnual),
+              special_allowance: formatSalaryDisplay(breakdown.specialAllowanceAnnual),
+              pf_employer: formatSalaryDisplay(breakdown.pfEmployerAnnual),
+              gratuity: formatSalaryDisplay(breakdown.gratuityAnnual),
+              other_allowances: formatSalaryDisplay(breakdown.otherAllowancesAnnual)
             }
+          }
           : {})
       }))
     } else {
@@ -559,7 +575,7 @@ export default function OnboardingStep2Page() {
     if (!manager) {
       manager = employees.find(emp => emp.id === managerId || emp.employeeId === managerId)
     }
-    
+
     if (manager) {
       const managerName = manager.name || manager.fullName || `${manager.firstName || ''} ${manager.lastName || ''}`.trim()
       setFormData(prev => ({
@@ -654,8 +670,8 @@ export default function OnboardingStep2Page() {
   }
 
   const progress = (() => {
-    const required = ['designation', 'department', 'role_family', 'joining_date', 
-                     'work_location_city', 'work_location_state', 'employee_status']
+    const required = ['designation', 'department', 'role_family', 'joining_date',
+      'work_location_city', 'work_location_state', 'employee_status']
     // store_id and reporting_manager_id are optional, so not included in required fields
     const filled = required.filter(field => formData[field as keyof typeof formData])
     return Math.round((filled.length / required.length) * 100)
@@ -664,7 +680,7 @@ export default function OnboardingStep2Page() {
   // Department dropdown: only from backend (no hardcoded fallback)
   const departmentNames = departments.map(dept => dept.name || dept.code || '').filter(Boolean)
   const categories = ['SALES', 'BACKEND', 'LAB', 'HR', 'MANAGEMENT', 'TECH']
-  
+
   // Common grade bands for suggestions (different companies use different structures)
   const gradeBands = [
     // Alphabetical bands
@@ -688,43 +704,43 @@ export default function OnboardingStep2Page() {
     'P1', 'P2', 'P3', 'P4', 'P5', // Professional bands
     'T1', 'T2', 'T3', 'T4', 'T5'  // Technical bands
   ]
-  
+
   // Common designations for dropdown
   const designations = [
     // Management & Leadership
     'CEO', 'COO', 'CFO', 'CTO', 'Director',
     'General Manager', 'Regional Manager', 'Area Manager',
     'Sales Head', 'HR Head', 'Finance Head', 'Operations Head',
-    
+
     // Manager Roles
     'Area Sales Manager (ASM)', 'ASM', 'Sales Manager', 'Store Manager',
     'HR Manager', 'Finance Manager', 'Operations Manager', 'Warehouse Manager',
     'Regional Sales Manager', 'Territory Manager',
-    
+
     // Supervisory Roles
     'Team Lead', 'Supervisor', 'Senior Supervisor',
-    
+
     // Sales Roles
     'Sales Executive', 'Senior Sales Executive', 'Sales Associate',
     'Sales Representative', 'Business Development Executive',
-    
+
     // HR Roles
     'HR Executive', 'HR Associate', 'HR Coordinator', 'Recruiter',
-    
+
     // Finance Roles
     'Finance Executive', 'Accountant', 'Senior Accountant', 'Finance Analyst',
-    
+
     // Operations Roles
     'Operations Executive', 'Operations Associate',
-    
+
     // Technical Roles
     'Software Engineer', 'Senior Software Engineer', 'Tech Lead',
     'System Administrator', 'IT Support',
-    
+
     // Store Roles
     'Store Executive', 'Store Associate', 'Cashier', 'Optometrist',
     'Lab Technician', 'Fitting Technician', 'Delivery Executive',
-    
+
     // Other Common Roles
     'Executive', 'Associate', 'Coordinator', 'Assistant', 'Trainee'
   ]
@@ -753,6 +769,17 @@ export default function OnboardingStep2Page() {
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Step 2: Work Details</h1>
             <p className="text-gray-600 dark:text-gray-400">Enter employment information and work location</p>
+            {dataFetchError && (
+              <div className="mt-4 p-4 bg-red-50 text-red-700 border border-red-200 rounded-md">
+                <p className="font-semibold flex items-center">
+                  <X className="w-5 h-5 mr-2" />
+                  Backend Connection Error
+                </p>
+                <p className="text-sm mt-1">
+                  Could not load drop-down lists: {dataFetchError}. Please ensure the backend is running and reachable.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Progress Bar */}
@@ -831,7 +858,15 @@ export default function OnboardingStep2Page() {
                         Loading departments...
                       </p>
                     )}
-                    {mounted && !loadingData && departmentNames.length === 0 && (
+                    {mounted && !loadingData && dataFetchError && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-2 flex-wrap">
+                        <span>{dataFetchError}</span>
+                        <Button type="button" variant="outline" size="sm" onClick={() => fetchDepartments()}>
+                          Retry
+                        </Button>
+                      </p>
+                    )}
+                    {mounted && !loadingData && !dataFetchError && departmentNames.length === 0 && (
                       <p className="text-xs text-amber-600 dark:text-amber-400">Departments are loaded from backend. None found—add departments in settings or check API.</p>
                     )}
                   </div>
@@ -937,8 +972,8 @@ export default function OnboardingStep2Page() {
                       <CardContent className="p-4">
                         <div className="space-y-2">
                           <p className="font-semibold text-gray-900 dark:text-gray-100">
-                            {formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office' 
-                              ? `Location Type: ${formData.selected_store.name}` 
+                            {formData.selected_store.id === 'backoffice' || formData.selected_store.id === 'office'
+                              ? `Location Type: ${formData.selected_store.name}`
                               : `Store: ${formData.selected_store.name}`}
                           </p>
                           {formData.selected_store.address && (
@@ -1026,7 +1061,7 @@ export default function OnboardingStep2Page() {
                       onValueChange={handleManagerSelect}
                       disabled={!formData.department}
                     >
-                      <SelectTrigger 
+                      <SelectTrigger
                         className={errors.reporting_manager_id ? 'border-red-500 dark:border-red-400' : ''}
                         onClick={() => {
                           console.log('🔍 Reporting Manager Select clicked:', {
@@ -1042,17 +1077,17 @@ export default function OnboardingStep2Page() {
                           !mounted
                             ? "Select Reporting Manager"
                             : !formData.department
-                            ? "Select department first"
-                            : eligibleManagers.length === 0
-                            ? "No employees available in this department"
-                            : "Select Reporting Manager"
+                              ? "Select department first"
+                              : eligibleManagers.length === 0
+                                ? "No employees available in this department"
+                                : "Select Reporting Manager"
                         } />
                       </SelectTrigger>
                       <SelectContent className="z-50">
                         <SelectItem value="none">None (Top-level employee)</SelectItem>
                         {suggestedManager && (suggestedManager.id || suggestedManager.employeeId) && (
-                          <SelectItem 
-                            value={String(suggestedManager.id || suggestedManager.employeeId)} 
+                          <SelectItem
+                            value={String(suggestedManager.id || suggestedManager.employeeId)}
                             className="bg-blue-50 dark:bg-blue-900/20"
                           >
                             <div className="flex items-center space-x-2">

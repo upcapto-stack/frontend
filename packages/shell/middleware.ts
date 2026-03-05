@@ -236,11 +236,28 @@ export async function middleware(request: NextRequest) {
   
   // Validate token with backend
   try {
-    const user = await validateJWTToken(accessToken)
+    let user = await validateJWTToken(accessToken)
     
     if (!user) {
       // Token validation failed - redirect to login
       return NextResponse.redirect(new URL('/auth/login', request.url))
+    }
+    
+    // First-login: agar backend ne JWT payload mein mustChangePassword diya ho (profile response mein na ho)
+    const payload = decodeJWT(accessToken)
+    if (payload && typeof payload === 'object') {
+      const jwtMustChange = !!(
+        payload.mustChangePassword ||
+        payload.force_change_password ||
+        payload.force_change_on_first_login ||
+        payload.passwordTemporary ||
+        payload.password_temporary ||
+        payload.isFirstLogin
+      )
+      if (jwtMustChange) {
+        (user as Record<string, unknown>).mustChangePassword = true
+        (user as Record<string, unknown>).passwordTemporary = true
+      }
     }
     
     // Normalize user role

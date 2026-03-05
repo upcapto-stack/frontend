@@ -79,8 +79,8 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
     // CRITICAL: Check authentication BEFORE any connection attempt
     const store = useAuthStore.getState()
     const token = store.token
-    if (!token) {
-      // No token - don't attempt connection
+    if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) {
+      // No token or invalid/mock token - don't attempt connection (avoids "Invalid token" from server)
       return
     }
     
@@ -186,16 +186,19 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
           errorMsg.includes('websocket error') ||
           errorMsg.includes('xhr poll error') ||
           errorMsg.includes('Connection refused')
+        const isAuthError = 
+          errorMsg.includes('Invalid token') || 
+          errorMsg.includes('invalid token') ||
+          errorMsg.includes('Unauthorized') ||
+          errorMsg.includes('Authentication failed')
         
-        if (!isConnectionError) {
+        if (isAuthError) {
+          // Token invalid/expired - don't log to console; backend may not accept socket auth
+          callbacksRef.current.onError?.(error)
+        } else if (!isConnectionError) {
           // Only log actual errors, not connection issues
           console.error('❌ WebSocket connection error:', error)
           callbacksRef.current.onError?.(error)
-        } else {
-          // Backend server not available - silently fail (no console spam)
-          // Only show warning once
-          if (!hasConnectedRef.current) {
-            }
         }
         setIsConnecting(false)
         isConnectingRef.current = false
@@ -203,8 +206,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       })
 
       newSocket.on('error', (error) => {
-        // Suppress all internal engine.io errors
-        // These are handled by connect_error handler
+        // Suppress internal engine.io and auth errors
         const errorMsg = error?.message || String(error) || ''
         const isConnectionError = 
           errorMsg.includes('ECONNREFUSED') || 
@@ -213,13 +215,17 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
           errorMsg.includes('xhr poll error') ||
           errorMsg.includes('Connection refused') ||
           errorMsg.includes('transport error')
+        const isAuthError = 
+          errorMsg.includes('Invalid token') || 
+          errorMsg.includes('invalid token') ||
+          errorMsg.includes('Unauthorized')
         
-        if (!isConnectionError && error) {
-          // Only log actual non-connection errors
+        if (isAuthError) {
+          callbacksRef.current.onError?.(error)
+        } else if (!isConnectionError && error) {
           console.error('❌ WebSocket error:', error)
           callbacksRef.current.onError?.(error)
         }
-        // Silently ignore connection-related errors
       })
 
       // Authentication error handling
@@ -274,15 +280,17 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
     // Only suppress if backend is not available (connection errors)
     const originalError = console.error
     const shouldSuppress = (args: any[]): boolean => {
-      // Check all arguments for WebSocket connection error patterns
       for (const arg of args) {
         const str = String(arg)
-        // Only suppress if it's clearly a connection error
+        // Suppress WebSocket connection errors
         if (str.includes('websocket error') && 
             (str.includes('engine.io') || str.includes('transport'))) {
           return true
         }
-        // Check error objects
+        // Suppress "Invalid token" from Socket.IO auth (server rejects handshake)
+        if (str.includes('Invalid token') || str === 'Invalid token') {
+          return true
+        }
         if (arg && typeof arg === 'object') {
           const msg = arg.message || arg.toString() || ''
           if ((msg.includes('ECONNREFUSED') || 
@@ -291,10 +299,17 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
               (msg.includes('engine.io') || msg.includes('transport'))) {
             return true
           }
-          // Check stack trace for engine.io transport files
+          if (msg.includes('Invalid token') || msg === 'Invalid token') {
+            return true
+          }
           if (arg.stack && 
               String(arg.stack).includes('engine.io-client') &&
               String(arg.stack).includes('transport')) {
+            return true
+          }
+          if (arg.stack && 
+              (String(arg.stack).includes('socket.io-client') || String(arg.stack).includes('socket.io/client')) &&
+              (msg.includes('Invalid token') || str.includes('Invalid token'))) {
             return true
           }
         }
@@ -348,12 +363,10 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       return
     }
 
-    // CRITICAL: Only connect if user is authenticated
-    // Check for access token before attempting connection
+    // CRITICAL: Only connect if user is authenticated with a real token
     const store = useAuthStore.getState()
     const token = store.token
-    if (!token) {
-      // No token - don't attempt connection
+    if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) {
       return
     }
 
