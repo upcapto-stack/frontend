@@ -6,7 +6,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
-import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady, toDisplayTime } from '@etelios/shared'
+import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady, useAuthStore, toDisplayTime } from '@etelios/shared'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
 import { Button } from '@etelios/shared/components/ui'
 import { Badge } from '@etelios/shared/components/ui'
@@ -136,11 +136,72 @@ const fetchGoals = async (employeeId: string) => {
   }
 }
 
+// Normalize leave balance from API (handles array format or object with different key names)
+function normalizeLeaveBalance(raw: any): {
+  casualLeave: { available: number; total?: number; used?: number }
+  sickLeave: { available: number; total?: number; used?: number }
+  earnedLeave?: { available: number; total?: number; used?: number }
+} {
+  const defaultLeave = { available: 0, total: 0, used: 0 }
+  const out = {
+    casualLeave: { ...defaultLeave },
+    sickLeave: { ...defaultLeave },
+    earnedLeave: { ...defaultLeave }
+  }
+  if (!raw || typeof raw !== 'object') return out
+
+  // Already in expected shape (camelCase or snake_case)
+  const casual = raw.casualLeave ?? raw.casual_leave
+  const sick = raw.sickLeave ?? raw.sick_leave
+  const earned = raw.earnedLeave ?? raw.earned_leave
+  if (casual && typeof casual.available === 'number') {
+    out.casualLeave = { available: casual.available, total: casual.total, used: casual.used }
+  }
+  if (sick && typeof sick.available === 'number') {
+    out.sickLeave = { available: sick.available, total: sick.total, used: sick.used }
+  }
+  if (earned && typeof earned.available === 'number') {
+    out.earnedLeave = { available: earned.available, total: earned.total, used: earned.used }
+  }
+
+  // Array format: { balance: [ { leaveType: "Casual Leave", available: 8 }, ... ] }
+  const list = Array.isArray(raw.balance) ? raw.balance : Array.isArray(raw) ? raw : []
+  const toKey = (name: string) => {
+    const n = (name || '').toLowerCase()
+    if (n.includes('earned') || n === 'el') return 'earnedLeave'
+    if (n.includes('casual') || n === 'cl') return 'casualLeave'
+    if (n.includes('sick') || n === 'sl') return 'sickLeave'
+    return null
+  }
+  for (const item of list) {
+    const name = item.leaveType ?? item.leave_type ?? item.type ?? item.name ?? ''
+    const key = toKey(name)
+    if (!key) continue
+    const available = typeof item.available === 'number' ? item.available : (item.balance ?? item.total ?? 0)
+    const total = typeof item.total === 'number' ? item.total : item.entitled ?? 0
+    const used = typeof item.used === 'number' ? item.used : (total - available)
+    if (key === 'casualLeave') out.casualLeave = { available, total, used }
+    else if (key === 'sickLeave') out.sickLeave = { available, total, used }
+    else if (key === 'earnedLeave') out.earnedLeave = { available, total, used }
+  }
+
+  return out
+}
+
 const fetchLeaves = async (employeeId: string) => {
   const balanceResult = await workforceApi.getLeaveBalance(employeeId)
   const applicationsResult = await workforceApi.getLeaveApplications(employeeId)
+  // API returns { success, data: { casualLeave, sickLeave, ... } }; client gets balanceResult.data = that whole body, so actual balance is in .data.data
+  const rawBalance = balanceResult.success && balanceResult.data
+    ? (typeof balanceResult.data === 'object' && balanceResult.data !== null && 'data' in balanceResult.data && balanceResult.data.data != null
+        ? balanceResult.data.data
+        : balanceResult.data)
+    : null
+  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+    console.debug('[Dashboard fetchLeaves] employeeId:', employeeId, 'balanceResult.data keys:', balanceResult.data ? Object.keys(balanceResult.data) : [], 'rawBalance keys:', rawBalance ? Object.keys(rawBalance) : [], 'normalized EL/CL/Sick:', rawBalance ? [rawBalance.earnedLeave?.available, rawBalance.casualLeave?.available, rawBalance.sickLeave?.available] : [])
+  }
   return {
-    balance: balanceResult.success ? balanceResult.data : { casualLeave: { available: 0 }, sickLeave: { available: 0 } },
+    balance: normalizeLeaveBalance(rawBalance),
     recent: applicationsResult.success ? (applicationsResult.data || []).slice(0, 3) : []
   }
 }
@@ -245,6 +306,8 @@ export default function DashboardPage() {
   const [isPunching, setIsPunching] = useState(false)
   const [attendanceRecordId, setAttendanceRecordId] = useState<string | null>(null)
   const [todayAttendance, setTodayAttendance] = useState<any>(null)
+  // Leave balance for KPI – fetched separately so UI always updates (avoids React Query cache/closure issues)
+  const [leaveBalanceKpi, setLeaveBalanceKpi] = useState<{ el: number; cl: number; sick: number; loaded: boolean }>({ el: 0, cl: 0, sick: 0, loaded: false })
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -277,8 +340,54 @@ export default function DashboardPage() {
     }
   }, [isAuthReady, authLoading, isAuthenticated, user, router])
 
+  // Hydrate employeeId from profile when missing (backend may not send it in login response; attendance/leaves APIs need EMP-xxx)
+  const [employeeIdHydrated, setEmployeeIdHydrated] = useState(false)
+  useEffect(() => {
+    if (!isAuthReady || !isAuthenticated || !user) return
+    const u = user as { employeeId?: string; employee_id?: string }
+    const hasEmpId = !!(u.employeeId ?? u.employee_id)
+    if (hasEmpId || employeeIdHydrated) {
+      if (hasEmpId) setEmployeeIdHydrated(true)
+      return
+    }
+    let cancelled = false
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((profile: any) => {
+        if (cancelled || !profile) return
+        const empId = profile?.employeeId ?? profile?.employee_id
+        if (empId && typeof empId === 'string') {
+          const setUser = useAuthStore.getState().setUser
+          const currentUser = useAuthStore.getState().user
+          if (currentUser && (!currentUser.employeeId || currentUser.employeeId === (currentUser as any).id))
+            setUser({ ...currentUser, employeeId: empId })
+          setEmployeeIdHydrated(true)
+        }
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [isAuthReady, isAuthenticated, user, employeeIdHydrated])
+
   // React Query hooks – use EMP-style employeeId for attendance/today so backend and clock-in state match
-  const employeeId = user?.employeeId ?? user?.employee_id ?? user?.id ?? ''
+  const employeeId = user?.employeeId ?? (user as { employee_id?: string })?.employee_id ?? user?.id ?? ''
+
+  // Fetch leave balance directly for KPI so display always updates (independent of useQuery)
+  useEffect(() => {
+    if (!employeeId || !isAuthenticated) return
+    let cancelled = false
+    workforceApi.getLeaveBalance(employeeId).then((res) => {
+      if (cancelled || !res.success) return
+      const raw = res.data && typeof res.data === 'object' && 'data' in res.data && res.data.data != null ? res.data.data : res.data
+      const b = normalizeLeaveBalance(raw)
+      setLeaveBalanceKpi({
+        el: Number(b.earnedLeave?.available ?? 0),
+        cl: Number(b.casualLeave?.available ?? 0),
+        sick: Number(b.sickLeave?.available ?? 0),
+        loaded: true
+      })
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [employeeId, isAuthenticated])
 
   const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useQuery({
     queryKey: ['attendance-stats', employeeId],
@@ -307,7 +416,14 @@ export default function DashboardPage() {
       const listRes = await workforceApi.getAttendance(employeeId, todayStr)
       const list = Array.isArray(listRes.data) ? listRes.data : (listRes.data as any)?.data
       if (list?.length > 0) {
-        const r = list[0]
+        const hasOpen = (r: any) => {
+          const in_ = r.clockIn ?? r.checkIn ?? r.check_in
+          const out_ = r.clockOut ?? r.checkOut ?? r.check_out
+          const hasIn = in_ != null && (typeof in_ !== 'object' || (in_ as { time?: string })?.time != null)
+          const hasOut = out_ != null && (typeof out_ !== 'object' || (out_ as { time?: string })?.time != null)
+          return hasIn && !hasOut
+        }
+        const r = list.find((x: any) => hasOpen(x)) ?? list[0]
         const rawIn = r.clockIn ?? r.checkIn ?? r.check_in
         const rawOut = r.clockOut ?? r.checkOut ?? r.check_out
         return {
@@ -429,12 +545,12 @@ export default function DashboardPage() {
   const timeEntriesList = Array.isArray(timeEntries) ? timeEntries : (timeEntries?.data ?? [])
   const tasksList = Array.isArray(tasks) ? tasks : (tasks?.data ?? [])
 
-  // Calculate values — use time-tracking if available, otherwise fall back to checkIn/checkOut diff
+  // Calculate values — use time-tracking if available (guide: duration in hours), otherwise fall back to checkIn/checkOut diff
   const totalHoursToday = timeEntriesList.reduce((sum: number, entry: any) => {
     return sum + (entry.duration || 0)
   }, 0)
-
-  const hoursFromTimeTracking = totalHoursToday / 60
+  // Guide: duration is in hours (decimal). Use as-is for display.
+  const hoursFromTimeTracking = totalHoursToday
   // Fallback: calculate hours from checkIn/checkOut when time-tracking API fails (returns 500)
   const hoursFromAttendance = useMemo(() => {
     const rawIn = todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn
@@ -634,21 +750,21 @@ export default function DashboardPage() {
   // Handle Punch In/Out (punch state from isClockedIn, derived from todayAttendanceData)
   const handlePunchInOut = async () => {
     if (isClockedIn) {
-      // Punch Out - no photo/location required
-      // Don't block on attendanceRecordId — match clock-out script: use checkOutByEmployeeId directly
+      // Punch Out — industry standard: update the exact record we're showing (PATCH by id) first; then fallback to clock-out by employeeId
       setIsPunching(true)
       try {
         const eid = user?.employeeId ?? user?.employee_id ?? user?.id
         const loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng } : undefined
-        // Prefer checkOutByEmployeeId (matches working clock-out script)
-        let result = eid
-          ? await workforceApi.checkOutByEmployeeId(eid, loc, { notes: 'Punch out from dashboard' })
-          : attendanceRecordId
-            ? await workforceApi.checkOut(attendanceRecordId)
-            : { success: false, error: 'No employee ID or attendance record found' }
-        // Fallback: try PATCH if POST failed and we have record id
-        if (!result.success && attendanceRecordId) {
+        let result: { success: boolean; error?: string; message?: string; data?: any }
+        if (attendanceRecordId) {
           result = await workforceApi.checkOut(attendanceRecordId)
+          if (!result.success && eid) {
+            result = await workforceApi.checkOutByEmployeeId(eid, loc, { notes: 'Punch out from dashboard' })
+          }
+        } else if (eid) {
+          result = await workforceApi.checkOutByEmployeeId(eid, loc, { notes: 'Punch out from dashboard' })
+        } else {
+          result = { success: false, error: 'No attendance record or employee ID. Refresh and try again.' }
         }
         if (result.success) {
           setAttendanceRecordId(null)
@@ -745,8 +861,8 @@ export default function DashboardPage() {
   const recordDate = todayAttendanceData?.date ?? todayAttendance?.date
   // Backend may return date as ISO string ("2026-02-24T08:23:36.724Z"); treat as today if it starts with todayStr or parses to same day
   const isRecordForToday = !recordDate || recordDate === todayStr || String(recordDate).slice(0, 10) === todayStr
-  const rawCheckIn = isRecordForToday ? (todayAttendanceData?.checkIn ?? todayAttendanceData?.check_in) : null
-  const rawCheckOut = isRecordForToday ? (todayAttendanceData?.checkOut ?? todayAttendanceData?.check_out) : null
+  const rawCheckIn = isRecordForToday ? (todayAttendanceData?.checkIn ?? todayAttendanceData?.check_in ?? todayAttendanceData?.check_in_time) : null
+  const rawCheckOut = isRecordForToday ? (todayAttendanceData?.checkOut ?? todayAttendanceData?.check_out ?? todayAttendanceData?.check_out_time) : null
   // Prefer API isClockedIn when present (Attendance Status API v2); else derive from checkIn/checkOut
   const hasCheckIn = (v: unknown) => v != null && (typeof v === 'object' ? (v as { time?: string })?.time != null || !!(v as object) : true)
   const hasCheckOut = (v: unknown) => v != null && (typeof v === 'object' ? (v as { time?: string })?.time != null || !!(v as object) : true)
@@ -937,7 +1053,7 @@ export default function DashboardPage() {
               Punch in: {toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) || '--:--'} — Hours: {hoursWorked.toFixed(1)}
             </KPICard>
             <KPICard title="Leave Balance">
-              Casual: {leaves?.balance?.casualLeave?.available || 0} • Sick: {leaves?.balance?.sickLeave?.available || 0}
+              {!leaveBalanceKpi.loaded ? 'Loading...' : `EL: ${leaveBalanceKpi.el} • CL: ${leaveBalanceKpi.cl} • Sick: ${leaveBalanceKpi.sick}`}
             </KPICard>
             <KPICard title="Shift Today">
               {roster?.today?.shiftStart && roster?.today?.shiftEnd

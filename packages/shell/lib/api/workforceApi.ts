@@ -82,8 +82,8 @@ export const workforceApi = {
       success: true,
       data: {
         id: raw.id ?? raw._id,
-        checkIn: raw.clockIn ?? raw.checkIn ?? raw.check_in ?? undefined,
-        checkOut: raw.clockOut ?? raw.checkOut ?? raw.check_out ?? undefined,
+        checkIn: raw.clockIn ?? raw.checkIn ?? raw.check_in ?? raw.check_in_time ?? undefined,
+        checkOut: raw.clockOut ?? raw.checkOut ?? raw.check_out ?? raw.check_out_time ?? undefined,
         isClockedIn: raw.isClockedIn,
         date: raw.date,
         employeeId: raw.employeeId ?? employeeId,

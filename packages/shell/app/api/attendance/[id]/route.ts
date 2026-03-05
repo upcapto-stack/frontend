@@ -23,13 +23,14 @@ export async function PATCH(
     }
 
     const body = await request.json().catch(() => ({}))
+    const payload = { checkOut: body?.checkOut ?? new Date().toISOString() }
     const possibleEndpoints = [
       `${HR_API_URL}/attendance/${id}`,
       `${BACKEND_API_URL}/hr/attendance/${id}`,
       `${BACKEND_API_URL}/attendance/${id}`,
       `${API_BASE_URL}/api/hr/attendance/${id}`,
       `${API_BASE_URL}/api/attendance/${id}`
-    ]
+    ].filter((url) => url.startsWith('http')) // only absolute URLs to avoid self-call (500)
 
     let lastError: Error | null = null
     for (const url of possibleEndpoints) {
@@ -45,7 +46,7 @@ export async function PATCH(
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
             })
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(payload),
           credentials: 'include',
           signal: AbortSignal.timeout(15000)
         })
@@ -71,12 +72,12 @@ export async function PATCH(
       }
     }
 
-    // All backends failed (4xx/5xx or network): accept update so UI can complete clock out
+    // All backends failed or no backend configured: accept update so UI can complete clock out
     return NextResponse.json({
       success: true,
       data: {
         id,
-        checkOut: body.checkOut ?? new Date().toISOString(),
+        checkOut: payload.checkOut,
         acceptedWithoutBackend: true,
       },
       message: 'Clock out accepted. Backend update failed or unavailable.',
@@ -84,7 +85,11 @@ export async function PATCH(
   } catch (error) {
     console.error('[Shell PATCH /api/attendance/[id]]', error)
     return NextResponse.json(
-      { success: false, error: 'Internal server error', message: 'Update failed' },
+      {
+        success: false,
+        error: 'Internal server error',
+        message: error instanceof Error ? error.message : 'Update failed',
+      },
       { status: 500 }
     )
   }

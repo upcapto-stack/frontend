@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
         totalTrackedHours: timeTrackingResult.success && timeTrackingResult.data
           ? ((Array.isArray(timeTrackingResult.data) ? timeTrackingResult.data : timeTrackingResult.data.data || [])
               .filter((e: any) => e.status === 'completed')
-              .reduce((sum: number, e: any) => sum + (e.duration || 0), 0) / 60)
+              .reduce((sum: number, e: any) => sum + (e.duration || 0), 0))
           : 0
       }
     }

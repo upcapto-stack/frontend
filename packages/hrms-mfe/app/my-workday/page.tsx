@@ -290,7 +290,7 @@ export default function MyWorkdayPage() {
         const entries = Array.isArray(timeResult) ? timeResult : (timeResult.data || [])
         const weeklyHours = entries
           .filter((e: TimeEntry) => e.status === 'completed')
-          .reduce((sum: number, e: TimeEntry) => sum + (e.duration || 0), 0) / 60
+          .reduce((sum: number, e: TimeEntry) => sum + (e.duration || 0), 0)
         setStats(prev => ({ ...prev, weeklyHours }))
       }
 
@@ -421,10 +421,13 @@ export default function MyWorkdayPage() {
     }
   }
 
-  const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60)
-    const mins = minutes % 60
-    return `${hours}h ${mins}m`
+  /** Guide: API duration is in hours (decimal). Pass isHours: false for local timer (minutes). */
+  const formatDuration = (value: number, isHours = true) => {
+    const hours = isHours ? value : value / 60
+    const h = Math.floor(hours)
+    const m = Math.round((hours - h) * 60)
+    if (h === 0) return `${m}m`
+    return m === 0 ? `${h}h` : `${h}h ${m}m`
   }
 
   const formatTime = (timeString: string) => {
@@ -501,7 +504,8 @@ export default function MyWorkdayPage() {
                       <Timer className="w-4 h-4 text-purple-600 animate-pulse" />
                       <span className="text-gray-700 dark:text-gray-300">
                         Timer Running: {formatDuration(
-                          Math.round((new Date().getTime() - new Date(activeTimer.startTime).getTime()) / 60000)
+                          Math.round((new Date().getTime() - new Date(activeTimer.startTime).getTime()) / 60000),
+                          false
                         )}
                       </span>
                     </div>
@@ -793,7 +797,8 @@ export default function MyWorkdayPage() {
                           <p className="text-sm text-gray-600">{activeTimer.projectName || 'General Work'}</p>
                           <p className="text-2xl font-bold mt-2">
                             {formatDuration(
-                              Math.round((new Date().getTime() - new Date(activeTimer.startTime).getTime()) / 60000)
+                              Math.round((new Date().getTime() - new Date(activeTimer.startTime).getTime()) / 60000),
+                              false
                             )}
                           </p>
                         </div>

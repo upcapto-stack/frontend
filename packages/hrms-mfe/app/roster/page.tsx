@@ -58,7 +58,7 @@ interface RosterEntry {
 }
 
 interface Employee {
-  id: string
+  id?: string
   employeeId: string
   fullName: string
   workLocation?: {
@@ -67,11 +67,27 @@ interface Employee {
   }
 }
 
+/** Stable string value for Employee used in Select/list key (API may return id or only employeeId). */
+function getEmployeeKey(emp: Employee, index: number): string {
+  const raw = emp.id ?? emp.employeeId
+  if (raw != null && raw !== '') return String(raw)
+  return `emp-${index}`
+}
+
 interface Store {
-  id: string
+  id?: string
+  storeId?: string
+  _id?: string
   name: string
   storeName?: string
   city?: string
+}
+
+/** Stable string value for Store used in Select (Radix requires string; API may return id/storeId/_id as number or missing). */
+function getStoreValue(store: Store, index: number): string {
+  const raw = store.id ?? store.storeId ?? store._id
+  if (raw != null && raw !== '') return String(raw)
+  return `store-${index}`
 }
 
 const SHIFTS = [
@@ -496,10 +512,11 @@ function RosterManagementContent() {
                 </div>
               ) : safeList.length > 0 ? (
                 <div className="space-y-4">
-                  {safeList.map((entry) => {
+                  {safeList.map((entry, idx) => {
                     const shiftConfig = SHIFTS.find(s => s.value === entry.shift)
+                    const entryKey = entry.id ?? `${entry.employeeId}-${entry.date}-${entry.storeId}-${idx}`
                     return (
-                      <div key={entry.id} className="p-4 border rounded-lg hover:shadow-md transition-shadow">
+                      <div key={entryKey} className="p-4 border rounded-lg hover:shadow-md transition-shadow">
                         <div className="flex items-center justify-between">
                           <div>
                             <div className="flex items-center gap-2 mb-2">
@@ -696,18 +713,23 @@ function RosterManagementContent() {
                       className="pl-10 h-9 w-full sm:w-[200px] text-sm"
                     />
                   </div>
-                  <Select value={selectedStore} onValueChange={setSelectedStore}>
+                      <Select value={selectedStore} onValueChange={setSelectedStore}>
                     <SelectTrigger className="h-9 w-full sm:w-[180px] text-sm">
                       <Building2 className="w-4 h-4 mr-2" />
                       <SelectValue placeholder="All Stores" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Stores</SelectItem>
-                      {stores.map(store => (
-                        <SelectItem key={store.id} value={store.id}>
-                          {store.name || store.storeName}
-                        </SelectItem>
-                      ))}
+                      {[
+                        <SelectItem key="all-stores" value="all">All Stores</SelectItem>,
+                        ...stores.map((store, index) => {
+                          const storeValue = getStoreValue(store, index)
+                          return (
+                            <SelectItem key={`store-${index}`} value={storeValue}>
+                              {store.name || store.storeName}
+                            </SelectItem>
+                          )
+                        })
+                      ]}
                     </SelectContent>
                   </Select>
                   <Select value={selectedShift} onValueChange={setSelectedShift}>
@@ -716,12 +738,14 @@ function RosterManagementContent() {
                       <SelectValue placeholder="All Shifts" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Shifts</SelectItem>
-                      {SHIFTS.map(shift => (
-                        <SelectItem key={shift.value} value={shift.value}>
-                          {shift.label}
-                        </SelectItem>
-                      ))}
+                      {[
+                        <SelectItem key="all-shifts" value="all">All Shifts</SelectItem>,
+                        ...SHIFTS.map(shift => (
+                          <SelectItem key={shift.value} value={shift.value}>
+                            {shift.label}
+                          </SelectItem>
+                        ))
+                      ]}
                     </SelectContent>
                   </Select>
                 </div>
@@ -750,27 +774,33 @@ function RosterManagementContent() {
                           <SelectValue placeholder="Select employee" />
                         </SelectTrigger>
                         <SelectContent>
-                          {employees.map(emp => (
-                            <SelectItem key={emp.id} value={emp.id}>
-                              {emp.fullName} ({emp.employeeId})
-                            </SelectItem>
-                          ))}
+                          {employees.map((emp, index) => {
+                            const empKey = getEmployeeKey(emp, index)
+                            return (
+                              <SelectItem key={`emp-${index}`} value={emp.id ?? emp.employeeId ?? empKey}>
+                                {emp.fullName} ({emp.employeeId})
+                              </SelectItem>
+                            )
+                          })}
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="space-y-2">
                       <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Store *</Label>
-                      <Select value={formData.storeId} onValueChange={(value) => setFormData(prev => ({ ...prev, storeId: value }))}>
+                      <Select value={formData.storeId || undefined} onValueChange={(value) => setFormData(prev => ({ ...prev, storeId: value || '' }))}>
                         <SelectTrigger className="h-10 sm:h-12 text-sm sm:text-base">
                           <SelectValue placeholder="Select store" />
                         </SelectTrigger>
                         <SelectContent>
-                          {stores.map(store => (
-                            <SelectItem key={store.id} value={store.id}>
-                              {store.name || store.storeName} {store.city ? `- ${store.city}` : ''}
-                            </SelectItem>
-                          ))}
+                          {stores.map((store, index) => {
+                            const storeValue = getStoreValue(store, index)
+                            return (
+                              <SelectItem key={`form-store-${index}`} value={storeValue}>
+                                {store.name || store.storeName} {store.city ? `- ${store.city}` : ''}
+                              </SelectItem>
+                            )
+                          })}
                         </SelectContent>
                       </Select>
                     </div>
@@ -908,8 +938,8 @@ function RosterManagementContent() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredRoster.map((entry) => (
-                        <tr key={entry.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      {filteredRoster.map((entry, idx) => (
+                        <tr key={entry.id ?? `roster-${entry.employeeId}-${entry.date}-${entry.storeId}-${idx}`} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
                           <td className="p-3">
                             <div>
                               <div className="font-medium text-sm text-gray-900 dark:text-white">{entry.employeeName}</div>

@@ -211,25 +211,29 @@ export async function POST(request: NextRequest) {
     const possibleEndpoints = [
         `${HRMS_API_URL}/roster`,
         `${BACKEND_API_URL}/hr/roster`,
-        `${API_BASE_URL}/api/hr/roster`,
         `${API_BASE_URL}/api/hr/roster`
       ]
 
+      const authHeader = request.headers.get('authorization')
+      const tenantId = request.headers.get('x-tenant-id')
+      const forwardHeaders: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(authHeader && { Authorization: authHeader }),
+        ...(tenantId && { 'X-Tenant-Id': tenantId })
+      }
+
       let response: Response | null = null
       let lastError: Error | null = null
+      let last4xxStatus: number | null = null
+      let last4xxData: unknown = null
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to create roster at backend endpoint')
-          
+          console.log('Trying to create roster at backend endpoint:', backendUrl)
+
           response = await fetch(backendUrl, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
+            headers: forwardHeaders,
             body: JSON.stringify(body),
             credentials: 'include',
             signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
@@ -254,14 +258,24 @@ export async function POST(request: NextRequest) {
               data: rosterData,
               message: parsed.data?.message || 'Roster created successfully'
             })
-          } else {
-            const parsed = await safeParseJsonResponse(response)
-            if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
-              continue
-            }
-            console.warn(`Backend API returned ${response.status} for backend endpoint`)
           }
+
+          // Forward 4xx client errors (validation, not found, etc.) to the client instead of 503
+          if (response.status >= 400 && response.status < 500) {
+            const parsed = await safeParseJsonResponse(response)
+            if (!parsed.isHtml && parsed.data) {
+              last4xxStatus = response.status
+              last4xxData = parsed.data
+              break
+            }
+          }
+
+          const parsed = await safeParseJsonResponse(response)
+          if (parsed.isHtml) {
+            console.warn(`Backend API returned HTML error page (${response.status}) for backend endpoint`)
+            continue
+          }
+          console.warn(`Backend API returned ${response.status} for backend endpoint`)
         } catch (error) {
           lastError = error as Error
           console.warn('Failed to create roster at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
@@ -269,10 +283,14 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      if (last4xxStatus != null && last4xxData != null) {
+        return NextResponse.json(last4xxData, { status: last4xxStatus })
+      }
+
       console.error(`All backend endpoints failed for roster creation. Last error:`, (lastError as Error)?.message)
       return NextResponse.json(
-        { 
-          success: false, 
+        {
+          success: false,
           error: 'Failed to create roster in backend',
           message: (lastError as Error)?.message || 'Backend API is not available'
         },

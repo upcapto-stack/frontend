@@ -149,7 +149,7 @@ export default function WorkdaySupervisionPage() {
                 hasActiveTimer: timeEntries.some((e: any) => e.status === 'running'),
                 totalTrackedHours: timeEntries
                   .filter((e: any) => e.status === 'completed')
-                  .reduce((sum: number, e: any) => sum + (e.duration || 0), 0) / 60
+                  .reduce((sum: number, e: any) => sum + (e.duration || 0), 0)
               }
             }
           })

@@ -7,8 +7,18 @@ const API_BASE_URL = getBackendApiBaseUrl()
 const BACKEND_API_URL = getBackendApiUrl()
 const HR_API_URL = `${BACKEND_API_URL}/hr`
 
-/** Extract first attendance record from various backend response shapes */
-function extractFirstRecord(result: any): any | null {
+/** Check if a record has check-in and no check-out (open session). Supports guide shape: check_in_time, check_out_time. */
+function isOpenSession(record: any): boolean {
+  if (!record) return false
+  const checkIn = record.clockIn ?? record.checkIn ?? record.check_in ?? record.check_in_time ?? null
+  const checkOut = record.clockOut ?? record.checkOut ?? record.check_out ?? record.check_out_time ?? null
+  const hasCheckIn = checkIn != null && (typeof checkIn !== 'object' || (checkIn as { time?: string })?.time != null || Object.keys(checkIn).length > 0)
+  const hasCheckOut = checkOut != null && (typeof checkOut !== 'object' || (checkOut as { time?: string })?.time != null || Object.keys(checkOut).length > 0)
+  return !!hasCheckIn && !hasCheckOut
+}
+
+/** Extract the best "today" record for punch state: prefer open session (clocked in, no clock out) so dashboard shows Punch Out; else first record. */
+function extractTodayRecord(result: any): any | null {
   if (!result) return null
   const data = result.data ?? result
   const list = Array.isArray(data)
@@ -22,21 +32,24 @@ function extractFirstRecord(result: any): any | null {
           : Array.isArray(data?.list)
             ? data.list
             : null
-  if (list && list.length > 0) return list[0]
-  const single = !Array.isArray(data) && data && (data.clockIn ?? data.checkIn ?? data.check_in ?? data.id)
+  if (list && list.length > 0) {
+    const openSession = list.find((r: any) => isOpenSession(r))
+    return openSession ?? list[0]
+  }
+  const single = !Array.isArray(data) && data && (data.clockIn ?? data.checkIn ?? data.check_in ?? data.check_in_time ?? data.id)
     ? data
     : null
   if (single) return single
   const nested = data?.attendance ?? data?.record ?? data?.today
-  if (nested && (nested.clockIn ?? nested.checkIn ?? nested.check_in ?? nested.id)) return nested
+  if (nested && (nested.clockIn ?? nested.checkIn ?? nested.check_in ?? nested.check_in_time ?? nested.id)) return nested
   return null
 }
 
-/** Normalize so dashboard always gets checkIn/checkOut and isClockedIn (per Attendance Status API v2) */
+/** Normalize so dashboard always gets checkIn/checkOut and isClockedIn (per guide: supports check_in_time, check_out_time) */
 function normalizeRecord(record: any, employeeId: string): any {
   if (!record) return null
-  const checkIn = record.clockIn ?? record.checkIn ?? record.check_in ?? null
-  const checkOut = record.clockOut ?? record.checkOut ?? record.check_out ?? null
+  const checkIn = record.clockIn ?? record.checkIn ?? record.check_in ?? record.check_in_time ?? null
+  const checkOut = record.clockOut ?? record.checkOut ?? record.check_out ?? record.check_out_time ?? null
   const hasCheckIn = checkIn != null && (typeof checkIn !== 'object' || (checkIn as { time?: string })?.time != null || Object.keys(checkIn).length > 0)
   const hasCheckOut = checkOut != null && (typeof checkOut !== 'object' || (checkOut as { time?: string })?.time != null || Object.keys(checkOut).length > 0)
   const isClockedIn = record.isClockedIn ?? (hasCheckIn && !hasCheckOut)
@@ -74,13 +87,24 @@ export async function GET(request: NextRequest) {
     if (employeeId) params.set('employeeId', employeeId)
     params.set('date', today)
 
+    // Try list endpoints first so we get all of today's records and can pick open session (clocked in, no clock out)
     const possibleEndpoints = [
-      `${BACKEND_API_URL}/attendance/today?${params.toString()}`,
-      `${HR_API_URL}/attendance/today?${params.toString()}`,
       `${BACKEND_API_URL}/attendance?${params.toString()}`,
       `${HR_API_URL}/attendance?${params.toString()}`,
-      `${API_BASE_URL}/api/attendance?${params.toString()}`
+      `${API_BASE_URL}/api/attendance?${params.toString()}`,
+      `${BACKEND_API_URL}/attendance/today?${params.toString()}`,
+      `${HR_API_URL}/attendance/today?${params.toString()}`
     ]
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...(request.headers.get('authorization') && {
+        Authorization: request.headers.get('authorization') || ''
+      }),
+      ...(request.headers.get('x-tenant-id') && {
+        'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
+      })
+    }
 
     let response: Response | null = null
     let lastError: Error | null = null
@@ -89,15 +113,7 @@ export async function GET(request: NextRequest) {
       try {
         response = await fetch(backendUrl, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              Authorization: request.headers.get('authorization') || ''
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
-          },
+          headers,
           credentials: 'include',
           signal: AbortSignal.timeout(10000),
           cache: 'no-store'
@@ -105,8 +121,34 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          const single = extractFirstRecord(result)
-          const normalized = single ? normalizeRecord(single, employeeId || '') : null
+          let single = extractTodayRecord(result)
+          let normalized = single ? normalizeRecord(single, employeeId || '') : null
+          // If we got a closed session (has checkOut) but user may have another open session for today,
+          // try list endpoint to find an open record so dashboard shows Punch Out
+          const listUrls = [
+            `${BACKEND_API_URL}/attendance?${params.toString()}`,
+            `${HR_API_URL}/attendance?${params.toString()}`,
+            `${API_BASE_URL}/api/attendance?${params.toString()}`
+          ]
+          const alreadyUsedList = possibleEndpoints.indexOf(backendUrl) < 3
+          if (normalized && !normalized.isClockedIn && !alreadyUsedList) {
+            for (const listUrl of listUrls) {
+              try {
+                const listRes = await fetch(listUrl, { method: 'GET', headers, credentials: 'include', signal: AbortSignal.timeout(8000), cache: 'no-store' })
+                if (listRes.ok) {
+                  const listResult = await listRes.json()
+                  const openRecord = extractTodayRecord(listResult)
+                  if (openRecord && isOpenSession(openRecord)) {
+                    single = openRecord
+                    normalized = normalizeRecord(openRecord, employeeId || '')
+                    break
+                  }
+                }
+              } catch {
+                // ignore and keep current normalized
+              }
+            }
+          }
           return NextResponse.json({
             success: true,
             data: normalized,

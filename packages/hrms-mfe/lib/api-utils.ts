@@ -489,10 +489,12 @@ export function isJsonResponse(response: Response): boolean {
 }
 
 /**
- * Get error message from API response
+ * Get error message from API response (supports Axios 4xx/5xx response body)
  */
 export function getErrorMessage(error: any): string {
   if (typeof error === 'string') return error
+  if (error?.response?.data?.message) return error.response.data.message
+  if (error?.response?.data?.error) return error.response.data.error
   if (error?.message) return error.message
   if (error?.error) return error.error
   return 'An unknown error occurred'

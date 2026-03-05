@@ -203,7 +203,7 @@ class WorkforceMockProvider {
       if (entry) {
         entry.endTime = new Date().toISOString()
         entry.status = 'completed'
-        entry.duration = Math.floor((new Date(entry.endTime).getTime() - new Date(entry.startTime).getTime()) / 60000)
+        entry.duration = (new Date(entry.endTime).getTime() - new Date(entry.startTime).getTime()) / 3600000
         this.data.timeEntries.set(key, entries)
         this.emit('time_tracking.stopped', entry)
         return { success: true, data: entry }

@@ -47,7 +47,7 @@ interface TimeEntry {
   description?: string
   startTime: string
   endTime?: string
-  duration: number // in minutes
+  duration: number // in hours (per API guide; decimal e.g. 0.1 = 6 min)
   date: string
   status: 'running' | 'completed' | 'paused'
   billable?: boolean
@@ -116,7 +116,7 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
-        setTimeEntries(result.data || data || [])
+        setTimeEntries(data?.data ?? data ?? [])
       } else {
         // No mock data - show empty state with error
         setTimeEntries([])
@@ -144,7 +144,7 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
-        const statsData = result.data || data || {}
+        const statsData = data?.data ?? data ?? {}
         setStats({
           totalHours: statsData.totalHours ?? 0,
           todayHours: statsData.todayHours ?? 0,
@@ -177,13 +177,14 @@ export default function TimeTrackingPage() {
       const weekStart = new Date(today)
       weekStart.setDate(today.getDate() - today.getDay())
       
+      // Guide: duration is in hours (decimal)
       const todayHours = (timeEntries
         .filter(entry => entry && entry.date && new Date(entry.date) >= today && entry.status === 'completed')
-        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0)) || 0
 
       const weekHours = (timeEntries
         .filter(entry => entry && entry.date && new Date(entry.date) >= weekStart && entry.status === 'completed')
-        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0)) || 0
 
       const monthHours = (timeEntries
         .filter(entry => {
@@ -193,19 +194,19 @@ export default function TimeTrackingPage() {
                  entryDate.getFullYear() === now.getFullYear() &&
                  entry.status === 'completed'
         })
-        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0)) || 0
 
       const totalHours = (timeEntries
         .filter(entry => entry && entry.status === 'completed')
-        .reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+        .reduce((sum, entry) => sum + (entry.duration || 0), 0)) || 0
 
       const activeEntries = timeEntries.filter(entry => entry && entry.status === 'running').length || 0
       const completedEntries = timeEntries.filter(entry => entry && entry.status === 'completed').length || 0
 
       const billableEntries = timeEntries.filter(entry => entry && entry.billable && entry.status === 'completed')
-      const billableHours = (billableEntries.reduce((sum, entry) => sum + (entry.duration || 0), 0) / 60) || 0
+      const billableHours = (billableEntries.reduce((sum, entry) => sum + (entry.duration || 0), 0)) || 0
       const billableAmount = (billableEntries.reduce((sum, entry) => 
-        sum + ((entry.duration || 0) / 60) * (entry.hourlyRate || 0), 0)) || 0
+        sum + (entry.duration || 0) * (entry.hourlyRate || 0), 0)) || 0
 
       setStats({
         totalHours: totalHours ?? 0,
@@ -258,8 +259,12 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
-        setTimeEntries(prev => [...prev, result.data || data])
-        setActiveTimer(result.data?.id || data.id)
+        const entry = data?.data ?? data
+        const newEntry = Array.isArray(entry) ? entry[0] : entry
+        if (newEntry) {
+          setTimeEntries(prev => [...prev, newEntry])
+          setActiveTimer(newEntry.id ?? null)
+        }
         setIsAddingEntry(false)
         setNewEntry({ projectName: '', task: '', description: '', billable: false, hourlyRate: 0 })
         fetchStats()
@@ -303,18 +308,19 @@ export default function TimeTrackingPage() {
 
       if (response.ok) {
         const data = await response.json()
+        const updated = data?.data ?? data
         setTimeEntries(prev => prev.map(entry => 
-          entry.id === entryId ? { ...entry, ...result.data || data, status: 'completed' } : entry
+          entry.id === entryId ? { ...entry, ...updated, status: 'completed' } : entry
         ))
         setActiveTimer(null)
         fetchStats()
       } else {
-        // Mock: Update entry
+        // Mock: Update entry (duration in hours per guide)
         const entry = timeEntries.find(e => e.id === entryId)
         if (entry) {
           const endTime = new Date()
           const startTime = new Date(entry.startTime)
-          const duration = Math.round((endTime.getTime() - startTime.getTime()) / 60000)
+          const duration = (endTime.getTime() - startTime.getTime()) / 3600000
           
           setTimeEntries(prev => prev.map(e => 
             e.id === entryId 
@@ -351,10 +357,13 @@ export default function TimeTrackingPage() {
     }
   }
 
-  const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60)
-    const mins = minutes % 60
-    return `${hours}h ${mins}m`
+  /** Format duration for display. Guide: API sends duration in hours (decimal). Local active timer may be in minutes. */
+  const formatDuration = (value: number, isHours = true) => {
+    const hours = isHours ? value : value / 60
+    const h = Math.floor(hours)
+    const m = Math.round((hours - h) * 60)
+    if (h === 0) return `${m}m`
+    return m === 0 ? `${h}h` : `${h}h ${m}m`
   }
 
   const formatTime = (timeString: string) => {
@@ -614,9 +623,10 @@ export default function TimeTrackingPage() {
               <div className="space-y-4">
                 {filteredEntries.map((entry) => {
                   const isActive = entry.id === activeTimer
-                  const currentDuration = isActive && !entry.endTime
+                  const currentDurationMinutes = isActive && !entry.endTime
                     ? Math.round((new Date().getTime() - new Date(entry.startTime).getTime()) / 60000)
-                    : entry.duration
+                    : null
+                  const durationHours = currentDurationMinutes != null ? currentDurationMinutes / 60 : (entry.duration ?? 0)
 
                   return (
                     <div 
@@ -667,7 +677,7 @@ export default function TimeTrackingPage() {
                                 </span>
                                 <span className="flex items-center gap-1">
                                   <Timer className="w-3 h-3" />
-                                  {formatDuration(currentDuration)}
+                                  {formatDuration(durationHours, true)}
                                 </span>
                                 {entry.startTime && (
                                   <span className="flex items-center gap-1">
