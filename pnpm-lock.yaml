@@ -405,6 +405,9 @@ importers:
 
   packages/hrms-mfe:
     dependencies:
+      '@etelios/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@module-federation/nextjs-mf':
         specifier: ^8.0.0
         version: 8.8.51(@rspack/core@1.7.3(@swc/helpers@0.5.15))(next@15.5.9(@babel/core@7.28.6)(@opentelemetry/api@1.9.0)(@playwright/test@1.58.2)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(styled-jsx@5.1.6(@babel/core@7.28.6)(react@19.2.3))(typescript@5.9.3)(webpack@5.104.1)
