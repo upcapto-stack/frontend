@@ -9,6 +9,8 @@ WORKDIR /app
 
 # Copy root package files and workspace config for monorepo
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
+# postinstall runs scripts/fix-types-symlinks.js – must be present before pnpm install
+COPY scripts/fix-types-symlinks.js ./scripts/
 # Copy all workspace package.json so pnpm install (frozen-lockfile) sees full workspace
 COPY packages/shell/package.json ./packages/shell/
 COPY packages/shared/package.json ./packages/shared/

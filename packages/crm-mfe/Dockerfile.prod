@@ -9,6 +9,7 @@ WORKDIR /app
 
 # Copy root package files and workspace config for monorepo
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* turbo.json ./
+COPY scripts/fix-types-symlinks.js ./scripts/
 COPY packages/crm-mfe/package.json ./packages/crm-mfe/
 COPY packages/shared/package.json ./packages/shared/
 
