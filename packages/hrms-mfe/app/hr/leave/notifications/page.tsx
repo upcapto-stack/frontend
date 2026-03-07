@@ -1,13 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Save, Bell, Mail, MessageSquare, Settings, ArrowLeft } from 'lucide-react'
+import { Save, Bell, Mail, MessageSquare, ArrowLeft } from 'lucide-react'
+import { apiClient } from '@etelios/shared'
 
 export default function NotificationSettingsPage() {
   const router = useRouter()
@@ -48,6 +49,40 @@ export default function NotificationSettingsPage() {
     enabled: true,
     time: '09:00'
   })
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    apiClient.get('/api/hr/leave/notification-settings').then((res) => {
+      if (cancelled) return
+      const raw = (res as { data?: unknown }).data
+      const data = (raw && typeof raw === 'object' && (raw as any).data != null) ? (raw as any).data : raw
+      const d = data as Record<string, unknown> | undefined
+      if (d?.employee && typeof d.employee === 'object') setEmployeeNotifications(prev => ({ ...prev, ...(d.employee as object) }))
+      if (d?.employeeChannels && typeof d.employeeChannels === 'object') setEmployeeChannels(prev => ({ ...prev, ...(d.employeeChannels as object) }))
+      if (d?.manager && typeof d.manager === 'object') setManagerNotifications(prev => ({ ...prev, ...(d.manager as object) }))
+      if (d?.hr && typeof d.hr === 'object') setHrNotifications(prev => ({ ...prev, ...(d.hr as object) }))
+      if (d?.dailyDigest && typeof d.dailyDigest === 'object') setDailyDigest(prev => ({ ...prev, ...(d.dailyDigest as object) }))
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  const handleSave = async () => {
+    setSaving(true)
+    try {
+      await apiClient.put('/api/hr/leave/notification-settings', {
+        employee: employeeNotifications,
+        employeeChannels,
+        manager: managerNotifications,
+        hr: hrNotifications,
+        dailyDigest
+      })
+    } catch {
+      // could show error
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <Layout title="Notification Settings" subtitle="Configure leave management notifications">
@@ -230,9 +265,9 @@ export default function NotificationSettingsPage() {
         {/* Actions */}
         <div className="flex justify-end gap-4">
           <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-          <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Button className="bg-blue-600 hover:bg-blue-700 text-white" onClick={handleSave} disabled={saving}>
             <Save className="h-4 w-4 mr-2" />
-            Save Notification Settings
+            {saving ? 'Saving...' : 'Save Notification Settings'}
           </Button>
         </div>
       </div>

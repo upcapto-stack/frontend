@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { apiClient } from '@etelios/shared'
 import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -28,21 +29,40 @@ interface BlackoutPeriod {
   leaveTypes: string[]
 }
 
+const DEFAULT_HOLIDAYS: Holiday[] = [
+  { id: '1', date: '01 Jan', name: 'New Year', type: 'National', applicableTo: 'All Stores' },
+  { id: '2', date: '26 Jan', name: 'Republic Day', type: 'National', applicableTo: 'All Stores' },
+  { id: '3', date: '10 Mar', name: 'Holi', type: 'Religious', applicableTo: 'All Stores' },
+  { id: '4', date: '15 Aug', name: 'Independence Day', type: 'National', applicableTo: 'All Stores' }
+]
+const DEFAULT_BLACKOUT: BlackoutPeriod[] = [
+  { id: '1', startDate: '01 Dec', endDate: '07 Dec', description: 'Year End Closing', applicableTo: 'All Stores', leaveTypes: ['All Types'] },
+  { id: '2', startDate: '15 Oct', endDate: '25 Oct', description: 'Festival Season', applicableTo: 'Store A, B', leaveTypes: ['CL', 'EL'] }
+]
+
 export default function HolidayCalendarPage() {
   const router = useRouter()
   const [selectedYear, setSelectedYear] = useState('2024')
+  const [holidays, setHolidays] = useState<Holiday[]>(DEFAULT_HOLIDAYS)
+  const [blackoutPeriods, setBlackoutPeriods] = useState<BlackoutPeriod[]>(DEFAULT_BLACKOUT)
+  const [loading, setLoading] = useState(true)
 
-  const [holidays] = useState<Holiday[]>([
-    { id: '1', date: '01 Jan', name: 'New Year', type: 'National', applicableTo: 'All Stores' },
-    { id: '2', date: '26 Jan', name: 'Republic Day', type: 'National', applicableTo: 'All Stores' },
-    { id: '3', date: '10 Mar', name: 'Holi', type: 'Religious', applicableTo: 'All Stores' },
-    { id: '4', date: '15 Aug', name: 'Independence Day', type: 'National', applicableTo: 'All Stores' }
-  ])
-
-  const [blackoutPeriods] = useState<BlackoutPeriod[]>([
-    { id: '1', startDate: '01 Dec', endDate: '07 Dec', description: 'Year End Closing', applicableTo: 'All Stores', leaveTypes: ['All Types'] },
-    { id: '2', startDate: '15 Oct', endDate: '25 Oct', description: 'Festival Season', applicableTo: 'Store A, B', leaveTypes: ['CL', 'EL'] }
-  ])
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      apiClient.get('/api/hr/holidays', { params: { year: selectedYear } }),
+      apiClient.get('/api/hr/leave/blackout', { params: { year: selectedYear } })
+    ]).then(([holRes, blackRes]) => {
+      if (cancelled) return
+      const holBody = (holRes as { data?: Holiday[] | { data?: Holiday[] } }).data
+      const h = Array.isArray(holBody) ? holBody : (holBody && typeof holBody === 'object' && (holBody as any).data) ?? []
+      if (Array.isArray(h) && h.length > 0) setHolidays(h)
+      const blackBody = (blackRes as { data?: BlackoutPeriod[] | { data?: BlackoutPeriod[] } }).data
+      const b = Array.isArray(blackBody) ? blackBody : (blackBody && typeof blackBody === 'object' && (blackBody as any).data) ?? []
+      if (Array.isArray(b) && b.length > 0) setBlackoutPeriods(b)
+    }).catch(() => {}).finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [selectedYear])
 
   return (
     <Layout title="Holiday Calendar" subtitle="Manage holidays and blackout dates">

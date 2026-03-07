@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { apiClient } from '@etelios/shared'
 import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -36,15 +37,42 @@ interface LeaveType {
   active: boolean
 }
 
+const DEFAULT_LEAVE_TYPES: LeaveType[] = [
+  { id: '1', code: 'EL', name: 'Earned Leave', icon: Plane, annualAllocation: 20, accrual: 'Monthly 1.5/day', carryForward: 30, maxContinuous: 15, active: true },
+  { id: '2', code: 'CL', name: 'Casual Leave', icon: Heart, annualAllocation: 10, accrual: 'Annual Fixed', carryForward: 0, maxContinuous: 5, active: true },
+  { id: '3', code: 'SL', name: 'Sick Leave', icon: AlertCircle, annualAllocation: 10, accrual: 'Annual Fixed', carryForward: 0, maxContinuous: 3, active: true },
+  { id: '4', code: 'CO', name: 'Comp Off', icon: Gift, annualAllocation: 5, accrual: 'Earned', carryForward: 0, maxContinuous: 2, active: true }
+]
+
 export default function LeavePoliciesPage() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('types')
-  const [leaveTypes] = useState<LeaveType[]>([
-    { id: '1', code: 'EL', name: 'Earned Leave', icon: Plane, annualAllocation: 20, accrual: 'Monthly 1.5/day', carryForward: 30, maxContinuous: 15, active: true },
-    { id: '2', code: 'CL', name: 'Casual Leave', icon: Heart, annualAllocation: 10, accrual: 'Annual Fixed', carryForward: 0, maxContinuous: 5, active: true },
-    { id: '3', code: 'SL', name: 'Sick Leave', icon: AlertCircle, annualAllocation: 10, accrual: 'Annual Fixed', carryForward: 0, maxContinuous: 3, active: true },
-    { id: '4', code: 'CO', name: 'Comp Off', icon: Gift, annualAllocation: 5, accrual: 'Earned', carryForward: 0, maxContinuous: 2, active: true }
-  ])
+  const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>(DEFAULT_LEAVE_TYPES)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    apiClient.get('/api/hr/policies/leave').then((res) => {
+      if (cancelled) return
+      const body = (res as { data?: unknown }).data
+      const data = (body && typeof body === 'object' && (body as any).data != null) ? (body as any).data : body
+      const types = (data as { leaveTypes?: LeaveType[]; leave_types?: unknown[] })?.leaveTypes ?? (data as any)?.leave_types
+      if (Array.isArray(types) && types.length > 0) {
+        setLeaveTypes(types.map((t: any) => ({
+          id: t.id ?? t._id ?? '',
+          code: t.code ?? t.leave_code ?? '',
+          name: t.name ?? t.leave_name ?? t.leaveType ?? '',
+          icon: Plane,
+          annualAllocation: t.annualAllocation ?? t.annual_allocation ?? 0,
+          accrual: t.accrual ?? 'Annual Fixed',
+          carryForward: t.carryForward ?? t.carry_forward ?? 0,
+          maxContinuous: t.maxContinuous ?? t.max_continuous ?? 0,
+          active: t.active !== false
+        })))
+      }
+    }).catch(() => {}).finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
 
   return (
     <Layout title="Leave Policy Settings" subtitle="Configure leave types and policies">

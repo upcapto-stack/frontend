@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
@@ -9,14 +9,71 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Plus, Save, Trash2, Settings, ArrowLeft } from 'lucide-react'
+import { apiClient } from '@etelios/shared'
+
+interface WorkflowStep {
+  id: number | string
+  name: string
+  required: boolean
+  autoApprove: boolean
+  timeLimit: number
+  timeoutAction: string
+  condition?: string
+}
+
+const DEFAULT_STEPS: WorkflowStep[] = [
+  { id: 1, name: 'Reporting Manager', required: true, autoApprove: true, timeLimit: 48, timeoutAction: 'Escalate' },
+  { id: 2, name: 'HR Manager', required: true, autoApprove: false, timeLimit: 24, timeoutAction: 'Escalate' },
+  { id: 3, name: 'Final Approval', required: true, autoApprove: false, timeLimit: 72, timeoutAction: 'Escalate', condition: 'Days > 7' }
+]
 
 export default function WorkflowConfigurationPage() {
   const router = useRouter()
-  const [workflowSteps, setWorkflowSteps] = useState([
-    { id: 1, name: 'Reporting Manager', required: true, autoApprove: true, timeLimit: 48, timeoutAction: 'Escalate' },
-    { id: 2, name: 'HR Manager', required: true, autoApprove: false, timeLimit: 24, timeoutAction: 'Escalate' },
-    { id: 3, name: 'Final Approval', required: true, autoApprove: false, timeLimit: 72, timeoutAction: 'Escalate', condition: 'Days > 7' }
-  ])
+  const [workflowSteps, setWorkflowSteps] = useState<WorkflowStep[]>(DEFAULT_STEPS)
+  const [parallelApprovals, setParallelApprovals] = useState(false)
+  const [requireAllApprovals, setRequireAllApprovals] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    apiClient.get('/api/hr/leave/workflow').then((res) => {
+      if (cancelled) return
+      const envelope = (res as { data?: { data?: unknown; steps?: WorkflowStep[]; parallelApprovals?: boolean; requireAllApprovals?: boolean } }).data
+      const data = (envelope && typeof envelope === 'object' && (envelope as any).data != null) ? (envelope as any).data : envelope
+      const cfg = data as { steps?: WorkflowStep[]; parallelApprovals?: boolean; requireAllApprovals?: boolean } | undefined
+      if (cfg?.steps && Array.isArray(cfg.steps) && cfg.steps.length > 0) {
+        setWorkflowSteps(cfg.steps.map((s: any) => ({
+          id: s.id ?? s.step_id,
+          name: s.name ?? '',
+          required: s.required !== false,
+          autoApprove: s.autoApprove ?? s.auto_approve ?? false,
+          timeLimit: s.timeLimit ?? s.time_limit ?? 24,
+          timeoutAction: s.timeoutAction ?? s.timeout_action ?? 'Escalate',
+          condition: s.condition
+        })))
+      }
+      if (cfg?.parallelApprovals != null) setParallelApprovals(!!cfg.parallelApprovals)
+      if (cfg?.requireAllApprovals != null) setRequireAllApprovals(!!cfg.requireAllApprovals)
+    }).catch(() => {}).finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
+
+  const handleSave = async () => {
+    setSaving(true)
+    try {
+      await apiClient.put('/api/hr/leave/workflow', {
+        steps: workflowSteps,
+        parallelApprovals,
+        requireAllApprovals
+      })
+      // could show toast
+    } catch {
+      // could show error
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <Layout title="Approval Workflow Configuration" subtitle="Configure leave approval workflow">
@@ -92,11 +149,11 @@ export default function WorkflowConfigurationPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center space-x-2">
-              <input type="checkbox" id="parallel" className="h-4 w-4 text-blue-600 rounded" />
+              <input type="checkbox" id="parallel" checked={parallelApprovals} onChange={(e) => setParallelApprovals(e.target.checked)} className="h-4 w-4 text-blue-600 rounded" />
               <Label htmlFor="parallel" className="text-gray-700 dark:text-gray-300">Enable parallel approvals (multiple approvers)</Label>
             </div>
             <div className="flex items-center space-x-2">
-              <input type="checkbox" id="require-all" className="h-4 w-4 text-blue-600 rounded" />
+              <input type="checkbox" id="require-all" checked={requireAllApprovals} onChange={(e) => setRequireAllApprovals(e.target.checked)} className="h-4 w-4 text-blue-600 rounded" />
               <Label htmlFor="require-all" className="text-gray-700 dark:text-gray-300">Require all approvals for parallel workflow</Label>
             </div>
             <div className="flex items-center space-x-2">
@@ -140,9 +197,9 @@ export default function WorkflowConfigurationPage() {
 
         <div className="flex justify-end gap-4">
           <Button variant="outline" onClick={() => router.back()}>Cancel</Button>
-          <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Button className="bg-blue-600 hover:bg-blue-700 text-white" onClick={handleSave} disabled={saving}>
             <Save className="h-4 w-4 mr-2" />
-            Save Workflow Configuration
+            {saving ? 'Saving...' : 'Save Workflow Configuration'}
           </Button>
         </div>
       </div>

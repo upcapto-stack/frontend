@@ -19,25 +19,40 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '10')
 
-    // Build query string for backend API
+    // Build query string for backend API (snake_case for Backend v3 compatibility)
     const queryParams = new URLSearchParams()
     if (page) queryParams.set('page', page.toString())
     if (limit) queryParams.set('limit', limit.toString())
     if (status) queryParams.set('status', status)
-    if (leaveType) queryParams.set('leaveType', leaveType)
-    if (employeeId) queryParams.set('employeeId', employeeId)
-    if (dateFrom) queryParams.set('dateFrom', dateFrom)
-    if (dateTo) queryParams.set('dateTo', dateTo)
+    if (leaveType) {
+      queryParams.set('leaveType', leaveType)
+      queryParams.set('leave_type', leaveType)
+    }
+    if (employeeId) {
+      queryParams.set('employeeId', employeeId)
+      queryParams.set('employee_id', employeeId)
+    }
+    if (dateFrom) {
+      queryParams.set('dateFrom', dateFrom)
+      queryParams.set('date_from', dateFrom)
+    }
+    if (dateTo) {
+      queryParams.set('dateTo', dateTo)
+      queryParams.set('date_to', dateTo)
+    }
+    const queryString = queryParams.toString()
 
-    // Fetch from real backend API - NO MOCK DATA
-    // BACKEND_API_URL already declared above, don't redeclare
     const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    
-    // Try multiple endpoint patterns
+    const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id')
+
+    // Try multiple endpoint patterns (Backend v3 uses /hr/leave-requests)
+    const baseWithoutApi = API_BASE_URL ? API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '') : ''
     const possibleEndpoints = [
-      `${BACKEND_API_URL}/hr/leave/requests?${queryParams.toString()}`,
-      `${BACKEND_API_URL}/hr/leaves?${queryParams.toString()}`,
-      `${getHrApiUrl()}/leaves?${queryParams.toString()}`
+      `${BACKEND_API_URL}/hr/leave-requests?${queryString}`,
+      `${BACKEND_API_URL}/hr/leave/requests?${queryString}`,
+      `${BACKEND_API_URL}/hr/leaves?${queryString}`,
+      `${HRMS_API_URL}/leaves?${queryString}`,
+      ...(baseWithoutApi ? [`${baseWithoutApi}/hr/leave-requests?${queryString}`, `${baseWithoutApi}/hr/leaves?${queryString}`] : [])
     ]
 
     let response: Response | null = null
@@ -52,9 +67,23 @@ export async function GET(request: NextRequest) {
           headers: {
             'Content-Type': 'application/json',
             ...(authHeader ? { 'Authorization': authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
           signal: AbortSignal.timeout(10000)
         })
+
+        if (response.status === 401) {
+          return NextResponse.json(
+            { success: false, error: 'Unauthorized', message: 'Please sign in again.', data: [] },
+            { status: 401 }
+          )
+        }
+        if (response.status === 403) {
+          return NextResponse.json(
+            { success: false, error: 'Forbidden', message: 'You do not have access to leave requests.', data: [] },
+            { status: 403 }
+          )
+        }
 
         if (response.ok) {
           const contentType = response.headers.get('content-type')
@@ -69,17 +98,29 @@ export async function GET(request: NextRequest) {
           }
 
           console.log('✅ Successfully fetched leave requests from backend')
+          // Backend v3: data.requests + data.pagination
+          const list = data.data?.requests ?? data.data ?? data
+          const arr = Array.isArray(list) ? list : []
+          const pagination = data.data?.pagination ?? data.pagination ?? {
+            page,
+            limit,
+            totalRecords: arr.length,
+            totalPages: 1,
+            hasNext: false,
+            hasPrev: false
+          }
+          const normPagination = {
+            page: pagination.current_page ?? pagination.page ?? page,
+            limit: pagination.limit ?? limit,
+            totalRecords: pagination.total_records ?? pagination.totalRecords ?? arr.length,
+            totalPages: pagination.total_pages ?? pagination.totalPages ?? 1,
+            hasNext: pagination.hasNext ?? (pagination.current_page ?? page) < (pagination.total_pages ?? 1),
+            hasPrev: (pagination.current_page ?? pagination.page ?? page) > 1
+          }
           return NextResponse.json({
             success: true,
-            data: data.data || data,
-            pagination: data.pagination || {
-              page,
-              limit,
-              totalRecords: Array.isArray(data.data || data) ? (data.data || data).length : 0,
-              totalPages: 1,
-              hasNext: false,
-              hasPrev: false
-            }
+            data: arr,
+            pagination: normPagination
           })
         } else {
           console.warn(`❌ Backend returned ${response.status} from ${backendUrl}`)
@@ -91,7 +132,20 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // All endpoints failed
+    // All endpoints failed – if we got 401/403 from backend, pass that through instead of 503
+    if (response?.status === 401) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized', message: 'Please sign in again.', data: [] },
+        { status: 401 }
+      )
+    }
+    if (response?.status === 403) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden', message: 'You do not have access to leave requests.', data: [] },
+        { status: 403 }
+      )
+    }
+
     console.error(`❌ All backend endpoints failed for leave requests. Last error:`, lastError?.message)
     return NextResponse.json({
       success: false,
@@ -110,32 +164,44 @@ export async function GET(request: NextRequest) {
 // POST /api/attendance/leave - Create leave request
 export async function POST(request: NextRequest) {
   try {
-    // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
     const HRMS_API_URL = getHrApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
-    const {
-      employeeId,
-      leaveType,
-      fromDate,
-      toDate
-    } = body
+    const employeeId = body.employeeId ?? body.employee_id
+    const leaveType = body.leaveType ?? body.leave_type
+    const fromDate = body.fromDate ?? body.startDate ?? body.from_date
+    const toDate = body.toDate ?? body.endDate ?? body.to_date
 
-    // Validate required fields
-    if (!employeeId || !leaveType || !fromDate || !toDate) {
+    // Validate required fields (employee_id optional for self-request per Backend v3)
+    if (!leaveType || !fromDate || !toDate) {
       return NextResponse.json(
-        { success: false, error: 'Missing required fields: employeeId, leaveType, fromDate, toDate are required' },
+        { success: false, error: 'Missing required fields: leaveType, fromDate, toDate are required' },
         { status: 400 }
       )
     }
 
+    // Map to backend v3 snake_case body
+    const backendBody: Record<string, unknown> = {
+      leave_type: leaveType,
+      from_date: fromDate,
+      to_date: toDate,
+      reason: body.reason ?? '',
+      half_day: body.half_day ?? body.halfDay ?? false,
+      ...(body.half_day_type && { half_day_type: body.half_day_type }),
+      ...(body.halfDayOption && { half_day_type: body.halfDayOption === 'first' ? 'FIRST_HALF' : 'SECOND_HALF' }),
+      ...(employeeId && { employee_id: employeeId })
+    }
+
     const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    
-    // Try multiple endpoint patterns - NO MOCK DATA
+    const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id')
+    const baseWithoutApi = API_BASE_URL ? API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '') : ''
     const possibleEndpoints = [
+      `${BACKEND_API_URL}/hr/leave-requests`,
       `${BACKEND_API_URL}/hr/leave/requests`,
       `${BACKEND_API_URL}/hr/leaves`,
-      `${HRMS_API_URL}/leaves`
+      `${HRMS_API_URL}/leaves`,
+      ...(baseWithoutApi ? [`${baseWithoutApi}/hr/leave-requests`, `${baseWithoutApi}/hr/leaves`] : [])
     ]
 
     let response: Response | null = null
@@ -150,18 +216,24 @@ export async function POST(request: NextRequest) {
           headers: {
             'Content-Type': 'application/json',
             ...(authHeader ? { 'Authorization': authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(backendBody),
           signal: AbortSignal.timeout(15000)
         })
 
         const contentType = response.headers.get('content-type')
         let data: any
-
         if (contentType?.includes('application/json')) {
           data = await response.json()
         } else {
           const text = await response.text()
+          if (!response.ok) {
+            return NextResponse.json(
+              { success: false, error: 'Bad response', message: text || 'Backend returned non-JSON' },
+              { status: response.status }
+            )
+          }
           console.error('❌ Backend returned non-JSON:', text.substring(0, 200))
           continue
         }
@@ -173,9 +245,27 @@ export async function POST(request: NextRequest) {
             data: data.data || data,
             message: data.message || 'Leave request submitted successfully'
           })
-        } else {
-          console.warn(`❌ Backend returned ${response.status} from ${backendUrl}`)
         }
+
+        if (response.status === 401) {
+          return NextResponse.json(
+            data?.message ? data : { success: false, error: 'Unauthorized', message: 'Please sign in again.' },
+            { status: 401 }
+          )
+        }
+        if (response.status === 403) {
+          return NextResponse.json(
+            data?.message ? data : { success: false, error: 'Forbidden', message: 'You do not have permission to apply for leave.' },
+            { status: 403 }
+          )
+        }
+        if (response.status >= 400 && response.status < 500) {
+          return NextResponse.json(
+            { success: false, error: data?.error, message: data?.message || 'Request failed', ...data },
+            { status: response.status }
+          )
+        }
+        console.warn(`❌ Backend returned ${response.status} from ${backendUrl}`)
       } catch (error) {
         lastError = error as Error
         console.warn(`❌ Failed to create leave request at ${backendUrl}:`, error instanceof Error ? error.message : 'Unknown error')
@@ -183,7 +273,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // All endpoints failed
+    if (response?.status === 401) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized', message: 'Please sign in again.' },
+        { status: 401 }
+      )
+    }
+    if (response?.status === 403) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden', message: 'You do not have permission to apply for leave.' },
+        { status: 403 }
+      )
+    }
+
     console.error(`❌ All backend endpoints failed for leave creation. Last error:`, lastError?.message)
     return NextResponse.json({
       success: false,

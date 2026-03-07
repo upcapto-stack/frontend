@@ -8,14 +8,77 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { ArrowLeft, Calendar, Upload, X, FileText, Phone, Mail, User, Plus } from 'lucide-react'
+import { ArrowLeft, Calendar, Upload, X, FileText, Phone, Mail, User, Plus, Zap } from 'lucide-react'
 import { handleBackToShell } from '@/lib/navigation-helpers'
+import { apiClient } from '@etelios/shared'
+
+/** Backend balance response ko leave type list mein convert (dropdown ke liye) */
+function normalizeBalanceToLeaveTypes(raw: unknown): Array<{ value: string; label: string; available: number }> {
+  const out: Array<{ value: string; label: string; available: number }> = []
+  if (!raw || typeof raw !== 'object') return out
+
+  const obj = raw as Record<string, unknown>
+  const balanceArr = obj.balance as Array<Record<string, unknown>> | undefined
+  if (Array.isArray(balanceArr)) {
+    for (const item of balanceArr) {
+      const name = (item.leaveType ?? item.leave_type ?? item.type ?? item.name ?? '') as string
+      const avail = Number(item.available ?? item.balance ?? item.total ?? item.entitled ?? 0)
+      const code = (item.code ?? item.leave_type ?? item.leaveType ?? name?.slice(0, 2) ?? '') as string
+      const value = code && code.length <= 4 ? code : (name?.replace(/\s+/g, '')?.slice(0, 4) || 'L')
+      const label = name ? `${name}${code ? ` (${code})` : ''} – ${avail} available` : `${value} – ${avail} available`
+      out.push({ value: value || 'L', label, available: avail })
+    }
+    return out
+  }
+  const nameToCode: Record<string, string> = {
+    casualLeave: 'CL', casual_leave: 'CL', casual: 'CL',
+    sickLeave: 'SL', sick_leave: 'SL', sick: 'SL',
+    earnedLeave: 'EL', earned_leave: 'EL', earned: 'EL',
+    compensatory: 'CO', compOff: 'CO', comp_off: 'CO',
+    maternity: 'ML', paternity: 'PL', wfh: 'WFH'
+  }
+  const codeToLabel: Record<string, string> = {
+    CL: 'Casual Leave', SL: 'Sick Leave', EL: 'Earned Leave',
+    CO: 'Compensatory Off', ML: 'Maternity Leave', PL: 'Paternity Leave', WFH: 'Work from Home'
+  }
+  for (const [key, val] of Object.entries(obj)) {
+    if (!val || typeof val !== 'object') continue
+    const v = val as Record<string, unknown>
+    const avail = Number(v.available ?? v.balance ?? v.total ?? v.entitled ?? 0)
+    const code = nameToCode[key] ?? key.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '')
+    const codeUpper = (nameToCode[key] ?? key.slice(0, 2).toUpperCase()).toUpperCase()
+    const label = (codeToLabel[codeUpper] ?? key) + ` (${codeUpper}) – ${avail} available`
+    out.push({ value: codeUpper, label, available: avail })
+  }
+  return out
+}
+
+/** Backend se jo response aaye waisa hi dikhane ke liye – message / error / body use karta hai */
+function getBackendErrorMessage(error: unknown): string {
+  const err = error as { response?: { data?: Record<string, unknown>; status?: number }; message?: string }
+  const data = err?.response?.data
+  if (data && typeof data === 'object') {
+    if (typeof data.message === 'string' && data.message.trim()) return data.message
+    if (typeof data.error === 'string' && data.error.trim()) return data.error
+    if (typeof data.detail === 'string' && data.detail.trim()) return data.detail
+    if (typeof data.msg === 'string' && data.msg.trim()) return data.msg
+  }
+  if (typeof data === 'string' && data.trim()) return data
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+}
 
 export default function ApplyLeavePage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [markTodayLoading, setMarkTodayLoading] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [totalDays, setTotalDays] = useState(0)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [leaveTypesFromApi, setLeaveTypesFromApi] = useState<Array<{ value: string; label: string; available: number }>>([])
+  const [balanceLoading, setBalanceLoading] = useState(true)
+  const [handoverEmployees, setHandoverEmployees] = useState<Array<{ id: string; name: string; storeOrOffice: string }>>([])
+  const [handoverEmployeesLoading, setHandoverEmployeesLoading] = useState(true)
+  const [mounted, setMounted] = useState(false)
   
   const [formData, setFormData] = useState({
     leaveType: '',
@@ -33,6 +96,67 @@ export default function ApplyLeavePage() {
     assignSubstitute: false,
     substituteEmployee: ''
   })
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Fetch leave balance and build leave type dropdown (API se)
+  useEffect(() => {
+    if (!mounted) return
+    let cancelled = false
+    setBalanceLoading(true)
+    apiClient
+      .get('/api/leaves/balance')
+      .then((res) => {
+        if (cancelled) return
+        const envelope = (res as { data?: unknown }).data
+        const raw = (envelope && typeof envelope === 'object' && (envelope as Record<string, unknown>).data != null)
+          ? (envelope as Record<string, unknown>).data
+          : envelope
+        const list = normalizeBalanceToLeaveTypes(raw)
+        if (list.length > 0) setLeaveTypesFromApi(list)
+      })
+      .catch(() => {
+        if (!cancelled) setLeaveTypesFromApi([])
+      })
+      .finally(() => {
+        if (!cancelled) setBalanceLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [mounted])
+
+  // Fetch employees for Handover To dropdown (same store/office – API se)
+  useEffect(() => {
+    if (!mounted) return
+    let cancelled = false
+    setHandoverEmployeesLoading(true)
+    apiClient
+      .get('/api/hr/employees', { params: { limit: 200, page: 1 } })
+      .then((res) => {
+        if (cancelled) return
+        const envelope = (res as { data?: unknown }).data
+        const raw = (envelope && typeof envelope === 'object' && (envelope as Record<string, unknown>).data != null)
+          ? (envelope as Record<string, unknown>).data
+          : envelope
+        const list = Array.isArray(raw) ? raw : (raw as Record<string, unknown>)?.employees ?? (raw as Record<string, unknown>)?.data ?? []
+        const employees = (list as Record<string, unknown>[]).map((emp: Record<string, unknown>) => {
+          const rawName = (emp.fullName ?? emp.name ?? `${String(emp.firstName ?? '')} ${String(emp.lastName ?? '')}`.trim()) || emp.employeeId
+          const name = String(rawName ?? '')
+          const storeOrOffice = String(emp.storeName ?? emp.store ?? emp.office ?? emp.officeName ?? emp.workLocation ?? '')
+          const id = String(emp.employeeId ?? emp.id ?? emp._id ?? name)
+          return { id, name: name || 'Unknown', storeOrOffice: storeOrOffice || '–' }
+        }).filter((e) => e.id && e.name !== 'Unknown')
+        setHandoverEmployees(employees)
+      })
+      .catch(() => {
+        if (!cancelled) setHandoverEmployees([])
+      })
+      .finally(() => {
+        if (!cancelled) setHandoverEmployeesLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [mounted])
 
   // Calculate total days when dates change
   useEffect(() => {
@@ -64,56 +188,67 @@ export default function ApplyLeavePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setSubmitError(null)
     setLoading(true)
-    
     try {
-      const formDataToSend = new FormData()
-      formDataToSend.append('leaveType', formData.leaveType)
-      formDataToSend.append('startDate', formData.startDate)
-      formDataToSend.append('endDate', formData.endDate || formData.startDate)
-      formDataToSend.append('leaveDuration', formData.leaveDuration)
-      formDataToSend.append('halfDayOption', formData.halfDayOption)
-      formDataToSend.append('reason', formData.reason)
-      formDataToSend.append('phoneNumber', formData.phoneNumber)
-      formDataToSend.append('email', formData.email)
-      formDataToSend.append('emergencyContact', formData.emergencyContact)
-      formDataToSend.append('handoverTo', formData.handoverTo)
-      formDataToSend.append('workNotes', formData.workNotes)
-      formDataToSend.append('importantDeadlines', formData.importantDeadlines)
-      formDataToSend.append('totalDays', totalDays.toString())
-      
-      selectedFiles.forEach((file, index) => {
-        formDataToSend.append(`attachment_${index}`, file)
-      })
-
-      const { getBackendUrl } = await import('@/lib/api-utils')
-      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null
-      const response = await fetch(getBackendUrl('/api/attendance/leave'), {
-        method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        body: formDataToSend,
-      })
-      
-      if (response.ok) {
-        // Redirect back to shell dashboard after successful submission
-        handleBackToShell('hrms_referrer')
+      const endDate = formData.endDate || formData.startDate
+      const payload = {
+        leaveType: formData.leaveType,
+        fromDate: formData.startDate,
+        toDate: endDate,
+        reason: formData.reason,
+        halfDay: formData.leaveDuration === 'half',
+        halfDayOption: formData.leaveDuration === 'half' ? (formData.halfDayOption === 'first' ? 'FIRST_HALF' : 'SECOND_HALF') : undefined
       }
-    } catch (error) {
+      const res = await apiClient.post('/api/attendance/leave', payload)
+      const ok = res?.success ?? (res?.data && !res?.error)
+      if (ok) {
+        handleBackToShell('hrms_referrer')
+      } else {
+        setSubmitError((res?.message ?? res?.error) ?? 'Failed to submit leave request')
+      }
+    } catch (error: unknown) {
       console.error('Error submitting leave request:', error)
+      const msg = getBackendErrorMessage(error)
+      setSubmitError(msg)
     } finally {
       setLoading(false)
     }
   }
 
-  const leaveTypes = [
-    { value: 'EL', label: 'Earned Leave (EL)', available: 12 },
-    { value: 'CL', label: 'Casual Leave (CL)', available: 8 },
-    { value: 'SL', label: 'Sick Leave (SL)', available: 5 },
-    { value: 'CO', label: 'Compensatory Off (CO)', available: 2 },
-    { value: 'ML', label: 'Maternity Leave (ML)', available: 90 },
-    { value: 'PL', label: 'Paternity Leave (PL)', available: 7 },
-    { value: 'WFH', label: 'Work from Home (WFH)', available: 0 }
+  const handleMarkToday = async () => {
+    if (!formData.leaveType || !formData.reason.trim()) {
+      setSubmitError('Select leave type and enter reason for marking leave today.')
+      return
+    }
+    setSubmitError(null)
+    setMarkTodayLoading(true)
+    try {
+      const res = await apiClient.post('/api/hr/leave/mark-today', {
+        leave_type: formData.leaveType,
+        reason: formData.reason.trim()
+      })
+      const ok = res?.success ?? (res?.data && !res?.error)
+      if (ok) {
+        handleBackToShell('hrms_referrer')
+      } else {
+        setSubmitError((res?.message ?? res?.error) ?? (res?.error === 'ALREADY_EXISTS' ? 'You are already on leave for today.' : 'Failed to mark leave for today'))
+      }
+    } catch (error: unknown) {
+      console.error('Error marking leave for today:', error)
+      setSubmitError(getBackendErrorMessage(error))
+    } finally {
+      setMarkTodayLoading(false)
+    }
+  }
+
+  const defaultLeaveTypes = [
+    { value: 'EL', label: 'Earned Leave (EL) – 0 available', available: 0 },
+    { value: 'CL', label: 'Casual Leave (CL) – 0 available', available: 0 },
+    { value: 'SL', label: 'Sick Leave (SL) – 0 available', available: 0 },
+    { value: 'CO', label: 'Compensatory Off (CO) – 0 available', available: 0 }
   ]
+  const leaveTypes = leaveTypesFromApi.length > 0 ? leaveTypesFromApi : defaultLeaveTypes
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
@@ -161,6 +296,33 @@ export default function ApplyLeavePage() {
           </CardHeader>
         </Card>
 
+        {submitError && (
+          <div className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 text-sm text-red-800 dark:text-red-200">
+            {submitError}
+          </div>
+        )}
+
+        {/* Quick: Mark leave for today */}
+        <Card className="bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800">
+          <CardContent className="pt-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <Zap className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+              <span className="text-sm font-medium text-gray-900 dark:text-white">Quick: Mark leave for today</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleMarkToday}
+                disabled={markTodayLoading || !formData.leaveType || !formData.reason.trim()}
+                className="border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200"
+              >
+                {markTodayLoading ? 'Marking...' : 'Mark leave for today'}
+              </Button>
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Select leave type and reason above, then use this to mark today only.</p>
+          </CardContent>
+        </Card>
+
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Leave Type */}
           <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
@@ -172,14 +334,15 @@ export default function ApplyLeavePage() {
                 value={formData.leaveType}
                 onValueChange={(value) => setFormData({ ...formData, leaveType: value })}
                 required
+                disabled={mounted && balanceLoading}
               >
                 <SelectTrigger className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
-                  <SelectValue placeholder="Select Leave Type" />
+                  <SelectValue placeholder={mounted && balanceLoading ? 'Loading leave balance...' : 'Select Leave Type'} />
                 </SelectTrigger>
                 <SelectContent>
                   {leaveTypes.map(type => (
                     <SelectItem key={type.value} value={type.value}>
-                      {type.label} - Available: {type.available} days
+                      {type.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -407,14 +570,20 @@ export default function ApplyLeavePage() {
                 <Select
                   value={formData.handoverTo}
                   onValueChange={(value) => setFormData({ ...formData, handoverTo: value })}
+                  disabled={mounted && handoverEmployeesLoading}
                 >
                   <SelectTrigger className="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600">
-                    <SelectValue placeholder="Select Colleague" />
+                    <SelectValue placeholder={mounted && handoverEmployeesLoading ? 'Loading colleagues...' : 'Select Colleague'} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="colleague1">Rajesh Kumar</SelectItem>
-                    <SelectItem value="colleague2">Priya Sharma</SelectItem>
-                    <SelectItem value="colleague3">Amit R</SelectItem>
+                    {handoverEmployees.length === 0 && !handoverEmployeesLoading && (
+                      <SelectItem value="_none" disabled>No colleagues found</SelectItem>
+                    )}
+                    {handoverEmployees.map((emp) => (
+                      <SelectItem key={emp.id} value={emp.id}>
+                        {emp.name} {emp.storeOrOffice !== '–' ? `– ${emp.storeOrOffice}` : ''}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

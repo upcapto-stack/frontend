@@ -100,8 +100,9 @@ function LeavesPageContent() {
     try {
       const params = new URLSearchParams()
       
-      // If employee view, only fetch their own leaves
-      if (isEmployee && employeeId) {
+      // Employee view: do NOT send employeeId – backend derives from token (avoids 403 "admin-only").
+      // Admin view: optionally send employeeId to filter by employee.
+      if (!isEmployee && employeeId) {
         params.append('employeeId', employeeId)
       }
       
@@ -116,14 +117,15 @@ function LeavesPageContent() {
       const response = await apiClient.get('/api/attendance/leave', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
-      
-      if (result.success) {
-        setLeaves(result.data || [])
-        setTotalPages(result.pagination?.totalPages || 1)
-      }
-    } catch (error) {
+      const body = response.data as { success?: boolean; data?: unknown[]; pagination?: { totalPages?: number } }
+      const list = Array.isArray(body?.data) ? body.data : []
+      setLeaves(list)
+      setTotalPages(body?.pagination?.totalPages ?? 1)
+    } catch (error: unknown) {
       console.error('Error fetching leaves:', error)
+      setLeaves([])
+      setTotalPages(1)
+      // 503 = backend unavailable; 401/403 = auth - UI still shows empty list
     } finally {
       setLoading(false)
     }

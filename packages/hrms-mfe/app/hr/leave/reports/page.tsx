@@ -8,12 +8,44 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label'
 import { Download, Mail, BarChart3, TrendingUp, FileText, ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { apiClient } from '@etelios/shared'
+
+interface ReportSummary {
+  totalApplications?: number
+  approved?: number
+  rejected?: number
+  averageDays?: number
+}
 
 export default function LeaveReportsPage() {
   const router = useRouter()
   const [reportType, setReportType] = useState('monthly-utilization')
   const [period, setPeriod] = useState('2024-01')
   const [department, setDepartment] = useState('all')
+  const [loading, setLoading] = useState(false)
+  const [summary, setSummary] = useState<ReportSummary>({})
+  const [rows, setRows] = useState<Record<string, unknown>[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  const generateReport = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await apiClient.get('/api/hr/leave/reports', {
+        params: { reportType, period, department }
+      })
+      const body = (res as { data?: unknown }).data
+      const payload = (body && typeof body === 'object' && (body as any).data != null) ? (body as any).data : body
+      const s = (payload as { summary?: ReportSummary })?.summary
+      const r = (payload as { rows?: Record<string, unknown>[] })?.rows
+      if (s) setSummary(s)
+      if (Array.isArray(r)) setRows(r)
+    } catch {
+      setError('Failed to generate report')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <Layout title="Leave Reports" subtitle="Generate and view leave management reports">
@@ -95,8 +127,9 @@ export default function LeaveReportsPage() {
                 </Select>
               </div>
             </div>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-              Generate Report
+            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white" onClick={generateReport} disabled={loading}>
+              {loading ? 'Generating...' : 'Generate Report'}
             </Button>
           </CardContent>
         </Card>
@@ -106,25 +139,25 @@ export default function LeaveReportsPage() {
           <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
             <CardContent className="p-6">
               <p className="text-sm text-gray-600 dark:text-gray-400">Total Applications</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">450</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{summary.totalApplications ?? '–'}</p>
             </CardContent>
           </Card>
           <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
             <CardContent className="p-6">
               <p className="text-sm text-gray-600 dark:text-gray-400">Approved</p>
-              <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">420</p>
+              <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">{summary.approved ?? '–'}</p>
             </CardContent>
           </Card>
           <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
             <CardContent className="p-6">
               <p className="text-sm text-gray-600 dark:text-gray-400">Rejected</p>
-              <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">20</p>
+              <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">{summary.rejected ?? '–'}</p>
             </CardContent>
           </Card>
           <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
             <CardContent className="p-6">
               <p className="text-sm text-gray-600 dark:text-gray-400">Average Days</p>
-              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">4.2</p>
+              <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">{summary.averageDays ?? '–'}</p>
             </CardContent>
           </Card>
         </div>
@@ -163,35 +196,34 @@ export default function LeaveReportsPage() {
         {/* Detailed Breakdown */}
         <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">DEPARTMENT WISE UTILIZATION</CardTitle>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">REPORT DATA</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-900/50">
                   <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Department</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Employees</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Avail</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Used</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Utilization</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Employee / Dept</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Leave Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Period</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Days</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {[
-                    { dept: 'Sales', emp: 45, avail: 675, used: 180, util: '26.7%' },
-                    { dept: 'IT', emp: 30, avail: 450, used: 135, util: '30.0%' },
-                    { dept: 'HR', emp: 20, avail: 300, used: 90, util: '30.0%' },
-                    { dept: 'Finance', emp: 25, avail: 375, used: 120, util: '32.0%' }
-                  ].map((row, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">{row.dept}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{row.emp}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{row.avail} days</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{row.used} days</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600 dark:text-blue-400">{row.util}</td>
-                    </tr>
-                  ))}
+                  {rows.length === 0 ? (
+                    <tr><td colSpan={5} className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 text-center">Generate report to see data</td></tr>
+                  ) : (
+                    rows.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.employeeName ?? row.employee_id ?? row.department ?? '–')}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.leaveType ?? row.leave_type ?? '–')}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.startDate ?? row.from_date ?? '')} – {String(row.endDate ?? row.to_date ?? '')}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{row.days ?? '–'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.status ?? '–')}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
