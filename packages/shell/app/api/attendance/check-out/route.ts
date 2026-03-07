@@ -14,19 +14,24 @@ const HR_API_URL = `${BACKEND_API_URL}/hr`
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}))
-    const employeeId = body.employeeId
+    const employeeId = body.employeeId ?? body.employee_id
     if (!employeeId) {
       return NextResponse.json(
         { success: false, error: 'employeeId is required', message: 'Validation failed' },
         { status: 400 }
       )
     }
-
+    // Backend API guide: latitude, longitude, notes (filters by today, matches employee by _id and employee_id)
+    const latitude = body.latitude ?? body.location?.lat
+    const longitude = body.longitude ?? body.location?.lng
     const payload = {
       employeeId,
+      employee_id: employeeId,
+      latitude,
+      longitude,
+      notes: body.notes ?? 'Checked out from dashboard',
       timestamp: body.timestamp || new Date().toISOString(),
-      location: body.location || null,
-      ...body
+      ...body,
     }
 
     const possibleEndpoints = [
@@ -41,18 +46,30 @@ export async function POST(request: NextRequest) {
     let lastError: Error | null = null
     let lastStatus = 0
     let lastErrBody: Record<string, unknown> = {}
+    const authFromHeader = request.headers.get('authorization')
+    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
+    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+    if (!tenantId && tokenFromCookie) {
+      try {
+        const parts = tokenFromCookie.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw)
+          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+        }
+      } catch { /* ignore */ }
+    }
+
     for (const url of possibleEndpoints) {
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              Authorization: request.headers.get('authorization') || ''
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
+            Accept: 'application/json',
+            ...(authHeader ? { Authorization: authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
           body: JSON.stringify(payload),
           credentials: 'include',

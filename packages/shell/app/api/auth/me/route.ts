@@ -65,6 +65,9 @@ export async function GET(request: NextRequest) {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
             'Accept': 'application/json',
+            ...(request.headers.get('x-tenant-id') && {
+              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
+            }),
           },
           credentials: 'include',
           signal: AbortSignal.timeout(10000), // 10 second timeout
@@ -72,11 +75,12 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          
-          // Handle different response formats
+          // Backend API guide: { success, message, data } with data.employeeId, tenantId, name, store, departmentRef
           const user = result.data || result.user || result
-          
-          return NextResponse.json(user, { status: 200 })
+          return NextResponse.json(
+            { success: true, message: result.message || 'Profile retrieved', data: user },
+            { status: 200 }
+          )
         }
       } catch (error) {
         lastError = error as Error

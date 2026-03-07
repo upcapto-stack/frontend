@@ -21,8 +21,23 @@ export async function GET(request: NextRequest) {
     const employeeId = searchParams.get('employeeId')
     const days = searchParams.get('days')
 
-    // Build query params for backend
+    // Get tenantId from headers or token (required for tenant-scoped stats)
+    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    if (!tenantId && tokenFromCookie) {
+      try {
+        const parts = tokenFromCookie.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw)
+          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+        }
+      } catch { /* ignore */ }
+    }
+
+    // Build query params for backend (include tenantId so backend returns only this tenant's data)
     const queryParams = new URLSearchParams()
+    if (tenantId) queryParams.set('tenantId', tenantId)
     if (dateFrom) queryParams.set('dateFrom', dateFrom)
     if (dateTo) queryParams.set('dateTo', dateTo)
     if (department) queryParams.set('department', department)
@@ -40,17 +55,17 @@ export async function GET(request: NextRequest) {
       let response: Response | null = null
       let lastError: Error | null = null
 
+      const authFromHeader = request.headers.get('authorization')
+      const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
+
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch attendance stats from backend endpoint')
-          
           response = await fetch(backendUrl, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
+              ...(authHeader ? { Authorization: authHeader } : {}),
+              ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
             },
             credentials: 'include',
             signal: AbortSignal.timeout(8000)
@@ -58,23 +73,11 @@ export async function GET(request: NextRequest) {
 
           if (response.ok) {
             const data = await response.json()
-            console.log('✅ Successfully fetched attendance stats from backend endpoint')
-            
-            // If employeeId is provided, return attendance rate/percentage
-            if (employeeId) {
-              const attendanceRate = data.data?.attendanceRate || data.data?.percentage || data.attendanceRate || data.percentage || 0
-              return NextResponse.json({
-                success: true,
-                data: {
-                  attendanceRate,
-                  percentage: attendanceRate
-                }
-              })
-            }
-            
+            // Return the full stats object so the page can display all fields
+            const raw = data.data ?? data
             return NextResponse.json({
               success: true,
-              data: data.data || data
+              data: raw
             })
           }
 

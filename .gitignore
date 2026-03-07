@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+node_modules
+**/node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -30,6 +32,7 @@ packages/**/.next/**/*
 # misc
 .DS_Store
 *.pem
+*.key
 *.backup
 **/*.backup
 .turbo/

@@ -10,14 +10,13 @@ const HR_API_URL = `${BACKEND_API_URL}/hr`
 export async function GET(request: NextRequest) {
   try {
     const employeeId = request.nextUrl.searchParams.get('employeeId')
-    if (!employeeId) {
-      return NextResponse.json({ success: false, error: 'employeeId required' }, { status: 400 })
-    }
-    const qs = `employeeId=${encodeURIComponent(employeeId)}`
+    // Backend v3: employee_id optional (token used for self)
+    const qs = employeeId ? `employee_id=${encodeURIComponent(employeeId)}` : ''
+    const suffix = qs ? `?${qs}` : ''
     const possibleEndpoints = [
-      `${HR_API_URL}/leaves/balance?${qs}`,
-      `${BACKEND_API_URL}/hr/leaves/balance?${qs}`,
-      `${BACKEND_API_URL}/leaves/balance?${qs}`
+      `${HR_API_URL}/leaves/balance${suffix}`,
+      `${BACKEND_API_URL}/hr/leaves/balance${suffix}`,
+      `${BACKEND_API_URL}/leaves/balance${suffix}`
     ].filter(u => u.startsWith('http'))
 
     if (possibleEndpoints.length === 0) {

@@ -48,12 +48,20 @@ import {
   X,
   RotateCcw,
   CheckCircle,
-  AlertCircle as AlertCircleIcon
+  AlertCircle as AlertCircleIcon,
+  Flag,
+  ShoppingBag
 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
 import { buildMicroserviceUrlWithToken } from '@/lib/microservice-urls-with-token'
 import { workforceApi } from '@/lib/api/workforceApi'
+import { useGeofenceTracking } from '@/hooks/useGeofenceTracking'
+import { GeofenceWarning, GeofenceStatusBadge } from '@/components/GeofenceWarning'
+import { SessionsTimeline, SessionsSummary } from '@/components/SessionsTimeline'
+import { SalesEntryForm } from '@/components/dashboard/SalesEntryForm'
+import type { AttendanceSession } from '@/types/attendance'
+import type { SalesEntryData } from '@/types/daily-sales'
 
 // Dynamic imports for widgets
 const CheckInWidget = dynamic(() => import('@/widgets/CheckInWidget'), { ssr: false })
@@ -308,6 +316,18 @@ export default function DashboardPage() {
   const [todayAttendance, setTodayAttendance] = useState<any>(null)
   // Leave balance for KPI – fetched separately so UI always updates (avoids React Query cache/closure issues)
   const [leaveBalanceKpi, setLeaveBalanceKpi] = useState<{ el: number; cl: number; sick: number; loaded: boolean }>({ el: 0, cl: 0, sick: 0, loaded: false })
+  
+  // Geofence tracking state
+  const [showGeofenceWarning, setShowGeofenceWarning] = useState(false)
+  const [geofenceMinutesRemaining, setGeofenceMinutesRemaining] = useState(0)
+  const [sessions, setSessions] = useState<AttendanceSession[]>([])
+
+  // Daily Sales state
+  const [showSalesForm, setShowSalesForm] = useState(false)
+  const [salesError, setSalesError] = useState<string | null>(null)
+  const [dayEnded, setDayEnded] = useState(false)
+  const [endingDay, setEndingDay] = useState(false)
+  
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -340,28 +360,41 @@ export default function DashboardPage() {
     }
   }, [isAuthReady, authLoading, isAuthenticated, user, router])
 
-  // Hydrate employeeId from profile when missing (backend may not send it in login response; attendance/leaves APIs need EMP-xxx)
+  // Hydrate employeeId and storeId from profile when missing (backend may not send in login response)
   const [employeeIdHydrated, setEmployeeIdHydrated] = useState(false)
   useEffect(() => {
     if (!isAuthReady || !isAuthenticated || !user) return
-    const u = user as { employeeId?: string; employee_id?: string }
+    const u = user as { employeeId?: string; employee_id?: string; storeId?: string; store_id?: string }
     const hasEmpId = !!(u.employeeId ?? u.employee_id)
     if (hasEmpId || employeeIdHydrated) {
       if (hasEmpId) setEmployeeIdHydrated(true)
-      return
     }
     let cancelled = false
     fetch('/api/auth/me', { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((profile: any) => {
-        if (cancelled || !profile) return
+      .then((res: any) => {
+        if (cancelled || !res) return
+        const profile = res?.data ?? res
         const empId = profile?.employeeId ?? profile?.employee_id
-        if (empId && typeof empId === 'string') {
-          const setUser = useAuthStore.getState().setUser
-          const currentUser = useAuthStore.getState().user
-          if (currentUser && (!currentUser.employeeId || currentUser.employeeId === (currentUser as any).id))
-            setUser({ ...currentUser, employeeId: empId })
-          setEmployeeIdHydrated(true)
+        const storeRaw = profile?.store
+        const storeId =
+          typeof storeRaw === 'string'
+            ? storeRaw
+            : storeRaw && typeof storeRaw === 'object'
+              ? (storeRaw._id ?? storeRaw.id ?? (storeRaw as any).storeId ?? (storeRaw as any).store_id)
+              : undefined
+        const setUser = useAuthStore.getState().setUser
+        const currentUser = useAuthStore.getState().user
+        if (currentUser) {
+          const updates: Partial<typeof currentUser> = {}
+          if (empId && typeof empId === 'string' && (!currentUser.employeeId || currentUser.employeeId === (currentUser as any).id)) {
+            updates.employeeId = empId
+            setEmployeeIdHydrated(true)
+          }
+          if (storeId && typeof storeId === 'string' && !(currentUser as any).storeId) {
+            updates.storeId = storeId
+          }
+          if (Object.keys(updates).length > 0) setUser({ ...currentUser, ...updates })
         }
       })
       .catch(() => {})
@@ -398,7 +431,10 @@ export default function DashboardPage() {
     retryDelay: 1000,
   })
 
-  // Single source of truth: attendance status from backend only. No stale cache; refetch after punch.
+  // Punch button state (Punch In vs Punch Out) comes from these APIs only:
+  // 1) GET /api/attendance/today?employeeId=&date= — primary (shell → backend .../attendance/today)
+  // 2) GET /api/attendance?employeeId=&date= — fallback list when today returns null
+  const queryClient = useQueryClient()
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], [])
   const ATTENDANCE_STATUS_QUERY_KEY = ['attendanceStatus', employeeId, todayStr] as const
   const {
@@ -414,24 +450,36 @@ export default function DashboardPage() {
       const todayRes = await workforceApi.getTodayAttendance(employeeId, todayStr)
       if (todayRes.success && todayRes.data) return todayRes.data
       const listRes = await workforceApi.getAttendance(employeeId, todayStr)
-      const list = Array.isArray(listRes.data) ? listRes.data : (listRes.data as any)?.data
+      const raw = (listRes.data as any)
+      const list = Array.isArray(raw)
+        ? raw
+        : Array.isArray((raw as any)?.data)
+          ? (raw as any).data
+          : Array.isArray((raw as any)?.records)
+            ? (raw as any).records
+            : Array.isArray((raw as any)?.data?.records)
+              ? (raw as any).data.records
+              : []
       if (list?.length > 0) {
         const hasOpen = (r: any) => {
-          const in_ = r.clockIn ?? r.checkIn ?? r.check_in
-          const out_ = r.clockOut ?? r.checkOut ?? r.check_out
+          const in_ = r.clockIn ?? r.checkIn ?? r.check_in ?? r.check_in_time
+          const out_ = r.clockOut ?? r.checkOut ?? r.check_out ?? r.check_out_time
           const hasIn = in_ != null && (typeof in_ !== 'object' || (in_ as { time?: string })?.time != null)
           const hasOut = out_ != null && (typeof out_ !== 'object' || (out_ as { time?: string })?.time != null)
           return hasIn && !hasOut
         }
         const r = list.find((x: any) => hasOpen(x)) ?? list[0]
-        const rawIn = r.clockIn ?? r.checkIn ?? r.check_in
-        const rawOut = r.clockOut ?? r.checkOut ?? r.check_out
+        const rawIn = r.clockIn ?? r.checkIn ?? r.check_in ?? r.check_in_time
+        const rawOut = r.clockOut ?? r.checkOut ?? r.check_out ?? r.check_out_time
+        const hasIn = rawIn != null && (typeof rawIn !== 'object' || (rawIn as { time?: string })?.time != null)
+        const hasOut = rawOut != null && (typeof rawOut !== 'object' || (rawOut as { time?: string })?.time != null)
         return {
           id: r.id ?? r._id,
           checkIn: rawIn ?? null,
           checkOut: rawOut ?? null,
           date: r.date,
-          employeeId: r.employeeId ?? r.employee_id ?? employeeId
+          employeeId: r.employeeId ?? r.employee_id ?? employeeId,
+          isClockedIn: hasIn && !hasOut,
         }
       }
       return null
@@ -528,6 +576,21 @@ export default function DashboardPage() {
     retryDelay: 1000,
   })
 
+  // Employee Daily Sales – today's totals and orders
+  const TODAY_SALES_QUERY_KEY = ['today-sales', employeeId] as const
+  const {
+    data: todaySalesData,
+    isLoading: todaySalesLoading,
+    refetch: refetchTodaySales,
+  } = useQuery({
+    queryKey: TODAY_SALES_QUERY_KEY,
+    queryFn: () => workforceApi.getTodaySales(),
+    enabled: !!employeeId && isAuthenticated && isAuthReady,
+    staleTime: 30 * 1000,
+    refetchInterval: 60000,
+  })
+  const todaySales = todaySalesData?.success ? todaySalesData.data : null
+
   // Cleanup camera on unmount - MUST be before any conditional returns
   useEffect(() => {
     return () => {
@@ -545,12 +608,33 @@ export default function DashboardPage() {
   const timeEntriesList = Array.isArray(timeEntries) ? timeEntries : (timeEntries?.data ?? [])
   const tasksList = Array.isArray(tasks) ? tasks : (tasks?.data ?? [])
 
-  // Calculate values — use time-tracking if available (guide: duration in hours), otherwise fall back to checkIn/checkOut diff
+  // Calculate values — use time-tracking when available (duration in hours, or from startTime/endTime), else attendance checkIn/checkOut
   const totalHoursToday = timeEntriesList.reduce((sum: number, entry: any) => {
-    return sum + (entry.duration || 0)
+    const dur = entry.duration
+    if (dur != null && typeof dur === 'number') {
+      // Backend may send duration in hours (decimal) or minutes; if > 24 assume minutes
+      return sum + (dur > 24 ? dur / 60 : dur)
+    }
+    const start = entry.startTime ?? entry.start_time
+    const end = entry.endTime ?? entry.end_time ?? (entry.status === 'running' ? new Date().toISOString() : null)
+    if (start && end) {
+      return sum + (new Date(end).getTime() - new Date(start).getTime()) / 3600000
+    }
+    return sum
   }, 0)
-  // Guide: duration is in hours (decimal). Use as-is for display.
   const hoursFromTimeTracking = totalHoursToday
+  // Punch-in time: prefer first time-tracking entry start (login/session), else attendance checkIn
+  const punchInFromTimeTracking = timeEntriesList.length > 0
+    ? (() => {
+        const withStart = timeEntriesList
+          .map((e: any) => ({ ...e, start: e.startTime ?? e.start_time }))
+          .filter((e: any) => e.start)
+        if (withStart.length === 0) return null
+        withStart.sort((a: any, b: any) => new Date(a.start).getTime() - new Date(b.start).getTime())
+        return withStart[0].start
+      })()
+    : null
+  const punchInDisplayValue = punchInFromTimeTracking ?? todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn
   // Fallback: calculate hours from checkIn/checkOut when time-tracking API fails (returns 500)
   const hoursFromAttendance = useMemo(() => {
     const rawIn = todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn
@@ -750,11 +834,15 @@ export default function DashboardPage() {
   // Handle Punch In/Out (punch state from isClockedIn, derived from todayAttendanceData)
   const handlePunchInOut = async () => {
     if (isClockedIn) {
-      // Punch Out — industry standard: update the exact record we're showing (PATCH by id) first; then fallback to clock-out by employeeId
+      // Punch Out — backend expects latitude/longitude (same as script). Use current location or fetch once.
       setIsPunching(true)
       try {
         const eid = user?.employeeId ?? user?.employee_id ?? user?.id
-        const loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng } : undefined
+        let loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng } : undefined
+        if (!loc) {
+          const fetched = await getLocation()
+          loc = fetched ? { lat: fetched.lat, lng: fetched.lng } : undefined
+        }
         let result: { success: boolean; error?: string; message?: string; data?: any }
         if (attendanceRecordId) {
           result = await workforceApi.checkOut(attendanceRecordId)
@@ -811,7 +899,8 @@ export default function DashboardPage() {
         if (result.success) {
           setAttendanceRecordId(result.data?.id || null)
           setShowPunchModal(false)
-          // Refetch today's attendance so UI shows Punch Out without full reload
+          // Invalidate cache and refetch from backend so button state and Attendance Today come from backend only
+          queryClient.invalidateQueries({ queryKey: ATTENDANCE_STATUS_QUERY_KEY })
           await refetchAttendanceStatus()
         } else {
           // Show backend error; API route now appends hints for generic "Bad Request"
@@ -856,27 +945,60 @@ export default function DashboardPage() {
     setPhoto(null)
   }
 
-  // Punch state: prefer today-attendance API; fallback to attendanceStats.today when today API returns null
-  // (e.g. backend /attendance/today not implemented but /attendance/stats has today's checkIn).
+  // Punch state from /api/attendance/today response (backend may send checkIn/checkOut as { time?, timestamp?, date? } or string)
   const recordDate = todayAttendanceData?.date ?? todayAttendance?.date
-  // Backend may return date as ISO string ("2026-02-24T08:23:36.724Z"); treat as today if it starts with todayStr or parses to same day
   const isRecordForToday = !recordDate || recordDate === todayStr || String(recordDate).slice(0, 10) === todayStr
   const rawCheckIn = isRecordForToday ? (todayAttendanceData?.checkIn ?? todayAttendanceData?.check_in ?? todayAttendanceData?.check_in_time) : null
   const rawCheckOut = isRecordForToday ? (todayAttendanceData?.checkOut ?? todayAttendanceData?.check_out ?? todayAttendanceData?.check_out_time) : null
-  // Prefer API isClockedIn when present (Attendance Status API v2); else derive from checkIn/checkOut
-  const hasCheckIn = (v: unknown) => v != null && (typeof v === 'object' ? (v as { time?: string })?.time != null || !!(v as object) : true)
-  const hasCheckOut = (v: unknown) => v != null && (typeof v === 'object' ? (v as { time?: string })?.time != null || !!(v as object) : true)
+  const hasTimeValue = (v: unknown) =>
+    v != null &&
+    (typeof v !== 'object'
+      ? true
+      : ((o: Record<string, unknown>) =>
+          o.time != null || o.timestamp != null || o.date != null || Object.keys(o).length > 0)(v as Record<string, unknown>))
+  const hasCheckIn = hasTimeValue
+  const hasCheckOut = hasTimeValue
   const hasBothForToday =
     isRecordForToday && hasCheckIn(rawCheckIn) && hasCheckOut(rawCheckOut)
   const derivedClockedIn =
     (hasCheckIn(rawCheckIn) && !hasCheckOut(rawCheckOut)) ||
     (hasCheckIn(todayAttendance?.checkIn) && !hasCheckOut(todayAttendance?.checkOut) && (!recordDate || recordDate === todayStr)) ||
     (hasCheckIn(attendanceStats?.today?.checkIn) && !hasCheckOut(attendanceStats?.today?.checkOut))
-  const isClockedIn = hasBothForToday
-    ? false
-    : typeof todayAttendanceData?.isClockedIn === 'boolean'
-      ? todayAttendanceData.isClockedIn
-      : derivedClockedIn
+  // Completed session (both in+out) → Punch In; open session (in, no out) or API isClockedIn true → Punch Out (trust API first)
+  const isClockedIn =
+    todayAttendanceData?.isClockedIn === true
+      ? true
+      : hasBothForToday
+        ? false
+        : derivedClockedIn
+
+  // Geofence tracking - only active when employee is clocked in
+  const { isWithinGeofence, gracePeriodRemaining, error: geofenceError } = useGeofenceTracking({
+    enabled: isClockedIn && isMounted,
+    intervalMs: 30000, // 30 seconds
+    onWarning: (minutes) => {
+      setShowGeofenceWarning(true)
+      setGeofenceMinutesRemaining(minutes)
+    },
+    onAutoLogout: async () => {
+      // Backend has auto-clocked out, refresh status
+      setShowGeofenceWarning(false)
+      await refetchAttendanceStatus()
+    },
+    onBackWithinGeofence: () => {
+      setShowGeofenceWarning(false)
+      setGeofenceMinutesRemaining(0)
+    },
+  })
+
+  // Extract sessions from attendance data if available
+  useEffect(() => {
+    if (todayAttendanceData?.sessions && Array.isArray(todayAttendanceData.sessions)) {
+      setSessions(todayAttendanceData.sessions)
+    } else {
+      setSessions([])
+    }
+  }, [todayAttendanceData])
 
   // User already completed today (punched in + out) – show "Completed for today" only from today's attendance record.
   const completedForToday =
@@ -965,6 +1087,14 @@ export default function DashboardPage() {
 
   return (
     <Layout>
+      {/* Geofence Warning - Floating notification */}
+      {showGeofenceWarning && isClockedIn && geofenceMinutesRemaining > 0 && (
+        <GeofenceWarning 
+          minutesRemaining={geofenceMinutesRemaining}
+          dismissible={false}
+        />
+      )}
+
       <div className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-slate-100 transition-colors duration-200">
         <div className="max-w-[1300px] mx-auto p-4 sm:p-6 space-y-6 sm:space-y-8">
           {/* HEADER */}
@@ -978,8 +1108,15 @@ export default function DashboardPage() {
                 <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                   {getGreeting()}, {user.name?.split(' ')[0] || 'User'} 👋
                 </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400 capitalize">
-                  {user.role || 'Employee'} • {user.department || 'Engineering'}
+                <div className="text-sm text-gray-600 dark:text-slate-400 capitalize flex items-center gap-2">
+                  <span>{user.role || 'Employee'} • {user.department || 'Engineering'}</span>
+                  {/* Geofence Status Badge - only show when clocked in */}
+                  {isClockedIn && (
+                    <GeofenceStatusBadge 
+                      isWithinGeofence={isWithinGeofence} 
+                      gracePeriodRemaining={gracePeriodRemaining} 
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -1050,7 +1187,26 @@ export default function DashboardPage() {
           {/* KPI GRID */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <KPICard title="Attendance Today">
-              Punch in: {toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) || '--:--'} — Hours: {hoursWorked.toFixed(1)}
+              <div className="flex flex-col gap-1">
+                <span>Punch in: {toDisplayTime(punchInDisplayValue) || '--:--'} — Hours: {hoursWorked.toFixed(1)}</span>
+                {/* 10-hour rule indicator */}
+                {isClockedIn && hoursWorked > 0 && hoursWorked < 10 && (
+                  <span className="text-xs text-amber-600 dark:text-amber-400">
+                    Need {(10 - hoursWorked).toFixed(1)}h more for &quot;present&quot;
+                  </span>
+                )}
+                {hoursWorked >= 10 && (
+                  <span className="text-xs text-green-600 dark:text-green-400">
+                    ✓ 10-hour requirement met
+                  </span>
+                )}
+                {/* Sessions count if multiple */}
+                {sessions.length > 1 && (
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {sessions.length} sessions today
+                  </span>
+                )}
+              </div>
             </KPICard>
             <KPICard title="Leave Balance">
               {!leaveBalanceKpi.loaded ? 'Loading...' : `EL: ${leaveBalanceKpi.el} • CL: ${leaveBalanceKpi.cl} • Sick: ${leaveBalanceKpi.sick}`}
@@ -1077,7 +1233,7 @@ export default function DashboardPage() {
                   className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md"
                   asChild
                 >
-                  <Link href={isMounted ? buildMicroserviceUrlWithToken(HRMS_URL, '/attendance?view=employee') : buildMicroserviceUrl(HRMS_URL, '/attendance?view=employee')}>
+                  <Link href={isAuthenticated ? buildMicroserviceUrlWithToken(HRMS_URL, '/attendance?view=employee') : buildMicroserviceUrl(HRMS_URL, '/attendance?view=employee')}>
                     {isClockedIn ? 'Punch Out' : 'Punch In'}
                   </Link>
                 </Button>
@@ -1093,7 +1249,7 @@ export default function DashboardPage() {
                 />
               </div>
               <div className="mt-2 text-xs text-gray-600 dark:text-slate-400">
-                Timeline: {toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) ? `Punch in ${toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn)}` : 'Not punched in'} — {toDisplayTime(todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut) ? `Punch out ${toDisplayTime(todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut)}` : (toDisplayTime(todayAttendance?.checkIn ?? attendanceStats?.today?.checkIn) ? 'In progress' : '')}
+                Timeline: {toDisplayTime(punchInDisplayValue) ? `Punch in ${toDisplayTime(punchInDisplayValue)}` : 'Not punched in'} — {toDisplayTime(todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut) ? `Punch out ${toDisplayTime(todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut)}` : (toDisplayTime(punchInDisplayValue) ? 'In progress' : '')}
               </div>
             </div>
           </section>
@@ -1326,8 +1482,134 @@ export default function DashboardPage() {
               </Button>
             </ModuleCard>
           </div>
+
+          {/* DAILY SALES */}
+          <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Daily Sales</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white"
+                  onClick={() => { setSalesError(null); setShowSalesForm(true); }}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Sales Entry
+                </Button>
+                <Button
+                  variant="outline"
+                  className="border-amber-500 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                  disabled={!todaySales || todaySales.totalSales === 0 || endingDay || dayEnded}
+                  onClick={async () => {
+                    if (!confirm('End the day? Sales data will be pushed to the dashboard. You can clock out after this.')) return
+                    setSalesError(null)
+                    setEndingDay(true)
+                    try {
+                      const res = await workforceApi.endDay()
+                      if (res.success) {
+                        setDayEnded(true)
+                        await refetchTodaySales()
+                        alert(res.data?.summary?.message ?? 'Day ended successfully.')
+                      } else {
+                        setSalesError(res.message ?? res.error ?? 'Failed to end day')
+                      }
+                    } catch (e: any) {
+                      setSalesError(e?.message ?? 'Failed to end day')
+                    } finally {
+                      setEndingDay(false)
+                    }
+                  }}
+                >
+                  {endingDay ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Flag className="h-4 w-4 mr-2" />}
+                  {endingDay ? 'Ending...' : 'End Day'}
+                </Button>
+              </div>
+            </div>
+            {salesError && (
+              <div className="mb-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300 flex items-center justify-between">
+                <span>{salesError}</span>
+                <button type="button" onClick={() => setSalesError(null)} className="text-red-500 hover:text-red-700">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+            {todaySalesLoading ? (
+              <div className="flex items-center gap-2 text-gray-600 dark:text-slate-400 py-4">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                Loading sales...
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                  <div className="bg-gray-50 dark:bg-slate-700/50 rounded-lg p-4 border border-gray-200 dark:border-slate-600">
+                    <div className="text-xs text-gray-500 dark:text-slate-400 mb-1">Total Sales</div>
+                    <div className="text-xl font-bold text-gray-900 dark:text-slate-100">
+                      ₹{(todaySales?.totalSales ?? 0).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-slate-700/50 rounded-lg p-4 border border-gray-200 dark:border-slate-600">
+                    <div className="text-xs text-gray-500 dark:text-slate-400 mb-1">Orders</div>
+                    <div className="text-xl font-bold text-gray-900 dark:text-slate-100">{todaySales?.totalOrders ?? 0}</div>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-slate-700/50 rounded-lg p-4 border border-gray-200 dark:border-slate-600">
+                    <div className="text-xs text-gray-500 dark:text-slate-400 mb-1">Items</div>
+                    <div className="text-xl font-bold text-gray-900 dark:text-slate-100">{todaySales?.totalItems ?? 0}</div>
+                  </div>
+                </div>
+                {todaySales?.orders && todaySales.orders.length > 0 && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-2">
+                      Today&apos;s Orders ({todaySales.orders.length})
+                    </h4>
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
+                      {todaySales.orders.map((order, idx) => (
+                        <div
+                          key={order.order_number ?? idx}
+                          className="flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-lg border border-gray-200 dark:border-slate-600 bg-gray-50/50 dark:bg-slate-700/30 text-sm"
+                        >
+                          <span className="font-medium text-gray-900 dark:text-slate-100">{order.order_number}</span>
+                          <span className="text-gray-600 dark:text-slate-400">{order.customer_name}</span>
+                          <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                            ₹{order.total_amount.toLocaleString('en-IN')}
+                          </span>
+                          <span className="text-gray-500 dark:text-slate-500">{order.items_count} item(s)</span>
+                          <span className="text-xs text-gray-500 dark:text-slate-500">
+                            {order.order_date ? new Date(order.order_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {dayEnded && (
+                  <div className="mt-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-sm text-emerald-700 dark:text-emerald-300">
+                    Day ended. You can clock out now. Sales have been pushed to the dashboard.
+                  </div>
+                )}
+              </>
+            )}
+          </section>
         </div>
       </div>
+
+      {/* Sales Entry Modal */}
+      <SalesEntryForm
+        isOpen={showSalesForm}
+        onClose={() => setShowSalesForm(false)}
+        storeId={user?.storeId ?? (user as { storeId?: string; store_id?: string })?.store_id ?? ''}
+        error={salesError}
+        clearError={() => setSalesError(null)}
+        onSubmit={async (data: SalesEntryData) => {
+          setSalesError(null)
+          const res = await workforceApi.addSalesEntry(data)
+          if (!res.success) {
+            throw new Error(res.message ?? res.error ?? 'Failed to add sales entry')
+          }
+          await refetchTodaySales()
+        }}
+      />
 
       {/* Punch In/Out Modal */}
       <Modal

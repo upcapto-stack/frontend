@@ -37,8 +37,9 @@ let attendanceSettings = {
     autoApproval: false,
     maxOvertimeHours: 12,
     minWorkingHours: 4,
-    gracePeriod: 15, // minutes
-    lateThreshold: 30 // minutes
+    gracePeriod: 10, // minutes - geofence grace period before auto clock-out
+    lateThreshold: 30, // minutes
+    minimumRequiredHours: 10 // hours - for "present" status (10-hour rule)
   }
 }
 
@@ -137,8 +138,9 @@ export async function PUT(request: NextRequest) {
           autoApproval: false,
           maxOvertimeHours: 12,
           minWorkingHours: 4,
-          gracePeriod: 15,
-          lateThreshold: 30
+          gracePeriod: 10,
+          lateThreshold: 30,
+          minimumRequiredHours: 10
         }
       }
     }

@@ -788,7 +788,7 @@ function RosterManagementContent() {
 
                     <div className="space-y-2">
                       <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Store *</Label>
-                      <Select value={formData.storeId || undefined} onValueChange={(value) => setFormData(prev => ({ ...prev, storeId: value || '' }))}>
+                      <Select value={formData.storeId ?? ''} onValueChange={(value) => setFormData(prev => ({ ...prev, storeId: value ?? '' }))}>
                         <SelectTrigger className="h-10 sm:h-12 text-sm sm:text-base">
                           <SelectValue placeholder="Select store" />
                         </SelectTrigger>

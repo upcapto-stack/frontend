@@ -97,6 +97,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
     // HRMS routes - all HR-related paths go to HRMS
     // This includes: /hr/*, /attendance/*, /leaves/*, /payroll/*, /employees/*, etc.
     // Also includes /settings and /reports (HRMS has these routes)
+    // IMPORTANT: Strip leading /hr so we never get .../hrms/hr/... (double segment); HRMS base is already /hrms
     if (path.startsWith('/hr') || 
         path.startsWith('/attendance') || 
         path.startsWith('/leaves') ||
@@ -117,10 +118,14 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         path.startsWith('/audit') ||
         path === '/settings' ||  // HRMS settings page
         path === '/reports') {   // HRMS reports page
+      let hrPath = path
       if (path === '/hr' || path === '/hr/dashboard') {
         return buildMicroserviceUrl(HRMS_URL, '/')
       }
-      return buildMicroserviceUrl(HRMS_URL, path)
+      // Strip /hrms so we never get .../hrms/hrms (base URL already has /hrms)
+      if (hrPath.startsWith('/hrms/')) hrPath = hrPath.slice(5) || '/'
+      else if (hrPath === '/hrms') hrPath = '/'
+      return buildMicroserviceUrl(HRMS_URL, hrPath)
     }
 
     // SECOND: Check shell-only routes (exceptions that should NOT go to microservices)

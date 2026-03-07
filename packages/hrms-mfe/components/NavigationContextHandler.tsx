@@ -15,7 +15,7 @@
 
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 
 // Dynamic imports to ensure client-side only
@@ -26,7 +26,43 @@ export function NavigationContextHandler() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const hasProcessed = useRef(false)
+  const hasProcessedLegacy = useRef(false)
   const [sdkLoaded, setSdkLoaded] = useState(false)
+
+  // CRITICAL: Process token from URL in useLayoutEffect so it runs BEFORE any child (e.g. attendance page)
+  // runs its useEffect/useQuery. Otherwise the child may call API with no token → 401 → logout.
+  // Read from window.location.search directly so we don't wait on useSearchParams (which can suspend).
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined' || hasProcessedLegacy.current) return
+    const search = window.location.search
+    if (!search) return
+    const params = new URLSearchParams(search)
+    const tokenParam = params.get('token')
+    const codeParam = params.get('code')
+    if (!tokenParam && !codeParam) return
+    hasProcessedLegacy.current = true
+    handleLegacyTokenParams(
+      tokenParam,
+      codeParam,
+      params.get('refreshToken'),
+      params.get('user')
+    )
+  }, []) // Run once on mount - we read window.location directly
+
+  // Fallback: also process when searchParams from Next.js is available (in case URL was updated)
+  useEffect(() => {
+    if (typeof window === 'undefined' || hasProcessedLegacy.current) return
+    const tokenParam = searchParams?.get('token')
+    const codeParam = searchParams?.get('code')
+    if (!tokenParam && !codeParam) return
+    hasProcessedLegacy.current = true
+    handleLegacyTokenParams(
+      tokenParam,
+      codeParam,
+      searchParams?.get('refreshToken') ?? null,
+      searchParams?.get('user') ?? null
+    )
+  }, [searchParams])
 
   // Set base path for apiClient so /api/* requests hit /hrms/api/* when app is under /hrms
   useEffect(() => {
@@ -104,9 +140,9 @@ export function NavigationContextHandler() {
       }
     }
 
-    // Process legacy token params (backwards compatibility)
-    // This handles tokens passed directly in URL (before SDK migration)
-    if (tokenParam || codeParam) {
+    // Process legacy token params if not already done by early effect
+    if ((tokenParam || codeParam) && !hasProcessedLegacy.current) {
+      hasProcessedLegacy.current = true
       handleLegacyTokenParams(tokenParam, codeParam, refreshTokenParam, userParam)
     }
 
@@ -166,14 +202,53 @@ function handleLegacyTokenParams(
     }
   }
 
-  // Store direct token params
+  // Store token params. If token is expired, still store so TenantContext can try refresh; also kick off refresh to replace with new token.
   if (actualToken) {
     storeTokens(actualToken, actualRefreshToken, actualUser)
+    if (isTokenExpired(actualToken) && actualRefreshToken && actualRefreshToken.length > 20) {
+      refreshAndStoreTokens(actualRefreshToken, actualUser).catch((e) => {
+        console.warn('⚠️ [NavContextHandler] Refresh failed:', e)
+      })
+    }
   }
 }
 
+/** Decode JWT and check if exp is in the past (with 30s grace). */
+function isTokenExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    const exp = payload.exp
+    if (!exp) return false
+    const now = Math.floor(Date.now() / 1000)
+    return exp < now - 30
+  } catch {
+    return false
+  }
+}
+
+/** Call HRMS refresh API and store new tokens + sync auth store. */
+async function refreshAndStoreTokens(refreshToken: string, userB64: string | null): Promise<void> {
+  const base = typeof window !== 'undefined' && (window as Window & { __BASE_PATH__?: string }).__BASE_PATH__
+  const url = `${typeof window !== 'undefined' ? window.location.origin : ''}${base || ''}/api/auth/refresh`
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ refreshToken }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok || !data.success || !data.data?.accessToken) {
+    throw new Error(data.message || data.error || 'Refresh failed')
+  }
+  const newToken = data.data.accessToken || data.data.access_token
+  const newRefresh = data.data.refreshToken || data.data.refresh_token || refreshToken
+  storeTokens(newToken, newRefresh, userB64)
+  console.log('✅ [NavContextHandler] Token refreshed from URL (was expired)')
+}
+
 /**
- * Store tokens in localStorage (for client-side access)
+ * Store tokens in localStorage and sync auth store (Zustand)
+ * So when user lands on e.g. /attendance?token=... from shell, they stay logged in
  * Cookies are set by middleware for HTTP requests
  */
 function storeTokens(
@@ -193,18 +268,43 @@ function storeTokens(
       localStorage.setItem('refresh_token', refreshToken)
     }
 
+    let userData: Record<string, unknown> | null = null
     if (user) {
       try {
-        const decoded = atob(user)
-        const userData = JSON.parse(decoded)
+        const decoded = typeof user === 'string' && user.startsWith('eyJ') ? atob(decodeURIComponent(user)) : atob(user)
+        userData = JSON.parse(decoded) as Record<string, unknown>
         localStorage.setItem('user_data', JSON.stringify(userData))
+        localStorage.setItem('userData', JSON.stringify(userData))
         console.log('✅ [NavContextHandler] User data stored')
       } catch (e) {
         console.warn('⚠️ [NavContextHandler] Failed to parse user data:', e)
       }
     }
 
-    // Auth store not used in HRMS MFE - tokens stored in localStorage only
+    // Sync auth store so app (e.g. attendance page) sees user as logged in; prevents "logout" when opening from shell
+    if (token && token.length > 20 && !token.includes('mock')) {
+      try {
+        const { useAuthStore } = require('@etelios/shared/stores')
+        const store = useAuthStore.getState()
+        const setAuth = store?.setAuth
+        if (typeof setAuth === 'function') {
+          const ref = (refreshToken && refreshToken.length > 20 ? refreshToken : store?.refreshToken) || ''
+          if (userData && userData.email) {
+            setAuth(userData as any, token, ref)
+            console.log('✅ [NavContextHandler] Auth store updated with user from URL')
+          } else {
+            setAuth(
+              { id: 'temp', email: 'loading@example.com', name: 'Loading...', role: 'employee', permissions: [] } as any,
+              token,
+              ref
+            )
+            console.log('✅ [NavContextHandler] Auth store updated with token (minimal user)')
+          }
+        }
+      } catch (e) {
+        console.warn('⚠️ [NavContextHandler] Failed to sync auth store:', e)
+      }
+    }
   } catch (error) {
     console.error('❌ [NavContextHandler] Error storing tokens:', error)
   }

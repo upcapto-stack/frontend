@@ -9,6 +9,13 @@
 'use client'
 
 import { apiClient } from '@etelios/shared'
+import type {
+  SalesEntryData,
+  SalesEntryResponse,
+  TodaySalesData,
+  TodaySalesResponse,
+  EndDayResponse,
+} from '@/types/daily-sales'
 
 // Enable mock by default for local development if API_BASE_URL is not set
 const USE_MOCK = process.env.NEXT_PUBLIC_WORKFORCE_MOCK === 'true' || 
@@ -119,21 +126,21 @@ export const workforceApi = {
       console.error('[workforceApi.checkIn] Validation failed: location (lat, lng) required')
       return { success: false, error: 'Location is required', message: 'Location is required' }
     }
-    // Match clock-in script: do NOT send employeeId — backend derives user from JWT (Authorization header).
-    // Sending wrong id (e.g. MongoDB id) causes backend "Bad Request"; script works because it omits employeeId.
+    // Use canonical check-in endpoint so HRMS can persist (HRMS requires employeeId).
     const payload: Record<string, unknown> = {
       latitude: location.lat,
       longitude: location.lng,
       notes: options?.notes ?? 'Punch in from dashboard',
       timestamp: options?.timestamp ?? Date.now(),
+      employeeId: _employeeId,
     }
     if (photo) payload.photo = photo
     if (location.accuracy != null) payload.accuracy = location.accuracy
     if (location.altitude != null) payload.altitude = location.altitude
     if (location.heading != null) payload.heading = location.heading
     if (location.speed != null) payload.speed = location.speed
-    console.log('[workforceApi.checkIn] Request payload:', { hasLocation: true, hasPhoto: !!photo, hasAccuracy: location.accuracy != null })
-    const result = await apiRequest<any>('POST', '/api/attendance/clock-in', payload, { timeout: 60000 })
+    console.log('[workforceApi.checkIn] Request payload:', { hasLocation: true, hasPhoto: !!photo, hasAccuracy: location.accuracy != null, employeeId: _employeeId })
+    const result = await apiRequest<any>('POST', '/api/attendance/check-in', payload, { timeout: 60000 })
     if (!result.success) {
       console.error('[workforceApi.checkIn] API error:', result.error, result.message)
     }
@@ -182,13 +189,77 @@ export const workforceApi = {
     return apiRequest('GET', `/api/attendance/stats?employeeId=${employeeId}`)
   },
 
-  // Time Tracking (backend: /api/hr/time-tracking per API guide)
+  /**
+   * Track employee location for geofence monitoring.
+   * Call every 30 seconds when employee is clocked in.
+   * 
+   * @param location - Current GPS coordinates
+   * @returns action: 'none' (safe), 'warning' (grace period), 'logout' (auto clock-out triggered)
+   */
+  async trackLocation(location: { lat: number; lng: number }): Promise<ApiResponse<{
+    action: 'none' | 'warning' | 'logout'
+    withinGeofence: boolean
+    gracePeriodRemaining?: number
+    distance?: number
+    message?: string
+  }>> {
+    if (USE_MOCK) {
+      return { 
+        success: true, 
+        data: { 
+          action: 'none', 
+          withinGeofence: true,
+          message: 'Mock: always within geofence'
+        } 
+      }
+    }
+    return apiRequest('POST', '/api/attendance/track-location', {
+      latitude: location.lat,
+      longitude: location.lng,
+    }, { timeout: 10000 })
+  },
+
+  /**
+   * Get HR dashboard data with aggregated attendance stats and optional sales widget.
+   * Backend may return data.widgets.sales (today totals + orders) for HR view.
+   */
+  async getHRDashboard(): Promise<ApiResponse<{
+    attendance?: {
+      totalEmployees: number
+      presentToday: number
+      absentToday: number
+      onLeaveToday: number
+      records: Array<{
+        employeeId: string
+        employeeName: string
+        checkInTime: string | null
+        checkOutTime: string | null
+        totalHours: number
+        status: 'present' | 'absent'
+        isGeofenceViolation: boolean
+      }>
+    }
+    widgets?: {
+      sales?: {
+        today?: { totalSales?: number; totalOrders?: number; totalItems?: number; formatted?: string }
+        orders?: Array<{ order_number: string; total_amount: number; order_date: string; customer_name: string; items_count: number }>
+      }
+    }
+  }>> {
+    return apiRequest('GET', '/api/hr/dashboard')
+  },
+
+  // Time Tracking (backend: /api/hr/time-tracking per API guide; returns array of { startTime, endTime?, duration? })
   async getTimeEntries(employeeId: string, date: string): Promise<ApiResponse<any[]>> {
     if (USE_MOCK) {
       const provider = await initMockProvider()
       if (provider) return provider.getTimeEntries(employeeId, date)
     }
-    return apiRequest('GET', `/api/hr/time-tracking?employeeId=${employeeId}&date=${date}`)
+    const res = await apiRequest<any>('GET', `/api/hr/time-tracking?employeeId=${employeeId}&date=${date}`)
+    if (!res.success) return res
+    const raw = res.data
+    const list = Array.isArray(raw) ? raw : (raw?.data ?? raw?.entries ?? [])
+    return { success: true, data: list }
   },
 
   async startTimer(employeeId: string, taskId?: string, projectName?: string): Promise<ApiResponse<any>> {
@@ -285,6 +356,25 @@ export const workforceApi = {
       if (provider) return provider.getDeductions(employeeId)
     }
     return apiRequest('GET', `/api/payroll/deductions?employeeId=${employeeId}`)
-  }
+  },
+
+  // Employee Daily Sales (backend: /api/sales/*) – always call real API, no mock
+  async addSalesEntry(data: SalesEntryData): Promise<ApiResponse<SalesEntryResponse['data']>> {
+    const res = await apiRequest<SalesEntryResponse>('POST', '/api/sales/daily-entry', data, { timeout: 15000 })
+    if (!res.success) return res
+    return { success: true, data: res.data?.data, message: res.data?.message }
+  },
+
+  async getTodaySales(): Promise<ApiResponse<TodaySalesData>> {
+    const res = await apiRequest<TodaySalesResponse>('GET', '/api/sales/employee/today')
+    if (!res.success) return res
+    return { success: true, data: res.data?.data ?? (res.data as any) }
+  },
+
+  async endDay(): Promise<ApiResponse<EndDayResponse['data']>> {
+    const res = await apiRequest<EndDayResponse>('POST', '/api/sales/employee/end-day', undefined, { timeout: 15000 })
+    if (!res.success) return res
+    return { success: true, data: res.data?.data, message: res.data?.message }
+  },
 }
 

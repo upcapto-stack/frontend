@@ -68,3 +68,6 @@ create-*.js
 setup-*.js
 update-*.js
 
+# Local dev only – Cloudflare Tunnel (not used in AWS deploy)
+.cloudflared
+

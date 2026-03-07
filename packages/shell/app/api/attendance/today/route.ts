@@ -20,7 +20,11 @@ function isOpenSession(record: any): boolean {
 /** Extract the best "today" record for punch state: prefer open session (clocked in, no clock out) so dashboard shows Punch Out; else first record. */
 function extractTodayRecord(result: any): any | null {
   if (!result) return null
-  const data = result.data ?? result
+  // Backend may return { data: record } or { data: { data: record } } or { success, data: record }
+  let data = result.data ?? result
+  if (data && typeof data === 'object' && !Array.isArray(data) && data.data != null && (data.data.checkIn ?? data.data.check_in ?? data.data.id ?? data.data.isClockedIn)) {
+    data = data.data
+  }
   const list = Array.isArray(data)
     ? data
     : Array.isArray(data?.records)
@@ -86,24 +90,40 @@ export async function GET(request: NextRequest) {
     const params = new URLSearchParams()
     if (employeeId) params.set('employeeId', employeeId)
     params.set('date', today)
+    const paramsTodayOnly = new URLSearchParams()
+    if (employeeId) paramsTodayOnly.set('employeeId', employeeId)
 
-    // Try list endpoints first so we get all of today's records and can pick open session (clocked in, no clock out)
+    // Try /attendance/today first (same as working script — script uses only employeeId)
     const possibleEndpoints = [
+      `${BACKEND_API_URL}/attendance/today?${paramsTodayOnly.toString()}`,
+      `${BACKEND_API_URL}/attendance/today?${params.toString()}`,
+      `${HR_API_URL}/attendance/today?${paramsTodayOnly.toString()}`,
+      `${HR_API_URL}/attendance/today?${params.toString()}`,
       `${BACKEND_API_URL}/attendance?${params.toString()}`,
       `${HR_API_URL}/attendance?${params.toString()}`,
-      `${API_BASE_URL}/api/attendance?${params.toString()}`,
-      `${BACKEND_API_URL}/attendance/today?${params.toString()}`,
-      `${HR_API_URL}/attendance/today?${params.toString()}`
+      `${API_BASE_URL}/api/attendance?${params.toString()}`
     ]
+
+    // Auth: prefer Authorization header, fall back to access_token cookie
+    const authFromHeader = request.headers.get('authorization')
+    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
+    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+    if (!tenantId && tokenFromCookie) {
+      try {
+        const parts = tokenFromCookie.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw)
+          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+        }
+      } catch { /* ignore */ }
+    }
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...(request.headers.get('authorization') && {
-        Authorization: request.headers.get('authorization') || ''
-      }),
-      ...(request.headers.get('x-tenant-id') && {
-        'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-      })
+      ...(authHeader ? { Authorization: authHeader } : {}),
+      ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
     }
 
     let response: Response | null = null
@@ -123,14 +143,15 @@ export async function GET(request: NextRequest) {
           const result = await response.json()
           let single = extractTodayRecord(result)
           let normalized = single ? normalizeRecord(single, employeeId || '') : null
-          // If we got a closed session (has checkOut) but user may have another open session for today,
-          // try list endpoint to find an open record so dashboard shows Punch Out
+          // If /today returned a closed session (both in+out), check list endpoint for any still-open session.
+          // This happens when a user has completed session #1 and started session #2 (open) within same day.
+          // Only skip if backendUrl was already a list endpoint (index >= 4).
           const listUrls = [
             `${BACKEND_API_URL}/attendance?${params.toString()}`,
             `${HR_API_URL}/attendance?${params.toString()}`,
             `${API_BASE_URL}/api/attendance?${params.toString()}`
           ]
-          const alreadyUsedList = possibleEndpoints.indexOf(backendUrl) < 3
+          const alreadyUsedList = possibleEndpoints.indexOf(backendUrl) >= 4
           if (normalized && !normalized.isClockedIn && !alreadyUsedList) {
             for (const listUrl of listUrls) {
               try {

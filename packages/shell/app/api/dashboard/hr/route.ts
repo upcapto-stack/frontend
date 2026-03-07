@@ -21,7 +21,11 @@ export async function GET(request: NextRequest) {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && { 'Authorization': request.headers.get('authorization') || '' })
+            Accept: 'application/json',
+            ...(request.headers.get('authorization') && { 'Authorization': request.headers.get('authorization') || '' }),
+            ...(request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') ? {
+              'X-Tenant-Id': request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || ''
+            } : {}),
           },
           credentials: 'include',
           signal: AbortSignal.timeout(10000)
@@ -29,7 +33,8 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const data = await response.json()
-          return NextResponse.json(data.data || data)
+          // Backend API guide: data.widgets.attendance.totalLoginTimeToday { hours, minutes, formatted, sessionsCount, sessions }
+          return NextResponse.json(data.data ?? data)
         }
       } catch (error) {
         lastError = error as Error

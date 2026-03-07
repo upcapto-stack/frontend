@@ -19,18 +19,20 @@ export async function GET(request: NextRequest) {
     const dateFrom = searchParams.get('dateFrom') || ''
     const dateTo = searchParams.get('dateTo') || ''
 
-    // Build query parameters
+    // Build query parameters (Backend v3 accepts employee_id, leave_type, pending_for_me)
     const params = new URLSearchParams()
     if (page) params.append('page', page.toString())
     if (limit) params.append('limit', limit.toString())
-    if (employeeId) params.append('employeeId', employeeId)
+    if (employeeId) params.append('employee_id', employeeId)
     if (status) params.append('status', status)
-    if (leaveType) params.append('leaveType', leaveType)
+    if (leaveType) params.append('leave_type', leaveType)
     if (dateFrom) params.append('dateFrom', dateFrom)
     if (dateTo) params.append('dateTo', dateTo)
+    const pendingForMe = searchParams.get('pending_for_me') || searchParams.get('pendingForMe')
+    if (pendingForMe) params.append('pending_for_me', pendingForMe)
 
-    // Try to fetch from backend API
     const possibleEndpoints = [
+      `${BACKEND_API_URL}/hr/leave-requests?${params.toString()}`,
       `${HRMS_API_URL}/leaves?${params.toString()}`,
       `${BACKEND_API_URL}/hr/leaves?${params.toString()}`,
       `${API_BASE_URL}/api/hr/leaves?${params.toString()}`
@@ -61,10 +63,20 @@ export async function GET(request: NextRequest) {
         if (response.ok) {
           const result = await response.json()
           console.log('✅ Successfully fetched leaves from backend endpoint')
+          // Backend v3: data.requests + data.pagination
+          const list = result.data?.requests ?? result.data ?? result
+          const arr = Array.isArray(list) ? list : []
+          const pag = result.data?.pagination ?? result.pagination ?? {}
+          const normPagination = {
+            page: pag.current_page ?? pag.page ?? page,
+            limit: pag.limit ?? limit,
+            total: pag.total_records ?? pag.totalRecords ?? pag.total ?? arr.length,
+            totalPages: pag.total_pages ?? pag.totalPages ?? 1
+          }
           return NextResponse.json({
             success: true,
-            data: result.data || result,
-            pagination: result.pagination,
+            data: arr,
+            pagination: normPagination,
             message: result.message || 'Leave requests retrieved successfully'
           })
         }
@@ -188,20 +200,32 @@ export async function POST(request: NextRequest) {
     const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     
-    // Validate required fields
-    if (!body.employeeId || !body.leaveType || !body.startDate || !body.endDate) {
+    const employeeId = body.employeeId ?? body.employee_id
+    const leaveType = body.leaveType ?? body.leave_type
+    const startDate = body.startDate ?? body.from_date ?? body.fromDate
+    const endDate = body.endDate ?? body.to_date ?? body.toDate
+
+    if (!leaveType || !startDate || !endDate) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Employee ID, leave type, start date, and end date are required',
-          message: 'Validation failed'
-        },
+        { success: false, error: 'Leave type, start date, and end date are required', message: 'Validation failed' },
         { status: 400 }
       )
     }
 
-    // Try to create via backend API
+    // Backend v3 snake_case body (employee_id optional for self-request)
+    const backendBody: Record<string, unknown> = {
+      leave_type: leaveType,
+      from_date: startDate,
+      to_date: endDate,
+      reason: body.reason ?? '',
+      half_day: body.half_day ?? body.halfDay ?? false,
+      ...(body.half_day_type && { half_day_type: body.half_day_type }),
+      ...(body.halfDayOption && { half_day_type: body.halfDayOption === 'first' ? 'FIRST_HALF' : 'SECOND_HALF' }),
+      ...(employeeId && { employee_id: employeeId })
+    }
+
     const possibleEndpoints = [
+      `${BACKEND_API_URL}/hr/leave-requests`,
       `${HRMS_API_URL}/leaves`,
       `${BACKEND_API_URL}/hr/leaves`,
       `${API_BASE_URL}/api/hr/leaves`
@@ -225,7 +249,7 @@ export async function POST(request: NextRequest) {
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
             })
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(backendBody),
           credentials: 'include',
           signal: AbortSignal.timeout(15000)
         })

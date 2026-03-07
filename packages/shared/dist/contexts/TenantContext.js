@@ -64,6 +64,51 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
             setIsLoading(false);
         }
         catch (err) {
+            if (err instanceof TenantResolverError && err.code === TenantResolutionError.TOKEN_EXPIRED) {
+                const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refresh_token') : null;
+                if (refreshToken && refreshToken.length > 20 && !refreshToken.startsWith('mock')) {
+                    const apiBase = typeof window !== 'undefined' ? window.__BASE_PATH__ || '' : '';
+                    const refreshUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${apiBase}/api/auth/refresh`;
+                    fetch(refreshUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({ refreshToken }),
+                    })
+                        .then((res) => res.json())
+                        .then((data) => {
+                        const newToken = data?.data?.accessToken ?? data?.data?.access_token;
+                        if (data?.success && newToken) {
+                            localStorage.setItem('access_token', newToken);
+                            setError(null);
+                            setIsLoading(true);
+                            try {
+                                const token = localStorage.getItem('access_token');
+                                if (token) {
+                                    const resolved = resolveTenantFromToken(token, { allowSuperAdminWithoutTenant });
+                                    setTenantInfo(resolved);
+                                    lastTokenRef.current = token;
+                                    lastTenantIdRef.current = resolved.tenantId;
+                                }
+                            }
+                            catch (e) {
+                                setError(err instanceof TenantResolverError ? err : new TenantResolverError(TenantResolutionError.INVALID_TOKEN, 'Failed to resolve tenant'));
+                            }
+                        }
+                        else {
+                            setError(err);
+                            setTenantInfo(null);
+                        }
+                        setIsLoading(false);
+                    })
+                        .catch(() => {
+                        setError(err);
+                        setTenantInfo(null);
+                        setIsLoading(false);
+                    });
+                    return;
+                }
+            }
             if (err instanceof TenantResolverError) {
                 setError(err);
                 setTenantInfo(null);
@@ -133,9 +178,11 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
                 redirectToShellLogin();
                 return;
             }
-            // Token changed
+            // Token changed (e.g. after refresh) – revalidate tenant
             if (currentToken !== lastTokenRef.current) {
-                console.warn('[TenantContext] Token changed - revalidating');
+                if (typeof process !== 'undefined' && process.env.NODE_ENV === 'development') {
+                    console.debug('[TenantContext] Token updated - revalidating');
+                }
                 resolveTenant();
                 return;
             }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Button } from '@/components/ui/button'
@@ -9,10 +9,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { 
-  Search, 
-  Filter, 
-  Download, 
+import { apiClient } from '@etelios/shared'
+import {
+  Search,
+  Filter,
+  Download,
   CheckCircle,
   XCircle,
   Eye,
@@ -22,7 +23,8 @@ import {
   User,
   Building2,
   Clock,
-  ArrowLeft
+  ArrowLeft,
+  Loader2
 } from 'lucide-react'
 
 interface PendingApplication {
@@ -38,6 +40,30 @@ interface PendingApplication {
   priority: 'urgent' | 'normal' | 'low'
 }
 
+function mapLeaveToApplication(raw: any): PendingApplication {
+  const applied = raw.submittedAt || raw.appliedDate || raw.createdAt || raw.appliedOn
+  const appliedDate = applied ? new Date(applied).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : 'N/A'
+  const start = raw.startDate || raw.fromDate
+  const end = raw.endDate || raw.toDate
+  const dates = start && end
+    ? `${new Date(start).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })} - ${new Date(end).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+    : 'N/A'
+  const daysPending = applied ? Math.floor((Date.now() - new Date(applied).getTime()) / (1000 * 60 * 60 * 24)) : 0
+  const priority: 'urgent' | 'normal' | 'low' = daysPending > 2 ? 'urgent' : daysPending > 1 ? 'normal' : 'low'
+  return {
+    id: raw.request_id || raw.id || raw._id || '',
+    employee: raw.employeeName || raw.employee?.name || raw.employee?.fullName || raw.employeeId || 'Unknown',
+    employeeId: raw.employeeId || raw.employee_id || '',
+    department: raw.department || raw.departmentName || '—',
+    store: raw.store || raw.storeName,
+    type: raw.leaveType || raw.type || raw.leave_type || '—',
+    dates,
+    days: raw.totalDays ?? raw.days ?? 0,
+    appliedDate,
+    priority
+  }
+}
+
 export default function HRPendingApprovalsPage() {
   const router = useRouter()
   const [selectedRows, setSelectedRows] = useState<string[]>([])
@@ -45,13 +71,31 @@ export default function HRPendingApprovalsPage() {
   const [departmentFilter, setDepartmentFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState('all')
+  const [applications, setApplications] = useState<PendingApplication[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const [applications] = useState<PendingApplication[]>([
-    { id: '1', employee: 'Rajesh K', employeeId: 'EMP001', department: 'Sales', store: 'Store A', type: 'EL', dates: '01-05 Feb', days: 5, appliedDate: '30 Jan', priority: 'urgent' },
-    { id: '2', employee: 'Priya S', employeeId: 'EMP002', department: 'HR', type: 'SL', dates: '02-04 Feb', days: 3, appliedDate: '31 Jan', priority: 'urgent' },
-    { id: '3', employee: 'Amit R', employeeId: 'EMP003', department: 'IT', type: 'CL', dates: '10-12 Feb', days: 3, appliedDate: '01 Feb', priority: 'normal' },
-    { id: '4', employee: 'Sonia M', employeeId: 'EMP004', department: 'Finance', type: 'EL', dates: '15-18 Feb', days: 4, appliedDate: '02 Feb', priority: 'normal' }
-  ])
+  const fetchPending = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const params: Record<string, string | number> = { status: 'Pending', limit: 100, page: 1 }
+      if (typeFilter !== 'all') params.leaveType = typeFilter
+      const res = await apiClient.get('/api/hr/leaves', { params })
+      const data = res?.data ?? res
+      const list = Array.isArray(data) ? data : (data?.data ?? [])
+      setApplications(list.map(mapLeaveToApplication))
+    } catch (e: any) {
+      setError(e?.message ?? 'Failed to load pending requests')
+      setApplications([])
+    } finally {
+      setLoading(false)
+    }
+  }, [typeFilter])
+
+  useEffect(() => {
+    fetchPending()
+  }, [fetchPending])
 
   const toggleRow = (id: string) => {
     setSelectedRows(prev => 
@@ -96,6 +140,10 @@ export default function HRPendingApprovalsPage() {
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Pending Approvals</h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => fetchPending()} disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+              Refresh
+            </Button>
             <Button variant="outline" size="sm">
               <Filter className="h-4 w-4 mr-2" />
               Filters
@@ -208,6 +256,14 @@ export default function HRPendingApprovalsPage() {
           </CardContent>
         </Card>
 
+        {error && (
+          <div className="rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 flex items-center gap-2">
+            <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0" />
+            <span className="text-sm text-red-700 dark:text-red-300">{error}</span>
+            <Button variant="outline" size="sm" onClick={() => fetchPending()} className="ml-auto">Retry</Button>
+          </div>
+        )}
+
         {/* Applications Table */}
         <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">
           <CardHeader>
@@ -216,6 +272,13 @@ export default function HRPendingApprovalsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
+            {loading ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-gray-600 dark:text-gray-400">
+                <Loader2 className="h-6 w-6 animate-spin" />
+                <span>Loading pending requests...</span>
+              </div>
+            ) : (
+            <>
             {selectedRows.length > 0 && (
               <div className="px-6 py-4 bg-blue-50 dark:bg-blue-900/20 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                 <span className="text-sm text-blue-900 dark:text-blue-100">
@@ -255,7 +318,14 @@ export default function HRPendingApprovalsPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {applications.map((app) => {
+                  {!loading && applications.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                        No pending leave requests.
+                      </td>
+                    </tr>
+                  ) : (
+                  applications.map((app) => {
                     const priority = getPriorityBadge(app.priority)
                     return (
                       <tr key={app.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
@@ -322,13 +392,16 @@ export default function HRPendingApprovalsPage() {
                         </td>
                       </tr>
                     )
-                  })}
+                  })
+                  )}
                 </tbody>
               </table>
             </div>
             <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">
               Showing 1-{applications.length} of {applications.length} pending applications
             </div>
+            </>
+            )}
           </CardContent>
         </Card>
       </div>

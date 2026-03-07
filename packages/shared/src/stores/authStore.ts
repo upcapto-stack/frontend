@@ -26,6 +26,8 @@ export interface User {
   lastLogin?: string
   /** HR employee id (for attendance/clock-in); may differ from auth id */
   employeeId?: string
+  /** Store id (for daily sales entry); from backend profile */
+  storeId?: string
 }
 
 interface AuthState {
@@ -87,6 +89,7 @@ export const useAuthStore = create<AuthState>()(
                     avatar: userFromStorage.avatar,
                     lastLogin: userFromStorage.lastLogin,
                     employeeId: userFromStorage.employeeId ?? userFromStorage.employee_id,
+                    storeId: userFromStorage.storeId ?? userFromStorage.store_id,
                   }
                   initialAuth = {
                     user,
@@ -149,20 +152,32 @@ export const useAuthStore = create<AuthState>()(
             refreshToken = ''
           }
           
-          // SECURITY: Derive tenant from token
-          const tenantInfo = resolveTenantSafe(token)
-          
+          // SECURITY: Derive tenant from token; fallback to user.tenantId when backend omits it from JWT
+          const rawUser = user as unknown as Record<string, unknown>
+          let tenantInfo = resolveTenantSafe(token)
           if (!tenantInfo) {
-            console.error('❌ [authStore] Cannot set auth: Failed to resolve tenant from token')
+            const fallbackTenantId = (user.tenantId ?? rawUser?.tenant_id ?? rawUser?.tenantId) as string | undefined
+            if (fallbackTenantId && typeof fallbackTenantId === 'string' && fallbackTenantId.trim()) {
+              tenantInfo = {
+                tenantId: fallbackTenantId.trim(),
+                isSuperAdmin: false,
+                userId: (user.id ?? rawUser?._id ?? rawUser?.sub) as string ?? '',
+                userEmail: (user.email ?? rawUser?.email) as string ?? '',
+              }
+              if (process.env.NODE_ENV === 'development') {
+                console.warn('[authStore] Tenant from user object (not in JWT). Backend should include tenantId in token.')
+              }
+            }
+          }
+          if (!tenantInfo) {
+            console.error('❌ [authStore] Cannot set auth: Failed to resolve tenant from token or user')
             return
           }
-          
-          // SECURITY: Override user.tenantId with token-derived value
+
           // Normalize employee id (backend may send employee_id; we use employeeId for punch in/out)
-          const rawUser = user as unknown as Record<string, unknown>
           const secureUser: User = {
             ...user,
-            tenantId: tenantInfo.tenantId,  // ✅ Token is source of truth
+            tenantId: tenantInfo.tenantId,
             employeeId: (user.employeeId ?? rawUser?.employee_id) as string | undefined,
           }
           

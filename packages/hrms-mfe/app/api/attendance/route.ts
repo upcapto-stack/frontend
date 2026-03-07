@@ -29,8 +29,23 @@ export async function GET(request: NextRequest) {
     const endDate = searchParams.get('endDate')
     const search = searchParams.get('search')
 
-    // Build query string for backend API (guide: employeeId, startDate, endDate, page, limit)
+    // Get tenantId so backend returns only this tenant's records
+    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    if (!tenantId && tokenFromCookie) {
+      try {
+        const parts = tokenFromCookie.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw)
+          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+        }
+      } catch { /* ignore */ }
+    }
+
+    // Build query string for backend API (include tenantId for tenant-scoped data)
     const queryParams = new URLSearchParams()
+    if (tenantId) queryParams.set('tenantId', tenantId)
     if (page) queryParams.set('page', page.toString())
     if (limit) queryParams.set('limit', limit.toString())
     if (status) queryParams.set('status', status)
@@ -59,20 +74,20 @@ export async function GET(request: NextRequest) {
       let response: Response | null = null
       let lastError: Error | null = null
 
+      const authFromHeader = request.headers.get('authorization')
+      const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
+
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch attendance from backend endpoint')
-          
           response = await fetch(backendUrl, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
+              ...(authHeader ? { Authorization: authHeader } : {}),
+              ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
+            signal: AbortSignal.timeout(8000)
           })
 
           if (response.ok) {

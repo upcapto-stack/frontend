@@ -41,11 +41,19 @@ export function buildMicroserviceUrlWithToken(
     
     // If target is HRMS (different origin), add token
     if (urlObj.origin === hrmsUrlObj.origin) {
-      // Get token from localStorage
-      const token = localStorage.getItem('access_token') || 
-                    localStorage.getItem('accessToken') ||
-                    localStorage.getItem('token')
-      
+      // Get token from localStorage first, then auth store (in case store was set before localStorage sync)
+      let token = localStorage.getItem('access_token') ||
+                  localStorage.getItem('accessToken') ||
+                  localStorage.getItem('token')
+      if (!token || token.length <= 20 || token.includes('mock') || token.startsWith('mock-')) {
+        try {
+          const store = require('@etelios/shared/stores').useAuthStore.getState()
+          if (store?.token && store.token.length > 20 && !store.token.includes('mock')) {
+            token = store.token
+          }
+        } catch (_) { /* ignore */ }
+      }
+
       if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
         // IMPORTANT:
         // Secure code transfer uses sessionStorage and only works same-origin.

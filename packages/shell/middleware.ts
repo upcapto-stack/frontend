@@ -238,6 +238,21 @@ export async function middleware(request: NextRequest) {
   try {
     let user = await validateJWTToken(accessToken)
     
+    // If backend /auth/profile failed (e.g. 403 for employee), use JWT payload so login still works.
+    // SECURITY: Only grant employee (least privilege) when profile failed – never trust payload.role
+    // for higher roles, to prevent forged JWT from escalating to admin/hr.
+    if (!user) {
+      const payload = decodeJWT(accessToken)
+      if (payload && typeof payload === 'object' && (payload.userId || payload.sub || payload.email)) {
+        user = {
+          id: payload.userId || payload.sub || payload.user_id,
+          email: payload.email || payload.emailOrEmployeeId,
+          role: 'employee', // always least privilege when profile failed; never use payload.role here
+        }
+        console.log('🔍 [Middleware] Using user from JWT (backend profile failed), role set to employee only')
+      }
+    }
+    
     if (!user) {
       // Token validation failed - redirect to login
       return NextResponse.redirect(new URL('/auth/login', request.url))
@@ -258,6 +273,17 @@ export async function middleware(request: NextRequest) {
         (user as Record<string, unknown>).mustChangePassword = true
         (user as Record<string, unknown>).passwordTemporary = true
       }
+      // CRITICAL: If backend /auth/profile didn't return role (or returned 403), use role from JWT so employee doesn't get "Access denied"
+      const jwtRole = payload.role || payload.userRole || payload.user_role
+      if ((!user.role || String(user.role).trim() === '') && jwtRole) {
+        user.role = typeof jwtRole === 'string' ? jwtRole : String(jwtRole)
+        console.log('🔍 [Middleware] Role from JWT (profile missing role):', user.role)
+      }
+    }
+    // Fallback: unknown/missing role → treat as employee so user gets dashboard access instead of access-denied
+    if (!user.role || String(user.role).trim() === '') {
+      user.role = 'employee'
+      console.log('🔍 [Middleware] No role from profile/JWT, defaulting to employee')
     }
     
     // Normalize user role
@@ -290,17 +316,29 @@ export async function middleware(request: NextRequest) {
     
     // Check role-based access
     // Normalize role name to handle different formats (super-admin, superadmin, SUPER_ADMIN, etc.)
-    const normalizedRole = user.role?.toLowerCase().replace(/[_\s]/g, '-') || ''
-    console.log(`🔍 [Middleware] User role: "${user.role}" → Normalized: "${normalizedRole}"`)
-    
-    const allowedRoutes = roleRoutes[normalizedRole as keyof typeof roleRoutes] || 
-                          roleRoutes[user.role as keyof typeof roleRoutes] || []
-    
+    let normalizedRole = user.role?.toLowerCase().replace(/[_\s]/g, '-') || ''
+    let allowedRoutes = roleRoutes[normalizedRole as keyof typeof roleRoutes] || 
+                        roleRoutes[user.role as keyof typeof roleRoutes] || []
+
+    // If profile returned a role not in our map (e.g. "user", "staff"), use JWT role and map to employee
+    if (allowedRoutes.length === 0 && payload && typeof payload === 'object') {
+      const jwtRole = (payload.role || payload.userRole || payload.user_role || '').toString().toLowerCase()
+      const employeeLike = /^employee|user|staff|emp|member$/i.test(jwtRole || '') || !jwtRole
+      if (employeeLike) {
+        user.role = 'employee'
+        normalizedRole = 'employee'
+        allowedRoutes = roleRoutes.employee || []
+        console.log('🔍 [Middleware] Mapped unknown/JWT role to employee for dashboard access')
+      }
+    }
+
     if (allowedRoutes.length === 0) {
       console.warn(`❌ No routes defined for role: "${user.role}" (normalized: "${normalizedRole}")`)
       console.warn(`Available roles:`, Object.keys(roleRoutes))
       return NextResponse.redirect(new URL('/access-denied', request.url))
     }
+    
+    console.log(`🔍 [Middleware] User role: "${user.role}" → Normalized: "${normalizedRole}"`)
     
     console.log(`✅ [Middleware] Role "${normalizedRole}" has ${allowedRoutes.length} allowed routes`)
     

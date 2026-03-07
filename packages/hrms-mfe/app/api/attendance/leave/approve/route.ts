@@ -20,13 +20,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Try to process via backend API - try multiple endpoint patterns
+    // Try to process via backend API (Backend v3: /hr/leave-requests/:id/approve | reject)
     const endpoint = action === 'approve' ? 'approve' : action === 'reject' ? 'reject' : 'approve'
-      // Backend uses /api/hr/leave/requests/:id/approve or /api/hr/leave/requests/:id/reject
-      const possibleEndpoints = [
-        `${BACKEND_API_URL}/hr/leave/requests/${requestId}/${endpoint}`, // Primary: Backend actual endpoint
-        `${BACKEND_API_URL}/hr/leave/${requestId}/${endpoint}` // Fallback
-      ]
+    const possibleEndpoints = [
+      `${BACKEND_API_URL}/hr/leave-requests/${requestId}/${endpoint}`,
+      `${BACKEND_API_URL}/hr/leave/requests/${requestId}/${endpoint}`,
+      `${BACKEND_API_URL}/hr/leave/${requestId}/${endpoint}`
+    ]
+    // Backend v3: approve body { comments? }, reject body { reason, comments? }
+    const approveBody = action === 'approve'
+      ? { comments: hrComments ?? approvedBy ?? '' }
+      : { reason: body.reason ?? hrComments ?? 'Rejected', comments: hrComments ?? '' }
 
       let response: Response | null = null
       let lastError: Error | null = null
@@ -41,11 +45,14 @@ export async function POST(request: NextRequest) {
               'Content-Type': 'application/json',
               ...(request.headers.get('authorization') && {
                 'Authorization': request.headers.get('authorization') || ''
+              }),
+              ...(request.headers.get('x-tenant-id') && {
+                'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
               })
             },
-            body: JSON.stringify({ hrComments, approvedBy }),
+            body: JSON.stringify(approveBody),
             credentials: 'include',
-            signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
+            signal: AbortSignal.timeout(15000)
           })
 
           if (response.ok) {

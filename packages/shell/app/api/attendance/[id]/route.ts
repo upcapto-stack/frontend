@@ -23,14 +23,18 @@ export async function PATCH(
     }
 
     const body = await request.json().catch(() => ({}))
-    const payload = { checkOut: body?.checkOut ?? new Date().toISOString() }
+    const checkOutTime = body?.checkOut ?? body?.check_out ?? new Date().toISOString()
+    const payload = { checkOut: checkOutTime, check_out: checkOutTime }
+    const selfOrigin = request.nextUrl?.origin ?? ''
     const possibleEndpoints = [
       `${HR_API_URL}/attendance/${id}`,
       `${BACKEND_API_URL}/hr/attendance/${id}`,
       `${BACKEND_API_URL}/attendance/${id}`,
       `${API_BASE_URL}/api/hr/attendance/${id}`,
       `${API_BASE_URL}/api/attendance/${id}`
-    ].filter((url) => url.startsWith('http')) // only absolute URLs to avoid self-call (500)
+    ]
+      .filter((url) => url.startsWith('http'))
+      .filter((url) => !selfOrigin || !url.startsWith(selfOrigin)) // never call self (avoids 500 from re-entry)
 
     let lastError: Error | null = null
     for (const url of possibleEndpoints) {

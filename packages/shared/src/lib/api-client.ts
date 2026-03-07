@@ -350,10 +350,16 @@ apiClient.interceptors.response.use(
           console.error(`❌ Not Found [${endpoint}]:`, message)
           break
         case 500: {
-          const isOptionalTimeTracking = (originalRequest?.method || '').toLowerCase() === 'get' &&
-            /\/api\/hr\/time-tracking|\/time-tracking\b/.test(String(originalRequest?.url || ''))
+          const method = (originalRequest?.method || '').toLowerCase()
+          const url = String(originalRequest?.url || '')
+          const isOptionalTimeTracking = method === 'get' &&
+            /\/api\/hr\/time-tracking|\/time-tracking\b/.test(url)
+          const isAttendancePatchWithFallback = method === 'patch' &&
+            /\/api\/attendance\/[^/]+$/.test(url)
           if (isOptionalTimeTracking) {
             console.debug(`[${endpoint}] Backend returned 500 (optional); UI will show empty list.`, message)
+          } else if (isAttendancePatchWithFallback) {
+            console.debug(`[${endpoint}] PATCH returned 500; UI will try POST check-out fallback.`, message)
           } else {
             console.error(`❌ Server Error [${endpoint}]:`, message)
           }

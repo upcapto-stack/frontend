@@ -88,6 +88,26 @@ export async function GET(request: NextRequest) {
               message: 'Please login to access this resource. Your session may have expired.',
               data: null
             }, { status: 401 })
+          } else if (response.status === 403) {
+            // Backend allows only hr/admin/manager; employee gets 403. Return empty so dashboard still loads.
+            const text = await response.text().catch(() => '')
+            console.warn(`⚠️ [Recent Activities API] Insufficient role (403) from ${backendUrl} – returning empty list for employee`)
+            try {
+              const errBody = text ? JSON.parse(text) : {}
+              if (errBody?.code === 'INSUFFICIENT_ROLE' || /insufficient role|access denied/i.test(String(errBody?.message || ''))) {
+                return NextResponse.json({
+                  success: true,
+                  data: [],
+                  message: 'No recent activities available for your role',
+                  _debug: { reason: 'insufficient_role', backendMessage: errBody?.message }
+                }, { status: 200 })
+              }
+            } catch (_) {}
+            return NextResponse.json({
+              success: true,
+              data: [],
+              message: 'No recent activities available'
+            }, { status: 200 })
           } else if (response.status === 404) {
             // Endpoint doesn't exist - continue trying other endpoints
             console.warn(`⚠️ [Recent Activities API] Endpoint not found (404): ${backendUrl}`)

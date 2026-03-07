@@ -1,0 +1,19 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ECSForceDeploy",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:UpdateService",
+        "ecs:DescribeServices",
+        "ecs:DescribeTasks",
+        "ecs:ListTasks"
+      ],
+      "Resource": [
+        "arn:aws:ecs:ap-south-1:383234048604:cluster/etelios-frontend",
+        "arn:aws:ecs:ap-south-1:383234048604:service/etelios-frontend/*"
+      ]
+    }
+  ]
+}

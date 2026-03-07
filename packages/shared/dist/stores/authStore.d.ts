@@ -21,6 +21,8 @@ export interface User {
     lastLogin?: string;
     /** HR employee id (for attendance/clock-in); may differ from auth id */
     employeeId?: string;
+    /** Store id (for daily sales entry); from backend profile */
+    storeId?: string;
 }
 interface AuthState {
     user: User | null;

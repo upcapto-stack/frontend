@@ -10,6 +10,10 @@ import { resolveTenantSafe } from './tenant-resolver';
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '';
 const API_TIMEOUT = parseInt(process.env.NEXT_PUBLIC_API_TIMEOUT || '30000'); // 30 seconds
 const API_RETRY_ATTEMPTS = parseInt(process.env.NEXT_PUBLIC_API_RETRY_ATTEMPTS || '3');
+// Log only when explicitly enabled (set NEXT_PUBLIC_DEBUG_API_CLIENT=true to debug requests)
+const DEBUG_API = typeof process !== 'undefined' &&
+    process.env.NODE_ENV === 'development' &&
+    (process.env.NEXT_PUBLIC_DEBUG_API_CLIENT === 'true' || process.env.NEXT_PUBLIC_DEBUG_API === 'true');
 // Helper function to get auth token from Zustand store (not localStorage)
 function getAuthToken() {
     if (typeof window === 'undefined')
@@ -25,6 +29,7 @@ function getUser() {
     return store.user;
 }
 // Helper function to refresh token (uses Zustand store)
+// Uses same-origin /api/auth/refresh so request goes through Shell/MFE proxy → backend (avoids CORS).
 async function refreshToken() {
     if (typeof window === 'undefined')
         return null;
@@ -33,32 +38,26 @@ async function refreshToken() {
         const refreshTokenValue = store.refreshToken;
         if (!refreshTokenValue)
             return null;
-        const refreshEndpoint = API_BASE_URL.includes('/api')
-            ? `${API_BASE_URL}/auth/refresh`
-            : `${API_BASE_URL}/api/auth/refresh`;
+        // Use relative URL so refresh goes through current origin (Shell or MFE) proxy → backend.
+        // Direct backend URL from browser causes CORS; proxy avoids it.
+        const refreshEndpoint = '/api/auth/refresh';
         const response = await fetch(refreshEndpoint, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({ refreshToken: refreshTokenValue }),
-            // CRITICAL: Include credentials to send cookies with refresh request
-            // This ensures HttpOnly cookies are sent if backend requires them
             credentials: 'include',
         });
         if (!response.ok) {
-            // Clear auth on refresh failure; redirect to Shell login (not MFE login)
-            if (store.isReady && store.isAuthenticated && typeof window !== 'undefined') {
-                const { redirectToShellLogin } = require('./auth-redirect');
-                redirectToShellLogin();
-            }
             return null;
         }
         const data = await response.json();
-        if (data.accessToken) {
-            // Update store with new token
-            store.setToken(data.accessToken);
-            return data.accessToken;
+        // Backend may return { accessToken } or { data: { accessToken } }; Shell proxy returns { data: { accessToken } }
+        const accessToken = data.accessToken ?? data.data?.accessToken ?? data.data?.access_token;
+        if (accessToken) {
+            store.setToken(accessToken);
+            return accessToken;
         }
         return null;
     }
@@ -113,6 +112,13 @@ apiClient.interceptors.request.use(async (config) => {
         console.warn('⚠️ [api-client] baseURL override detected:', config.baseURL, '- forcing to empty for relative paths');
         config.baseURL = '';
     }
+    // When MFE is served under a base path (e.g. /hrms), prepend it so API routes are hit (e.g. /hrms/api/hr/stores)
+    if (typeof window !== 'undefined' && config.url?.startsWith('/')) {
+        const basePath = window.__BASE_PATH__;
+        if (basePath) {
+            config.url = basePath + config.url;
+        }
+    }
     const store = useAuthStore.getState();
     // SIMPLIFIED TOKEN RETRIEVAL
     // Priority 1: Zustand store (most reliable, already validated)
@@ -149,100 +155,30 @@ apiClient.interceptors.request.use(async (config) => {
             config.headers = {};
         }
         config.headers.Authorization = `Bearer ${token}`;
-        // Debug: Log token presence (first 20 chars only for security)
-        if (process.env.NODE_ENV === 'development') {
-            console.log(`✅ [api-client] Token found for ${config.url?.substring(0, 50)}... (${token.substring(0, 20)}...)`);
-            console.log(`🔑 [api-client] Authorization header set:`, {
-                hasHeader: !!config.headers.Authorization,
-                headerLength: config.headers.Authorization?.length || 0,
-                headerPreview: config.headers.Authorization?.substring(0, 30) || 'missing'
-            });
+        if (DEBUG_API) {
+            console.debug(`[api-client] Token set for ${config.url?.substring(0, 50)}...`);
         }
     }
     else {
-        // NOTE: If no token found, but cookies are enabled, API routes can still read from HttpOnly cookies
-        // This is not necessarily an error - it's a warning
-        // API routes use getAuthHeader() which reads from cookies if Authorization header is missing
-        if (process.env.NODE_ENV === 'development') {
-            console.warn('⚠️ [api-client] No auth token in localStorage for request:', config.url);
-            console.warn('⚠️ [api-client] Request will proceed with cookies only (withCredentials: true)');
-            console.warn('⚠️ [api-client] API routes can read HttpOnly cookies if Authorization header is missing');
+        // NOTE: If no token found, API routes can still read from HttpOnly cookies (withCredentials: true)
+        if (DEBUG_API) {
+            console.warn('[api-client] No token for request:', config.url?.substring(0, 50));
         }
-        if (typeof window !== 'undefined') {
-            // Check all possible token storage locations (including invalid ones for debugging)
+        if (DEBUG_API && typeof window !== 'undefined') {
             const allKeys = ['access_token', 'accessToken', 'token', 'refresh_token', 'refreshToken'];
-            const foundKeys = allKeys.filter(key => {
-                const value = localStorage.getItem(key);
-                return value !== null; // Check all keys, even invalid ones
-            });
-            // Get actual values (first 30 chars only for security) - including invalid ones
-            const tokenValues = foundKeys.reduce((acc, key) => {
-                const value = localStorage.getItem(key);
-                if (value) {
-                    const isValid = value.length > 20 && !value.includes('mock') && !value.startsWith('mock-');
-                    acc[key] = {
-                        value: `${value.substring(0, 30)}...`,
-                        length: value.length,
-                        isValid,
-                        reason: !isValid ? (value.length <= 20 ? 'too short' : value.includes('mock') ? 'mock token' : 'unknown') : 'valid'
-                    };
-                }
-                return acc;
-            }, {});
-            // Check ALL localStorage keys for debugging
-            const allLocalStorageKeys = Object.keys(localStorage);
-            const authRelatedKeys = allLocalStorageKeys.filter(k => k.toLowerCase().includes('token') ||
-                k.toLowerCase().includes('auth') ||
-                k.toLowerCase().includes('user') ||
-                k.toLowerCase().includes('access') ||
-                k.toLowerCase().includes('refresh'));
-            console.error('❌ [api-client] Debugging info:', {
-                storeState: {
-                    hasToken: !!store.token,
-                    tokenPreview: store.token ? `${store.token.substring(0, 30)}...` : 'null',
-                    tokenLength: store.token?.length || 0,
-                    isReady: store.isReady,
-                    isAuthenticated: store.isAuthenticated,
-                    userEmail: store.user?.email || 'null',
-                    userId: store.user?.id || 'null'
-                },
-                localStorage: {
-                    foundKeys,
-                    tokenValues,
-                    allAuthKeys: authRelatedKeys,
-                    totalKeys: allLocalStorageKeys.length
-                },
-                cookies: {
-                    cookieString: document.cookie,
-                    cookieCount: document.cookie.split(';').filter(c => c.trim()).length,
-                    note: 'HttpOnly cookies (access_token) will NOT appear in document.cookie (this is expected and secure)'
-                },
-                recommendation: 'Please check if token was stored after login. Try logging in again. If token exists but is invalid, it will be shown above.'
-            });
+            const foundKeys = allKeys.filter(key => localStorage.getItem(key) !== null);
+            const authRelatedKeys = Object.keys(localStorage).filter(k => /token|auth|user|access|refresh/i.test(k));
+            console.debug('[api-client] No token – debug:', { hasToken: !!store.token, foundKeys, allAuthKeys: authRelatedKeys });
         }
     }
     // CRITICAL: Ensure withCredentials is ALWAYS true for cookie support
     // This must be set even if it was set in axios.create, as some configs might override it
     config.withCredentials = true;
-    // Debug: Log request config (first 50 chars of URL only)
-    if (process.env.NODE_ENV === 'development') {
+    if (DEBUG_API) {
         const finalUrl = config.baseURL
             ? `${config.baseURL}${config.url?.startsWith('/') ? '' : '/'}${config.url || ''}`
             : (typeof window !== 'undefined' ? window.location.origin : '') + (config.url || '');
-        const expectedOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-        const isDirectBackend = API_BASE_URL && (finalUrl.startsWith(API_BASE_URL) || (typeof window !== 'undefined' && !finalUrl.startsWith(window.location.origin)));
-        if (isDirectBackend) {
-            console.warn('⚠️ [api-client] Request may be going directly to backend; prefer relative paths for Next.js API routes.', { url: config.url?.substring(0, 50) });
-        }
-        console.log(`🔍 [api-client] Request config:`, {
-            url: config.url?.substring(0, 50),
-            method: config.method,
-            hasToken: !!token,
-            withCredentials: config.withCredentials,
-            baseURL: config.baseURL || 'empty (relative)',
-            finalUrl: finalUrl.substring(0, 80),
-            hasAuthHeader: !!config.headers?.Authorization,
-        });
+        console.debug('[api-client] Request:', config.method, config.url?.substring(0, 50), { hasToken: !!token });
     }
     // SECURITY: Enforce tenant context (FAIL-FAST)
     const user = store.user;
@@ -289,7 +225,14 @@ apiClient.interceptors.response.use((response) => {
     // Handle 401 Unauthorized - Try to refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {
         originalRequest._retry = true;
-        // CRITICAL FIX: Don't logout if auth store is not ready yet
+        const requestUrl = (originalRequest.url || '');
+        const method = (originalRequest?.method || 'get').toUpperCase();
+        const isWrite = method === 'POST' || method === 'PUT' || method === 'PATCH';
+        const isOnboardingOrEmployeeWrite = requestUrl.includes('auth/register') ||
+            requestUrl.includes('hr/employees') ||
+            requestUrl.includes('hr/onboarding') ||
+            requestUrl.includes('documents/upload');
+        const skipRedirectOn401 = isWrite && isOnboardingOrEmployeeWrite;
         const store = useAuthStore.getState();
         if (!store.isReady) {
             console.warn('⚠️ [api-client] 401 received but auth not ready, waiting...');
@@ -298,7 +241,6 @@ apiClient.interceptors.response.use((response) => {
         try {
             const newToken = await refreshToken();
             if (newToken) {
-                // Retry original request with new token
                 originalRequest.headers = {
                     ...originalRequest.headers,
                     Authorization: `Bearer ${newToken}`,
@@ -306,19 +248,17 @@ apiClient.interceptors.response.use((response) => {
                 return apiClient(originalRequest);
             }
             else {
-                // Refresh failed, redirect to Shell login
-                // CRITICAL: Only logout if auth is ready (prevents race condition)
-                if (store.isReady && store.isAuthenticated) {
+                if (store.isReady && store.isAuthenticated && !skipRedirectOn401) {
                     const { redirectToShellLogin } = require('./auth-redirect');
                     redirectToShellLogin();
                 }
             }
         }
         catch (refreshError) {
-            console.error('Token refresh failed:', refreshError);
-            // CRITICAL: Only logout if auth is ready AND explicitly authenticated
-            // Rule: Logout ONLY when auth state is explicitly unauthenticated
-            if (store.isReady && store.isAuthenticated) {
+            if (DEBUG_API) {
+                console.error('Token refresh failed:', refreshError);
+            }
+            if (store.isReady && store.isAuthenticated && !skipRedirectOn401) {
                 const { redirectToShellLogin } = require('./auth-redirect');
                 redirectToShellLogin();
             }
@@ -369,13 +309,33 @@ apiClient.interceptors.response.use((response) => {
                 console.error(`❌ Not Found [${endpoint}]:`, message);
                 break;
             case 500: {
-                const isOptionalTimeTracking = (originalRequest?.method || '').toLowerCase() === 'get' &&
-                    /\/api\/hr\/time-tracking|\/time-tracking\b/.test(String(originalRequest?.url || ''));
+                const method = (originalRequest?.method || '').toLowerCase();
+                const url = String(originalRequest?.url || '');
+                const isOptionalTimeTracking = method === 'get' &&
+                    /\/api\/hr\/time-tracking|\/time-tracking\b/.test(url);
+                const isAttendancePatchWithFallback = method === 'patch' &&
+                    /\/api\/attendance\/[^/]+$/.test(url);
                 if (isOptionalTimeTracking) {
                     console.debug(`[${endpoint}] Backend returned 500 (optional); UI will show empty list.`, message);
                 }
+                else if (isAttendancePatchWithFallback) {
+                    console.debug(`[${endpoint}] PATCH returned 500; UI will try POST check-out fallback.`, message);
+                }
                 else {
                     console.error(`❌ Server Error [${endpoint}]:`, message);
+                }
+                break;
+            }
+            case 503: {
+                const isDashboardOrOptional = (originalRequest?.method || '').toLowerCase() === 'get' &&
+                    /\/api\/dashboard\//.test(String(originalRequest?.url || ''));
+                if (isDashboardOrOptional) {
+                    if (process.env.NODE_ENV === 'development') {
+                        console.debug(`[${endpoint}] Backend unavailable (503); UI will show empty data.`);
+                    }
+                }
+                else {
+                    console.warn(`⚠️ Service Unavailable [${endpoint}]:`, message);
                 }
                 break;
             }

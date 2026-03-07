@@ -63,6 +63,7 @@ const WIDGET_COMPONENTS: Record<string, () => Promise<any>> = {
   'my-profile-quick': () => import('@/widgets/MyProfileQuick'),
   // Separate attendance widget for history only
   'attendance': () => import('@/widgets/AttendanceWidget'),
+  'daily-sales': () => import('@/widgets/DailySalesWidget'),
   // Legacy widget names
   'jts': () => import('@/widgets/TasksJobsWidget'),
   'tasksjobs': () => import('@/widgets/TasksJobsWidget'),

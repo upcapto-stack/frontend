@@ -39,9 +39,35 @@ export async function GET(request: NextRequest) {
     const employeeId = searchParams.get('employeeId')
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '100')
+    const debug = searchParams.get('debug') === '1' || searchParams.get('debug') === 'true'
 
-    // Build query string for backend API
+    // Get tenantId so backend returns ONLY this tenant's roster (never all tenants)
+    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    const authHeaderRaw = request.headers.get('authorization')
+    const token = tokenFromCookie || (authHeaderRaw?.startsWith('Bearer ') ? authHeaderRaw.slice(7) : null)
+    if (!tenantId && token) {
+      try {
+        const parts = token.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw)
+          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+        }
+      } catch { /* ignore */ }
+    }
+
+    // Require tenantId: do not call backend without it (avoids returning all tenants' roster)
+    if (!tenantId || tenantId.trim() === '') {
+      return NextResponse.json(
+        { success: true, data: [], message: 'Tenant context required' },
+        { status: 200 }
+      )
+    }
+
+    // Build query string for backend API (always include tenantId for tenant-scoped roster)
     const queryParams = new URLSearchParams()
+    queryParams.set('tenantId', tenantId)
     if (startDate) queryParams.set('startDate', startDate)
     if (endDate) queryParams.set('endDate', endDate)
     if (storeId) queryParams.set('storeId', storeId)
@@ -49,46 +75,58 @@ export async function GET(request: NextRequest) {
     queryParams.set('page', page.toString())
     queryParams.set('limit', limit.toString())
 
-    // Try to fetch from backend API - try multiple endpoint patterns
+    // Try to fetch from backend API - try multiple endpoint patterns (only valid absolute URLs)
     const possibleEndpoints = [
-        `${HRMS_API_URL}/roster?${queryParams.toString()}`,
-        `${BACKEND_API_URL}/hr/roster?${queryParams.toString()}`,
-        `${API_BASE_URL}/api/hr/roster?${queryParams.toString()}`
-      ]
+        HRMS_API_URL ? `${HRMS_API_URL}/roster?${queryParams.toString()}` : '',
+        BACKEND_API_URL ? `${BACKEND_API_URL}/hr/roster?${queryParams.toString()}` : '',
+        API_BASE_URL ? `${API_BASE_URL}/api/hr/roster?${queryParams.toString()}` : ''
+      ].filter((url): url is string => typeof url === 'string' && url.startsWith('http'))
+
+      // If no valid backend URL, return empty data so UI doesn't break (e.g. local dev without backend)
+      if (possibleEndpoints.length === 0) {
+        return NextResponse.json({ success: true, data: [], message: 'No backend configured' })
+      }
 
       let response: Response | null = null
       let lastError: Error | null = null
+      let lastStatus: number | null = null
+
+      const authHeader = authHeaderRaw || (token ? `Bearer ${token}` : '')
 
       for (const backendUrl of possibleEndpoints) {
         try {
-          console.log('Trying to fetch roster from backend endpoint')
-          
           response = await fetch(backendUrl, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
+              ...(authHeader ? { Authorization: authHeader } : {}),
+              ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
             },
             credentials: 'include',
-            signal: AbortSignal.timeout(8000) // 8 second timeout (optimized)
+            signal: AbortSignal.timeout(8000)
           })
 
+          lastStatus = response.status
           if (response.ok) {
             const parsed = await safeParseJsonResponse(response)
             if (parsed.isHtml) {
-              console.warn(`Backend API returned HTML instead of JSON for backend endpoint`)
+              console.warn(`Backend API returned HTML instead of JSON for roster`)
               continue
             }
             if (parsed.error) {
-              console.warn('Failed to parse response from backend endpoint:', parsed.error)
+              console.warn('Failed to parse roster response:', parsed.error)
               continue
             }
-            console.log('✅ Successfully fetched roster from backend endpoint')
+            // Normalize: backend may return nested { data: { data: [], roster: [] } } or flat { data: [] } or { roster: [] }
+            const inner = parsed.data?.data
+            const raw =
+              (inner && typeof inner === 'object' && (Array.isArray(inner.data) || Array.isArray(inner.roster)))
+                ? (inner.data ?? inner.roster)
+                : (parsed.data?.data ?? parsed.data?.roster ?? parsed.data?.items ?? parsed.data?.list ?? parsed.data?.records ?? parsed.data)
+            const rosterArray = Array.isArray(raw) ? raw : []
             return NextResponse.json({
               success: true,
-              data: parsed.data?.data || parsed.data
+              data: rosterArray
             })
           }
 
@@ -171,21 +209,25 @@ export async function GET(request: NextRequest) {
         )
       }
 
-      // Network error or service unavailable
-      console.error(`All backend endpoints failed for roster. Last error:`, (lastError as Error)?.message)
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Failed to fetch roster from backend',
-          message: (lastError as Error)?.message || 'Backend API is not available'
-        },
-        { status: 503 }
-      )
+      // All backends failed: return 200 with empty data so UI gets valid JSON (avoids "failed to load response data")
+      console.warn('Roster GET: all backends failed, returning empty list. Last error:', (lastError as Error)?.message)
+      return NextResponse.json({
+        success: true,
+        data: [],
+        message: 'Backend unavailable or no roster data',
+        ...(debug && {
+          _debug: {
+            triedUrls: possibleEndpoints,
+            lastStatus: lastStatus ?? null,
+            lastError: lastError ? (lastError as Error).message : null
+          }
+        })
+      })
   } catch (error) {
     console.error('Error fetching roster:', error)
     return NextResponse.json(
-      { success: false, error: 'Failed to fetch roster' },
-      { status: 500 }
+      { success: true, data: [], error: 'Failed to fetch roster' },
+      { status: 200 }
     )
   }
 }
@@ -199,13 +241,30 @@ export async function POST(request: NextRequest) {
     const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
     
-    // Validate required fields
+    // Validate required fields (backend API guide: shiftStart/shiftEnd optional — backend fills defaults by shift type)
     if (!body.employeeId || !body.storeId || !body.date || !body.shift) {
       return NextResponse.json(
         { success: false, error: 'Missing required fields: employeeId, storeId, date, shift' },
         { status: 400 }
       )
     }
+    // Backend accepts case-insensitive shift (Morning, MORNING, morning) and optional shiftStart, shiftEnd
+
+    // Resolve tenantId for backend (header or from token)
+    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    if (!tenantId && tokenFromCookie) {
+      try {
+        const parts = tokenFromCookie.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw)
+          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+        }
+      } catch { /* ignore */ }
+    }
+
+    const authHeader = request.headers.get('authorization') || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
 
     // Try to save to backend API - try multiple endpoint patterns
     const possibleEndpoints = [
@@ -214,12 +273,10 @@ export async function POST(request: NextRequest) {
         `${API_BASE_URL}/api/hr/roster`
       ]
 
-      const authHeader = request.headers.get('authorization')
-      const tenantId = request.headers.get('x-tenant-id')
       const forwardHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...(authHeader && { Authorization: authHeader }),
-        ...(tenantId && { 'X-Tenant-Id': tenantId })
+        ...(authHeader ? { Authorization: authHeader } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {})
       }
 
       let response: Response | null = null

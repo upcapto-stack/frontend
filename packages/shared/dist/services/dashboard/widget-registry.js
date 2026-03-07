@@ -133,5 +133,17 @@ export function initializeDefaultWidgets() {
             size: 'medium',
             permission: { module: 'hrms', resource: 'time_tracking', action: 'start' }
         },
+        {
+            id: 'daily-sales',
+            title: 'Daily Sales',
+            description: 'Today\'s sales summary and add sales entry',
+            component: 'DailySalesWidget',
+            alwaysVisible: false,
+            category: 'module',
+            order: 2,
+            icon: 'ShoppingBag',
+            color: 'bg-emerald-500',
+            size: 'medium'
+        },
     ]);
 }

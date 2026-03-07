@@ -8,6 +8,7 @@ const API_BASE_URL = getBackendApiBaseUrl()
 // Optional: point clock-in to a different backend (e.g. attendance service)
 const ATTENDANCE_BASE =
   (typeof process !== 'undefined' && (process.env.NEXT_PUBLIC_ATTENDANCE_API_URL || process.env.ATTENDANCE_API_URL)?.trim()) || ''
+const HRMS_URL = (process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002').replace(/\/+$/, '')
 const CLOCK_IN_TIMEOUT_MS = 15000
 
 /** Decode JWT payload (no verify) to read tenantId for backend calls. */
@@ -18,6 +19,19 @@ function getTenantFromToken(token: string): string | null {
     const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
     const p = JSON.parse(raw)
     return p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+  } catch {
+    return null
+  }
+}
+
+/** Decode JWT payload to read employeeId for HRMS check-in fallback. */
+function getEmployeeIdFromToken(token: string): string | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+    const p = JSON.parse(raw)
+    return p?.employeeId ?? p?.employee_id ?? p?.sub ?? null
   } catch {
     return null
   }
@@ -40,6 +54,7 @@ export async function POST(request: NextRequest) {
       timestamp,
       photo,
       accuracy,
+      employeeId: bodyEmployeeId,
     } = body
 
     if (latitude == null || longitude == null) {
@@ -98,17 +113,31 @@ export async function POST(request: NextRequest) {
     const attendanceApi = ATTENDANCE_BASE
       ? (ATTENDANCE_BASE.endsWith('/api') ? ATTENDANCE_BASE.replace(/\/+$/, '') : `${ATTENDANCE_BASE.replace(/\/+$/, '')}/api`)
       : ''
+    // Try multiple path variants — backends use different conventions (clock-in, check-in, punch-in, with/without v1)
     const paths = [
-      '/hr/attendance/clock-in',
-      '/hr/attendance/check-in',
-      '/hr/attendance/punch-in',
       '/attendance/clock-in',
       '/attendance/check-in',
       '/attendance/punch-in',
+      '/hr/attendance/clock-in',
+      '/hr/attendance/check-in',
+      '/hr/attendance/punch-in',
       '/v1/attendance/clock-in',
+      '/v1/attendance/check-in',
+      '/v1/attendance/punch-in',
     ]
     const bases = [attendanceApi, BACKEND_API_URL, baseApi].filter(b => b && b.startsWith('http'))
-    const endpoints = [...new Set(bases.flatMap(b => paths.map(p => `${b.replace(/\/+$/, '')}${p}`)))]
+    // If backend URL has /v1, also try without /v1. If base ends with /api, also try without /api (e.g. https://api.x.com → https://api.x.com, path /v1/attendance/clock-in)
+    const basesExpanded = bases.flatMap(b => {
+      const u = b.replace(/\/+$/, '')
+      const variants = [u]
+      if (u.endsWith('/v1')) variants.push(u.replace(/\/v1$/, ''))
+      if (u.endsWith('/api')) variants.push(u.replace(/\/api$/, ''))
+      return [...new Set(variants)]
+    })
+    // Optional: try custom path first if set (e.g. NEXT_PUBLIC_ATTENDANCE_CLOCK_IN_PATH=/v1/attendance/check-in)
+    const customPath = (process.env.NEXT_PUBLIC_ATTENDANCE_CLOCK_IN_PATH || process.env.ATTENDANCE_CLOCK_IN_PATH || '').trim()
+    const pathList = customPath ? [customPath.startsWith('/') ? customPath : `/${customPath}`, ...paths] : paths
+    const endpoints = [...new Set(basesExpanded.flatMap(b => pathList.map(p => `${b}${p}`)))]
 
     let lastRes: Response | null = null
     let lastData: any = null
@@ -176,7 +205,38 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // All endpoints failed — if backend returned 404/503, accept gracefully
+    // All endpoints failed — try HRMS MFE as fallback (HRMS may use different backend URL/path that works)
+    const hrmsCheckInUrl = `${HRMS_URL}/api/attendance/check-in`
+    const employeeIdFromToken = authHeader ? getEmployeeIdFromToken(authHeader.replace(/^Bearer\s+/i, '')) : null
+    const employeeIdForHrms = bodyEmployeeId && String(bodyEmployeeId).trim() ? String(bodyEmployeeId).trim() : employeeIdFromToken
+    if (employeeIdForHrms) {
+      try {
+        const hrmsBody = {
+          ...jsonBody,
+          employeeId: employeeIdForHrms,
+          selfie: (jsonBody as any).selfie ?? undefined,
+        }
+        const hrmsRes = await fetch(hrmsCheckInUrl, {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify(hrmsBody),
+          credentials: 'include',
+          signal: AbortSignal.timeout(CLOCK_IN_TIMEOUT_MS),
+          cache: 'no-store',
+        })
+        if (hrmsRes.ok || hrmsRes.status === 201) {
+          const hrmsData = await hrmsRes.json().catch(() => ({}))
+          return NextResponse.json(
+            { success: true, data: hrmsData?.data ?? hrmsData, message: hrmsData?.message || 'Clock-in successful (via HRMS)' },
+            { status: 201 }
+          )
+        }
+      } catch {
+        // ignore and fall through to acceptedWithoutBackend
+      }
+    }
+
+    // Still failed — if backend returned 404/503, accept gracefully so UI doesn't block user
     if (lastRes && (lastRes.status === 404 || lastRes.status === 503)) {
       const pathOnly = lastUrl.replace(/^https?:\/\/[^/]+/, '')
       return NextResponse.json(

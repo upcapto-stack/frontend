@@ -33,13 +33,52 @@ After stack create: **Outputs** tab me `AlbDnsName` milega. ECR images already s
 
 ---
 
+## HTTPS listener (443) – SSL certificate (BigRock → ACM → ALB)
+
+Stack me by default sirf **HTTP:80** listener hai. **HTTPS:443** add karna ho to Console se add karo aur **ACM certificate** attach karo.
+
+### 1. Certificate ACM me import karo (ap-south-1)
+
+ALB **ap-south-1** me hai, isliye certificate bhi **ap-south-1** me import karna zaroori hai:
+
+```bash
+# BigRock se reissue ke baad certificate.pem + chain.pem scripts/ssl/ me rakho, phir:
+./scripts/import-cert-to-aws.sh --region ap-south-1
+```
+
+### 2. ALB pe HTTPS listener add karo (Console)
+
+1. **EC2** → **Load balancing** → **Load Balancers** → **etelios-frontend-alb** (region: **ap-south-1**).
+2. **Listeners** tab → **Add listener**.
+3. **Listener** section:
+   - **Protocol:** HTTPS  
+   - **Port:** 443  
+   - **Default SSL certificate:** **From ACM** select karo → dropdown me apna **\*.etelios.com** wala certificate choose karo (jo abhi import kiya).
+4. **Default action:**
+   - **Pre-routing action:** No pre-routing action  
+   - **Routing action:** Forward to target groups  
+   - **Target group:** **etelios-shell-tg**  
+   - **Protocol (to target group):** HTTP  
+   - **Weight:** 1 (100%)
+5. **Add listener** save karo.
+
+Ab HTTPS:443 pe traffic ALB terminate karega aur `etelios-shell-tg` ko HTTP forward karega (codebase ke hisaab se shell port 3000, HTTP).
+
+---
+
 ## Backend URL – AWS mein kaunsa URL use ho raha hai check karna
 
 Frontend ka **backend API URL** (`NEXT_PUBLIC_API_BASE_URL`) **build time** pe set hota hai (CodeBuild env se Docker image ke andar bake hota hai). Runtime pe ECS task definition me env nahi diya gaya, isliye jo URL **last build** me tha wahi running app use karti hai.
 
-### 0. Production me abhi kaunsa URL chal raha hai (sabse seedha)
+### 0. Production me abhi kaunsa URL chal raha hai (deployment ke baad test)
 
-Running frontend (Shell) ke **health endpoint** me backend URL aata hai — jo URL **is build** me bake hua tha wahi dikhega:
+**Script (recommended):** Repo root se chalao — ALB CloudFormation se nikalta hai, `/api/health` hit hota hai, `backendBaseUrl` + Parameter Store value print hoti hai:
+
+```bash
+./scripts/check-frontend-backend-url.sh
+```
+
+**Manual:** Running frontend (Shell) ke **health endpoint** me backend URL aata hai — jo URL **is build** me bake hua tha wahi dikhega:
 
 ```bash
 # Apne ALB/frontend URL pe (production):
@@ -47,38 +86,42 @@ curl -s https://YOUR-FRONTEND-ALB-URL/api/health | jq .backendBaseUrl
 # ya browser: https://YOUR-FRONTEND-URL/api/health  → JSON me "backendBaseUrl" dekho
 ```
 
-Agar `backendBaseUrl` "(not set)" hai to build me `NEXT_PUBLIC_API_BASE_URL` set nahi tha. Agar koi URL dikhe to wahi production me use ho raha hai.
+Agar `backendBaseUrl` "(not set)" hai to build me `NEXT_PUBLIC_API_BASE_URL` set nahi tha. Agar koi URL dikhe to wahi production me use ho raha hai. Purane image me health response me `backendBaseUrl` field nahi hota — nayi build + deploy ke baad script se verify karo.
 
-### 1. CodeBuild project me current value (agli build me kya use hoga)
+### 1. Backend URL kahan set hai (source of truth)
 
-Jo URL **agli build** me use hoga, woh CodeBuild project ke environment variables me hai:
+**NEXT_PUBLIC_API_BASE_URL** CodeBuild me **PARAMETER_STORE** se aata hai — parameter name:
 
-```bash
-aws codebuild batch-get-projects --names etelios-frontend-build --region ap-south-1 \
-  --query 'projects[0].environment.environmentVariables' --output table
-```
+**`/etelios/frontend/NEXT_PUBLIC_API_BASE_URL`**
 
-Sirf backend URL dekhne ke liye:
+Har build me CodeBuild isi SSM parameter ki value use karta hai. Isi ko update karo to **agli build** me naya backend URL bake hoga.
 
-```bash
-aws codebuild batch-get-projects --names etelios-frontend-build --region ap-south-1 \
-  --query 'projects[0].environment.environmentVariables[?name==`NEXT_PUBLIC_API_BASE_URL`].value' --output text
-```
+### 2. AWS Console me khol ke dekhna / update karna (Parameter Store)
 
-### 2. Parameter Store (agar backend URL yahan move kiya ho)
+1. **AWS Console** → **Systems Manager** (search me "Systems Manager").
+2. Left sidebar → **Parameter Store** → **Parameters**.
+3. List me **`/etelios/frontend/NEXT_PUBLIC_API_BASE_URL`** dhoondo — **Value** column me jo URL hai wahi **next build** me use hoga (aur abhi production me bhi yahi chal raha hoga, agar last build ke baad change nahi kiya).
+4. URL **change** karna ho to parameter pe click → **Edit** → **Value** me naya backend URL daalo → Save.
 
-Abhi `NEXT_PUBLIC_API_BASE_URL` CodeBuild me **PLAINTEXT** hai (Parameter Store nahi). Agar aap ise SSM me shift karte ho to:
+Direct link (ap-south-1):  
+[https://ap-south-1.console.aws.amazon.com/systems-manager/parameters?region=ap-south-1](https://ap-south-1.console.aws.amazon.com/systems-manager/parameters?region=ap-south-1) — phir `/etelios/frontend/NEXT_PUBLIC_API_BASE_URL` search karo.
+
+### 3. CLI se backend URL dekhna
 
 ```bash
 aws ssm get-parameter --name /etelios/frontend/NEXT_PUBLIC_API_BASE_URL --region ap-south-1 --query 'Parameter.Value' --output text
 ```
 
-### 3. URL update karna
+### 4. CodeBuild env (sirf confirm ke liye)
 
-- **CodeBuild**: AWS Console → CodeBuild → `etelios-frontend-build` → Edit → Environment → `NEXT_PUBLIC_API_BASE_URL` change karo. Save ke baad **nayi build** chalao; nayi image me naya URL bake hoga.
-- **Template se**: `infra/codebuild-project.yaml` me line ~79 pe `NEXT_PUBLIC_API_BASE_URL` ki value change karke stack update karo, phir nayi build.
+CodeBuild project me `NEXT_PUBLIC_API_BASE_URL` ka **type** = **PARAMETER_STORE**, **value** = `/etelios/frontend/NEXT_PUBLIC_API_BASE_URL`. Matlab build time pe actual URL SSM se fetch hota hai; CodeBuild edit me sirf parameter name dikhega, actual URL Parameter Store me hai.
 
-**Note:** ECS task definitions (infra/ecs-frontend-stack.yaml) me `NEXT_PUBLIC_*` env vars nahi hain; sab build-time CodeBuild env se aata hai.
+### 5. URL update karna
+
+- **Parameter Store** (recommended): AWS Console → Systems Manager → Parameter Store → `/etelios/frontend/NEXT_PUBLIC_API_BASE_URL` → Edit → Value me naya backend URL daalo → Save. Phir **nayi CodeBuild** chalao; nayi image me naya URL bake hoga. ECS pe phir `./scripts/ecs-force-deploy-all.sh` se redeploy karo.
+- **CLI**: `aws ssm put-parameter --name /etelios/frontend/NEXT_PUBLIC_API_BASE_URL --value "https://your-backend-url" --type String --overwrite --region ap-south-1`
+
+**Note:** ECS task definitions me `NEXT_PUBLIC_*` env vars nahi hain; sab build-time me CodeBuild SSM se `/etelios/frontend/NEXT_PUBLIC_API_BASE_URL` read karke bake karta hai.
 
 ---
 

@@ -9,10 +9,15 @@
         "ssm:GetParameter",
         "ssm:GetParameters",
         "ssm:GetParametersByPath",
-        "ssm:DeleteParameter",
-        "ssm:DescribeParameters"
+        "ssm:DeleteParameter"
       ],
       "Resource": "arn:aws:ssm:ap-south-1:383234048604:parameter/etelios/frontend/*"
+    },
+    {
+      "Sid": "SSMDescribeParameters",
+      "Effect": "Allow",
+      "Action": "ssm:DescribeParameters",
+      "Resource": "*"
     }
   ]
 }

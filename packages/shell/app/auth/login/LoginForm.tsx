@@ -219,6 +219,8 @@ export function LoginForm() {
           }
         }
         
+        // Brief delay so HttpOnly cookie from login response is committed before navigation (avoids access-denied on first load)
+        await new Promise((r) => setTimeout(r, 150))
         window.location.href = redirectUrl
         return
       }

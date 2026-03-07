@@ -24,6 +24,7 @@
     "type-check": "turbo run type-check",
     "clean": "turbo run clean && rm -rf node_modules",
     "install:all": "pnpm install",
+    "postinstall": "node scripts/fix-types-symlinks.js",
     "check:docker": "./check-docker-before-push.sh",
     "analyze": "ANALYZE=true turbo run build",
     "seed:superadmin": "node scripts/seed-superadmin.js",
@@ -33,7 +34,7 @@
     "tunnel:quick": "bash scripts/start-quick-tunnels.sh",
     "dev:tunnel": "bash scripts/dev-with-tunnel.sh"
   },
-  "packageManager": "pnpm@8.0.0",
+  "packageManager": "pnpm@9.12.0",
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-avatar": "^1.1.10",

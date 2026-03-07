@@ -47,7 +47,7 @@ function AttendanceDashboardContent() {
   const [attendanceHistory, setAttendanceHistory] = useState<any[]>([])
   const [isCheckingIn, setIsCheckingIn] = useState(false)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
-  const [currentLocation, setCurrentLocation] = useState<{lat: number, lng: number} | null>(null)
+  const [currentLocation, setCurrentLocation] = useState<{ lat: number, lng: number } | null>(null)
   const [locationError, setLocationError] = useState<string | null>(null)
   const [showCheckInModal, setShowCheckInModal] = useState(false)
   const [photo, setPhoto] = useState<string | null>(null)
@@ -111,71 +111,71 @@ function AttendanceDashboardContent() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error('Camera not supported in this browser')
       }
-      
+
       setShowCamera(true)
       setPhoto(null)
-      
+
       // Get location automatically
       await getCurrentLocation()
-      
+
       await new Promise(resolve => setTimeout(resolve, 300))
-      
+
       if (!videoRef.current) {
         throw new Error('Video element not found')
       }
-      
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { 
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
           facingMode: 'user',
           width: { ideal: 1280 },
           height: { ideal: 720 }
-        } 
+        }
       })
-      
+
       streamRef.current = stream
-      
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream
-        
+
         await new Promise((resolve, reject) => {
           if (!videoRef.current) {
             reject(new Error('Video element not found'))
             return
           }
-          
+
           const video = videoRef.current
-          
+
           const onLoadedMetadata = () => {
             video.removeEventListener('loadedmetadata', onLoadedMetadata)
             resolve(null)
           }
-          
+
           const onError = (err: Event) => {
             video.removeEventListener('error', onError)
             reject(err)
           }
-          
+
           video.addEventListener('loadedmetadata', onLoadedMetadata)
           video.addEventListener('error', onError)
-          
+
           video.play().catch(reject)
         })
       }
     } catch (error: any) {
       console.error('Error accessing camera:', error)
       setShowCamera(false)
-      
+
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop())
         streamRef.current = null
       }
-      
+
       const errorMessage = error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError'
         ? 'Camera access denied. Please enable camera permissions in your browser settings.'
         : error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError'
-        ? 'No camera found. Please connect a camera and try again.'
-        : error.message || 'Failed to access camera. Please try again.'
-      
+          ? 'No camera found. Please connect a camera and try again.'
+          : error.message || 'Failed to access camera. Please try again.'
+
       alert(errorMessage)
     }
   }
@@ -183,17 +183,17 @@ function AttendanceDashboardContent() {
   // Capture photo
   const capturePhoto = async () => {
     if (!videoRef.current || !canvasRef.current) return
-    
+
     setCapturingPhoto(true)
     const video = videoRef.current
     const canvas = canvasRef.current
     const context = canvas.getContext('2d')
-    
+
     if (context && video.videoWidth > 0 && video.videoHeight > 0) {
       canvas.width = video.videoWidth
       canvas.height = video.videoHeight
       context.drawImage(video, 0, 0)
-      
+
       const photoData = canvas.toDataURL('image/jpeg', 0.8)
       setPhoto(photoData)
       stopCamera()
@@ -231,6 +231,43 @@ function AttendanceDashboardContent() {
       }
     }
   }, [])
+
+  // Live session timer — updates every second when an open session exists
+  const [liveElapsedMs, setLiveElapsedMs] = useState<number>(0)
+  useEffect(() => {
+    const getCheckInTime = (rec: any): string | null => {
+      if (!rec) return null
+      const raw = rec.checkIn ?? rec.check_in ?? rec.check_in_time ?? null
+      if (!raw) return null
+      if (typeof raw === 'string') return raw
+      if (typeof raw === 'object' && raw !== null) return raw.time ?? raw.timestamp ?? null
+      return null
+    }
+    const isSessionOpen = (rec: any): boolean => {
+      if (!rec) return false
+      const checkIn = getCheckInTime(rec)
+      const rawOut = rec.checkOut ?? rec.check_out ?? rec.check_out_time ?? null
+      const hasOut = rawOut != null && (
+        typeof rawOut === 'string' ? rawOut.length > 0
+          : typeof rawOut === 'object' && rawOut !== null
+            ? (rawOut as any).time != null || Object.keys(rawOut).length > 0
+            : false
+      )
+      return !!checkIn && !hasOut
+    }
+    if (!isSessionOpen(myTodayAttendance)) {
+      setLiveElapsedMs(0)
+      return
+    }
+    const inTime = getCheckInTime(myTodayAttendance)
+    if (!inTime) { setLiveElapsedMs(0); return }
+    const checkInDate = new Date(inTime)
+    if (Number.isNaN(checkInDate.getTime())) { setLiveElapsedMs(0); return }
+    const tick = () => setLiveElapsedMs(Date.now() - checkInDate.getTime())
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [myTodayAttendance])
 
   // Normalize API response to array (handles data, records, items, results, or raw array)
   const getAttendanceList = (res: any): any[] => {
@@ -578,10 +615,10 @@ function AttendanceDashboardContent() {
           <div className="mb-4 sm:mb-6 lg:mb-8">
             <div className="flex flex-col gap-4 mb-4">
               <div className="flex items-center justify-between">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => handleBackToShell('hrms_referrer')}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleBackToShell()}
                   className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-200"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -602,6 +639,16 @@ function AttendanceDashboardContent() {
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
                 Today's Attendance
+                {/* Live session indicator */}
+                {myTodayAttendance?.checkIn && !myTodayAttendance?.checkOut && (
+                  <span className="flex items-center gap-1 ml-2">
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                    </span>
+                    <span className="text-sm font-normal text-green-600 dark:text-green-400">Live</span>
+                  </span>
+                )}
               </CardTitle>
               <CardDescription>
                 {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
@@ -614,71 +661,136 @@ function AttendanceDashboardContent() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* Status Display */}
+                  {/* Status + Total Hours row */}
                   <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
                     <div>
                       <p className="text-sm text-gray-600 dark:text-gray-400">Status</p>
-                      {myTodayAttendance ? getStatusBadge(myTodayAttendance.status) : (
+                      {myTodayAttendance ? (
+                        myTodayAttendance.checkIn && !myTodayAttendance.checkOut
+                          ? <Badge className="bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">Clocked In</Badge>
+                          : getStatusBadge(myTodayAttendance.status ?? 'Present')
+                      ) : (
                         <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300">Not Marked</Badge>
                       )}
                     </div>
                     <div className="text-right">
                       <p className="text-sm text-gray-600 dark:text-gray-400">Total Hours</p>
-                      <p className="text-lg font-semibold text-gray-900 dark:text-white">
-                        {myTodayAttendance?.totalHours ? `${myTodayAttendance.totalHours}h` : '--'}
+                      <p className="text-lg font-semibold text-gray-900 dark:text-white font-mono tabular-nums">
+                        {(() => {
+                          // For open session: live elapsed; for closed: backend totalHours or calculated
+                          if (myTodayAttendance?.checkIn && !myTodayAttendance?.checkOut && liveElapsedMs > 0) {
+                            const h = Math.floor(liveElapsedMs / 3600000)
+                            const m = Math.floor((liveElapsedMs % 3600000) / 60000)
+                            const s = Math.floor((liveElapsedMs % 60000) / 1000)
+                            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+                          }
+                          if (myTodayAttendance?.totalHours != null && Number(myTodayAttendance.totalHours) > 0) {
+                            return `${Number(myTodayAttendance.totalHours).toFixed(2)}h`
+                          }
+                          // Fallback: calculate from checkIn.time to checkOut.time
+                          const inRaw = myTodayAttendance?.checkIn
+                          const outRaw = myTodayAttendance?.checkOut
+                          if (inRaw) {
+                            const inStr = typeof inRaw === 'object' ? (inRaw as any)?.time : inRaw
+                            const outStr = outRaw ? (typeof outRaw === 'object' ? (outRaw as any)?.time : outRaw) : null
+                            if (inStr) {
+                              const ms = (outStr ? new Date(outStr).getTime() : Date.now()) - new Date(inStr).getTime()
+                              if (ms > 0) {
+                                const h = Math.floor(ms / 3600000)
+                                const m = Math.floor((ms % 3600000) / 60000)
+                                return `${h}h ${String(m).padStart(2, '0')}m`
+                              }
+                            }
+                          }
+                          return '--'
+                        })()}
                       </p>
                     </div>
                   </div>
 
-                  {/* Check In/Out Times */}
+                  {/* Check In / Check Out times */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className={`p-4 border rounded-lg ${myTodayAttendance?.checkIn ? 'border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-900/10' : 'border-gray-200 dark:border-gray-700'}`}>
                       <div className="flex items-center gap-2 mb-2">
                         <LogIn className="h-4 w-4 text-green-600" />
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Check In</span>
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">First Check In</span>
                       </div>
                       <p className="text-2xl font-bold text-gray-900 dark:text-white">
                         {formatTime(myTodayAttendance?.checkIn || null)}
                       </p>
-                      {(toDisplayLocation(myTodayAttendance?.location) || (typeof myTodayAttendance?.location === 'string' ? myTodayAttendance.location : '')) && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
-                          <MapPin className="h-3 w-3" />
-                          {toDisplayLocation(myTodayAttendance?.location) || (typeof myTodayAttendance?.location === 'string' ? myTodayAttendance.location : '')}
-                        </p>
-                      )}
+                      {(() => {
+                        const loc = myTodayAttendance?.checkIn?.location ?? myTodayAttendance?.location
+                        const locStr = toDisplayLocation(loc) || (typeof loc === 'string' ? loc : '')
+                        return locStr ? (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {locStr}
+                          </p>
+                        ) : null
+                      })()}
                     </div>
-                    <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div className={`p-4 border rounded-lg ${myTodayAttendance?.checkOut ? 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-900/10' : myTodayAttendance?.checkIn ? 'border-yellow-200 dark:border-yellow-800 bg-yellow-50/30 dark:bg-yellow-900/10' : 'border-gray-200 dark:border-gray-700'}`}>
                       <div className="flex items-center gap-2 mb-2">
                         <LogOut className="h-4 w-4 text-red-600" />
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Check Out</span>
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Last Check Out</span>
                       </div>
                       <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                        {formatTime(myTodayAttendance?.checkOut || null)}
+                        {myTodayAttendance?.checkIn && !myTodayAttendance?.checkOut
+                          ? <span className="text-yellow-600 dark:text-yellow-400 text-lg">Still clocked in…</span>
+                          : formatTime(myTodayAttendance?.checkOut || null)
+                        }
                       </p>
+                      {(() => {
+                        const loc = myTodayAttendance?.checkOut?.location
+                        const locStr = toDisplayLocation(loc) || (typeof loc === 'string' ? loc : '')
+                        return locStr ? (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {locStr}
+                          </p>
+                        ) : null
+                      })()}
                     </div>
                   </div>
 
                   {/* Action Buttons */}
                   <div className="flex gap-3">
                     {!myTodayAttendance?.checkIn && (
-                      <Button 
-                        onClick={openCheckInModal} 
+                      <Button
+                        onClick={openCheckInModal}
                         disabled={isCheckingIn}
                         className="flex-1 bg-green-600 hover:bg-green-700 text-white"
                       >
                         <LogIn className="h-4 w-4 mr-2" />
-                        Check In
+                        {isCheckingIn ? 'Checking In...' : 'Check In'}
                       </Button>
                     )}
                     {myTodayAttendance?.checkIn && !myTodayAttendance?.checkOut && (
-                      <Button 
-                        onClick={openCheckOutModal} 
+                      <Button
+                        onClick={openCheckOutModal}
                         disabled={isCheckingOut}
                         className="flex-1 bg-red-600 hover:bg-red-700 text-white"
                       >
                         <LogOut className="h-4 w-4 mr-2" />
                         {isCheckingOut ? 'Checking Out...' : 'Check Out'}
                       </Button>
+                    )}
+                    {myTodayAttendance?.checkIn && myTodayAttendance?.checkOut && (
+                      <div className="flex-1 flex flex-col sm:flex-row items-center gap-2">
+                        <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800">
+                          <CheckCircle className="h-4 w-4 text-green-500 flex-shrink-0" />
+                          <span>Session closed — need to clock in again?</span>
+                        </div>
+                        <Button
+                          onClick={openCheckInModal}
+                          disabled={isCheckingIn}
+                          variant="outline"
+                          className="flex-shrink-0 border-green-500 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20"
+                        >
+                          <LogIn className="h-4 w-4 mr-2" />
+                          {isCheckingIn ? 'Checking In...' : 'Clock In Again'}
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1002,7 +1114,7 @@ function AttendanceDashboardContent() {
               </div>
             </div>
           </Modal>
-          
+
           {/* Hidden canvas for photo capture */}
           <canvas ref={canvasRef} style={{ display: 'none' }} />
         </div>
@@ -1031,7 +1143,7 @@ function AttendanceDashboardContent() {
               </h1>
               <div className="w-[100px] sm:w-auto"></div> {/* Spacer for alignment */}
             </div>
-            
+
             {/* Bottom row: Action buttons */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-2">
               <Link href="/attendance/mark" className="flex-1 sm:flex-none">
