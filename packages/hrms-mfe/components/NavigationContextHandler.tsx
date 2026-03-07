@@ -151,8 +151,12 @@ export function NavigationContextHandler() {
     cleanUrlParams()
 
     // Trigger a gentle re-render after cleanup
+    // CRITICAL: With basePath (e.g. /hrms), router.replace(pathname) would duplicate it → .../hrms/hrms. Strip basePath.
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
+    const basePath = (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BASE_PATH) || (pathname.startsWith('/hrms') ? '/hrms' : '')
+    const pathForRouter = !basePath ? pathname : (pathname === basePath || pathname === basePath + '/') ? '/' : pathname.startsWith(basePath + '/') ? pathname.slice(basePath.length) || '/' : pathname
     setTimeout(() => {
-      router.replace(window.location.pathname + window.location.search, { scroll: false })
+      router.replace(pathForRouter + (typeof window !== 'undefined' ? window.location.search : ''), { scroll: false })
     }, 100)
   }, [searchParams, router, sdkLoaded])
 

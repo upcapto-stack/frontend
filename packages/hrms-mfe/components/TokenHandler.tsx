@@ -80,14 +80,17 @@ export function TokenHandler() {
     currentUrl.searchParams.delete('user')
     currentUrl.searchParams.delete('refreshToken')
     
-    const newUrl = currentUrl.pathname + currentUrl.search + currentUrl.hash
+    const pathname = currentUrl.pathname
+    // CRITICAL: With basePath (e.g. /hrms), router.replace(pathname) would duplicate it → .../hrms/hrms. Strip basePath.
+    const basePath = (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BASE_PATH) || (pathname.startsWith('/hrms') ? '/hrms' : '')
+    const pathForRouter = !basePath ? pathname : (pathname === basePath || pathname === basePath + '/') ? '/' : pathname.startsWith(basePath + '/') ? pathname.slice(basePath.length) || '/' : pathname
+    const newUrl = pathname + currentUrl.search + currentUrl.hash
     window.history.replaceState({}, '', newUrl)
     console.log('🔒 [TokenHandler] Tokens removed from URL')
     
-    // Force a gentle re-render by using router.replace
-    // This ensures components see the clean URL
+    // Force a gentle re-render by using router.replace (path WITHOUT basePath to avoid .../hrms/hrms)
     setTimeout(() => {
-      router.replace(newUrl, { scroll: false })
+      router.replace(pathForRouter + currentUrl.search + currentUrl.hash, { scroll: false })
     }, 100)
   }, []) // Empty deps - only run once on mount
   
