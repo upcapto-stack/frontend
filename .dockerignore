@@ -64,6 +64,7 @@ src-backup-*.tar.gz
 # Scripts that aren't needed in container
 *.sh
 fix-*.js
+!scripts/fix-types-symlinks.js
 create-*.js
 setup-*.js
 update-*.js
