@@ -295,9 +295,9 @@ export class ShellNavigationCoordinator {
             userId: options?.userId,
             metadata: options?.metadata,
         };
-        // Get target MFE base URL
+        // Get target MFE base URL and build final URL without duplicating path (e.g. .../hrms + /hrms => .../hrms)
         const baseUrl = this.getModuleBaseUrl(targetModule);
-        const url = new URL(targetPath, baseUrl);
+        const url = this.buildMFEUrl(baseUrl, targetPath);
         // Add navigation context to URL
         url.searchParams.set(NAV_PARAMS.CONTEXT, NavigationContextManager.encode(context));
         // Add secure token transfer
@@ -357,6 +357,35 @@ export class ShellNavigationCoordinator {
         }
         catch (error) {
             console.error('❌ [NavSDK] Token transfer error:', error);
+        }
+    }
+    /**
+     * Build MFE URL from base URL and path without duplicating path segment.
+     * e.g. baseUrl "http://alb/hrms" + path "/hrms" or "/" => "http://alb/hrms" (not .../hrms/hrms)
+     */
+    static buildMFEUrl(baseUrl, targetPath) {
+        const normalizedBase = baseUrl.trim().replace(/\/+$/, '');
+        let path = targetPath.trim() || '/';
+        if (!path.startsWith('/'))
+            path = '/' + path;
+        try {
+            const base = new URL(normalizedBase);
+            const basePathname = base.pathname.replace(/\/+$/, ''); // e.g. "" or "/hrms"
+            if (basePathname) {
+                const lastSegment = basePathname.split('/').filter(Boolean).pop(); // e.g. "hrms"
+                const segmentPrefix = '/' + lastSegment;
+                // Strip leading /hrms from path so we never get .../hrms/hrms
+                if (path === segmentPrefix || path === segmentPrefix + '/')
+                    path = '/';
+                else if (path.startsWith(segmentPrefix + '/'))
+                    path = path.slice(segmentPrefix.length) || '/';
+            }
+            const pathSuffix = path === '/' ? '' : path;
+            const fullUrl = normalizedBase + pathSuffix;
+            return new URL(fullUrl);
+        }
+        catch {
+            return new URL(targetPath, baseUrl);
         }
     }
     /**

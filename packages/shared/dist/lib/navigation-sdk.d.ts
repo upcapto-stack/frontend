@@ -184,6 +184,11 @@ export declare class ShellNavigationCoordinator {
      */
     private static addSecureTokenTransfer;
     /**
+     * Build MFE URL from base URL and path without duplicating path segment.
+     * e.g. baseUrl "http://alb/hrms" + path "/hrms" or "/" => "http://alb/hrms" (not .../hrms/hrms)
+     */
+    private static buildMFEUrl;
+    /**
      * Get module base URL
      */
     private static getModuleBaseUrl;
