@@ -19,14 +19,13 @@ COPY packages/inventory-mfe/package.json ./packages/inventory-mfe/
 COPY packages/financial-mfe/package.json ./packages/financial-mfe/
 COPY packages/sales-mfe/package.json ./packages/sales-mfe/
 
-# Install dependencies with cache mount for faster builds
+# Install dependencies (no BuildKit cache mount - works in CodeBuild default Docker)
 # Use corepack (Node 18+) for pnpm version aligned with packageManager
 # Skip Cypress binary download in production builds (not needed)
 ENV CYPRESS_INSTALL_BINARY=0
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
-# Retry pnpm install (registry timeouts in CI); single RUN to keep cache mount
-RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    for i in 1 2 3 4 5; do \
+RUN corepack enable && (corepack prepare pnpm@9.12.0 --activate || npm install -g pnpm@9.12.0)
+# Retry pnpm install (registry timeouts in CI)
+RUN for i in 1 2 3 4 5; do \
       pnpm install --frozen-lockfile --prod=false && exit 0; \
       echo "Attempt $i failed, retrying in $((i*2))s..." && sleep $((i*2)); \
     done; exit 1
@@ -34,7 +33,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 # Rebuild the source code only when needed
 FROM base AS builder
 RUN apk add --no-cache libc6-compat
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+RUN corepack enable && (corepack prepare pnpm@9.12.0 --activate || npm install -g pnpm@9.12.0)
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* ./
