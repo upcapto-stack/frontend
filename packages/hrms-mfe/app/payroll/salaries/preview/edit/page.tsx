@@ -21,6 +21,7 @@ import {
   Eye,
   Calculator
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface SalaryPreview {
   employeeId: string
@@ -241,7 +242,7 @@ function SalaryPreviewEditContent() {
                   </div>
                   <div>
                     <Label className="text-gray-500 dark:text-gray-400">Department</Label>
-                    <p className="font-medium text-gray-900 dark:text-white">{salaryPreview.department}</p>
+                    <p className="font-medium text-gray-900 dark:text-white">{toDeptValue(salaryPreview.department)}</p>
                   </div>
                   <div>
                     <Label className="text-gray-500 dark:text-gray-400">Period</Label>

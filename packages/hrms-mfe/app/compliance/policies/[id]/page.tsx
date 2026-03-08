@@ -20,6 +20,7 @@ import {
   Loader2
 } from 'lucide-react'
 import { safeFetch } from '@/lib/api-utils'
+import { toDeptValue } from '@/lib/dept-utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -209,7 +210,7 @@ export default function PolicyDetailPage() {
               </div>
               <div>
                 <label className="text-sm font-medium text-slate-600 dark:text-slate-400">Department</label>
-                <p className="text-lg font-semibold text-slate-900 dark:text-white mt-1">{policy.department || 'All'}</p>
+                <p className="text-lg font-semibold text-slate-900 dark:text-white mt-1">{toDeptValue(policy.department) || 'All'}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-slate-600 dark:text-slate-400">Effective Date</label>
@@ -292,7 +293,7 @@ export default function PolicyDetailPage() {
                 Policy: ${policy.name}
                 Policy ID: ${policy.id}
                 Type: ${policy.type}
-                Department: ${policy.department}
+                Department: ${toDeptValue(policy.department)}
                 Status: ${policy.status}
                 Effective Date: ${policy.effectiveDate}
                 Description: ${policy.description}

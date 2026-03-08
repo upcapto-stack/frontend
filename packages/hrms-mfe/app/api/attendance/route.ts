@@ -16,48 +16,74 @@ export async function GET(request: NextRequest) {
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
     const { searchParams } = new URL(request.url)
+    const dateFrom = searchParams.get('dateFrom')
+    const dateTo = searchParams.get('dateTo')
     const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '10')
+    // When date range is provided (e.g. month history), use higher default limit so full month is returned
+    const defaultLimit = dateFrom && dateTo ? '50' : '10'
+    const limit = parseInt(searchParams.get('limit') || defaultLimit)
     const status = searchParams.get('status')
     const department = searchParams.get('department')
     const store = searchParams.get('store')
     const employeeId = searchParams.get('employeeId')
     const date = searchParams.get('date')
-    const dateFrom = searchParams.get('dateFrom')
-    const dateTo = searchParams.get('dateTo')
     const startDate = searchParams.get('startDate')
     const endDate = searchParams.get('endDate')
     const search = searchParams.get('search')
 
-    // Get tenantId so backend returns only this tenant's records
+    // Get tenantId so backend returns only this tenant's records (header > cookie > Authorization JWT)
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
     const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    if (!tenantId && tokenFromCookie) {
+    const authFromHeader = request.headers.get('authorization')
+    const token = tokenFromCookie || (authFromHeader?.startsWith('Bearer ') ? authFromHeader.slice(7) : null)
+    let userIdFromToken: string | null = null
+    if (token) {
       try {
-        const parts = tokenFromCookie.split('.')
+        const parts = token.split('.')
         if (parts.length === 3) {
           const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
           const p = JSON.parse(raw)
-          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+          if (!tenantId) tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
+          userIdFromToken = p?.userId ?? p?.user_id ?? p?.sub ?? null
         }
       } catch { /* ignore */ }
     }
 
-    // Build query string for backend API (include tenantId for tenant-scoped data)
+    // Build query string for backend API (include tenantId; send both camelCase and snake_case for compatibility)
     const queryParams = new URLSearchParams()
-    if (tenantId) queryParams.set('tenantId', tenantId)
+    if (tenantId) {
+      queryParams.set('tenantId', tenantId)
+      queryParams.set('tenant_id', tenantId)
+    }
     if (page) queryParams.set('page', page.toString())
     if (limit) queryParams.set('limit', limit.toString())
     if (status) queryParams.set('status', status)
     if (department) queryParams.set('department', department)
     if (store) queryParams.set('store', store)
-    if (employeeId) queryParams.set('employeeId', employeeId)
+    if (employeeId) {
+      queryParams.set('employeeId', employeeId)
+      queryParams.set('employee_id', employeeId)
+    }
+    // Some backends index attendance by user id (from JWT) instead of employee code
+    if (userIdFromToken) {
+      queryParams.set('userId', userIdFromToken)
+      queryParams.set('user_id', userIdFromToken)
+    }
     if (date) queryParams.set('date', date)
-    // API guide uses startDate/endDate; accept both and forward as startDate/endDate to backend
     const start = startDate || dateFrom
     const end = endDate || dateTo
-    if (start) queryParams.set('startDate', start)
-    if (end) queryParams.set('endDate', end)
+    if (start) {
+      queryParams.set('startDate', start)
+      queryParams.set('start_date', start)
+      queryParams.set('from', start)
+      queryParams.set('from_date', start)
+    }
+    if (end) {
+      queryParams.set('endDate', end)
+      queryParams.set('end_date', end)
+      queryParams.set('to', end)
+      queryParams.set('to_date', end)
+    }
     if (search) queryParams.set('search', search)
 
     // Try to fetch from real backend API - try multiple endpoint patterns
@@ -74,8 +100,7 @@ export async function GET(request: NextRequest) {
       let response: Response | null = null
       let lastError: Error | null = null
 
-      const authFromHeader = request.headers.get('authorization')
-      const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
+      const authHeader = authFromHeader || (token ? `Bearer ${token}` : '')
 
       for (const backendUrl of possibleEndpoints) {
         try {
@@ -93,10 +118,31 @@ export async function GET(request: NextRequest) {
           if (response.ok) {
             const data = await response.json()
             console.log('✅ Successfully fetched attendance from backend endpoint')
+            // Normalize: backend may return data, records, attendance, items, list
+            const list = Array.isArray(data?.data) ? data.data
+              : Array.isArray(data?.records) ? data.records
+              : Array.isArray(data?.attendance) ? data.attendance
+              : Array.isArray(data?.items) ? data.items
+              : Array.isArray(data?.list) ? data.list
+              : Array.isArray(data) ? data
+              : []
+            const rawPag = data.pagination ?? {}
+            const total = rawPag.total ?? list.length
+            const limitVal = rawPag.limit ?? limit
+            const pageVal = rawPag.page ?? page
+            const pagesVal = rawPag.pages ?? rawPag.totalPages ?? Math.max(1, Math.ceil(total / limitVal))
+            const pagination = {
+              page: pageVal,
+              limit: limitVal,
+              total,
+              pages: pagesVal,
+              hasNext: rawPag.hasNext ?? pageVal < pagesVal,
+              hasPrev: rawPag.hasPrev ?? pageVal > 1
+            }
             return NextResponse.json({
               success: true,
-              data: data.data || data,
-              pagination: data.pagination,
+              data: list,
+              pagination,
               stats: data.stats
             })
           }

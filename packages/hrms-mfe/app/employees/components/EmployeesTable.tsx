@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { toDeptValue } from '@/lib/dept-utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Users, Eye, Edit, Trash2 } from 'lucide-react'
@@ -113,7 +114,7 @@ export function EmployeesTable({
                         <span className="text-gray-600 dark:text-gray-400 text-sm">{employee.email}</span>
                       </td>
                       <td className="py-2 sm:py-4 px-2 sm:px-4">
-                        <span className="text-gray-600 dark:text-gray-400 text-sm">{employee.department}</span>
+                        <span className="text-gray-600 dark:text-gray-400 text-sm">{toDeptValue(employee.department as string | { id?: string; _id?: string; name?: string; code?: string })}</span>
                       </td>
                       <td className="py-2 sm:py-4 px-2 sm:px-4">
                         <span className="text-gray-600 dark:text-gray-400 text-sm">{employee.designation}</span>
@@ -182,7 +183,7 @@ export function EmployeesTable({
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
                         <span className="text-gray-500 dark:text-gray-400">Department:</span>
-                        <p className="font-medium text-gray-900 dark:text-white">{employee.department}</p>
+                        <p className="font-medium text-gray-900 dark:text-white">{toDeptValue(employee.department as string | { id?: string; _id?: string; name?: string; code?: string })}</p>
                       </div>
                       <div>
                         <span className="text-gray-500 dark:text-gray-400">Designation:</span>

@@ -27,6 +27,7 @@ import {
   CheckCircle2,
   ArrowLeft
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 function PayrollReportsContent() {
   const searchParams = useSearchParams()
@@ -841,7 +842,7 @@ function PayrollReportsContent() {
                     {payrollSummaryData.departmentBreakdown.map((dept, index) => (
                       <tr key={index} className="border-b border-gray-200 dark:border-gray-700">
                         <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
-                          {dept.department}
+                          {toDeptValue(dept.department)}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
                           {dept.employees}

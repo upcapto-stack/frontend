@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ArrowLeft, FileText, Download, Mail, Edit, Trash2, Eye, Plus, Users, Calendar, CheckCircle, Clock, XCircle, AlertCircle, Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { apiClient, getErrorMessage } from '@etelios/shared'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface Letter {
   id: string
@@ -412,7 +413,7 @@ export default function HRLettersPage() {
                     <SelectContent>
                       {employees.map((emp) => (
                         <SelectItem key={emp.id} value={emp.id}>
-                          {emp.fullName} ({emp.employeeId}) - {emp.department}
+                          {emp.fullName} ({emp.employeeId}) - {toDeptValue(emp.department)}
                         </SelectItem>
                       ))}
                     </SelectContent>

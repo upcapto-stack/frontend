@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
+import { toDeptValue } from '@/lib/dept-utils'
 import { useAuthClient as useAuth } from '@etelios/shared'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -363,7 +364,7 @@ export default function CompanyOverviewPage() {
                       </p>
                       <div className="flex items-center space-x-2 mt-1">
                         <span className="text-xs text-gray-500 dark:text-gray-400">
-                          {activity.department}
+                          {toDeptValue(activity.department as string | { id?: string; name?: string; code?: string } | null)}
                         </span>
                         <span className="text-xs text-gray-400">•</span>
                         <span className="text-xs text-gray-500 dark:text-gray-400">

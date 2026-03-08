@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Mail
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function PayslipPreviewPage() {
   const [sendTo, setSendTo] = useState({
@@ -204,7 +205,7 @@ Payroll Team`)
                   <div>
                     <span className="text-gray-600 dark:text-gray-400">Department:</span>
                     <span className="ml-2 font-medium text-gray-900 dark:text-white">
-                      {payslipData.employee.department}
+                      {toDeptValue(payslipData.employee.department)}
                     </span>
                   </div>
                   <div>

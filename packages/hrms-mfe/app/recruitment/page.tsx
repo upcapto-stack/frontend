@@ -40,6 +40,7 @@ import {
   Activity,
   Zap
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function RecruitmentDashboard() {
   const [isLoading, setIsLoading] = useState(true)
@@ -454,7 +455,7 @@ export default function RecruitmentDashboard() {
                       <div className="text-sm text-slate-500 dark:text-slate-400">Posted {job.postedDate}</div>
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap">
-                      <span className="text-sm text-slate-900 dark:text-white">{job.department}</span>
+                      <span className="text-sm text-slate-900 dark:text-white">{toDeptValue(job.department)}</span>
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap">
                       <span className="text-sm text-slate-900 dark:text-white">{job.location}</span>

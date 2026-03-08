@@ -67,6 +67,7 @@ import {
   Square,
   ArrowRight as ArrowRightIcon
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function ComplianceAssignmentPage() {
   const router = useRouter()
@@ -162,7 +163,7 @@ export default function ComplianceAssignmentPage() {
   }
 
   const handleSelectAllDepartment = () => {
-    const deptEmployees = employees.filter(emp => emp.department === formData.department)
+    const deptEmployees = employees.filter(emp => toDeptValue(emp.department) === formData.department)
     const employeeIds = deptEmployees.map(emp => emp.id || emp.employeeId)
     setFormData(prev => ({
       ...prev,
@@ -197,7 +198,7 @@ export default function ComplianceAssignmentPage() {
       if (formData.selectionMethod === 'Individual') {
         employeeIds = formData.individualEmployees as any[]
       } else if (formData.selectionMethod === 'Department' && formData.department) {
-        const deptEmployees = employees.filter(emp => emp.department === formData.department)
+        const deptEmployees = employees.filter(emp => toDeptValue(emp.department) === formData.department)
         employeeIds = deptEmployees.map(emp => emp.id || emp.employeeId)
       } else if (formData.selectionMethod === 'Role' && formData.role) {
         const roleEmployees = employees.filter(emp => emp.roleFamily === formData.role || emp.designation === formData.role)
@@ -246,7 +247,7 @@ export default function ComplianceAssignmentPage() {
     if (formData.selectionMethod === 'Individual') {
       previewEmployees = employees.filter(emp => formData.individualEmployees.includes(emp.id || emp.employeeId))
     } else if (formData.selectionMethod === 'Department' && formData.department) {
-      previewEmployees = employees.filter(emp => emp.department === formData.department)
+      previewEmployees = employees.filter(emp => toDeptValue(emp.department) === formData.department)
     } else if (formData.selectionMethod === 'Role' && formData.role) {
       previewEmployees = employees.filter(emp => emp.roleFamily === formData.role || emp.designation === formData.role)
     }
@@ -360,7 +361,7 @@ export default function ComplianceAssignmentPage() {
                   </label>
                   <div className="flex items-center space-x-4">
                     <select
-                      value={formData.department}
+                      value={toDeptValue(formData.department as string | { id?: string; name?: string; code?: string } | null) || ''}
                       onChange={(e) => handleInputChange('department', e.target.value)}
                       className="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
                     >
@@ -425,7 +426,7 @@ export default function ComplianceAssignmentPage() {
                         />
                         <div className="flex-1">
                           <div className="font-medium text-slate-900 dark:text-white">{employee.fullName || employee.name}</div>
-                          <div className="text-sm text-slate-600 dark:text-slate-400">{employee.department} • {employee.role}</div>
+                          <div className="text-sm text-slate-600 dark:text-slate-400">{toDeptValue(employee.department)} • {employee.role}</div>
                         </div>
                         <div className="text-sm text-slate-500 dark:text-slate-400">{employee.email}</div>
                       </div>

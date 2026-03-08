@@ -28,6 +28,7 @@ import {
   Search,
   X
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface Employee {
   id: string
@@ -227,7 +228,7 @@ export default function MonthlyPayrollProcessingPage() {
     return (
       employee.name.toLowerCase().includes(searchLower) ||
       employee.employeeId.toLowerCase().includes(searchLower) ||
-      employee.department.toLowerCase().includes(searchLower)
+      toDeptValue(employee.department).toLowerCase().includes(searchLower)
     )
   })
 
@@ -408,7 +409,7 @@ export default function MonthlyPayrollProcessingPage() {
                                   {employee.name}
                                 </div>
                                 <div className="text-xs text-gray-500 dark:text-gray-400">
-                                  {employee.employeeId} • {employee.department}
+                                  {employee.employeeId} • {toDeptValue(employee.department)}
                                 </div>
                               </div>
                               <Button

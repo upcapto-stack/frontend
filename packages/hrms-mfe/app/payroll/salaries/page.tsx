@@ -24,6 +24,7 @@ import {
   Filter,
   X
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface Employee {
   id: string
@@ -77,12 +78,12 @@ export default function EmployeeSalaryManagementPage() {
       filtered = filtered.filter(emp => 
         emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         emp.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        emp.department.toLowerCase().includes(searchTerm.toLowerCase())
+        toDeptValue(emp.department).toLowerCase().includes(searchTerm.toLowerCase())
       )
     }
 
     if (selectedDepartment !== 'All') {
-      filtered = filtered.filter(emp => emp.department === selectedDepartment)
+      filtered = filtered.filter(emp => toDeptValue(emp.department) === selectedDepartment)
     }
 
     if (selectedStatus !== 'All') {
@@ -343,7 +344,7 @@ export default function EmployeeSalaryManagementPage() {
                         {employee.code}
                       </td>
                       <td className="px-4 py-4 text-sm text-gray-600 dark:text-gray-400">
-                        {employee.department}
+                        {toDeptValue(employee.department)}
                       </td>
                       <td className="px-4 py-4 text-sm font-semibold text-gray-900 dark:text-white">
                         {formatCurrency(employee.gross)}

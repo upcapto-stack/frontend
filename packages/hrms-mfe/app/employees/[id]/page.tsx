@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2, CreditCard, Briefcase, Home } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -17,7 +18,6 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   const [employee, setEmployee] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [debugBackend, setDebugBackend] = useState<{ apiUrl: string; keys: string[]; emptyOrMissing: string[]; raw: Record<string, unknown> } | null>(null)
 
   useEffect(() => {
     // Fetch employee data from API
@@ -29,19 +29,6 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         const apiUrl = `/api/hr/employees/${resolvedParams.id}`
         const response = await apiUtils.get(apiUrl)
         const result = response.data
-
-        // Debug: tally backend response vs frontend (see console + debug panel below)
-        const raw = (result || {}) as Record<string, unknown>
-        const backendKeys = Object.keys(raw)
-        const emptyOrMissing = backendKeys.filter((k) => raw[k] == null || raw[k] === '')
-        console.log('[Employee View] API URL:', apiUrl)
-        console.log('[Employee View] Backend response keys:', backendKeys)
-        console.log('[Employee View] Backend raw response:', raw)
-        console.log('[Employee View] Keys empty or missing in backend:', emptyOrMissing)
-        setDebugBackend({ apiUrl, keys: backendKeys, emptyOrMissing, raw })
-        if (typeof window !== 'undefined') {
-          (window as any).__employeeViewBackendResponse = { apiUrl, backendKeys: backendKeys, raw, emptyOrMissing }
-        }
 
         if (result) {
           // Support both camelCase and snake_case from backend (same as edit page)
@@ -231,25 +218,6 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   return (
     <AppLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-        {/* Debug: Backend response tally (why fields are empty) */}
-        {debugBackend && (
-          <Card className="mb-4 border-2 border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700">
-            <CardHeader className="py-2">
-              <CardTitle className="text-sm">🔍 Backend vs View – Tally</CardTitle>
-              <CardDescription className="text-xs">
-                API: {debugBackend.apiUrl} • Keys from backend: {debugBackend.keys.length}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-xs space-y-2 py-2">
-              <p><strong>All keys from backend:</strong> {debugBackend.keys.join(', ') || '(none)'}</p>
-              <p><strong>Keys empty/missing in backend (reason view shows N/A):</strong> {debugBackend.emptyOrMissing.length ? debugBackend.emptyOrMissing.join(', ') : 'None'}</p>
-              <pre className="bg-white dark:bg-gray-800 p-2 rounded overflow-auto max-h-48 text-[10px]">
-                {JSON.stringify(debugBackend.raw, null, 2)}
-              </pre>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Header */}
         <div className="mb-4 sm:mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
@@ -321,7 +289,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                   </div>
                   <div className="flex items-start sm:items-center space-x-2">
                     <Building className="w-4 h-4 text-gray-500 mt-1 sm:mt-0 flex-shrink-0" />
-                    <span className="text-sm sm:text-base text-gray-700 dark:text-gray-300 break-words">{employee.department}</span>
+                    <span className="text-sm sm:text-base text-gray-700 dark:text-gray-300 break-words">{toDeptValue(employee.department)}</span>
                   </div>
                   <div className="flex items-start sm:items-center space-x-2">
                     <MapPin className="w-4 h-4 text-gray-500 mt-1 sm:mt-0 flex-shrink-0" />
@@ -406,7 +374,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                   </div>
                   <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Department:</span>
-                    <span className="text-sm sm:text-base font-medium break-words">{employee.department}</span>
+                    <span className="text-sm sm:text-base font-medium break-words">{toDeptValue(employee.department)}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Designation:</span>
@@ -581,7 +549,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                   </div>
                   <div className="flex flex-col sm:flex-row justify-between gap-1">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Department:</span>
-                    <span className="text-sm sm:text-base font-medium">{employee.department}</span>
+                    <span className="text-sm sm:text-base font-medium">{toDeptValue(employee.department)}</span>
                   </div>
                   <div className="flex flex-col sm:flex-row justify-between gap-1">
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Status:</span>

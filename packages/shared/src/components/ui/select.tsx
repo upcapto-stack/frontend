@@ -6,7 +6,38 @@ import { Check, ChevronDown, ChevronUp, ChevronDown as ChevronDownIcon, ChevronU
 
 import { cn } from "../../utils/cn"
 
-const Select = SelectPrimitive.Root
+function selectValueToString(value: unknown): string {
+  if (value == null || value === '') return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'number') return String(value)
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const o = value as Record<string, unknown>
+    return String(o.name ?? o.code ?? o.id ?? o._id ?? o.label ?? '')
+  }
+  return ''
+}
+
+function safeSelectChild(children: React.ReactNode): React.ReactNode {
+  if (children == null) return ''
+  if (typeof children === 'string' || typeof children === 'number') return children
+  if (React.isValidElement(children)) return children
+  if (typeof children === 'object' && !Array.isArray(children)) {
+    const o = children as unknown as Record<string, unknown>
+    return String(o?.name ?? o?.code ?? o?.id ?? o?._id ?? o?.label ?? '')
+  }
+  return children
+}
+
+const Select = ({
+  value,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) => {
+  const safeValue =
+    value != null && typeof value === 'object' && !Array.isArray(value)
+      ? selectValueToString(value)
+      : value
+  return <SelectPrimitive.Root value={safeValue} {...props} />
+}
 
 const SelectGroup = SelectPrimitive.Group
 
@@ -129,7 +160,7 @@ const SelectItem = React.forwardRef<
       </SelectPrimitive.ItemIndicator>
     </span>
 
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    <SelectPrimitive.ItemText>{safeSelectChild(children)}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ))
 SelectItem.displayName = SelectPrimitive.Item.displayName

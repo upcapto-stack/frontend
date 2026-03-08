@@ -30,6 +30,7 @@ import {
   Users,
   BarChart3
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface ProcessingStep {
   id: number
@@ -206,7 +207,7 @@ function PayrollProcessPreviewContent() {
                 id: employee.id,
                 employeeId: employee.employeeId || employee.code || id,
                 name: employee.name || employee.fullName || 'Employee ' + id,
-                department: employee.department || 'Unknown'
+                department: toDeptValue(employee.department) || 'Unknown'
               }
             }
           }
@@ -234,7 +235,7 @@ function PayrollProcessPreviewContent() {
       setSelectedEmployees(validEmployees)
       
       const total = validEmployees.length
-      const sales = validEmployees.filter(e => e.department === 'Sales').length
+      const sales = validEmployees.filter(e => toDeptValue(e.department) === 'Sales').length
       const backend = total - sales
       
       // Update breakdown
@@ -356,7 +357,7 @@ function PayrollProcessPreviewContent() {
 
   const getSalesStaffCount = () => {
     if (isIndividualProcessing) {
-      return selectedEmployees.filter(e => e.department === 'Sales').length
+      return selectedEmployees.filter(e => toDeptValue(e.department) === 'Sales').length
     }
     return 45
   }
@@ -899,7 +900,7 @@ function PayrollProcessPreviewContent() {
                         <div>
                           <p className="font-medium text-gray-900 dark:text-white">{emp.name}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">
-                            {emp.employeeId} • {emp.department}
+                            {emp.employeeId} • {toDeptValue(emp.department)}
                           </p>
                         </div>
                         <Link href={`/payroll/employees/${emp.id}/salary`}>

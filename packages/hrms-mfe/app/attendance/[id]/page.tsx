@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
 import { getErrorMessage } from '@/lib/api-utils'
 import { apiUtils, toDisplayTime, toDisplayLocation } from '@etelios/shared'
+import { toDeptValue } from '@/lib/dept-utils'
 import { 
   Clock, 
   ChevronRight,
@@ -227,7 +228,7 @@ export default function AttendanceDetailPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{attendance.employee}</h2>
-                    <p className="text-lg text-slate-600 dark:text-slate-400">{attendance.department}</p>
+                    <p className="text-lg text-slate-600 dark:text-slate-400">{toDeptValue(attendance.department)}</p>
                     <p className="text-sm text-slate-500 dark:text-slate-500">{attendance.date}</p>
                   </div>
                   <div className="text-right">
@@ -298,7 +299,7 @@ export default function AttendanceDetailPage() {
                   <Building2 className="w-5 h-5 text-slate-400" />
                   <div>
                     <p className="text-sm text-slate-500 dark:text-slate-400">Department</p>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">{attendance.department}</p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">{toDeptValue(attendance.department)}</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-3">

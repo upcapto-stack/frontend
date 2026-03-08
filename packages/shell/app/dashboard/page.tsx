@@ -54,6 +54,7 @@ import {
 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
+import { toDeptValue } from '@/lib/dept-utils'
 import { buildMicroserviceUrlWithToken } from '@/lib/microservice-urls-with-token'
 import { workforceApi } from '@/lib/api/workforceApi'
 import { useGeofenceTracking } from '@/hooks/useGeofenceTracking'
@@ -101,11 +102,43 @@ const fetchPerformance = async (employeeId: string) => {
 const fetchRoster = async (employeeId: string) => {
   const today = new Date().toISOString().split('T')[0]
   const result = await workforceApi.getRoster(employeeId, today)
-  if (result.success && result.data?.[0]) return result.data[0]
-  return {
-    today: { shiftStart: null, shiftEnd: null, storeName: 'Not Assigned' },
-    upcoming: []
+  const empty = { today: { shiftStart: null, shiftEnd: null, storeName: 'Not Assigned' }, upcoming: [] }
+  if (!result.success) return empty
+  // API returns { success, data: [...] }; apiRequest also wraps so result.data may be { success, data: [] }
+  const raw = Array.isArray(result.data)
+    ? result.data
+    : (result.data && typeof result.data === 'object' && (result.data as { data?: unknown }).data !== undefined)
+      ? (result.data as { data: unknown[] }).data
+      : result.data
+  // Backend returns array of roster entries: [{ date, shiftStart, shiftEnd, storeName, ... }]
+  if (Array.isArray(raw) && raw.length > 0) {
+    const entry = raw.find((e: { date?: string }) => e?.date === today) ?? raw[0]
+    const e = entry as Record<string, unknown>
+    const shiftStart = e?.shiftStart ?? e?.shift_start ?? e?.startTime ?? e?.start_time ?? null
+    const shiftEnd = e?.shiftEnd ?? e?.shift_end ?? e?.endTime ?? e?.end_time ?? null
+    const storeName = (e?.storeName ?? e?.store_name ?? '') as string
+    return {
+      today: { shiftStart, shiftEnd, storeName: storeName || 'Not Assigned' },
+      upcoming: raw.slice(1).map((item: Record<string, unknown>) => ({
+        shiftStart: item?.shiftStart ?? item?.shift_start ?? item?.startTime ?? null,
+        shiftEnd: item?.shiftEnd ?? item?.shift_end ?? item?.endTime ?? null,
+        storeName: (item?.storeName ?? item?.store_name ?? 'Not Assigned') as string
+      }))
+    }
   }
+  // If backend already returns { today, upcoming } shape, use it
+  if (raw && typeof raw === 'object' && !Array.isArray(raw) && (raw as { today?: unknown }).today) {
+    const r = raw as { today?: { shiftStart?: string; shiftEnd?: string; storeName?: string }; upcoming?: unknown[] }
+    return {
+      today: {
+        shiftStart: r.today?.shiftStart ?? r.today?.shift_start ?? null,
+        shiftEnd: r.today?.shiftEnd ?? r.today?.shift_end ?? null,
+        storeName: r.today?.storeName ?? r.today?.store_name ?? 'Not Assigned'
+      },
+      upcoming: Array.isArray(r.upcoming) ? r.upcoming : []
+    }
+  }
+  return empty
 }
 
 const fetchPayroll = async (employeeId: string) => {
@@ -1109,7 +1142,7 @@ export default function DashboardPage() {
                   {getGreeting()}, {user.name?.split(' ')[0] || 'User'} 👋
                 </div>
                 <div className="text-sm text-gray-600 dark:text-slate-400 capitalize flex items-center gap-2">
-                  <span>{user.role || 'Employee'} • {user.department || 'Engineering'}</span>
+                  <span>{user.role || 'Employee'} • {toDeptValue((user as { department?: unknown }).department) || 'Engineering'}</span>
                   {/* Geofence Status Badge - only show when clocked in */}
                   {isClockedIn && (
                     <GeofenceStatusBadge 

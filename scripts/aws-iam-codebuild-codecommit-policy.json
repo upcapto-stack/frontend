@@ -1,0 +1,14 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "codecommit:GitPull",
+        "codecommit:GetRepository",
+        "codecommit:BatchGetRepositories"
+      ],
+      "Resource": "arn:aws:codecommit:ap-south-1:383234048604:etelios-frontend"
+    }
+  ]
+}

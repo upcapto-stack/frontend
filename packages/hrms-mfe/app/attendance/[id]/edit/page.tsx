@@ -4,8 +4,8 @@ import { useState, useEffect, use } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
-import { safeFetch, fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
-import { HRMS_ENDPOINTS } from '@/lib/api-config'
+import { getErrorMessage } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Save, X, CheckCircle, XCircle, Clock, MapPin, User, Building, Calendar } from 'lucide-react'
 import { toDisplayTime, toDisplayLocation } from '@etelios/shared'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function AttendanceEditPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -47,15 +48,10 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
     const fetchAttendance = async () => {
       setLoading(true)
       try {
-        // Try to fetch from backend API
-        const result = await fetchHRMSApi(`${HRMS_ENDPOINTS.attendanceRecord(resolvedParams.id)}`, {
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        })
-        
-        if (result.success && result.data) {
-          const data = result.data
+        const res = await apiClient.get(`/api/attendance/${resolvedParams.id}`)
+        const data = res?.data?.data ?? res?.data
+        if (data) {
+          const dateStr = typeof data.date === 'string' ? data.date.slice(0, 10) : ''
           setAttendance({
             employee: {
               name: data.employee?.name || data.employeeName || '',
@@ -64,11 +60,11 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
               store: data.employee?.store || data.store || '',
               manager: data.employee?.manager || data.manager || ''
             },
-            date: data.date || '',
+            date: dateStr || '',
             status: data.status || '',
-            checkIn: toDisplayTime(data.checkIn) || (typeof data.checkIn === 'string' ? data.checkIn : ''),
-            checkOut: toDisplayTime(data.checkOut) || (typeof data.checkOut === 'string' ? data.checkOut : ''),
-            totalHours: data.totalHours?.toString() || '',
+            checkIn: toDisplayTime(data.check_in_time ?? data.checkIn) || (typeof data.check_in_time === 'string' ? data.check_in_time?.slice(11, 16) : '') || (typeof data.checkIn === 'string' ? data.checkIn : ''),
+            checkOut: toDisplayTime(data.check_out_time ?? data.checkOut) || (typeof data.check_out_time === 'string' ? data.check_out_time?.slice(11, 16) : '') || (typeof data.checkOut === 'string' ? data.checkOut : ''),
+            totalHours: (data.total_hours?.toString() ?? data.totalHours?.toString()) || '',
             breakStart: data.breakStart || '',
             breakEnd: data.breakEnd || '',
             totalBreakTime: data.totalBreakTime?.toString() || '',
@@ -76,10 +72,9 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
             overtimeReason: data.overtimeReason || '',
             checkInLocation: toDisplayLocation(data.checkInLocation ?? data.location) || (typeof (data.checkInLocation ?? data.location) === 'string' ? (data.checkInLocation ?? data.location) : ''),
             checkOutLocation: toDisplayLocation(data.checkOutLocation ?? data.location) || (typeof (data.checkOutLocation ?? data.location) === 'string' ? (data.checkOutLocation ?? data.location) : ''),
-            hrComments: data.hrComments || ''
+            hrComments: (data.notes ?? data.hrComments) || ''
           })
-        } else {
-          }
+        }
       } catch (error) {
         console.error('Error fetching attendance:', error)
       } finally {
@@ -108,24 +103,61 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
     }
   }
 
+  // Map UI status to backend: present | absent | on_leave | holiday | half_day
+  const statusToBackend: Record<string, string> = {
+    Present: 'present',
+    present: 'present',
+    Absent: 'absent',
+    absent: 'absent',
+    'Half Day': 'half_day',
+    half_day: 'half_day',
+    'On Leave': 'on_leave',
+    on_leave: 'on_leave',
+    Holiday: 'holiday',
+    holiday: 'holiday',
+  }
+
+  // Build ISO time from date (YYYY-MM-DD) and time string (HH:mm or "9:00 AM")
+  const toISOTime = (dateStr: string, timeStr: string): string | null => {
+    if (!dateStr || !timeStr?.trim()) return null
+    const d = dateStr.trim().slice(0, 10)
+    const t = timeStr.trim()
+    const match = t.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i)
+    let h = 0
+    let m = 0
+    if (match) {
+      h = parseInt(match[1], 10)
+      m = parseInt(match[2], 10)
+      if ((match[3] || '').toUpperCase() === 'PM' && h !== 12) h += 12
+      if ((match[3] || '').toUpperCase() === 'AM' && h === 12) h = 0
+    }
+    const HH = String(h).padStart(2, '0')
+    const mm = String(m).padStart(2, '0')
+    return `${d}T${HH}:${mm}:00.000Z`
+  }
+
   const handleSave = async () => {
     setSaving(true)
     try {
-      const result = await fetchHRMSApi(`${HRMS_ENDPOINTS.attendanceRecord(resolvedParams.id)}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(attendance)
-      })
-      
-      if (result.success) {
+      const payload: Record<string, string> = {
+        notes: attendance.hrComments || '',
+        status: statusToBackend[attendance.status] || attendance.status || 'present',
+      }
+      const checkInIso = toISOTime(attendance.date, attendance.checkIn)
+      const checkOutIso = toISOTime(attendance.date, attendance.checkOut)
+      if (checkInIso) payload.check_in_time = checkInIso
+      if (checkOutIso) payload.check_out_time = checkOutIso
+
+      const res = await apiClient.put(`/api/attendance/${resolvedParams.id}`, payload)
+      const success = res?.data?.success !== false && (res?.data?.data != null || res?.data != null)
+      if (success) {
         router.push(`/attendance/${resolvedParams.id}`)
       } else {
-        alert(result.error || result.message || 'Failed to save attendance')
+        alert((res?.data as any)?.message || (res?.data as any)?.error || 'Failed to save attendance')
       }
-    } catch (error) {
-      alert(getErrorMessage(error))
+    } catch (error: any) {
+      const msg = error?.response?.data?.message || error?.response?.data?.error || getErrorMessage(error)
+      alert(msg)
     } finally {
       setSaving(false)
     }
@@ -183,7 +215,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
                 <Label>Employee: {attendance.employee.name}</Label>
               </div>
               <div>
-                <Label>Department: {attendance.employee.department}</Label>
+                <Label>Department: {toDeptValue(attendance.employee.department)}</Label>
               </div>
               <div>
                 <Label>Store: {attendance.employee.store}</Label>
@@ -207,6 +239,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
                     <SelectItem value="Absent">Absent</SelectItem>
                     <SelectItem value="Half Day">Half Day</SelectItem>
                     <SelectItem value="On Leave">On Leave</SelectItem>
+                    <SelectItem value="Holiday">Holiday</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

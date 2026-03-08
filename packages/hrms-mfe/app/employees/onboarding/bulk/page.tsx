@@ -9,6 +9,7 @@ const AppLayout = dynamic(
   { ssr: false, loading: () => <div className="min-h-screen bg-gray-50 dark:bg-gray-900" /> }
 )
 import { getErrorMessage } from '@/lib/api-utils'
+import { toDeptValue } from '@/lib/dept-utils'
 import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -222,7 +223,7 @@ Note:
         r.name,
         r.email,
         r.phone,
-        r.department,
+        toDeptValue(r.department),
         r.store,
         r.status,
         (r.errors || []).join('; ')
@@ -583,7 +584,7 @@ Note:
                             {record.phone || '-'}
                           </td>
                           <td className="p-3 text-sm text-gray-700 dark:text-gray-300">
-                            {record.department}
+                            {toDeptValue(record.department)}
                           </td>
                           <td className="p-3 text-sm text-gray-700 dark:text-gray-300">
                             {record.store}

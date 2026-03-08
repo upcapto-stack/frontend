@@ -6,11 +6,43 @@ import { Check, ChevronDown } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-const Select = SelectPrimitive.Root
+/** Coerce value to string so Radix never receives an object (avoids "Objects are not valid as a React child" in SelectValue). */
+function selectValueToString(value: unknown): string {
+  if (value == null || value === '') return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'number') return String(value)
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const o = value as Record<string, unknown>
+    return String(o.name ?? o.code ?? o.id ?? o._id ?? o.label ?? '')
+  }
+  return ''
+}
+
+const Select = ({
+  value,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) => {
+  const safeValue =
+    value != null && typeof value === 'object' && !Array.isArray(value)
+      ? selectValueToString(value)
+      : value == null || value === ''
+        ? ''
+        : String(value)
+  return <SelectPrimitive.Root value={safeValue} {...props} />
+}
 
 const SelectGroup = SelectPrimitive.Group
 
-const SelectValue = SelectPrimitive.Value
+/** Wrap SelectValue so any explicit children are coerced to string (never render object). When children are undefined, pass through so Radix shows selected item text. */
+const SelectValue = React.forwardRef<
+  React.ElementRef<typeof SelectPrimitive.Value>,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Value>
+>(({ children, ...props }, ref) => (
+  <SelectPrimitive.Value ref={ref} {...props}>
+    {children !== undefined && children !== null ? safeSelectChild(children) : children}
+  </SelectPrimitive.Value>
+))
+SelectValue.displayName = SelectPrimitive.Value.displayName
 
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
@@ -74,6 +106,18 @@ const SelectLabel = React.forwardRef<
 ))
 SelectLabel.displayName = SelectPrimitive.Label.displayName
 
+/** Safe child for SelectItem: never render object as React child (avoids "Objects are not valid as a React child"). */
+function safeSelectChild(children: React.ReactNode): React.ReactNode {
+  if (children == null) return ''
+  if (typeof children === 'string' || typeof children === 'number') return children
+  if (React.isValidElement(children)) return children
+  if (typeof children === 'object' && !Array.isArray(children)) {
+    const o = children as Record<string, unknown>
+    return String(o.name ?? o.code ?? o.id ?? o._id ?? o.label ?? '')
+  }
+  return children
+}
+
 const SelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
@@ -92,7 +136,7 @@ const SelectItem = React.forwardRef<
       </SelectPrimitive.ItemIndicator>
     </span>
 
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+    <SelectPrimitive.ItemText>{safeSelectChild(children)}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ))
 SelectItem.displayName = SelectPrimitive.Item.displayName

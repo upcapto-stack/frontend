@@ -31,6 +31,7 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { toDeptValue } from '@/lib/dept-utils'
 import { TokenHandler } from '@/components/TokenHandler'
 
 interface LeaveRequest {
@@ -164,7 +165,7 @@ function LeavesPageContent() {
     
     // Department filter (only for admin view)
     if (!isEmployee && selectedDepartment !== 'all') {
-      filtered = filtered.filter(l => l.department === selectedDepartment)
+      filtered = filtered.filter(l => toDeptValue(l.department) === selectedDepartment)
     }
     
     setFilteredLeaves(filtered)
@@ -251,7 +252,7 @@ function LeavesPageContent() {
   }
 
   const getUniqueDepartments = () => {
-    const departments = leaves.map(l => l.department).filter(Boolean) as string[]
+    const departments = leaves.map(l => toDeptValue(l.department)).filter(Boolean) as string[]
     return ['all', ...Array.from(new Set(departments))]
   }
 
@@ -545,7 +546,7 @@ function LeavesPageContent() {
                               <td className="px-6 py-4 whitespace-nowrap">
                                 <div className="flex items-center text-sm text-gray-900 dark:text-gray-100">
                                   <Building2 className="h-4 w-4 mr-1 text-gray-400" />
-                                  {leave.department || 'N/A'}
+                                  {toDeptValue(leave.department) || 'N/A'}
                                 </div>
                                 {leave.store && (
                                   <div className="text-xs text-gray-500 dark:text-gray-400">{leave.store}</div>
@@ -909,7 +910,7 @@ function LeavesPageContent() {
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex items-center text-sm text-gray-900 dark:text-gray-100">
                                 <Building2 className="h-4 w-4 mr-1 text-gray-400" />
-                                {leave.department || 'N/A'}
+                                {toDeptValue(leave.department) || 'N/A'}
                               </div>
                               {leave.store && (
                                 <div className="text-xs text-gray-500 dark:text-gray-400">{leave.store}</div>

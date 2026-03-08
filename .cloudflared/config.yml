@@ -1,0 +1,34 @@
+tunnel: etelios-dev
+credentials-file: ~/.cloudflared/credentials.json
+
+ingress:
+  # Shell (Main App)
+  - hostname: shell-dev.etelios.com
+    service: http://localhost:3000
+  
+  # HRMS MFE
+  - hostname: hrms-dev.etelios.com
+    service: http://localhost:3002
+  
+  # Admin MFE
+  - hostname: admin-dev.etelios.com
+    service: http://localhost:3006
+  
+  # CRM MFE
+  - hostname: crm-dev.etelios.com
+    service: http://localhost:3001
+  
+  # Financial MFE
+  - hostname: financial-dev.etelios.com
+    service: http://localhost:3004
+  
+  # Sales MFE
+  - hostname: sales-dev.etelios.com
+    service: http://localhost:3005
+  
+  # Inventory MFE
+  - hostname: inventory-dev.etelios.com
+    service: http://localhost:3003
+  
+  # Catch-all (404)
+  - service: http_status:404

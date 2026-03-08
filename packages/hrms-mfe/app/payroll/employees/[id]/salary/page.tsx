@@ -25,6 +25,7 @@ import {
   MapPin,
   UserCheck
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface SalaryHistory {
   effectiveDate: string
@@ -228,7 +229,7 @@ export default function EmployeeSalaryDetailPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-gray-600 dark:text-gray-400">Department:</span>
-                      <span className="text-sm font-medium text-gray-900 dark:text-white">{employee.department}</span>
+                      <span className="text-sm font-medium text-gray-900 dark:text-white">{toDeptValue(employee.department)}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-gray-600 dark:text-gray-400">Category:</span>
@@ -546,7 +547,7 @@ export default function EmployeeSalaryDetailPage() {
             </Card>
 
             {/* Performance Data (for Sales employees) */}
-            {employee.department === 'Sales' && (
+            {toDeptValue(employee.department) === 'Sales' && (
               <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
@@ -646,7 +647,7 @@ export default function EmployeeSalaryDetailPage() {
                       View Reports
                     </Button>
                   </Link>
-                  {employee.department === 'Sales' && (
+                  {toDeptValue(employee.department) === 'Sales' && (
                     <Link href={`/payroll/performance/${employeeId}`}>
                       <Button variant="outline" className="border-gray-300 dark:border-gray-700">
                         <TrendingUp className="h-4 w-4 mr-2" />

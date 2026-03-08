@@ -28,6 +28,7 @@ import {
   Copy,
   ExternalLink
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function JobPostingsPage() {
   const [isLoading, setIsLoading] = useState(true)
@@ -193,10 +194,10 @@ export default function JobPostingsPage() {
 
   const filteredJobs = jobPostings.filter(job => {
     const matchesSearch = job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         job.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         toDeptValue(job.department).toLowerCase().includes(searchTerm.toLowerCase()) ||
                          job.location.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesStatus = statusFilter === 'all' || job.status === statusFilter
-    const matchesDepartment = departmentFilter === 'all' || job.department.toLowerCase() === departmentFilter
+    const matchesDepartment = departmentFilter === 'all' || toDeptValue(job.department).toLowerCase() === departmentFilter
     const matchesLocation = locationFilter === 'all' || job.location.toLowerCase() === locationFilter
     
     return matchesSearch && matchesStatus && matchesDepartment && matchesLocation
@@ -354,7 +355,7 @@ export default function JobPostingsPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center space-x-2">
                         <Building2 className="w-4 h-4 text-slate-400" />
-                        <span className="text-sm text-slate-900 dark:text-white">{job.department}</span>
+                        <span className="text-sm text-slate-900 dark:text-white">{toDeptValue(job.department)}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

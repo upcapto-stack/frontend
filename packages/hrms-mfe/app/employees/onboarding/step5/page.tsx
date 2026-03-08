@@ -27,6 +27,7 @@ import {
   updateEmployeeStatus,
   resolveEmployeeBackendId
 } from '@/lib/services/onboarding-api'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function OnboardingStep5Page() {
   const router = useRouter()
@@ -919,7 +920,7 @@ export default function OnboardingStep5Page() {
                     </div>
                     <div>
                       <Label className="text-sm text-gray-600 dark:text-gray-400">Department</Label>
-                      <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.workDetails?.department || 'Not set'}</p>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">{toDeptValue(onboardingData.workDetails?.department) || 'Not set'}</p>
                     </div>
                     <div>
                       <Label className="text-sm text-gray-600 dark:text-gray-400">Store</Label>

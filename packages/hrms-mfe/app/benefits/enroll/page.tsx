@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Users, Gift, Search, Plus, Eye, CheckCircle, Clock, AlertTriangle, Building, User, DollarSign, Calendar, FileText, Upload, Download, Loader2 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface Benefit {
   id: string
@@ -370,7 +371,7 @@ export default function EmployeeBenefitsEnrollmentPage() {
                       </Button>
                     </div>
                     <div className="text-xs text-gray-600 dark:text-gray-400">
-                      <p>{selectedEmployeeData.designation} • {selectedEmployeeData.department}</p>
+                      <p>{selectedEmployeeData.designation} • {toDeptValue(selectedEmployeeData.department)}</p>
                     </div>
                   </div>
                 )}
@@ -387,7 +388,7 @@ export default function EmployeeBenefitsEnrollmentPage() {
                         className="p-3 hover:bg-gray-50 dark:hover:bg-gray-900 cursor-pointer border-b border-gray-100 dark:border-gray-800 last:border-0"
                       >
                         <p className="font-medium text-gray-900 dark:text-white">{employee.fullName}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{employee.employeeId} • {employee.department}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">{employee.employeeId} • {toDeptValue(employee.department)}</p>
                       </div>
                     ))}
                   </div>

@@ -26,6 +26,7 @@ import {
   ArrowLeft,
   Loader2
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface PendingApplication {
   id: string
@@ -54,7 +55,7 @@ function mapLeaveToApplication(raw: any): PendingApplication {
     id: raw.request_id || raw.id || raw._id || '',
     employee: raw.employeeName || raw.employee?.name || raw.employee?.fullName || raw.employeeId || 'Unknown',
     employeeId: raw.employeeId || raw.employee_id || '',
-    department: raw.department || raw.departmentName || '—',
+    department: toDeptValue(raw.department) || toDeptValue(raw.departmentName) || '—',
     store: raw.store || raw.storeName,
     type: raw.leaveType || raw.type || raw.leave_type || '—',
     dates,
@@ -347,7 +348,7 @@ export default function HRPendingApprovalsPage() {
                               <div className="text-sm text-gray-500 dark:text-gray-400">{app.employeeId}</div>
                               <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mt-1">
                                 <Building2 className="h-3 w-3 mr-1" />
-                                {app.department}
+                                {toDeptValue(app.department)}
                               </div>
                             </div>
                           </div>

@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { getUserRole } from '@/lib/auth-helpers'
+import { toDeptValue } from '@/lib/dept-utils'
 import { useAuth } from '@etelios/shared'
 import { 
   Plus, 
@@ -329,7 +330,7 @@ export default function DeductionManagementPage() {
           code: emp.code || emp.employeeCode || emp.employeeId,
           employeeId: emp.employeeId || emp.code || emp.employeeCode,
           name: emp.name || emp.fullName || emp.employeeName,
-          department: emp.department,
+          department: toDeptValue(emp.department),
           store: emp.workLocation?.storeName || emp.location || storeId
         })))
       }
@@ -664,7 +665,7 @@ export default function DeductionManagementPage() {
                               <div className="flex flex-col">
                                 <span className="font-semibold">{emp.name}</span>
                                 <span className="text-xs text-gray-500">
-                                  {emp.employeeId || emp.code} {emp.department && `• ${emp.department}`}
+                                  {emp.employeeId || emp.code} {toDeptValue(emp.department) && `• ${toDeptValue(emp.department)}`}
                                 </span>
                               </div>
                             </SelectItem>

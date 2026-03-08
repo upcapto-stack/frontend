@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ArrowLeft, Save, X, Search, FileText, Download } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
 import { calculateBreakdownFromCTC, getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
+import { toDeptValue } from '@/lib/dept-utils'
 
 // Complete employee state matching backend API spec
 interface EmployeeState {
@@ -115,8 +116,9 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
   const [uploadingDocuments, setUploadingDocuments] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({})
   
-  // Stores and Managers for dropdowns
+  // Stores, Departments and Managers for dropdowns
   const [stores, setStores] = useState<any[]>([])
+  const [departments, setDepartments] = useState<Array<{ id?: string; _id?: string; name?: string; code?: string }>>([])
   const [managers, setManagers] = useState<any[]>([])
   const [managerSearch, setManagerSearch] = useState('')
   const [showManagerDropdown, setShowManagerDropdown] = useState(false)
@@ -215,10 +217,24 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
           ])
         }
         
+        // Fetch departments for Department dropdown
+        try {
+          const deptResponse = await apiUtils.get('/api/hr/departments') as Record<string, unknown> | unknown[]
+          const rawDepts = Array.isArray(deptResponse)
+            ? deptResponse
+            : (deptResponse?.data != null && Array.isArray((deptResponse as Record<string, unknown>).data))
+              ? (deptResponse as Record<string, unknown>).data
+              : []
+          setDepartments(Array.isArray(rawDepts) ? rawDepts : [])
+        } catch (deptErr) {
+          console.warn('Departments API not available:', deptErr)
+          setDepartments([])
+        }
+
         // Fetch employees for manager selection
         const employeesResponse = await apiUtils.get('/api/hr/employees')
         const employeesList = employeesResponse.data?.employees || employeesResponse.data || []
-        setManagers(employeesList.filter((emp: any) => emp.id !== resolvedParams.id))
+        setManagers(Array.isArray(employeesList) ? employeesList.filter((emp: any) => emp.id !== resolvedParams.id) : [])
       } catch (err) {
         console.error('Error fetching dropdown data:', err)
       }
@@ -234,40 +250,55 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         setLoading(true)
         setError(null)
         
-        const response = await apiUtils.get(`/api/hr/employees/${resolvedParams.id}`)
-        const result = response.data
-        
-        if (result) {
+        const response = await apiUtils.get(`/api/hr/employees/${resolvedParams.id}`) as Record<string, unknown>
+        // Unwrap: API returns { success, data: employee } or direct employee
+        const result = (response?.data != null && typeof response.data === 'object' && !Array.isArray(response.data))
+          ? (response.data as Record<string, any>)
+          : (response as Record<string, any>)
+
+        if (result && typeof result === 'object') {
           const apiEmployee = result as Record<string, any>
-          // Support both camelCase and snake_case from backend
-          const wl = apiEmployee.workLocation || apiEmployee.work_location || {}
+          // Support both camelCase and snake_case from backend; allow nested objects for location/store
+          const wlRaw = apiEmployee.workLocation || apiEmployee.work_location || apiEmployee.store
+          const wl = typeof wlRaw === 'object' && wlRaw !== null
+            ? wlRaw
+            : (typeof wlRaw === 'string' ? { storeName: wlRaw, store_name: wlRaw } : {})
           const ca = apiEmployee.currentAddress || apiEmployee.current_address || {}
           const ec = apiEmployee.emergencyContact || apiEmployee.emergency_contact || {}
           const ba = apiEmployee.bankAccount || apiEmployee.bank_account || {}
           const sb = apiEmployee.salary_breakdown || apiEmployee.salaryBreakdown || {}
           const pe = apiEmployee.previousEmployment || apiEmployee.previous_employment || {}
 
-          const toDate = (v: any) => (v && typeof v === 'string' ? v.split('T')[0] : '')
+          const toDate = (v: any) => {
+            if (!v) return ''
+            if (typeof v === 'string') return v.split('T')[0]
+            if (v instanceof Date) return v.toISOString().split('T')[0]
+            return ''
+          }
+          // Reporting manager can be object (id, name) or string
+          const rm = apiEmployee.reportingManager ?? apiEmployee.reporting_manager ?? apiEmployee.manager
+          const reportingManagerId = typeof rm === 'object' && rm && (rm.id ?? rm._id ?? rm.employeeId ?? rm.employee_id) ? (rm.id ?? rm._id ?? rm.employeeId ?? rm.employee_id) : (typeof rm === 'string' ? rm : '')
+          const reportingManagerNameVal = typeof rm === 'object' && rm && (rm.name ?? rm.fullName ?? rm.full_name) ? (rm.name ?? rm.fullName ?? rm.full_name) : (apiEmployee.reportingManagerName ?? apiEmployee.reporting_manager_name ?? '')
 
           const transformedEmployee: EmployeeState = {
-            id: apiEmployee.id || resolvedParams.id,
-            employeeId: apiEmployee.employeeId || apiEmployee.employee_id || '',
-            code: apiEmployee.code || apiEmployee.employeeId || apiEmployee.employee_id || '',
-            firstName: apiEmployee.firstName || apiEmployee.first_name || '',
-            lastName: apiEmployee.lastName || apiEmployee.last_name || '',
-            fullName: apiEmployee.fullName || apiEmployee.full_name || `${apiEmployee.firstName || apiEmployee.first_name || ''} ${apiEmployee.lastName || apiEmployee.last_name || ''}`.trim() || '',
-            email: apiEmployee.email || '',
-            phone: apiEmployee.phone || '',
-            avatar: apiEmployee.avatar || '',
+            id: String(apiEmployee.id ?? apiEmployee._id ?? resolvedParams.id),
+            employeeId: String(apiEmployee.employeeId ?? apiEmployee.employee_id ?? apiEmployee.code ?? ''),
+            code: String(apiEmployee.code ?? apiEmployee.employeeId ?? apiEmployee.employee_id ?? ''),
+            firstName: String(apiEmployee.firstName ?? apiEmployee.first_name ?? ''),
+            lastName: String(apiEmployee.lastName ?? apiEmployee.last_name ?? ''),
+            fullName: String(apiEmployee.fullName ?? apiEmployee.full_name ?? ((`${apiEmployee.firstName ?? apiEmployee.first_name ?? ''} ${apiEmployee.lastName ?? apiEmployee.last_name ?? ''}`.trim()) || '')),
+            email: String(apiEmployee.email ?? ''),
+            phone: String(apiEmployee.phone ?? ''),
+            avatar: String(apiEmployee.avatar ?? ''),
 
-            department: apiEmployee.department || '',
-            designation: apiEmployee.designation || '',
-            jobTitle: apiEmployee.jobTitle || apiEmployee.job_title || apiEmployee.designation || '',
-            roleFamily: apiEmployee.roleFamily || apiEmployee.role_family || '',
-            gradeBand: apiEmployee.gradeBand || apiEmployee.grade_band || '',
-            grade_band: apiEmployee.grade_band || apiEmployee.gradeBand || '',
+            department: toDeptValue(apiEmployee.department ?? apiEmployee.departmentRef ?? null) || '',
+            designation: String(apiEmployee.designation ?? apiEmployee.jobTitle ?? apiEmployee.job_title ?? ''),
+            jobTitle: String(apiEmployee.jobTitle ?? apiEmployee.job_title ?? apiEmployee.designation ?? ''),
+            roleFamily: String(apiEmployee.roleFamily ?? apiEmployee.role_family ?? apiEmployee.roleName ?? apiEmployee.role_name ?? ''),
+            gradeBand: String(apiEmployee.gradeBand ?? apiEmployee.grade_band ?? ''),
+            grade_band: String(apiEmployee.grade_band ?? apiEmployee.gradeBand ?? ''),
             status: (() => {
-              const s = (apiEmployee.status || apiEmployee.employee_status || '').toString().toLowerCase()
+              const s = String(apiEmployee.status ?? apiEmployee.employee_status ?? '').toLowerCase()
               if (s === 'active') return 'Active'
               if (s === 'inactive') return 'Inactive'
               if (s === 'on-leave' || s === 'on_leave') return 'On Leave'
@@ -275,75 +306,76 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
               if (s === 'pending') return 'Pending'
               return s ? 'Active' : 'Active'
             })(),
-            salary: apiEmployee.salary || '',
-            annual_ctc: apiEmployee.annual_ctc || apiEmployee.annualCtc || '',
+            salary: String(apiEmployee.salary ?? apiEmployee.base_salary ?? apiEmployee.baseSalary ?? ''),
+            annual_ctc: String(apiEmployee.annual_ctc ?? apiEmployee.annualCtc ?? ''),
             salary_breakdown: {
-              basic: sb.basic || '',
-              hra: sb.hra || '',
-              special_allowance: sb.special_allowance || sb.specialAllowance || '',
-              pf_employer: sb.pf_employer || sb.pfEmployer || '',
-              gratuity: sb.gratuity || '',
-              other_allowances: sb.other_allowances || sb.otherAllowances || ''
+              basic: String(sb.basic ?? ''),
+              hra: String(sb.hra ?? ''),
+              special_allowance: String(sb.special_allowance ?? sb.specialAllowance ?? ''),
+              pf_employer: String(sb.pf_employer ?? sb.pfEmployer ?? ''),
+              gratuity: String(sb.gratuity ?? ''),
+              other_allowances: String(sb.other_allowances ?? sb.otherAllowances ?? '')
             },
 
-            doj: toDate(apiEmployee.doj) || '',
-            dob: toDate(apiEmployee.dob) || '',
-            gender: apiEmployee.gender || '',
-            confirmationDate: toDate(apiEmployee.confirmationDate || apiEmployee.confirmation_date) || '',
+            doj: toDate(apiEmployee.doj ?? apiEmployee.joinDate ?? apiEmployee.join_date) || '',
+            dob: toDate(apiEmployee.dob ?? apiEmployee.dateOfBirth ?? apiEmployee.date_of_birth) || '',
+            gender: String(apiEmployee.gender ?? ''),
+            confirmationDate: toDate(apiEmployee.confirmationDate ?? apiEmployee.confirmation_date) || '',
 
-            reportingManager: apiEmployee.reportingManager || apiEmployee.reporting_manager || '',
-            reportingManagerName: apiEmployee.reportingManagerName || apiEmployee.reporting_manager_name || '',
+            reportingManager: String(reportingManagerId),
+            reportingManagerName: String(reportingManagerNameVal),
 
             workLocation: {
-              storeId: wl.storeId || wl.store_id || '',
-              storeName: wl.storeName || wl.store_name || '',
-              city: wl.city || '',
-              state: wl.state || '',
-              pincode: wl.pincode || ''
+              storeId: String(wl.storeId ?? wl.store_id ?? wl.id ?? wl._id ?? ''),
+              storeName: String(wl.storeName ?? wl.store_name ?? wl.name ?? (typeof apiEmployee.store === 'string' ? apiEmployee.store : '')),
+              city: String(wl.city ?? ''),
+              state: String(wl.state ?? ''),
+              pincode: String(wl.pincode ?? '')
             },
 
             currentAddress: {
-              lines: Array.isArray(ca.lines) ? ca.lines : [ca.address_line_1 || ca.line1 || '', ca.address_line_2 || ca.line2 || ''],
-              city: ca.city || '',
-              state: ca.state || '',
-              pincode: ca.pincode || '',
-              country: ca.country || 'India'
+              lines: Array.isArray(ca.lines) ? ca.lines.map((x: any) => String(x ?? '')) : [String(ca.address_line_1 ?? ca.line1 ?? ca.line_1 ?? ''), String(ca.address_line_2 ?? ca.line2 ?? ca.line_2 ?? '')],
+              city: String(ca.city ?? ''),
+              state: String(ca.state ?? ''),
+              pincode: String(ca.pincode ?? ''),
+              country: String(ca.country ?? 'India')
             },
 
             emergencyContact: {
-              name: ec.name || '',
-              relationship: ec.relationship || '',
-              phone: ec.phone || ec.contact_number || ''
+              name: String(ec.name ?? ''),
+              relationship: String(ec.relationship ?? ''),
+              phone: String(ec.phone ?? ec.contact_number ?? ec.mobile ?? '')
             },
 
-            uan: apiEmployee.uan || '',
-            esiNo: apiEmployee.esiNo || apiEmployee.esi_no || apiEmployee.esiNumber || '',
-            panNumber: apiEmployee.panNumber || apiEmployee.pan_number || apiEmployee.pan || '',
-            aadharMasked: apiEmployee.aadharMasked || apiEmployee.aadhar_masked || apiEmployee.aadhar || '',
+            uan: String(apiEmployee.uan ?? ''),
+            esiNo: String(apiEmployee.esiNo ?? apiEmployee.esi_no ?? apiEmployee.esiNumber ?? apiEmployee.esi_number ?? ''),
+            panNumber: String(apiEmployee.panNumber ?? apiEmployee.pan_number ?? apiEmployee.pan ?? ''),
+            aadharMasked: String(apiEmployee.aadharMasked ?? apiEmployee.aadhar_masked ?? apiEmployee.aadhar ?? ''),
 
             bankAccount: {
-              accountNumber: ba.accountNumber || ba.account_number || ba.account_no || '',
-              ifscCode: ba.ifscCode || ba.ifsc_code || ba.ifsc || '',
-              bankName: ba.bankName || ba.bank_name || '',
-              branchName: ba.branchName || ba.branch_name || ba.branch || '',
-              accountType: ba.accountType || ba.account_type || ''
+              accountNumber: String(ba.accountNumber ?? ba.account_number ?? ba.account_no ?? ''),
+              ifscCode: String(ba.ifscCode ?? ba.ifsc_code ?? ba.ifsc ?? ''),
+              bankName: String(ba.bankName ?? ba.bank_name ?? ''),
+              branchName: String(ba.branchName ?? ba.branch_name ?? ba.branch ?? ''),
+              accountType: String(ba.accountType ?? ba.account_type ?? '')
             },
 
             previousEmployment: {
-              has_previous_employment: pe.has_previous_employment ?? pe.hasPreviousEmployment ?? false,
-              employer_name: pe.employer_name || pe.employerName || '',
-              from_date: toDate(pe.from_date || pe.fromDate) || '',
-              to_date: toDate(pe.to_date || pe.toDate) || '',
-              form_16_available: pe.form_16_available ?? pe.form16Available ?? false
+              has_previous_employment: Boolean(pe.has_previous_employment ?? pe.hasPreviousEmployment ?? false),
+              employer_name: String(pe.employer_name ?? pe.employerName ?? ''),
+              from_date: toDate(pe.from_date ?? pe.fromDate) || '',
+              to_date: toDate(pe.to_date ?? pe.toDate) || '',
+              form_16_available: Boolean(pe.form_16_available ?? pe.form16Available ?? false)
             },
 
-            documents: apiEmployee.documents || []
+            documents: Array.isArray(apiEmployee.documents) ? apiEmployee.documents : []
           }
           
           setEmployee(transformedEmployee)
           setManagerSearch(transformedEmployee.reportingManagerName)
         } else {
-          setError(result.error || 'Failed to fetch employee details')
+          const errMsg = (result && typeof result === 'object' && (result as Record<string, unknown>).error) || (response?.error) || (response?.message) || 'Failed to fetch employee details'
+          setError(typeof errMsg === 'string' ? errMsg : 'Failed to fetch employee details')
         }
       } catch (err) {
         console.error('Error fetching employee:', err)
@@ -511,6 +543,12 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
       setSaving(true)
       setError(null)
       
+      // Resolve departmentId from departments list when user changed department (backend may need id)
+      const selectedDept = departments.find(
+        (d) => (toDeptValue(d) || '').trim() === (employee.department || '').trim()
+      )
+      const departmentId = selectedDept?.id ?? selectedDept?._id ?? undefined
+
       // Prepare data for API - exact backend format
       const updateData = {
         // Basic Info
@@ -521,8 +559,9 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         phone: employee.phone,
         code: employee.employeeId, // Sync code with employeeId
         
-        // Work Details
-        department: employee.department,
+        // Work Details – send both name/code and id so backend can use either
+        department: employee.department?.trim() || undefined,
+        ...(departmentId && { departmentId, department_id: departmentId }),
         designation: employee.designation,
         jobTitle: employee.jobTitle || employee.designation,
         roleFamily: employee.roleFamily,
@@ -799,19 +838,26 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 <div>
                   <Label htmlFor="department" className="text-sm font-medium text-gray-700 dark:text-gray-300">Department *</Label>
-                  <Select value={employee.department} onValueChange={(value) => handleInputChange('department', value)}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                  <Select
+                    value={toDeptValue(employee.department) || undefined}
+                    onValueChange={(value) => handleInputChange('department', value)}
+                  >
+                    <SelectTrigger id="department" className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
                       <SelectValue placeholder="Select department" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Sales">Sales</SelectItem>
-                      <SelectItem value="HR">HR</SelectItem>
-                      <SelectItem value="Finance">Finance</SelectItem>
-                      <SelectItem value="IT">IT</SelectItem>
-                      <SelectItem value="Marketing">Marketing</SelectItem>
-                      <SelectItem value="Operations">Operations</SelectItem>
-                      <SelectItem value="Optometry">Optometry</SelectItem>
-                      <SelectItem value="Technology">Technology</SelectItem>
+                      {departments.length === 0 && !toDeptValue(employee.department) && (
+                        <SelectItem value="_none" disabled>No departments loaded</SelectItem>
+                      )}
+                      {departments.map((dept) => {
+                        const val = toDeptValue(dept) || String(dept.name ?? dept.code ?? dept.id ?? dept._id ?? '')
+                        if (!val) return null
+                        return <SelectItem key={val} value={val}>{val}</SelectItem>
+                      })}
+                      {/* Ensure current value is always an option so it displays */}
+                      {toDeptValue(employee.department) && !departments.some((d) => (toDeptValue(d) || '') === toDeptValue(employee.department)) && (
+                        <SelectItem value={toDeptValue(employee.department)}>{toDeptValue(employee.department)}</SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -1172,7 +1218,7 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                           {manager.fullName || manager.name}
                         </div>
                         <div className="text-xs text-gray-500 dark:text-gray-400">
-                          {manager.employeeId} • {manager.designation || manager.department}
+                          {manager.employeeId} • {manager.designation || toDeptValue(manager.department)}
                         </div>
                       </div>
                     ))}

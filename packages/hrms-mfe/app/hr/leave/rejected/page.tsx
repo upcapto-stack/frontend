@@ -21,6 +21,7 @@ import {
   Building2,
   Loader2
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface RejectedApplication {
   id: string
@@ -63,7 +64,7 @@ export default function HRRejectedLeavesPage() {
             id: item.id || item.requestId || item._id,
             employee: item.employeeName || item.employee || item.name,
             employeeId: item.employeeId || item.empId,
-            department: item.department || 'N/A',
+            department: toDeptValue(item.department) || 'N/A',
             store: item.store,
             type: item.leaveType || item.type,
             dates: item.fromDate && item.toDate 
@@ -205,7 +206,7 @@ export default function HRRejectedLeavesPage() {
                             <div className="text-sm text-gray-500 dark:text-gray-400">{app.employeeId}</div>
                             <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mt-1">
                               <Building2 className="h-3 w-3 mr-1" />
-                              {app.department}
+                              {toDeptValue(app.department)}
                             </div>
                           </div>
                         </div>

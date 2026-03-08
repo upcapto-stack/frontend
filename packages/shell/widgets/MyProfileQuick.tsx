@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { User, Mail, Building2 } from 'lucide-react'
 import { useAuth } from '@etelios/shared'
 import type { User as UserType } from '@/lib/rbac'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface MyProfileQuickProps {
   user: UserType
@@ -40,10 +41,10 @@ export default function MyProfileQuick({ user }: MyProfileQuickProps) {
             <span className="truncate">{user.email}</span>
           </div>
         )}
-        {user.department && (
+        {(user as { department?: unknown }).department != null && (
           <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
             <Building2 className="h-3 w-3" />
-            <span className="truncate">{user.department}</span>
+            <span className="truncate">{toDeptValue((user as { department?: unknown }).department)}</span>
           </div>
         )}
       </div>

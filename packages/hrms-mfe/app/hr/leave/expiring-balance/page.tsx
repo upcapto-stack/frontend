@@ -23,6 +23,7 @@ import {
   Clock,
   Loader2
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface ExpiringBalance {
   id: string
@@ -61,7 +62,7 @@ export default function HRExpiringBalancePage() {
           
           const transformed = Array.isArray(result.data) ? result.data
             .filter((item: any) => {
-              if (departmentFilter !== 'all' && item.department !== departmentFilter) return false
+              if (departmentFilter !== 'all' && toDeptValue(item.department) !== departmentFilter) return false
               if (typeFilter !== 'all' && item.leaveType !== typeFilter) return false
               return item.daysUntilExpiry <= 30
             })
@@ -73,7 +74,7 @@ export default function HRExpiringBalancePage() {
                 id: item.id || item.employeeId || item._id,
                 employee: item.employeeName || item.employee || item.name,
                 employeeId: item.employeeId || item.empId,
-                department: item.department || 'N/A',
+                department: toDeptValue(item.department) || 'N/A',
                 store: item.store,
                 leaveType: item.leaveType || item.type || 'Earned Leave',
                 currentBalance: item.currentBalance || item.balance || 0,
@@ -267,7 +268,7 @@ export default function HRExpiringBalancePage() {
                               <div className="text-sm text-gray-500 dark:text-gray-400">{balance.employeeId}</div>
                               <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mt-1">
                                 <Building2 className="h-3 w-3 mr-1" />
-                                {balance.department}
+                                {toDeptValue(balance.department)}
                               </div>
                             </div>
                           </div>

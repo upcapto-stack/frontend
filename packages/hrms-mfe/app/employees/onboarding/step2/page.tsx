@@ -20,6 +20,7 @@ import Link from 'next/link'
 import { apiClient } from '@etelios/shared'
 import { EmployeeService, DepartmentService } from '@etelios/shared/services/organization'
 import { calculateBreakdownFromCTC, getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
+import { toDeptValue } from '@/lib/dept-utils'
 import type { Department, Employee } from '@etelios/shared/services/organization'
 import { DatePicker } from '@etelios/shared/components/ui'
 
@@ -110,6 +111,7 @@ export default function OnboardingStep2Page() {
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
   const [departments, setDepartments] = useState<Department[]>([])
+  const [departmentOptions, setDepartmentOptions] = useState<string[]>([]) // string-only list for dropdown (never objects)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [eligibleManagers, setEligibleManagers] = useState<Employee[]>([])
   const [suggestedManager, setSuggestedManager] = useState<Employee | null>(null)
@@ -234,11 +236,19 @@ export default function OnboardingStep2Page() {
         timeoutPromise
       ])
       const result = response.data
-      const depts: Department[] = Array.isArray(result) ? result : (Array.isArray(result?.data) ? result.data : [])
+      const raw = Array.isArray(result) ? result : (Array.isArray(result?.data) ? result.data : [])
+      const depts: Department[] = Array.isArray(raw) ? raw : []
       setDepartments(depts)
+      const opts: string[] = []
+      for (let i = 0; i < depts.length; i++) {
+        const s = String(toDeptValue((depts as any)[i]) || '').trim()
+        if (s) opts.push(s)
+      }
+      setDepartmentOptions(opts)
     } catch (err: any) {
       console.error('Error fetching departments:', err)
       setDataFetchError(err?.message || 'Failed to load departments')
+      setDepartmentOptions([])
     } finally {
       setLoadingData(false)
     }
@@ -270,14 +280,15 @@ export default function OnboardingStep2Page() {
   }, [])
 
   const updateEligibleManagers = useCallback(() => {
-    if (!formData.department) {
+    const deptStr = toDeptValue(formData.department)
+    if (!deptStr) {
       setEligibleManagers([])
       return
     }
 
     // Find department by name or ID
     const department = departments.find(
-      dept => dept.name === formData.department || dept.id === formData.department || dept.code === formData.department
+      dept => dept.name === deptStr || dept.id === deptStr || dept.code === deptStr || toDeptValue(dept) === deptStr
     )
 
     if (department) {
@@ -303,9 +314,9 @@ export default function OnboardingStep2Page() {
               emp.department.id === department.id ||
               emp.department.name === department.name ||
               emp.department.code === department.code ||
-              emp.department.name === formData.department
+              toDeptValue(emp.department) === deptStr
             )) ||
-            (typeof emp.department === 'string' && emp.department === formData.department)
+            (typeof emp.department === 'string' && emp.department === deptStr)
 
           return isActive && matchesDepartment
         })
@@ -324,13 +335,9 @@ export default function OnboardingStep2Page() {
       const managers = employees.filter(emp => {
         const isActive = emp.status === 'ACTIVE' || emp.status === 'active' || !emp.status
         const matchesDepartment =
-          emp.departmentId === formData.department ||
-          (emp.department && (
-            emp.department.name === formData.department ||
-            emp.department.id === formData.department ||
-            emp.department.code === formData.department
-          )) ||
-          (typeof emp.department === 'string' && emp.department === formData.department)
+          emp.departmentId === deptStr ||
+          (emp.department && toDeptValue(emp.department) === deptStr) ||
+          (typeof emp.department === 'string' && emp.department === deptStr)
 
         return isActive && matchesDepartment
       })
@@ -341,13 +348,14 @@ export default function OnboardingStep2Page() {
   }, [formData.department, departments, employees])
 
   const suggestDepartmentManager = useCallback(() => {
-    if (!formData.department) {
+    const deptStr = toDeptValue(formData.department)
+    if (!deptStr) {
       setSuggestedManager(null)
       return
     }
 
     const department = departments.find(
-      dept => dept.name === formData.department || dept.id === formData.department || dept.code === formData.department
+      dept => dept.name === deptStr || dept.id === deptStr || dept.code === deptStr || toDeptValue(dept) === deptStr
     )
 
     if (department) {
@@ -358,12 +366,14 @@ export default function OnboardingStep2Page() {
       )
       setSuggestedManager(suggested)
 
-      // Auto-select suggested manager if available (setFormData to avoid handleInputChange in deps)
+      // Auto-select suggested manager if available; never store object in reporting_manager_name
       if (suggested && !formData.reporting_manager_id) {
+        const rawName = (suggested as { name?: unknown }).name
+        const nameStr = typeof rawName === 'string' ? rawName : (typeof rawName === 'object' && rawName !== null && 'en' in (rawName as object) ? String((rawName as { en?: string }).en ?? '') : '') || (suggested as { fullName?: string }).fullName || `${(suggested as { firstName?: string }).firstName || ''} ${(suggested as { lastName?: string }).lastName || ''}`.trim() || String(rawName ?? '')
         setFormData(prev => ({
           ...prev,
           reporting_manager_id: suggested.id,
-          reporting_manager_name: suggested.name,
+          reporting_manager_name: nameStr,
         }))
       }
     }
@@ -381,13 +391,17 @@ export default function OnboardingStep2Page() {
   }, [formData.department, employees, departments, updateEligibleManagers, suggestDepartmentManager])
 
   useEffect(() => {
-    // Load saved data
+    // Load saved data - never put department object in formData (would cause "Objects are not valid as a React child")
     const savedData = localStorage.getItem('onboarding-data')
     if (savedData) {
       try {
         const data = JSON.parse(savedData)
         if (data.workDetails) {
-          setFormData(prev => ({ ...prev, ...data.workDetails }))
+          const work = data.workDetails as Record<string, unknown>
+          const { department: _dept, role_family: _rf, ...workRest } = work
+          const departmentStr = toDeptValue(_dept as string | { id?: string; _id?: string; name?: string; code?: string } | null | undefined) || ''
+          const roleFamilyStr = toDeptValue(_rf as string | { id?: string; name?: string; code?: string } | null | undefined) || ''
+          setFormData(prev => ({ ...prev, ...workRest, department: departmentStr, role_family: roleFamilyStr }))
         }
       } catch (e) {
         console.error('Error loading saved data:', e)
@@ -429,6 +443,18 @@ export default function OnboardingStep2Page() {
   }, [formData.annual_ctc])
 
   const handleInputChange = (field: string, value: any) => {
+    if (field === 'department') {
+      const str = String(toDeptValue(value) || '')
+      setFormData(prev => ({ ...prev, department: str }))
+      setErrors(prev => { const next = { ...prev }; delete next.department; return next })
+      return
+    }
+    if (field === 'role_family') {
+      const str = String(toDeptValue(value) || (value ?? ''))
+      setFormData(prev => ({ ...prev, role_family: str }))
+      setErrors(prev => { const next = { ...prev }; delete next.role_family; return next })
+      return
+    }
     if (field.includes('.')) {
       const [parent, child] = field.split('.')
       setFormData(prev => ({
@@ -646,7 +672,11 @@ export default function OnboardingStep2Page() {
     setIsSaving(true)
     try {
       const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
-      savedData.workDetails = formData
+      savedData.workDetails = {
+        ...formData,
+        department: toDeptValue(formData.department) || '',
+        role_family: toDeptValue(formData.role_family as string | { id?: string; name?: string; code?: string } | null | undefined) || ''
+      }
       localStorage.setItem('onboarding-data', JSON.stringify(savedData))
       alert('Draft saved successfully!')
     } catch (error) {
@@ -663,7 +693,11 @@ export default function OnboardingStep2Page() {
     }
 
     const savedData = JSON.parse(localStorage.getItem('onboarding-data') || '{}')
-    savedData.workDetails = formData
+    savedData.workDetails = {
+      ...formData,
+      department: toDeptValue(formData.department) || '',
+      role_family: toDeptValue(formData.role_family as string | { id?: string; name?: string; code?: string } | null | undefined) || ''
+    }
     localStorage.setItem('onboarding-data', JSON.stringify(savedData))
 
     router.push('/employees/onboarding/step3')
@@ -677,8 +711,9 @@ export default function OnboardingStep2Page() {
     return Math.round((filled.length / required.length) * 100)
   })()
 
-  // Department dropdown: only from backend (no hardcoded fallback)
-  const departmentNames = departments.map(dept => dept.name || dept.code || '').filter(Boolean)
+  // Department dropdown: always string (never object) to avoid "Objects are not valid as a React child"
+  const departmentSelectValue = String(toDeptValue(formData.department) || '')
+  const roleFamilyValue = String(toDeptValue(formData.role_family as string | { id?: string; name?: string; code?: string } | null | undefined) || '')
   const categories = ['SALES', 'BACKEND', 'LAB', 'HR', 'MANAGEMENT', 'TECH']
 
   // Common grade bands for suggestions (different companies use different structures)
@@ -752,6 +787,9 @@ export default function OnboardingStep2Page() {
     'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
     'Uttar Pradesh', 'Uttarakhand', 'West Bengal'
   ]
+
+  // Single string for department everywhere (never render object)
+  const departmentStr = toDeptValue(formData.department)
 
   return (
     <AppLayout>
@@ -832,25 +870,27 @@ export default function OnboardingStep2Page() {
                     <Label htmlFor="department" className="text-gray-900 dark:text-gray-100">
                       Department <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
-                    <Select
-                      value={formData.department}
-                      onValueChange={(value) => {
-                        handleInputChange('department', value)
-                        // Clear reporting manager when department changes
+                    {/* Native select to avoid Radix ever receiving/rendering department object (id, _id, name, code) */}
+                    <select
+                      id="department"
+                      value={departmentSelectValue}
+                      onChange={(e) => {
+                        const str = e.target.value
+                        handleInputChange('department', str)
                         handleInputChange('reporting_manager_id', '')
                         handleInputChange('reporting_manager_name', '')
                       }}
                       disabled={loadingData}
+                      className={`flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${errors.department ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-gray-600'}`}
                     >
-                      <SelectTrigger className={errors.department ? 'border-red-500 dark:border-red-400' : ''}>
-                        <SelectValue placeholder={!mounted ? "Select Department" : loadingData ? "Loading departments..." : departmentNames.length === 0 ? "No departments from backend" : "Select Department"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {departmentNames.map((dept) => (
-                          <SelectItem key={dept} value={dept}>{dept}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      <option value="">
+                        {!mounted ? 'Select Department' : loadingData ? 'Loading departments...' : departmentOptions.length === 0 ? 'No departments from backend' : 'Select Department'}
+                      </option>
+                      {departmentOptions.map((item, idx) => {
+                        const label = typeof item === 'string' ? item : String(toDeptValue(item as any) || '')
+                        return <option key={idx} value={label}>{label}</option>
+                      })}
+                    </select>
                     {errors.department && <p className="text-sm text-red-500 dark:text-red-400">{errors.department}</p>}
                     {mounted && loadingData && (
                       <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center">
@@ -866,7 +906,7 @@ export default function OnboardingStep2Page() {
                         </Button>
                       </p>
                     )}
-                    {mounted && !loadingData && !dataFetchError && departmentNames.length === 0 && (
+                    {mounted && !loadingData && !dataFetchError && departmentOptions.length === 0 && (
                       <p className="text-xs text-amber-600 dark:text-amber-400">Departments are loaded from backend. None found—add departments in settings or check API.</p>
                     )}
                   </div>
@@ -875,19 +915,18 @@ export default function OnboardingStep2Page() {
                     <Label htmlFor="role_family" className="text-gray-900 dark:text-gray-100">
                       Role Family <span className="text-red-500 dark:text-red-400">*</span>
                     </Label>
-                    <Select
-                      value={formData.role_family}
-                      onValueChange={(value) => handleInputChange('role_family', value)}
+                    <select
+                      id="role_family"
+                      value={roleFamilyValue}
+                      onChange={(e) => handleInputChange('role_family', e.target.value)}
+                      className={`flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${errors.role_family ? 'border-red-500 dark:border-red-400' : 'border-gray-300 dark:border-gray-600'}`}
                     >
-                      <SelectTrigger className={errors.role_family ? 'border-red-500 dark:border-red-400' : ''}>
-                        <SelectValue placeholder="Select Role Family" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {departmentNames.map((role) => (
-                          <SelectItem key={role} value={role}>{role}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      <option value="">Select Role Family</option>
+                      {departmentOptions.map((item, idx) => {
+                        const label = typeof item === 'string' ? item : String(toDeptValue(item as any) || '')
+                        return <option key={`rf-${idx}`} value={label}>{label}</option>
+                      })}
+                    </select>
                     {errors.role_family && <p className="text-sm text-red-500 dark:text-red-400">{errors.role_family}</p>}
                   </div>
 
@@ -1050,95 +1089,57 @@ export default function OnboardingStep2Page() {
                   </div>
                 </div>
 
-                {/* Reporting Manager - Optional */}
+                {/* Reporting Manager - Optional (native select to avoid ever rendering department object) */}
                 <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                   <div className="space-y-2">
                     <Label htmlFor="reporting_manager_id" className="text-gray-900 dark:text-gray-100">
                       Reporting Manager <span className="text-gray-600 dark:text-gray-400 text-xs">(Optional)</span>
                     </Label>
-                    <Select
-                      value={formData.reporting_manager_id || 'none'}
-                      onValueChange={handleManagerSelect}
-                      disabled={!formData.department}
-                    >
-                      <SelectTrigger
-                        className={errors.reporting_manager_id ? 'border-red-500 dark:border-red-400' : ''}
-                        onClick={() => {
-                          console.log('🔍 Reporting Manager Select clicked:', {
-                            department: formData.department,
-                            disabled: !formData.department,
-                            eligibleManagersCount: eligibleManagers.length,
-                            employeesCount: employees.length,
-                            suggestedManager: suggestedManager ? 'present' : 'none'
+                    {(() => {
+                      const managerOptions: { value: string; label: string }[] = []
+                      if (!departmentStr) {
+                        managerOptions.push({ value: '', label: 'Select department first' })
+                      } else if (eligibleManagers.length === 0) {
+                        managerOptions.push({ value: '', label: 'No employees available in this department' })
+                      } else {
+                        managerOptions.push({ value: 'none', label: 'None (Top-level employee)' })
+                        if (suggestedManager && (suggestedManager.id || suggestedManager.employeeId)) {
+                          const sid = String(suggestedManager.id || suggestedManager.employeeId)
+                          const sname = String(suggestedManager.name || suggestedManager.fullName || `${suggestedManager.firstName || ''} ${suggestedManager.lastName || ''}`.trim() || 'Unknown')
+                          managerOptions.push({ value: sid, label: `${sname} (Suggested)` })
+                        }
+                        eligibleManagers
+                          .filter(emp => {
+                            const eid = emp.id || emp.employeeId
+                            const sid = suggestedManager?.id || suggestedManager?.employeeId
+                            return !suggestedManager || eid !== sid
                           })
-                        }}
-                      >
-                        <SelectValue placeholder={
-                          !mounted
-                            ? "Select Reporting Manager"
-                            : !formData.department
-                              ? "Select department first"
-                              : eligibleManagers.length === 0
-                                ? "No employees available in this department"
-                                : "Select Reporting Manager"
-                        } />
-                      </SelectTrigger>
-                      <SelectContent className="z-50">
-                        <SelectItem value="none">None (Top-level employee)</SelectItem>
-                        {suggestedManager && (suggestedManager.id || suggestedManager.employeeId) && (
-                          <SelectItem
-                            value={String(suggestedManager.id || suggestedManager.employeeId)}
-                            className="bg-blue-50 dark:bg-blue-900/20"
-                          >
-                            <div className="flex items-center space-x-2">
-                              <User className="h-4 w-4" />
-                              <span className="font-semibold">
-                                {suggestedManager.name || suggestedManager.fullName || `${suggestedManager.firstName || ''} ${suggestedManager.lastName || ''}`.trim() || 'Unknown'}
-                              </span>
-                              {suggestedManager.designation && <span> - {suggestedManager.designation}</span>}
-                              <span className="text-xs text-blue-600 dark:text-blue-400">(Suggested)</span>
-                            </div>
-                          </SelectItem>
-                        )}
-                        {eligibleManagers.length > 0 ? (
-                          eligibleManagers
-                            .filter(emp => {
-                              const empId = emp.id || emp.employeeId
-                              const suggestedId = suggestedManager?.id || suggestedManager?.employeeId
-                              return !suggestedManager || (empId !== suggestedId)
-                            })
-                            .map((manager) => {
-                              const managerId = manager.id || manager.employeeId
-                              if (!managerId) {
-                                console.warn('⚠️ Manager without ID:', manager)
-                                return null
-                              }
-                              const managerName = manager.name || manager.fullName || `${manager.firstName || ''} ${manager.lastName || ''}`.trim() || 'Unknown'
-                              return (
-                                <SelectItem key={String(managerId)} value={String(managerId)}>
-                                  <div className="flex items-center space-x-2">
-                                    <User className="h-4 w-4" />
-                                    <span>{managerName}</span>
-                                    {manager.designation && <span> - {manager.designation}</span>}
-                                    {manager.role && (
-                                      <span className="text-xs text-gray-500">({manager.role})</span>
-                                    )}
-                                  </div>
-                                </SelectItem>
-                              )
-                            })
-                            .filter(Boolean)
-                        ) : formData.department ? (
-                          <SelectItem value="no-employees" disabled>
-                            No employees found in this department. Try selecting a different department.
-                          </SelectItem>
-                        ) : null}
-                      </SelectContent>
-                    </Select>
+                          .forEach(manager => {
+                            const mid = manager.id || manager.employeeId
+                            if (!mid) return
+                            const mname = String(manager.name || manager.fullName || `${manager.firstName || ''} ${manager.lastName || ''}`.trim() || 'Unknown')
+                            managerOptions.push({ value: String(mid), label: mname })
+                          })
+                      }
+                      const reportingManagerValue = !departmentStr || eligibleManagers.length === 0 ? '' : (formData.reporting_manager_id || 'none')
+                      return (
+                        <select
+                          id="reporting_manager_id"
+                          value={reportingManagerValue}
+                          onChange={(e) => handleManagerSelect(e.target.value)}
+                          disabled={!departmentStr}
+                          className={`flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${errors.reporting_manager_id ? 'border-red-500 dark:border-red-400' : ''}`}
+                        >
+                          {managerOptions.map((opt, idx) => (
+                            <option key={idx} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      )
+                    })()}
                     {errors.reporting_manager_id && <p className="text-sm text-red-500 dark:text-red-400">{errors.reporting_manager_id}</p>}
                     {suggestedManager && !formData.reporting_manager_id && (
                       <p className="text-xs text-blue-600 dark:text-blue-400 flex items-center">
-                        💡 Suggested: {suggestedManager.name} (Department Manager)
+                        💡 Suggested: {String(suggestedManager.name || suggestedManager.fullName || '')} (Department Manager)
                       </p>
                     )}
                     <p className="text-xs text-gray-600 dark:text-gray-400">
@@ -1334,7 +1335,7 @@ export default function OnboardingStep2Page() {
                 </div>
 
                 {/* Sales specific fields */}
-                {(formData.department === 'Sales' || formData.category === 'SALES') && (
+                {(departmentStr === 'Sales' || formData.category === 'SALES') && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                     <div className="space-y-2">
                       <Label className="text-gray-900 dark:text-gray-100">Category</Label>
@@ -1406,7 +1407,7 @@ export default function OnboardingStep2Page() {
             </Card>
 
             {/* Incentive Slabs for Sales */}
-            {(formData.department === 'Sales' || formData.category === 'SALES') && (
+            {(departmentStr === 'Sales' || formData.category === 'SALES') && (
               <Card className="border-gray-200 dark:border-gray-700 shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-xl text-gray-900 dark:text-gray-100">Incentive Slabs</CardTitle>

@@ -24,6 +24,7 @@ import {
   ArrowDown,
   Minus
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function RecruitmentAnalyticsPage() {
   const [isLoading, setIsLoading] = useState(true)
@@ -457,7 +458,7 @@ export default function RecruitmentAnalyticsPage() {
                     <td className="px-4 py-4 whitespace-nowrap">
                       <div className="flex items-center space-x-2">
                         <Building2 className="w-4 h-4 text-slate-400" />
-                        <span className="text-sm font-medium text-slate-900 dark:text-white">{dept.department}</span>
+                        <span className="text-sm font-medium text-slate-900 dark:text-white">{toDeptValue(dept.department)}</span>
                       </div>
                     </td>
                     <td className="px-4 py-4 whitespace-nowrap">
@@ -538,7 +539,7 @@ export default function RecruitmentAnalyticsPage() {
                   </div>
                   <div>
                     <p className="font-medium text-slate-900 dark:text-white">{performer.name}</p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">{performer.department}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-400">{toDeptValue(performer.department)}</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-6">

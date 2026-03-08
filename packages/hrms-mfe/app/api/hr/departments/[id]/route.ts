@@ -1,20 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getHrApiUrl } from '@/lib/api-config-helper'
+import { getAuthHeader, getTenantIdFromRequest } from '@/lib/api-route-helpers'
+
+/** Get tenant from header (any common casing) or JWT; trims and returns empty string if none. */
+function resolveTenant(request: NextRequest): string {
+  const fromHeader =
+    request.headers.get('x-tenant-id') ||
+    request.headers.get('X-Tenant-Id') ||
+    request.headers.get('X-TENANT-ID')
+  if (fromHeader && typeof fromHeader === 'string') return fromHeader.trim()
+  const fromHelper = getTenantIdFromRequest(request)
+  if (fromHelper && typeof fromHelper === 'string') return fromHelper.trim()
+  return ''
+}
 
 /**
  * GET /api/hr/departments/[id] - Get department by ID
  * Proxies to backend API - REAL DATA ONLY, NO MOCK
+ * Tenant: from X-Tenant-Id header or from JWT. If missing, still proxies with Authorization so backend can enforce.
  */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     const { id } = await params
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    
+    const authHeader = getAuthHeader(request)
+    const tenantId = resolveTenant(request)
+    // Forward with tenant when available; otherwise still proxy with auth and let backend reject if needed
+    if (!tenantId && process.env.NODE_ENV === 'production') {
+      console.warn('[API Proxy] GET department: no tenant from header or JWT; forwarding with Authorization only')
+    }
+
     const backendUrl = `${HR_API_URL}/departments/${id}`
     console.log(`[API Proxy] GET ${backendUrl}`)
 
@@ -23,6 +41,7 @@ export async function GET(
       headers: {
         'Content-Type': 'application/json',
         ...(authHeader ? { 'Authorization': authHeader } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       signal: AbortSignal.timeout(30000), // 30 second timeout
     })
@@ -121,12 +140,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     const { id } = await params
     const body = await request.json()
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    
+    const authHeader = getAuthHeader(request)
+    const tenantId = resolveTenant(request)
+
     const backendUrl = `${HR_API_URL}/departments/${id}`
     console.log(`[API Proxy] PUT ${backendUrl}`)
     console.log(`[API Proxy] Request body:`, JSON.stringify(body, null, 2))
@@ -136,6 +155,7 @@ export async function PUT(
       headers: {
         'Content-Type': 'application/json',
         ...(authHeader ? { 'Authorization': authHeader } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(30000), // 30 second timeout
@@ -226,11 +246,11 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // Get HR API URL at runtime (environment variables available at runtime)
     const HR_API_URL = getHrApiUrl()
     const { id } = await params
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    
+    const authHeader = getAuthHeader(request)
+    const tenantId = resolveTenant(request)
+
     const backendUrl = `${HR_API_URL}/departments/${id}`
     console.log(`[API Proxy] DELETE ${backendUrl}`)
 
@@ -239,6 +259,7 @@ export async function DELETE(
       headers: {
         'Content-Type': 'application/json',
         ...(authHeader ? { 'Authorization': authHeader } : {}),
+        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
       },
       signal: AbortSignal.timeout(30000), // 30 second timeout
     })

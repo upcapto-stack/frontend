@@ -22,6 +22,7 @@ import {
   Mail,
   MessageSquare
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function HRApprovalPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
@@ -93,7 +94,7 @@ export default function HRApprovalPage({ params }: { params: Promise<{ id: strin
                   Application ID: {application.id}
                 </CardTitle>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                  Employee: {application.employee} ({application.employeeId}) • Department: {application.department} • Store: {application.store}
+                  Employee: {application.employee} ({application.employeeId}) • Department: {toDeptValue(application.department)} • Store: {application.store}
                 </p>
               </div>
               <div className="flex items-center gap-2">

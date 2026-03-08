@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
 import { useEmployeesList } from '@/hooks/useEmployeesList'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function AddSalaryPage() {
   const router = useRouter()
@@ -223,7 +224,7 @@ export default function AddSalaryPage() {
                       ) : (
                         employees.map(emp => (
                           <SelectItem key={emp.code} value={emp.code}>
-                            {emp.code} - {emp.name} {emp.department && `(${emp.department})`}
+                            {emp.code} - {emp.name} {toDeptValue(emp.department) && `(${toDeptValue(emp.department)})`}
                           </SelectItem>
                         ))
                       )}

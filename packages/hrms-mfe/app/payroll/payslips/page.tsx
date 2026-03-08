@@ -36,6 +36,7 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 import { apiClient } from '@etelios/shared'
 // Import auth helpers (replaces localStorage reads)
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface GeneratedPayslip {
   id: string
@@ -201,7 +202,7 @@ function PayslipGenerationContent() {
     return (
       employee.name.toLowerCase().includes(searchLower) ||
       employee.employeeId.toLowerCase().includes(searchLower) ||
-      employee.department.toLowerCase().includes(searchLower)
+      toDeptValue(employee.department).toLowerCase().includes(searchLower)
     )
   })
 
@@ -472,7 +473,7 @@ function PayslipGenerationContent() {
                                     {employee.name}
                                   </div>
                                   <div className="text-xs text-gray-500 dark:text-gray-400">
-                                    {employee.employeeId} • {employee.department}
+                                    {employee.employeeId} • {toDeptValue(employee.department)}
                                   </div>
                                 </div>
                                 <Button

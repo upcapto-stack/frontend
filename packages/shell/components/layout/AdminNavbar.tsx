@@ -7,6 +7,7 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse, Moon, Sun } from 'lucide-react'
 import { useGlobalTheme } from '@shared/hooks/useGlobalTheme'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface AdminNavbarProps {
   onMenuToggle: () => void
@@ -96,7 +97,7 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
             results.push({
               id: `emp-${emp.id}`,
               title: emp.name,
-              description: `${emp.department} • ${emp.employeeId}`,
+              description: `${toDeptValue(emp.department)} • ${emp.employeeId}`,
               route: `/hr/employees/${emp.id}`,
               icon: User,
               category: 'Employees',

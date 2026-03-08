@@ -37,6 +37,7 @@ import {
   ArrowLeft
 } from 'lucide-react'
 import Link from 'next/link'
+import { toDeptValue } from '@/lib/dept-utils'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
@@ -113,7 +114,7 @@ function TaskBoardContent() {
             id: emp.id || emp.employeeId,
             name: emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.name || 'Unknown',
             employeeId: emp.employeeId || emp.id,
-            department: emp.department || emp.departmentName,
+            department: toDeptValue(emp.department) || toDeptValue(emp.departmentName),
             designation: emp.designation || emp.position
           })))
           
@@ -121,7 +122,7 @@ function TaskBoardContent() {
           const deptSet = new Set<string>()
           empList.forEach((emp: any) => {
             if (emp.department || emp.departmentName) {
-              deptSet.add(emp.department || emp.departmentName)
+              deptSet.add(toDeptValue(emp.department) || toDeptValue(emp.departmentName))
             }
           })
           setDepartments(Array.from(deptSet).sort())
@@ -222,7 +223,7 @@ function TaskBoardContent() {
       ...newTask,
       assignedToEmployeeId: employeeId,
       assigneeName: employee?.name || '',
-      department: employee?.department || ''
+      department: toDeptValue(employee?.department) || ''
     })
   }
 
@@ -730,7 +731,7 @@ function TaskBoardContent() {
                   <option value="">Select Employee</option>
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
-                      {emp.name} ({emp.employeeId}){emp.department ? ` - ${emp.department}` : ''}
+                      {emp.name} ({emp.employeeId}){toDeptValue(emp.department) ? ` - ${toDeptValue(emp.department)}` : ''}
                     </option>
                   ))}
                 </select>
@@ -738,7 +739,7 @@ function TaskBoardContent() {
               {newTask.assignedToEmployeeId && newTask.department && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
                   <Building2 className="h-3 w-3" />
-                  Department: {newTask.department}
+                  Department: {toDeptValue(newTask.department)}
                 </p>
               )}
             </div>
@@ -1254,7 +1255,7 @@ function TaskBoardContent() {
                   <option value="">Select Employee</option>
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
-                      {emp.name} ({emp.employeeId}){emp.department ? ` - ${emp.department}` : ''}
+                      {emp.name} ({emp.employeeId}){toDeptValue(emp.department) ? ` - ${toDeptValue(emp.department)}` : ''}
                     </option>
                   ))}
                 </select>
@@ -1262,7 +1263,7 @@ function TaskBoardContent() {
               {newTask.assignedToEmployeeId && newTask.department && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1">
                   <Building2 className="h-3 w-3" />
-                  Department: {newTask.department}
+                  Department: {toDeptValue(newTask.department)}
                 </p>
               )}
             </div>
@@ -1489,7 +1490,7 @@ function TaskBoardContent() {
                   <option value="">Select Employee</option>
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
-                      {emp.name} ({emp.employeeId}){emp.department ? ` - ${emp.department}` : ''}
+                      {emp.name} ({emp.employeeId}){toDeptValue(emp.department) ? ` - ${toDeptValue(emp.department)}` : ''}
                     </option>
                   ))}
                 </select>

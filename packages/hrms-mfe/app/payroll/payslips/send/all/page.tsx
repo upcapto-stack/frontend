@@ -26,6 +26,7 @@ import {
   FileText,
   Download
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface Employee {
   id: string
@@ -505,7 +506,7 @@ export default function SendAllPayslipsPage() {
                           {emp.email}
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-500">
-                          {emp.department} • {emp.designation}
+                          {toDeptValue(emp.department)} • {emp.designation}
                         </p>
                       </div>
                       <Badge

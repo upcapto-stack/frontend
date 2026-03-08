@@ -11,6 +11,7 @@ import {
   Download,
   FileText
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface PayslipData {
   id: string
@@ -366,7 +367,7 @@ export default function PrintAllPayslipsPage() {
         <h3>Employee Information</h3>
         <p><span>Name:</span> ${payslip.employee.name}</p>
         <p><span>Designation:</span> ${payslip.employee.designation}</p>
-        <p><span>Department:</span> ${payslip.employee.department}</p>
+        <p><span>Department:</span> ${toDeptValue(payslip.employee.department)}</p>
         <p><span>Location:</span> ${payslip.employee.location}</p>
         <p><span>Bank Account:</span> ${payslip.employee.bankAccount}</p>
       </div>
@@ -581,7 +582,7 @@ export default function PrintAllPayslipsPage() {
                     <div className="space-y-1 text-sm text-gray-600">
                       <p><span className="font-medium">Name:</span> {payslip.employee.name}</p>
                       <p><span className="font-medium">Designation:</span> {payslip.employee.designation}</p>
-                      <p><span className="font-medium">Department:</span> {payslip.employee.department}</p>
+                      <p><span className="font-medium">Department:</span> {toDeptValue(payslip.employee.department)}</p>
                       <p><span className="font-medium">Location:</span> {payslip.employee.location}</p>
                       <p><span className="font-medium">Bank Account:</span> {payslip.employee.bankAccount}</p>
                     </div>

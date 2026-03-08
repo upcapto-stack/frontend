@@ -58,6 +58,7 @@ import {
   Upload,
   FileUp
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function CompliancePoliciesPage() {
   const router = useRouter()
@@ -290,7 +291,7 @@ export default function CompliancePoliciesPage() {
                 policy.id || 'N/A',
                 policy.name || 'N/A',
                 policy.type || 'N/A',
-                policy.department || 'N/A',
+                toDeptValue(policy.department) || 'N/A',
                 policy.status || 'N/A',
                 policy.effectiveDate || 'N/A',
                 policy.complianceRate || 0
@@ -580,7 +581,7 @@ export default function CompliancePoliciesPage() {
                       <span className="text-slate-600 dark:text-slate-400">{policy.type}</span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="text-slate-600 dark:text-slate-400">{policy.department}</span>
+                      <span className="text-slate-600 dark:text-slate-400">{toDeptValue(policy.department)}</span>
                     </td>
                     <td className="py-3 px-4">
                       <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(policy.status)}`}>

@@ -1,0 +1,15 @@
+
+> crm-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/crm-mfe
+> npx next dev -p 3001
+
+   ▲ Next.js 15.5.3
+   - Local:        http://localhost:3001
+   - Network:      http://192.168.29.147:3001
+   - Experiments (use with caution):
+     · serverActions
+
+ ✓ Starting...
+ ✓ Ready in 1344ms
+   Reload env: .env.local
+   Reload env: .env.local
+[?25h

@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Clock, MapPin, UserCheck, UserX, Loader2, AlertTriangle, CheckCircle } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface Employee {
   id: string
@@ -327,7 +328,7 @@ export default function MarkAttendancePage() {
                         </div>
                         <div className="flex items-center space-x-2">
                           <span className="text-gray-500 dark:text-gray-400">Department:</span>
-                          <span className="font-medium text-gray-900 dark:text-white">{selectedEmployeeData.department}</span>
+                          <span className="font-medium text-gray-900 dark:text-white">{toDeptValue(selectedEmployeeData.department)}</span>
                         </div>
                         {selectedEmployeeData.workLocation && (
                           <div className="flex items-center space-x-2">

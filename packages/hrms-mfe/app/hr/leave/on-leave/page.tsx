@@ -23,6 +23,7 @@ import {
   Clock,
   Loader2
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface OnLeaveEmployee {
   id: string
@@ -80,7 +81,7 @@ export default function HROnLeavePage() {
                 id: item.id || item.requestId || item._id,
                 employee: item.employeeName || item.employee || item.name,
                 employeeId: item.employeeId || item.empId,
-                department: item.department || 'N/A',
+                department: toDeptValue(item.department) || 'N/A',
                 store: item.store,
                 type: item.leaveType || item.type,
                 startDate: fromDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
@@ -244,7 +245,7 @@ export default function HROnLeavePage() {
                             <div className="text-sm text-gray-500 dark:text-gray-400">{emp.employeeId}</div>
                             <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mt-1">
                               <Building2 className="h-3 w-3 mr-1" />
-                              {emp.department}
+                              {toDeptValue(emp.department)}
                             </div>
                           </div>
                         </div>

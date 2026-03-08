@@ -29,6 +29,7 @@ import {
   AlertCircle,
   XCircle
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function HRMSDashboard() {
   // CRITICAL: Always call hooks in the same order (Rules of Hooks)
@@ -1028,7 +1029,7 @@ export default function HRMSDashboard() {
                       {activity.type === 'attendance' && 'Attendance: '}
                       {activity.employee}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{activity.department} • {activity.time}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{toDeptValue(activity.department)} • {activity.time}</p>
                   </div>
                   <span className={`px-1.5 py-0.5 text-xs font-medium rounded-full flex-shrink-0 ${
                     activity.status === 'completed' ? 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400' :

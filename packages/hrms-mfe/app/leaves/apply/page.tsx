@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Calendar, Upload, X, FileText, Phone, Mail, User, Plus, Zap } from 'lucide-react'
 import { handleBackToShell } from '@/lib/navigation-helpers'
-import { apiClient } from '@etelios/shared'
+import { apiClient, useAuthStore } from '@etelios/shared'
+import { toDeptValue } from '@/lib/dept-utils'
 
 /** Backend balance response ko leave type list mein convert (dropdown ke liye) */
 function normalizeBalanceToLeaveTypes(raw: unknown): Array<{ value: string; label: string; available: number }> {
@@ -126,13 +127,23 @@ export default function ApplyLeavePage() {
     return () => { cancelled = true }
   }, [mounted])
 
-  // Fetch employees for Handover To dropdown (same store/office – API se)
+  // Current user's department and employeeId for Handover To (same department colleagues only)
+  const user = useAuthStore((s) => s.user)
+  const userDepartment = user ? toDeptValue((user as Record<string, unknown>).department) : ''
+  const userEmployeeId = user?.employeeId ?? (user as Record<string, unknown>)?.employee_id as string | undefined
+
+  // Fetch employees for Handover To dropdown – same department only (employee view)
   useEffect(() => {
     if (!mounted) return
     let cancelled = false
     setHandoverEmployeesLoading(true)
+    const params: Record<string, string | number> = { limit: 200, page: 1 }
+    if (userDepartment?.trim()) {
+      params.department = userDepartment.trim()
+      params.departmentId = userDepartment.trim()
+    }
     apiClient
-      .get('/api/hr/employees', { params: { limit: 200, page: 1 } })
+      .get('/api/hr/employees', { params })
       .then((res) => {
         if (cancelled) return
         const envelope = (res as { data?: unknown }).data
@@ -146,7 +157,9 @@ export default function ApplyLeavePage() {
           const storeOrOffice = String(emp.storeName ?? emp.store ?? emp.office ?? emp.officeName ?? emp.workLocation ?? '')
           const id = String(emp.employeeId ?? emp.id ?? emp._id ?? name)
           return { id, name: name || 'Unknown', storeOrOffice: storeOrOffice || '–' }
-        }).filter((e) => e.id && e.name !== 'Unknown')
+        })
+          .filter((e) => e.id && e.name !== 'Unknown')
+          .filter((e) => !userEmployeeId || e.id !== userEmployeeId)
         setHandoverEmployees(employees)
       })
       .catch(() => {
@@ -156,7 +169,7 @@ export default function ApplyLeavePage() {
         if (!cancelled) setHandoverEmployeesLoading(false)
       })
     return () => { cancelled = true }
-  }, [mounted])
+  }, [mounted, userDepartment, userEmployeeId])
 
   // Calculate total days when dates change
   useEffect(() => {

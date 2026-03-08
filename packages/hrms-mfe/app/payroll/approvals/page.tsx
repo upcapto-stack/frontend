@@ -25,6 +25,7 @@ import {
   Clock,
   Users
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface PayrollApproval {
   id: string
@@ -538,7 +539,7 @@ export default function PayrollApprovalsPage() {
                               {approval.employeeName}
                             </div>
                             <div className="text-sm text-gray-500 dark:text-gray-400">
-                              {approval.employeeCode} • {approval.department}
+                              {approval.employeeCode} • {toDeptValue(approval.department)}
                             </div>
                           </div>
                         </td>
@@ -607,7 +608,7 @@ export default function PayrollApprovalsPage() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Department</Label>
-                    <p className="text-sm text-gray-900 dark:text-white">{selectedApproval.department}</p>
+                    <p className="text-sm text-gray-900 dark:text-white">{toDeptValue(selectedApproval.department)}</p>
                   </div>
                   <div>
                     <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Period</Label>

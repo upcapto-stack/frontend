@@ -22,6 +22,7 @@ import {
   BarChart3,
   User
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface PerformanceData {
   employeeCode: string
@@ -82,7 +83,7 @@ function PerformancePreviewContent() {
         const performance: PerformanceData = {
           employeeCode: preview.employeeCode,
           employeeName: preview.employeeName,
-          department: preview.department,
+          department: toDeptValue(preview.department),
           month: preview.month,
           year: preview.year,
           period: preview.period,
@@ -226,7 +227,7 @@ function PerformancePreviewContent() {
                   </div>
                   <div>
                     <Label className="text-gray-500 dark:text-gray-400">Department</Label>
-                    <p className="font-medium text-gray-900 dark:text-white">{performanceData.department}</p>
+                    <p className="font-medium text-gray-900 dark:text-white">{toDeptValue(performanceData.department)}</p>
                   </div>
                   <div>
                     <Label className="text-gray-500 dark:text-gray-400">Period</Label>

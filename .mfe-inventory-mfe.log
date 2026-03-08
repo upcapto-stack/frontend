@@ -1,0 +1,15 @@
+
+> inventory-mfe@1.0.0 dev /Users/yuvrajsingh/Documents/hrms-frontend/packages/inventory-mfe
+> npx next dev -p 3003
+
+   ▲ Next.js 15.5.3
+   - Local:        http://localhost:3003
+   - Network:      http://192.168.29.147:3003
+   - Experiments (use with caution):
+     · serverActions
+
+ ✓ Starting...
+ ✓ Ready in 1642ms
+   Reload env: .env.local
+   Reload env: .env.local
+[?25h

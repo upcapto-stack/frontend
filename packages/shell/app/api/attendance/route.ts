@@ -11,49 +11,21 @@ const HR_API_URL = `${BACKEND_API_URL}/hr`
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const employeeId = searchParams.get('employeeId')
+    const employeeId = searchParams.get('employeeId') || searchParams.get('employee_id')
     const date = searchParams.get('date')
-    const startDate = searchParams.get('startDate') || date
-    const endDate = searchParams.get('endDate') || date
+    const dateFrom = searchParams.get('dateFrom')
+    const dateTo = searchParams.get('dateTo')
+    const startDate = searchParams.get('startDate') || dateFrom || date
+    const endDate = searchParams.get('endDate') || dateTo || date
     const month = searchParams.get('month')
     const year = searchParams.get('year')
-
-    // Build query parameters (camelCase; backend may expect employeeId or employee_id)
-    const params = new URLSearchParams()
-    if (employeeId) params.append('employeeId', employeeId)
-    if (date) params.append('date', date)
-    if (startDate) params.append('startDate', startDate)
-    if (endDate) params.append('endDate', endDate)
-    if (month) params.append('month', month)
-    if (year) params.append('year', year)
-    const paramsSnake = new URLSearchParams()
-    if (employeeId) paramsSnake.append('employee_id', employeeId)
-    if (date) paramsSnake.append('date', date)
-    if (startDate) paramsSnake.append('start_date', startDate)
-    if (endDate) paramsSnake.append('end_date', endDate)
-    if (month) paramsSnake.append('month', month)
-    if (year) paramsSnake.append('year', year)
-
-    // Try to fetch attendance from backend API
-    const possibleEndpoints = [
-      `${HR_API_URL}/attendance?${params.toString()}`,
-      `${HR_API_URL}/attendance?${paramsSnake.toString()}`,
-      `${BACKEND_API_URL}/hr/attendance?${params.toString()}`,
-      `${BACKEND_API_URL}/hr/attendance?${paramsSnake.toString()}`,
-      `${API_BASE_URL}/api/hr/attendance?${params.toString()}`,
-      `${BACKEND_API_URL}/attendance?${params.toString()}`,
-      `${BACKEND_API_URL}/attendance?${paramsSnake.toString()}`,
-      `${API_BASE_URL}/api/attendance?${params.toString()}`
-    ]
-
-    let response: Response | null = null
-    const authFromHeader = request.headers.get('authorization')
-    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
-    if (!tenantId && tokenFromCookie) {
+    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+    const authFromHeader = request.headers.get('authorization')
+    const token = tokenFromCookie || (authFromHeader?.startsWith('Bearer ') ? authFromHeader.slice(7) : null)
+    if (!tenantId && token) {
       try {
-        const parts = tokenFromCookie.split('.')
+        const parts = token.split('.')
         if (parts.length === 3) {
           const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
           const p = JSON.parse(raw)
@@ -61,6 +33,41 @@ export async function GET(request: NextRequest) {
         }
       } catch { /* ignore */ }
     }
+    let userId = searchParams.get('userId') || searchParams.get('user_id')
+    if (!userId && token) {
+      try {
+        const parts = token.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw)
+          userId = p?.userId ?? p?.user_id ?? p?.sub ?? null
+        }
+      } catch { /* ignore */ }
+    }
+
+    // Build query parameters (camelCase + snake_case so backend gets date range)
+    const params = new URLSearchParams()
+    if (tenantId) { params.append('tenantId', tenantId); params.append('tenant_id', tenantId) }
+    if (employeeId) { params.append('employeeId', employeeId); params.append('employee_id', employeeId) }
+    if (userId) { params.append('userId', userId); params.append('user_id', userId) }
+    if (date) params.append('date', date)
+    if (startDate) { params.append('startDate', startDate); params.append('start_date', startDate); params.append('from', startDate); params.append('from_date', startDate) }
+    if (endDate) { params.append('endDate', endDate); params.append('end_date', endDate); params.append('to', endDate); params.append('to_date', endDate) }
+    if (month) params.append('month', month)
+    if (year) params.append('year', year)
+    const paramsStr = params.toString()
+
+    // Try to fetch attendance from backend API (params include tenantId, employeeId, userId, startDate, endDate, etc.)
+    const possibleEndpoints = [
+      `${HR_API_URL}/attendance?${paramsStr}`,
+      `${BACKEND_API_URL}/hr/attendance?${paramsStr}`,
+      `${API_BASE_URL}/api/hr/attendance?${paramsStr}`,
+      `${BACKEND_API_URL}/attendance?${paramsStr}`,
+      `${API_BASE_URL}/api/attendance?${paramsStr}`
+    ]
+
+    let response: Response | null = null
+    const authHeader = authFromHeader || (token ? `Bearer ${token}` : '')
 
     let lastError: Error | null = null
 
@@ -81,9 +88,19 @@ export async function GET(request: NextRequest) {
         if (response.ok) {
           const result = await response.json()
           console.log('✅ Successfully fetched attendance from backend endpoint')
+          const data = Array.isArray(result.data) ? result.data : (Array.isArray(result) ? result : result.records ?? result.attendance ?? result.items ?? [])
+          const pagination = result.pagination ?? {
+            page: 1,
+            limit: 50,
+            total: data.length,
+            pages: 1,
+            hasNext: false,
+            hasPrev: false
+          }
           return NextResponse.json({
             success: true,
-            data: result.data || result,
+            data,
+            pagination,
             message: result.message || 'Attendance retrieved successfully'
           })
         }

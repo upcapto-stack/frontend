@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { ArrowLeft, BarChart3, TrendingUp, TrendingDown, Download, Mail, Building, Users, DollarSign, Target, PieChart, Calendar, FileText, Eye, Filter, Gift, CheckCircle, Clock, AlertTriangle, Loader2 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 interface AnalyticsData {
   totalCost: number
@@ -231,7 +232,7 @@ export default function BenefitsAnalyticsPage() {
                   <div key={index} className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <span className="font-medium text-gray-900 dark:text-white w-32">{dept.department}</span>
+                        <span className="font-medium text-gray-900 dark:text-white w-32">{toDeptValue(dept.department)}</span>
                         <Badge variant="outline" className="border-gray-300 dark:border-gray-600">
                           {dept.employees} employees
                         </Badge>

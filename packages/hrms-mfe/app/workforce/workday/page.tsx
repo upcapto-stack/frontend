@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/Modal'
 import { Label } from '@/components/ui/label'
 import { toDisplayTime } from '@etelios/shared'
+import { toDeptValue } from '@/lib/dept-utils'
 import { 
   Calendar, 
   Clock, 
@@ -238,7 +239,7 @@ export default function UnifiedWorkforcePage() {
                           <p className="text-xs text-gray-500 dark:text-gray-400">{employee.employeeId}</p>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{employee.department}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{toDeptValue(employee.department)}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
                         {toDisplayTime(employee.checkIn) || '-'}
                       </td>

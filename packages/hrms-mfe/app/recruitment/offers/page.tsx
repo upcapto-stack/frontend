@@ -53,6 +53,7 @@ import {
   Copy,
   CheckCircle2
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function OfferLettersPage() {
   const [isLoading, setIsLoading] = useState(true)
@@ -188,7 +189,7 @@ export default function OfferLettersPage() {
   const filteredOffers = offers.filter(offer => {
     const matchesSearch = offer.candidateName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          offer.position.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         offer.department.toLowerCase().includes(searchTerm.toLowerCase())
+                         toDeptValue(offer.department).toLowerCase().includes(searchTerm.toLowerCase())
     const matchesStatus = statusFilter === 'all' || offer.status === statusFilter
     
     return matchesSearch && matchesStatus
@@ -276,7 +277,7 @@ export default function OfferLettersPage() {
                           </div>
                           <div>
                             <div className="text-sm font-medium text-slate-900 dark:text-white">{offer.candidateName}</div>
-                            <div className="text-sm text-slate-500 dark:text-slate-400">{offer.department} • {offer.location}</div>
+                            <div className="text-sm text-slate-500 dark:text-slate-400">{toDeptValue(offer.department)} • {offer.location}</div>
                             <div className="text-sm text-slate-500 dark:text-slate-400">{offer.candidateEmail}</div>
                           </div>
                         </div>

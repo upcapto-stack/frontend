@@ -16,6 +16,7 @@ import { ArrowLeft, Users, CheckCircle, XCircle, Clock, AlertTriangle, UserCheck
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { toDeptValue } from '@/lib/dept-utils'
 
 function AttendanceDashboardContent() {
   const searchParams = useSearchParams()
@@ -1292,7 +1293,7 @@ function AttendanceDashboardContent() {
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-sm sm:text-base truncate text-gray-900 dark:text-white">{record.employeeName || record.employee?.name || record.employeeId || 'Unknown'}</p>
                         <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">
-                          {record.department || record.employee?.department || record.employeeId || '—'}
+                          {toDeptValue(record.department ?? record.employee?.department) || record.employeeId || '—'}
                         </p>
                       </div>
                     </div>

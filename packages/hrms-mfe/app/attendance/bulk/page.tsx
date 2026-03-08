@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ArrowLeft, Users, Clock, MapPin, CheckCircle, XCircle, Save, Eye, AlertTriangle, UserCheck, UserX } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function BulkAttendancePage() {
   const [selectedDepartment, setSelectedDepartment] = useState('')
@@ -225,7 +226,7 @@ export default function BulkAttendancePage() {
                             <span className="text-xs text-gray-500">{employee.employeeId || employee.id}</span>
                           </div>
                           <div className="flex items-center space-x-4 text-xs text-gray-500">
-                            <span>{employee.department}</span>
+                            <span>{toDeptValue(employee.department)}</span>
                             <span>{employee.store}</span>
                           </div>
                         </div>

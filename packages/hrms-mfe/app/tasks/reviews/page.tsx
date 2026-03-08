@@ -29,6 +29,7 @@ import {
   Edit,
   ArrowLeft
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
@@ -281,7 +282,7 @@ function JTSPerformanceReviewsContent() {
                           {review.employeeName}
                         </h3>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {review.employeeId} • {review.department} • {review.reviewPeriod}
+                          {review.employeeId} • {toDeptValue(review.department)} • {review.reviewPeriod}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -475,7 +476,7 @@ function JTSPerformanceReviewsContent() {
                   {selectedReview.employeeName} ({selectedReview.employeeId})
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {selectedReview.department} • {selectedReview.reviewPeriod}
+                  {toDeptValue(selectedReview.department)} • {selectedReview.reviewPeriod}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -773,7 +774,7 @@ function JTSPerformanceReviewsContent() {
                           {review.employeeName}
                         </h3>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {review.employeeId} • {review.department} • {review.reviewPeriod}
+                          {review.employeeId} • {toDeptValue(review.department)} • {review.reviewPeriod}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -967,7 +968,7 @@ function JTSPerformanceReviewsContent() {
                   {selectedReview.employeeName} ({selectedReview.employeeId})
                 </p>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {selectedReview.department} • {selectedReview.reviewPeriod}
+                  {toDeptValue(selectedReview.department)} • {selectedReview.reviewPeriod}
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-4">

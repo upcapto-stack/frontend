@@ -89,6 +89,104 @@ export async function GET(
 }
 
 /**
+ * PUT /api/attendance/[id] - Edit attendance record (HR/Admin/Manager only)
+ * Backend expects: notes?, status?, check_in_time?, check_out_time? (ISO strings)
+ * status: 'present' | 'absent' | 'on_leave' | 'holiday' | 'half_day'
+ */
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+    if (!id) {
+      return NextResponse.json(
+        { success: false, error: 'Attendance ID required', message: 'Validation failed' },
+        { status: 400 }
+      )
+    }
+
+    const body = await request.json().catch(() => ({}))
+    const notes = body.notes ?? body.hrComments
+    const status = body.status ?? body.attendanceStatus
+    const check_in_time = body.check_in_time ?? body.checkInTime ?? body.checkIn
+    const check_out_time = body.check_out_time ?? body.checkOutTime ?? body.checkOut
+
+    const backendBody: Record<string, unknown> = {}
+    if (notes !== undefined) backendBody.notes = notes
+    if (status !== undefined) backendBody.status = status
+    if (check_in_time !== undefined) backendBody.check_in_time = check_in_time
+    if (check_out_time !== undefined) backendBody.check_out_time = check_out_time
+
+    const API_BASE_URL = getApiBaseUrl()
+    const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
+
+    const possibleEndpoints = [
+      `${BACKEND_API_URL}/attendance/${id}`,
+      `${HR_API_URL}/attendance/${id}`,
+      `${BACKEND_API_URL}/hr/attendance/${id}`,
+      `${API_BASE_URL}/api/attendance/${id}`,
+      `${API_BASE_URL}/api/hr/attendance/${id}`,
+    ].filter(Boolean)
+
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id')
+
+    for (const url of possibleEndpoints) {
+      try {
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authHeader ? { Authorization: authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+          },
+          body: JSON.stringify(backendBody),
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000),
+        })
+
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}))
+          const record = data?.data ?? data
+          return NextResponse.json({
+            success: true,
+            data: record,
+            message: data?.message ?? 'Attendance record updated successfully',
+          })
+        }
+
+        if (res.status === 400 || res.status === 403 || res.status === 404) {
+          const errData = await res.json().catch(() => ({}))
+          return NextResponse.json(
+            {
+              success: false,
+              error: errData?.error ?? 'Bad request',
+              message: errData?.message ?? (res.status === 403 ? 'You do not have permission to edit this attendance' : 'Update failed'),
+            },
+            { status: res.status }
+          )
+        }
+      } catch {
+        continue
+      }
+    }
+
+    return NextResponse.json(
+      { success: false, error: 'Backend unavailable', message: 'Could not update attendance record' },
+      { status: 503 }
+    )
+  } catch (error) {
+    console.error('[HRMS PUT /api/attendance/[id]]', error)
+    return NextResponse.json(
+      { success: false, error: 'Internal server error', message: 'Failed to update attendance' },
+      { status: 500 }
+    )
+  }
+}
+
+/**
  * DELETE /api/attendance/[id] - Delete attendance record (proxies to backend if supported)
  */
 export async function DELETE(

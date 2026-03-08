@@ -46,6 +46,7 @@ import {
   XCircle as XCircleIcon,
   Clock as ClockIcon
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function CompliancePage() {
   const router = useRouter()
@@ -96,7 +97,7 @@ export default function CompliancePage() {
             .map((a: any, index: number) => ({
               id: `AL-${String(index + 1).padStart(3, '0')}`,
               employee: a.employeeName || 'Unknown',
-              department: a.department || 'N/A',
+              department: toDeptValue(a.department) || 'N/A',
               type: a.policyName || 'Compliance',
               status: a.dueDate && new Date(a.dueDate) < today ? 'Critical' : 'High',
               dueDate: a.dueDate,
@@ -460,7 +461,7 @@ export default function CompliancePage() {
                       <span className="text-slate-900 dark:text-white">{alert.employee}</span>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="text-slate-600 dark:text-slate-400">{alert.department}</span>
+                      <span className="text-slate-600 dark:text-slate-400">{toDeptValue(alert.department)}</span>
                     </td>
                     <td className="py-3 px-4">
                       <span className="text-slate-600 dark:text-slate-400">{alert.type}</span>

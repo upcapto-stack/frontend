@@ -31,6 +31,7 @@ import {
   Filter,
   Search
 } from 'lucide-react'
+import { toDeptValue } from '@/lib/dept-utils'
 
 export default function SendPayslipsPage() {
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
@@ -106,7 +107,7 @@ export default function SendPayslipsPage() {
   const filteredEmployees = employees.filter(emp => {
     const matchesSearch = emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                         emp.email.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesDepartment = departmentFilter === 'all' || emp.department === departmentFilter
+    const matchesDepartment = departmentFilter === 'all' || toDeptValue(emp.department) === departmentFilter
     return matchesSearch && matchesDepartment
   })
 

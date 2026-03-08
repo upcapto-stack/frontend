@@ -1,0 +1,314 @@
+Starting CodeRabbit review in plain text mode...
+
+Connecting to review service
+Setting up
+Analyzing
+Reviewing
+
+============================================================================
+File: .cloudflared/config.yml
+Line: 1 to 3
+Type: potential_issue
+
+Comment:
+Hardcoded user-specific path breaks portability.
+
+The credentials path /Users/yuvrajsingh/.cloudflared/credentials.json is specific to one developer's machine. Other developers will need to modify this file, causing unwanted git changes.
+
+Use a path that works across environments:
+
+
+
+Suggested fix
+
+ tunnel: etelios-dev
+-credentials-file: /Users/yuvrajsingh/.cloudflared/credentials.json
++credentials-file: ~/.cloudflared/credentials.json
+
+
+
+If ~ expansion isn't supported by cloudflared, consider documenting that developers should symlink or copy credentials, or pass the path via environment variable in the startup script.
+
+Prompt for AI Agent:
+In @.cloudflared/config.yml around lines 1 - 3, Replace the hardcoded user-specific credentials-file path with a portable approach: change the credentials-file value to read from an environment variable (e.g., use CLOUDCONFIG_CREDENTIALS or similar) or use a relative path/tilde if cloudflared supports it, and update startup scripts or docs to export that env var or create the expected symlink; look for the credentials-file entry and the tunnel name (etelios-dev) in the config to update the path handling and add documentation/instructions for developers to provide their own credentials via the agreed env var or symlink.
+
+
+
+============================================================================
+File: packages/crm-mfe/next.config.js
+Line: 46 to 47
+Type: potential_issue
+
+Comment:
+Consider using the documented Next.js 15 approach to disable static generation instead.
+
+Setting staticPageGenerationTimeout: 0 is not a documented configuration for disabling static page generation. While it would cause immediate timeouts, the proper approach in Next.js 15 is to use export const dynamic = 'force-dynamic' in page files or route segment config, which is the officially recommended pattern for forcing dynamic rendering.
+
+Prompt for AI Agent:
+In @packages/crm-mfe/next.config.js around lines 46 - 47, Replace the undocumented staticPageGenerationTimeout usage with the documented Next.js 15 pattern: remove or stop relying on staticPageGenerationTimeout and instead add the export const dynamic = 'force-dynamic' in page modules or the appropriate route segment config to force dynamic rendering; update any affected files that reference staticPageGenerationTimeout and ensure pages/components that must be dynamic export the dynamic symbol (export const dynamic = 'force-dynamic') so Next uses the supported mechanism.
+
+
+
+============================================================================
+File: AZURE_TO_AWS_MIGRATION.md
+Line: 21 to 37
+Type: potential_issue
+
+Comment:
+Add essential AWS operational services to the minimal requirements.
+
+The "minimal" AWS services list omits critical infrastructure that is required for production deployments:
+
+1. AWS IAM - Required for:
+   - ECS task execution roles (to pull from ECR)
+   - ECS task roles (for application permissions)
+   - CodeBuild/CodePipeline service roles
+   - Cross-service access policies
+
+2. Amazon CloudWatch Logs - Essential for:
+   - Container stdout/stderr logging
+   - Application debugging and troubleshooting
+   - Not optional for production deployments
+
+3. VPC, Subnets, Security Groups - Required for ECS Fargate (controls network access)
+
+4. AWS Certificate Manager (ACM) - For SSL/TLS certificates if using custom domains with ALB
+
+The statement "Do not add extra monitoring services" should be clarified - CloudWatch is a fundamental AWS service, not an "extra". Consider rephrasing to "Do not add third-party monitoring unless already in use."
+
+
+
+
+📋 Suggested addition to Section B
+
+Add a subsection after the recommendation:
+
+Essential supporting services:
+- IAM roles & policies for ECS tasks, CodeBuild, and service access
+- CloudWatch Logs for container logging (automatically configured with ECS/App Runner)
+- VPC + Security Groups if using ECS Fargate (App Runner handles this automatically)
+- AWS Certificate Manager (ACM) for SSL/TLS certificates with ALB or custom domains
+
+Prompt for AI Agent:
+In @AZURE_TO_AWS_MIGRATION.md around lines 21 - 37, The "REQUIRED AWS SERVICES (MINIMAL)" section omits essential supporting resources; add a new subsection (e.g., under Section B / after the Recommendation) titled "Essential supporting services:" that lists IAM roles & policies (ECS task execution/ task roles, CodeBuild/CodePipeline roles), CloudWatch Logs (container stdout/stderr logging), VPC + Subnets + Security Groups (for ECS Fargate), and AWS Certificate Manager (ACM) for ALB/custom domains; also update the "Do not add:" line (the one starting with "Do not add: EKS, Lambda...") to clarify it means "Do not add third-party monitoring unless already in use" and explicitly treat CloudWatch as required rather than an extra.
+
+
+
+============================================================================
+File: packages/shell/components/layout/AdminSidebar.tsx
+Line: 651 to 684
+Type: potential_issue
+
+Comment:
+Direct localStorage access during render causes SSR hydration mismatches.
+
+The IIFE at line 651 calls localStorage.getItem() during render. In Next.js, this code runs on the server where localStorage is undefined, causing hydration errors or inconsistent UI between server and client.
+
+
+
+🛠️ Proposed fix using state
+
+Move tenant data to state initialized via useEffect:
+
+const [tenantData, setTenantData] = useState({ name: null, logo: null })
+
+useEffect(() => {
+  setTenantData({
+    name: (user as any)?.companyName || localStorage.getItem('tenantCompanyName'),
+    logo: (user as any)?.companyLogo || localStorage.getItem('tenantCompanyLogo')
+  })
+}, [user])
+
+
+Then use tenantData.name and tenantData.logo in the JSX.
+
+Prompt for AI Agent:
+In @packages/shell/components/layout/AdminSidebar.tsx around lines 651 - 684, The render currently reads localStorage directly inside the IIFE (tenantCompany/tenantLogo) causing SSR hydration issues; move this logic into component state by creating state (e.g., tenantData or separate tenantName/tenantLogo) and populate it in a useEffect that runs on the client (depend on user), then replace direct localStorage calls in the JSX with the state variables; update the AdminSidebar JSX image branches to read from the state (tenantData.name, tenantData.logo) and keep the same onError fallbacks.
+
+
+
+============================================================================
+File: packages/shared/src/contexts/TenantContext.tsx
+Line: 348 to 354
+Type: potential_issue
+
+Comment:
+Synchronous localStorage access and redirect during render.
+
+Calling localStorage.getItem and window.location.href = ... directly during render can cause hydration mismatches in SSR/SSG scenarios (Next.js). The redirect also happens before any loading indicator is shown, which may leave users with a blank flash.
+
+Prompt for AI Agent:
+In @packages/shared/src/contexts/TenantContext.tsx around lines 348 - 354, The render currently reads localStorage and mutates window.location directly (in TenantContext component), which causes SSR hydration issues and a sudden blank flash; instead, move the token check and redirect into a client-only effect: inside the TenantContext functional component use useState (e.g., isCheckingAuth) and useEffect to read localStorage.getItem('access_token') on mount, set state while checking, and if missing call client-side navigation (router.replace or window.location.href) from the effect; render a loading placeholder (or null) while isCheckingAuth is true so the component does not perform synchronous client I/O during render and avoids hydration mismatches.
+
+
+
+============================================================================
+File: scripts/setup-cloudflare-tunnel.sh
+Line: 48 to 52
+Type: potential_issue
+
+Comment:
+No validation that cloudflared tunnel login succeeded.
+
+If the login fails or user cancels the browser auth, the script proceeds with "Login successful!" message. Consider validating the login by checking for credentials.
+
+
+
+🛠️ Proposed fix
+
+ cloudflared tunnel login
+ 
++# Verify login succeeded
++if [ ! -f "$HOME/.cloudflared/cert.pem" ]; then
++    echo "❌ Login failed or was cancelled"
++    exit 1
++fi
++
+ echo ""
+ echo "✅ Login successful!"
+
+Prompt for AI Agent:
+In @scripts/setup-cloudflare-tunnel.sh around lines 48 - 52, The script prints "Login successful!" immediately after running the cloudflared command without validating success; update the block that runs "cloudflared tunnel login" to check the command exit status and/or presence of the Cloudflare credential file (e.g., ~/.cloudflared/cert.pem) before echoing success: run "cloudflared tunnel login", then if the command exit code is non‑zero or the expected credential file is missing, print a descriptive error and exit non‑zero; only print the existing echo "" / "✅ Login successful!" / echo "" lines when validation passes.
+
+
+
+============================================================================
+File: packages/shell/components/layout/AdminSidebar.tsx
+Line: 622 to 625
+Type: potential_issue
+
+Comment:
+Incomplete logout - auth tokens not cleared.
+
+handleLogout only removes 'user' from localStorage, but the TenantContext uses 'access_token' and 'user_data'. Leftover tokens could cause authentication state inconsistencies or security issues.
+
+
+
+🔒 Proposed fix
+
+   const handleLogout = () => {
+-    localStorage.removeItem('user')
++    localStorage.removeItem('user')
++    localStorage.removeItem('access_token')
++    localStorage.removeItem('user_data')
++    localStorage.removeItem('tenantCompanyName')
++    localStorage.removeItem('tenantCompanyLogo')
++    sessionStorage.clear() // Clear referrer keys
+     router.push('/auth/login')
+   }
+
+Prompt for AI Agent:
+In @packages/shell/components/layout/AdminSidebar.tsx around lines 622 - 625, The logout handler handleLogout currently only removes 'user' from localStorage; update it to also remove 'access_token' and 'user_data' keys and clear any TenantContext auth state (e.g., call the context's logout/clearAuth method or set auth state to null) before redirecting; ensure router.push('/auth/login') still runs after tokens and context are cleared to avoid leaving stale credentials in storage or memory.
+
+
+
+============================================================================
+File: scripts/setup-cloudflare-tunnel.sh
+Line: 89 to 92
+Type: potential_issue
+
+Comment:
+Error suppression masks all DNS route failures, not just duplicates.
+
+The || echo pattern swallows all errors including network failures, permission issues, or invalid hostnames. Consider checking the specific error or at least logging the actual error message.
+
+
+
+🛠️ Proposed improvement
+
+ for hostname in "${HOSTNAMES[@]}"; do
+     echo "   Creating route: $hostname"
+-    cloudflared tunnel route dns etelios-dev "$hostname" || echo "   ⚠️  Route may already exist"
++    if ! cloudflared tunnel route dns etelios-dev "$hostname" 2>&1; then
++        echo "   ⚠️  Route creation failed (may already exist)"
++    fi
+ done
+
+Prompt for AI Agent:
+In @scripts/setup-cloudflare-tunnel.sh around lines 89 - 92, The loop that runs cloudflared ("for hostname in \"${HOSTNAMES[@]}\"") currently swallows all failures with a blanket "|| echo" which hides real errors; change this to capture the command's stderr and exit code for each cloudflared tunnel route dns etelios-dev "$hostname" call, detect if the stderr or exit code indicates a duplicate-route message and only print a warning in that case, otherwise log the full error output (including stderr) and fail or return a non-zero status so network/permission/invalid-hostname errors aren't ignored.
+
+
+
+============================================================================
+File: packages/shell/components/layout/AdminSidebar.tsx
+Line: 341
+Type: potential_issue
+
+Comment:
+FINANCE_URL is not in scope - this will cause a runtime error.
+
+Line 341 references FINANCE_URL directly in the path template, but FINANCE_URL is a local variable declared inside getMicroserviceUrl function (line 82). This will throw a ReferenceError when rendering the Finance module.
+
+
+
+🐛 Proposed fix
+
+       items: [
+-        { name: 'Financial Dashboard', path: ${FINANCE_URL}/financial, icon: LayoutDashboard },
++        { name: 'Financial Dashboard', path: '/financial', icon: LayoutDashboard },
+
+
+The getMicroserviceUrl function will correctly route /financial to the Finance MFE.
+
+Prompt for AI Agent:
+In @packages/shell/components/layout/AdminSidebar.tsx at line 341, The code references FINANCE_URL out of scope in AdminSidebar.tsx causing a ReferenceError; replace the template path ${FINANCE_URL}/financial with a call to getMicroserviceUrl('/financial') (or getMicroserviceUrl('financial') if other entries use that form) so the sidebar uses the routed URL provided by getMicroserviceUrl; update the menu item entry (the object with name 'Financial Dashboard') to call getMicroserviceUrl instead of using FINANCE_URL directly.
+
+
+
+============================================================================
+File: scripts/start-quick-tunnels.sh
+Line: 117 to 118
+Type: potential_issue
+
+Comment:
+Trap handler may kill unrelated cloudflared processes and leaves temp files.
+
+The pkill -f "cloudflared tunnel" pattern could terminate cloudflared processes from other users or projects on shared systems. Also, PID and URL files in /tmp are not cleaned up on exit.
+
+
+
+🛠️ Proposed fix with scoped cleanup
+
+-trap 'echo ""; echo "🛑 Stopping tunnels..."; pkill -f "cloudflared tunnel"; exit 0' SIGINT SIGTERM
++cleanup() {
++    echo ""
++    echo "🛑 Stopping tunnels..."
++    # Kill only our tracked processes
++    for name in shell crm hrms inventory financial sales admin; do
++        if [ -f "/tmp/cloudflared-$name.pid" ]; then
++            pid=$(cat /tmp/cloudflared-$name.pid)
++            kill "$pid" 2>/dev/null || true
++            rm -f "/tmp/cloudflared-$name.pid" "/tmp/cloudflared-$name.log" "/tmp/cloudflared-$name-url.txt"
++        fi
++    done
++    exit 0
++}
++trap cleanup SIGINT SIGTERM
+
+Prompt for AI Agent:
+In @scripts/start-quick-tunnels.sh around lines 117 - 118, The trap currently uses pkill -f "cloudflared tunnel" which can kill unrelated processes and also doesn't remove temporary PID/URL files; change the shutdown logic to record the specific cloudflared process PID when launching (write to a unique mktemp file or capture $!), then in the trap handler use kill -TERM  (or test ownership of that PID) instead of pkill -f, and always remove the temporary PID/URL files (and the temp file itself) before exiting; update the trap definition and any launch logic that writes PID/URL to reference the captured PID file and perform scoped cleanup of those temp files on SIGINT/SIGTERM.
+
+
+
+============================================================================
+File: AZURE_TO_AWS_MIGRATION.md
+Line: 33
+Type: potential_issue
+
+Comment:
+Remove "per request" from App Runner pricing description.
+
+App Runner pricing is not per-request based—it's purely resource-based. The phrase "pay per request + vCPU/memory" is inaccurate. App Runner charges only for:
+- Provisioned (idle) instances: memory costs
+- Active instances: vCPU + memory costs
+
+Requests indirectly affect cost by triggering instance activation and scaling, but there are no separate per-request fees.
+
+Rephrase line 33 to: "no cluster to manage, pay per vCPU/memory (provisioned and active instances)."
+
+Prompt for AI Agent:
+In @AZURE_TO_AWS_MIGRATION.md at line 33, Update the App Runner pricing phrase on the mentioned line: replace "pay per request + vCPU/memory" with "pay per vCPU/memory (provisioned and active instances)" so the line reads "no cluster to manage, pay per vCPU/memory (provisioned and active instances)"; change the phrase associated with "App Runner" to remove any implication of per-request billing and reflect resource-only billing.
+
+
+
+Review completed ✔
