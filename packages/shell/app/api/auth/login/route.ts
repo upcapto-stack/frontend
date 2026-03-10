@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
+import { getMicroserviceUrlForServer } from '@/lib/microservice-urls'
 
 const API_BASE_URL = getBackendApiBaseUrl()
 const BACKEND_API_URL = getBackendApiUrl()
@@ -187,10 +188,12 @@ export async function POST(request: NextRequest) {
             redirectPath = '/tenant-admin'
             console.log('✅ Admin role detected (', userRole, '), redirecting to:', redirectPath)
           } else if (userRole === 'hr' || userRole === 'hr-head' || userRole === 'hr-manager' || userRole === 'hr-staff') {
-            // For HR roles, redirect to HRMS if configured
-            const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL
+            // For HR roles, redirect to HRMS if configured. Use server helper so redirect stays on custom domain (app.etelios.com), not ALB.
+            const host = request.headers.get('host')
+            const protocol = request.headers.get('x-forwarded-proto') || 'https'
+            const hrmsUrl = getMicroserviceUrlForServer(process.env.NEXT_PUBLIC_HRMS_URL, host, protocol)
             if (hrmsUrl) {
-              redirectPath = `${hrmsUrl}/`
+              redirectPath = `${hrmsUrl.replace(/\/+$/, '')}/`
             } else {
               redirectPath = '/dashboard'
             }

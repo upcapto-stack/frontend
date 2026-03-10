@@ -78,6 +78,24 @@ Resources:
           - Name: NEXT_PUBLIC_ADMIN_URL
             Value: /etelios/frontend/NEXT_PUBLIC_ADMIN_URL
             Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_HRMS_MFE_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_HRMS_MFE_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_CRM_MFE_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_CRM_MFE_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_INVENTORY_MFE_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_INVENTORY_MFE_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_FINANCIAL_MFE_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_FINANCIAL_MFE_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_SALES_MFE_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_SALES_MFE_URL
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_ADMIN_MFE_URL
+            Value: /etelios/frontend/NEXT_PUBLIC_ADMIN_MFE_URL
+            Type: PARAMETER_STORE
           - Name: NEXT_PUBLIC_API_BASE_URL
             Value: 'https://k8s-ingressn-ingressn-3df442ea60-74e6b4f94ffda83f.elb.ap-south-1.amazonaws.com'
             Type: PLAINTEXT

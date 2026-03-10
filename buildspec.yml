@@ -1,14 +1,22 @@
 # AWS CodeBuild buildspec for Etelios frontend (Phase 3)
 # Builds all 7 Docker images and pushes to ECR.
-# Set env vars in CodeBuild project (or from Parameter Store) before running.
+# Env vars come from CodeBuild project → Parameter Store (see infra/codebuild-project.yaml).
 #
-# Required environment variables (build-time NEXT_PUBLIC_* for Next.js):
+# Required (Parameter Store /etelios/frontend/*):
 #   NEXT_PUBLIC_SHELL_URL, NEXT_PUBLIC_CRM_URL, NEXT_PUBLIC_HRMS_URL,
 #   NEXT_PUBLIC_INVENTORY_URL, NEXT_PUBLIC_FINANCIAL_URL, NEXT_PUBLIC_SALES_URL,
 #   NEXT_PUBLIC_ADMIN_URL, NEXT_PUBLIC_API_BASE_URL
-# Optional: NEXT_PUBLIC_WS_URL or NEXT_PUBLIC_WS_SERVER_URL
+#   NEXT_PUBLIC_HRMS_MFE_URL, NEXT_PUBLIC_CRM_MFE_URL, ... (same values as *_URL for path-based setup)
+# Optional: NEXT_PUBLIC_WS_URL
 #
-# ECR: Set AWS_ACCOUNT_ID, AWS_REGION, and ECR repository names below or via env.
+# For single domain (app.etelios.com, no ALB in URL bar) set in Parameter Store:
+#   NEXT_PUBLIC_SHELL_URL=https://app.etelios.com
+#   NEXT_PUBLIC_HRMS_URL=https://app.etelios.com/hrms
+#   NEXT_PUBLIC_CRM_URL=https://app.etelios.com/crm
+#   (same pattern for inventory, financial, sales, admin)
+# Do NOT use http://etelios-frontend-alb-*.elb.amazonaws.com here.
+#
+# ECR: AWS_ACCOUNT_ID, AWS_REGION, ECR_URI_* set in CodeBuild project.
 
 version: 0.2
 
@@ -31,6 +39,12 @@ phases:
         DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_SALES_URL=$NEXT_PUBLIC_SALES_URL"
         DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_ADMIN_URL=$NEXT_PUBLIC_ADMIN_URL"
         DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL"
+        DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_HRMS_MFE_URL=$NEXT_PUBLIC_HRMS_MFE_URL"
+        DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_CRM_MFE_URL=$NEXT_PUBLIC_CRM_MFE_URL"
+        DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_INVENTORY_MFE_URL=$NEXT_PUBLIC_INVENTORY_MFE_URL"
+        DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_FINANCIAL_MFE_URL=$NEXT_PUBLIC_FINANCIAL_MFE_URL"
+        DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_SALES_MFE_URL=$NEXT_PUBLIC_SALES_MFE_URL"
+        DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_ADMIN_MFE_URL=$NEXT_PUBLIC_ADMIN_MFE_URL"
       - echo "Building shell..."
       - docker build -f packages/shell/Dockerfile.prod $DOCKER_BUILD_ARGS -t $ECR_URI_SHELL:$IMAGE_TAG .
       - docker push $ECR_URI_SHELL:$IMAGE_TAG

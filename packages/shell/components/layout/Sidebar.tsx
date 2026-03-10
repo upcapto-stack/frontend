@@ -606,23 +606,28 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   // sessionStorage.setItem('hrms_referrer', dashboardUrl)
                   // sessionStorage.setItem('financial_referrer', dashboardUrl)
                   
-                  // Determine target module from URL
+                  // Determine target module from URL (use get*Url() so resolved custom domain matches)
                   let targetModule: 'hrms' | 'crm' | 'sales' | 'financial' | 'inventory' | 'admin' = 'hrms'
                   try {
                     const urlObj = new URL(item.href)
                     const pathname = urlObj.pathname
-                    
-                    if (urlObj.origin === process.env.NEXT_PUBLIC_HRMS_URL || pathname.startsWith('/employees') || pathname.startsWith('/hr')) {
+                    const hrmsOrigin = getHRMSUrl() ? new URL(getHRMSUrl()).origin : ''
+                    const crmOrigin = getCRMUrl() ? new URL(getCRMUrl()).origin : ''
+                    const salesOrigin = getSalesUrl() ? new URL(getSalesUrl()).origin : ''
+                    const financialOrigin = getFinancialUrl() ? new URL(getFinancialUrl()).origin : ''
+                    const inventoryOrigin = getInventoryUrl() ? new URL(getInventoryUrl()).origin : ''
+                    const adminOrigin = getAdminUrl() ? new URL(getAdminUrl()).origin : ''
+                    if (urlObj.origin === hrmsOrigin || pathname.startsWith('/employees') || pathname.startsWith('/hr')) {
                       targetModule = 'hrms'
-                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_CRM_URL) {
+                    } else if (urlObj.origin === crmOrigin) {
                       targetModule = 'crm'
-                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_SALES_URL) {
+                    } else if (urlObj.origin === salesOrigin) {
                       targetModule = 'sales'
-                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_FINANCIAL_URL) {
+                    } else if (urlObj.origin === financialOrigin) {
                       targetModule = 'financial'
-                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_INVENTORY_URL) {
+                    } else if (urlObj.origin === inventoryOrigin) {
                       targetModule = 'inventory'
-                    } else if (urlObj.origin === process.env.NEXT_PUBLIC_ADMIN_URL) {
+                    } else if (urlObj.origin === adminOrigin) {
                       targetModule = 'admin'
                     }
                   } catch (e) {

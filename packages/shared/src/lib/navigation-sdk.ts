@@ -16,6 +16,9 @@
  * 5. Deep URLs are preserved and recoverable
  */
 
+import type { ModuleType } from '../types/module'
+import { getModuleUrl } from './cross-module-navigation'
+
 // ============================================================================
 // TYPES & INTERFACES
 // ============================================================================
@@ -315,12 +318,13 @@ export class MFENavigator {
   }
   
   /**
-   * Get module base URL from environment
+   * Get module base URL (uses getModuleUrl so ALB → custom domain resolved when on app.etelios.com)
    */
   private getModuleBaseUrl(module: MFEModule): string {
     if (typeof window === 'undefined') return ''
-    
-    const envMap: Record<MFEModule, string | undefined> = {
+    const url = getModuleUrl(module as ModuleType)
+    if (url) return url
+    const envMap: Record<MFEModule, string> = {
       shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
       hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
       crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001',
@@ -329,7 +333,6 @@ export class MFENavigator {
       inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003',
       admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006',
     }
-    
     return envMap[module] || ''
   }
   
@@ -491,10 +494,12 @@ export class ShellNavigationCoordinator {
   }
 
   /**
-   * Get module base URL
+   * Get module base URL (uses getModuleUrl so ALB → custom domain resolved when on app.etelios.com)
    */
   private static getModuleBaseUrl(module: MFEModule): string {
-    const envMap: Record<MFEModule, string | undefined> = {
+    const url = getModuleUrl(module as ModuleType)
+    if (url) return url
+    const envMap: Record<MFEModule, string> = {
       shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
       hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
       crm: process.env.NEXT_PUBLIC_CRM_URL || 'http://localhost:3001',
@@ -503,7 +508,6 @@ export class ShellNavigationCoordinator {
       inventory: process.env.NEXT_PUBLIC_INVENTORY_URL || 'http://localhost:3003',
       admin: process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006',
     }
-    
     return envMap[module] || ''
   }
 }
@@ -524,9 +528,7 @@ export function createMFENavigator(module: MFEModule): MFENavigator {
  */
 export function isShellEnvironment(): boolean {
   if (typeof window === 'undefined') return false
-  
-  const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
-  
+  const shellUrl = getModuleUrl('shell') || process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'
   try {
     const currentOrigin = window.location.origin
     const shellOrigin = new URL(shellUrl).origin
@@ -543,25 +545,19 @@ export function getCurrentModule(): MFEModule | null {
   if (typeof window === 'undefined') return null
   
   const origin = window.location.origin
-  
-  // Check against all known MFE URLs
-  const modules: Array<[MFEModule, string | undefined]> = [
-    ['shell', process.env.NEXT_PUBLIC_SHELL_URL],
-    ['hrms', process.env.NEXT_PUBLIC_HRMS_URL],
-    ['crm', process.env.NEXT_PUBLIC_CRM_URL],
-    ['sales', process.env.NEXT_PUBLIC_SALES_URL],
-    ['financial', process.env.NEXT_PUBLIC_FINANCIAL_URL],
-    ['inventory', process.env.NEXT_PUBLIC_INVENTORY_URL],
-    ['admin', process.env.NEXT_PUBLIC_ADMIN_URL],
-  ]
-  
-  for (const [module, url] of modules) {
+  const modules: MFEModule[] = ['shell', 'hrms', 'crm', 'sales', 'financial', 'inventory', 'admin']
+  for (const module of modules) {
+    const url = getModuleUrl(module as ModuleType) || (module === 'shell' ? process.env.NEXT_PUBLIC_SHELL_URL : undefined) ||
+      (module === 'hrms' ? process.env.NEXT_PUBLIC_HRMS_URL : undefined) ||
+      (module === 'crm' ? process.env.NEXT_PUBLIC_CRM_URL : undefined) ||
+      (module === 'sales' ? process.env.NEXT_PUBLIC_SALES_URL : undefined) ||
+      (module === 'financial' ? process.env.NEXT_PUBLIC_FINANCIAL_URL : undefined) ||
+      (module === 'inventory' ? process.env.NEXT_PUBLIC_INVENTORY_URL : undefined) ||
+      (module === 'admin' ? process.env.NEXT_PUBLIC_ADMIN_URL : undefined)
     if (url) {
       try {
         const moduleOrigin = new URL(url).origin
-        if (origin === moduleOrigin) {
-          return module
-        }
+        if (origin === moduleOrigin) return module
       } catch {
         continue
       }

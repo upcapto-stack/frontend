@@ -25,6 +25,14 @@ import {
   ArrowLeft
 } from 'lucide-react'
 
+const ICON_MAP: Record<string, any> = {
+  plane: Plane,
+  heart: Heart,
+  alert: AlertCircle,
+  gift: Gift,
+  default: Plane
+}
+
 interface LeaveType {
   id: string
   code: string
@@ -37,40 +45,64 @@ interface LeaveType {
   active: boolean
 }
 
-const DEFAULT_LEAVE_TYPES: LeaveType[] = [
-  { id: '1', code: 'EL', name: 'Earned Leave', icon: Plane, annualAllocation: 20, accrual: 'Monthly 1.5/day', carryForward: 30, maxContinuous: 15, active: true },
-  { id: '2', code: 'CL', name: 'Casual Leave', icon: Heart, annualAllocation: 10, accrual: 'Annual Fixed', carryForward: 0, maxContinuous: 5, active: true },
-  { id: '3', code: 'SL', name: 'Sick Leave', icon: AlertCircle, annualAllocation: 10, accrual: 'Annual Fixed', carryForward: 0, maxContinuous: 3, active: true },
-  { id: '4', code: 'CO', name: 'Comp Off', icon: Gift, annualAllocation: 5, accrual: 'Earned', carryForward: 0, maxContinuous: 2, active: true }
-]
+function mapBackendToLeaveType(t: Record<string, unknown>): LeaveType {
+  const code = (t.code ?? t.leave_code ?? '') as string
+  const iconKey = (t.icon ?? code?.toLowerCase()?.slice(0, 1) ?? 'default') as string
+  return {
+    id: String(t.id ?? t._id ?? ''),
+    code: (code || (t.leave_code as string)) ?? '',
+    name: (t.name ?? t.leave_name ?? t.leaveType ?? '') as string,
+    icon: ICON_MAP[iconKey] ?? Plane,
+    annualAllocation: Number(t.annualAllocation ?? t.annual_allocation ?? 0),
+    accrual: (t.accrual as string) ?? 'Annual Fixed',
+    carryForward: Number(t.carryForward ?? t.carry_forward ?? 0),
+    maxContinuous: Number(t.maxContinuous ?? t.max_continuous ?? 0),
+    active: t.active !== false
+  }
+}
 
 export default function LeavePoliciesPage() {
   const router = useRouter()
   const [activeTab, setActiveTab] = useState('types')
-  const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>(DEFAULT_LEAVE_TYPES)
+  const [leaveTypes, setLeaveTypes] = useState<LeaveType[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [debugResponse, setDebugResponse] = useState<unknown>(null)
 
   useEffect(() => {
     let cancelled = false
-    apiClient.get('/api/hr/policies/leave').then((res) => {
-      if (cancelled) return
-      const body = (res as { data?: unknown }).data
-      const data = (body && typeof body === 'object' && (body as any).data != null) ? (body as any).data : body
-      const types = (data as { leaveTypes?: LeaveType[]; leave_types?: unknown[] })?.leaveTypes ?? (data as any)?.leave_types
-      if (Array.isArray(types) && types.length > 0) {
-        setLeaveTypes(types.map((t: any) => ({
-          id: t.id ?? t._id ?? '',
-          code: t.code ?? t.leave_code ?? '',
-          name: t.name ?? t.leave_name ?? t.leaveType ?? '',
-          icon: Plane,
-          annualAllocation: t.annualAllocation ?? t.annual_allocation ?? 0,
-          accrual: t.accrual ?? 'Annual Fixed',
-          carryForward: t.carryForward ?? t.carry_forward ?? 0,
-          maxContinuous: t.maxContinuous ?? t.max_continuous ?? 0,
-          active: t.active !== false
-        })))
-      }
-    }).catch(() => {}).finally(() => { if (!cancelled) setLoading(false) })
+    setError(null)
+    setDebugResponse(null)
+    apiClient
+      .get('/api/hr/policies/leave')
+      .then((res) => {
+        if (cancelled) return
+        const body = (res as { data?: unknown }).data
+        const data = (body && typeof body === 'object' && (body as Record<string, unknown>).data != null)
+          ? (body as Record<string, unknown>).data
+          : body
+        if (process.env.NODE_ENV === 'development' && data !== undefined) {
+          setDebugResponse(data)
+        }
+        const raw = data as Record<string, unknown> | unknown[] | null | undefined
+        let types: unknown[] | undefined
+        if (Array.isArray(raw)) {
+          types = raw
+        } else if (raw && typeof raw === 'object') {
+          types = (raw.leaveTypes ?? raw.leave_types) as unknown[] | undefined
+        }
+        if (Array.isArray(types)) {
+          setLeaveTypes(types.map((t) => mapBackendToLeaveType((t as Record<string, unknown>) ?? {})))
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err?.message ?? 'Failed to load leave policies from backend.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
     return () => { cancelled = true }
   }, [])
 
@@ -141,6 +173,16 @@ export default function LeavePoliciesPage() {
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
+                  {loading ? (
+                    <div className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                      Loading leave policies from backend…
+                    </div>
+                  ) : error ? (
+                    <div className="px-6 py-12 text-center">
+                      <p className="text-red-600 dark:text-red-400 font-medium">{error}</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Ensure backend is running and /api/hr/policies/leave returns leave types.</p>
+                    </div>
+                  ) : (
                   <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead className="bg-gray-50 dark:bg-gray-900/50">
                       <tr>
@@ -154,39 +196,63 @@ export default function LeavePoliciesPage() {
                       </tr>
                     </thead>
                     <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                      {leaveTypes.map((type) => {
-                        const Icon = type.icon
-                        return (
-                          <tr key={type.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                            <td className="px-6 py-4 whitespace-nowrap">
-                              <div className="flex items-center gap-2">
-                                <Icon className="h-5 w-5 text-blue-600" />
-                                <span className="text-sm font-medium text-gray-900 dark:text-white">{type.name}</span>
-                              </div>
-                            </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.code}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.annualAllocation} days</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.accrual}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.carryForward} days</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.maxContinuous} days</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                              <div className="flex items-center justify-end gap-2">
-                                <Button variant="ghost" size="sm" onClick={() => router.push(`/hr/leave/policies/types/${type.id}/edit`)}>
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="sm">
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        )
-                      })}
+                      {leaveTypes.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="px-6 py-8 text-center">
+                            <p className="text-gray-500 dark:text-gray-400 mb-2">
+                              No leave types from backend. Add types via &quot;Add New Leave Type&quot; or configure the backend to return <code className="text-xs bg-gray-100 dark:bg-gray-700 px-1 rounded">leaveTypes</code> from GET /api/hr/policies/leave.
+                            </p>
+                            {process.env.NODE_ENV === 'development' && debugResponse !== null && (
+                              <details className="mt-4 text-left max-w-2xl mx-auto">
+                                <summary className="text-sm font-medium text-blue-600 dark:text-blue-400 cursor-pointer">
+                                  Backend response (debug) — click to see what API returned
+                                </summary>
+                                <pre className="mt-2 p-3 bg-gray-100 dark:bg-gray-900 rounded text-xs overflow-auto max-h-48">
+                                  {JSON.stringify(debugResponse, null, 2)}
+                                </pre>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                  Backend should return <code>leaveTypes</code> or <code>leave_types</code> array, or the route proxy may be failing (check terminal logs).
+                                </p>
+                              </details>
+                            )}
+                          </td>
+                        </tr>
+                      ) : (
+                        leaveTypes.map((type) => {
+                          const Icon = type.icon
+                          return (
+                            <tr key={type.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <div className="flex items-center gap-2">
+                                  <Icon className="h-5 w-5 text-blue-600" />
+                                  <span className="text-sm font-medium text-gray-900 dark:text-white">{type.name}</span>
+                                </div>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.code}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.annualAllocation} days</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.accrual}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.carryForward} days</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{type.maxContinuous} days</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div className="flex items-center justify-end gap-2">
+                                  <Button variant="ghost" size="sm" onClick={() => router.push(`/hr/leave/policies/types/${type.id}/edit`)}>
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button variant="ghost" size="sm">
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                  <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })
+                      )}
                     </tbody>
                   </table>
+                  )}
                 </div>
               </CardContent>
             </Card>

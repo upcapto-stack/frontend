@@ -27,7 +27,26 @@ export function getModuleUrl(module: ModuleType): string {
     shell: process.env.NEXT_PUBLIC_SHELL_URL,
   }
   
-  const moduleUrl = envMap[module]
+  let moduleUrl = envMap[module]
+  
+  // When user is on custom domain (e.g. app.etelios.com) with HTTPS but env has ALB URL,
+  // use current origin + path so navigation stays on custom domain (no ALB in URL bar).
+  if (moduleUrl && (moduleUrl.startsWith('http://') || moduleUrl.startsWith('https://'))) {
+    try {
+      const u = new URL(moduleUrl)
+      const origin = window.location.origin
+      const protocol = window.location.protocol
+      const hostname = window.location.hostname
+      const isAlbHost = u.hostname.includes('elb.amazonaws.com')
+      const isCustomDomain = hostname.includes('etelios.com') || (protocol === 'https:' && !hostname.includes('elb.amazonaws.com') && !hostname.includes('localhost'))
+      if (isAlbHost && isCustomDomain && protocol === 'https:') {
+        const path = u.pathname.replace(/\/$/, '') || ''
+        moduleUrl = path ? (origin + (path.startsWith('/') ? path : '/' + path)).replace(/\/$/, '') || origin : origin
+      }
+    } catch {
+      // keep moduleUrl as-is
+    }
+  }
   
   // If environment variable is not set, log warning and return empty string
   if (!moduleUrl) {

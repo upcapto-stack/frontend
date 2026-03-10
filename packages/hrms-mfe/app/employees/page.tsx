@@ -310,11 +310,11 @@ export default function EmployeeManagementPage() {
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedDepartment, setSelectedDepartment] = useState('')
-  const [selectedStore, setSelectedStore] = useState('')
-  const [selectedStatus, setSelectedStatus] = useState('')
-  const [selectedRole, setSelectedRole] = useState('')
-  const [selectedManager, setSelectedManager] = useState('')
+  const [selectedDepartment, setSelectedDepartment] = useState<string>('dept-0') // index-based for unique Radix keys
+  const [selectedStore, setSelectedStore] = useState<string>('all')
+  const [selectedStatus, setSelectedStatus] = useState<string>('status-0')
+  const [selectedRole, setSelectedRole] = useState<string>('role-0')
+  const [selectedManager, setSelectedManager] = useState<string>('manager-0')
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
   const [bulkActionLoading, setBulkActionLoading] = useState<string | null>(null)
@@ -333,6 +333,28 @@ export default function EmployeeManagementPage() {
   const { departments, stores, managers } = filterOptions
   const [statuses] = useState<string[]>(['All', 'ACTIVE', 'INACTIVE', 'ON_LEAVE', 'TERMINATED']) // Status enum - fixed
   const [roles, setRoles] = useState<string[]>(['All Roles'])
+
+  // Derive filter values for API from index-based selection (Radix uses value as key — must be unique)
+  const storeFilterName =
+    !selectedStore || selectedStore === 'all'
+      ? ''
+      : (stores[parseInt(selectedStore.replace('store-', ''), 10)] ?? '')
+  const departmentFilterName =
+    !selectedDepartment || selectedDepartment === 'dept-0'
+      ? ''
+      : (departments[parseInt(selectedDepartment.replace('dept-', ''), 10)] ?? '')
+  const statusFilterName =
+    !selectedStatus || selectedStatus === 'status-0'
+      ? ''
+      : (statuses[parseInt(selectedStatus.replace('status-', ''), 10)] ?? '')
+  const roleFilterName =
+    !selectedRole || selectedRole === 'role-0'
+      ? ''
+      : (roles[parseInt(selectedRole.replace('role-', ''), 10)] ?? '')
+  const managerFilterName =
+    !selectedManager || selectedManager === 'manager-0'
+      ? ''
+      : (managers[parseInt(selectedManager.replace('manager-', ''), 10)] ?? '')
 
   // Reset actualTotalRecords when filters change
   useEffect(() => {
@@ -355,11 +377,11 @@ export default function EmployeeManagementPage() {
         queryParams.set('page', currentPage.toString())
         queryParams.set('limit', '10')
         if (searchTerm) queryParams.set('search', searchTerm)
-        if (selectedDepartment && selectedDepartment !== 'All Departments') queryParams.set('department', selectedDepartment)
-        if (selectedStatus && selectedStatus !== 'All') queryParams.set('status', selectedStatus)
-        if (selectedStore && selectedStore !== 'All Stores') queryParams.set('store', selectedStore)
-        if (selectedRole && selectedRole !== 'All Roles') queryParams.set('role', selectedRole)
-        if (selectedManager && selectedManager !== 'All Managers') queryParams.set('manager', selectedManager)
+        if (departmentFilterName) queryParams.set('department', departmentFilterName)
+        if (statusFilterName) queryParams.set('status', statusFilterName)
+        if (storeFilterName) queryParams.set('store', storeFilterName)
+        if (roleFilterName) queryParams.set('role', roleFilterName)
+        if (managerFilterName) queryParams.set('manager', managerFilterName)
           const response = await apiClient.get('/api/hr/employees', {
             params: Object.fromEntries(queryParams)
           })
@@ -436,11 +458,11 @@ export default function EmployeeManagementPage() {
                       page: 1, 
                       limit: 1000,
                       ...(searchTerm ? { search: searchTerm } : {}),
-                      ...(selectedDepartment && selectedDepartment !== 'All Departments' ? { department: selectedDepartment } : {}),
-                      ...(selectedStatus && selectedStatus !== 'All' ? { status: selectedStatus } : {}),
-                      ...(selectedStore && selectedStore !== 'All Stores' ? { store: selectedStore } : {}),
-                      ...(selectedRole && selectedRole !== 'All Roles' ? { role: selectedRole } : {}),
-                      ...(selectedManager && selectedManager !== 'All Managers' ? { manager: selectedManager } : {})
+                      ...(departmentFilterName ? { department: departmentFilterName } : {}),
+                      ...(statusFilterName ? { status: statusFilterName } : {}),
+                      ...(storeFilterName ? { store: storeFilterName } : {}),
+                      ...(roleFilterName ? { role: roleFilterName } : {}),
+                      ...(managerFilterName ? { manager: managerFilterName } : {})
                     }
                   })
                   
@@ -514,11 +536,11 @@ export default function EmployeeManagementPage() {
                     page: 1, 
                     limit: 1000, // Request large limit to get all employees
                     ...(searchTerm ? { search: searchTerm } : {}),
-                    ...(selectedDepartment && selectedDepartment !== 'All Departments' ? { department: selectedDepartment } : {}),
-                    ...(selectedStatus && selectedStatus !== 'All' ? { status: selectedStatus } : {}),
-                    ...(selectedStore && selectedStore !== 'All Stores' ? { store: selectedStore } : {}),
-                    ...(selectedRole && selectedRole !== 'All Roles' ? { role: selectedRole } : {}),
-                    ...(selectedManager && selectedManager !== 'All Managers' ? { manager: selectedManager } : {})
+                    ...(departmentFilterName ? { department: departmentFilterName } : {}),
+                    ...(statusFilterName ? { status: statusFilterName } : {}),
+                    ...(storeFilterName ? { store: storeFilterName } : {}),
+                    ...(roleFilterName ? { role: roleFilterName } : {}),
+                    ...(managerFilterName ? { manager: managerFilterName } : {})
                   }
                 })
                 
@@ -677,11 +699,11 @@ export default function EmployeeManagementPage() {
         queryParams.set('page', currentPage.toString())
         queryParams.set('limit', '10')
         if (searchTerm) queryParams.set('search', searchTerm)
-        if (selectedDepartment && selectedDepartment !== 'All Departments') queryParams.set('department', selectedDepartment)
-        if (selectedStatus && selectedStatus !== 'All') queryParams.set('status', selectedStatus)
-        if (selectedStore && selectedStore !== 'All Stores') queryParams.set('store', selectedStore)
-        if (selectedRole && selectedRole !== 'All Roles') queryParams.set('role', selectedRole)
-        if (selectedManager && selectedManager !== 'All Managers') queryParams.set('manager', selectedManager)
+        if (departmentFilterName) queryParams.set('department', departmentFilterName)
+        if (statusFilterName) queryParams.set('status', statusFilterName)
+        if (storeFilterName) queryParams.set('store', storeFilterName)
+        if (roleFilterName) queryParams.set('role', roleFilterName)
+        if (managerFilterName) queryParams.set('manager', managerFilterName)
         
         const refreshResponse = await apiClient.get('/api/hr/employees', {
           params: Object.fromEntries(queryParams)
@@ -726,11 +748,11 @@ export default function EmployeeManagementPage() {
         queryParams.set('page', currentPage.toString())
         queryParams.set('limit', '10')
         if (searchTerm) queryParams.set('search', searchTerm)
-        if (selectedDepartment && selectedDepartment !== 'All Departments') queryParams.set('department', selectedDepartment)
-        if (selectedStatus && selectedStatus !== 'All') queryParams.set('status', selectedStatus)
-        if (selectedStore && selectedStore !== 'All Stores') queryParams.set('store', selectedStore)
-        if (selectedRole && selectedRole !== 'All Roles') queryParams.set('role', selectedRole)
-        if (selectedManager && selectedManager !== 'All Managers') queryParams.set('manager', selectedManager)
+        if (departmentFilterName) queryParams.set('department', departmentFilterName)
+        if (statusFilterName) queryParams.set('status', statusFilterName)
+        if (storeFilterName) queryParams.set('store', storeFilterName)
+        if (roleFilterName) queryParams.set('role', roleFilterName)
+        if (managerFilterName) queryParams.set('manager', managerFilterName)
         
         const refreshResponse = await apiClient.get('/api/hr/employees', {
           params: Object.fromEntries(queryParams)
@@ -772,9 +794,9 @@ export default function EmployeeManagementPage() {
           employeeIds: selectedEmployees,
           format: 'csv',
           filters: {
-            department: selectedDepartment !== 'All Departments' ? selectedDepartment : undefined,
-            status: selectedStatus !== 'All' ? selectedStatus : undefined,
-            store: selectedStore !== 'All Stores' ? selectedStore : undefined,
+            department: departmentFilterName || undefined,
+            status: statusFilterName || undefined,
+            store: storeFilterName || undefined,
           }
         }),
         credentials: 'include',
@@ -1082,8 +1104,8 @@ export default function EmployeeManagementPage() {
                       <SelectValue placeholder="All Departments" />
                     </SelectTrigger>
                     <SelectContent>
-                      {departments.map((dept) => (
-                        <SelectItem key={dept} value={dept}>
+                      {departments.map((dept, i) => (
+                        <SelectItem key={`dept-${i}`} value={`dept-${i}`}>
                           {dept}
                         </SelectItem>
                       ))}
@@ -1097,11 +1119,18 @@ export default function EmployeeManagementPage() {
                       <SelectValue placeholder="All Stores" />
                     </SelectTrigger>
                     <SelectContent>
-                      {stores.map((store) => (
-                        <SelectItem key={store} value={store}>
-                          {store}
-                        </SelectItem>
-                      ))}
+                      <SelectItem key="store-all" value="all">
+                        All Stores
+                      </SelectItem>
+                      {stores.map((store, i) => {
+                        const isDuplicate = stores.indexOf(store) !== i
+                        const label = isDuplicate ? `${store} (${i + 1})` : store
+                        return (
+                          <SelectItem key={`store-${i}`} value={`store-${i}`}>
+                            {label}
+                          </SelectItem>
+                        )
+                      })}
                     </SelectContent>
                   </Select>
                 </div>
@@ -1112,8 +1141,8 @@ export default function EmployeeManagementPage() {
                       <SelectValue placeholder="All" />
                     </SelectTrigger>
                     <SelectContent>
-                      {statuses.map((status) => (
-                        <SelectItem key={status} value={status}>
+                      {statuses.map((status, i) => (
+                        <SelectItem key={`status-${i}`} value={`status-${i}`}>
                           {status}
                         </SelectItem>
                       ))}
@@ -1131,8 +1160,8 @@ export default function EmployeeManagementPage() {
                       <SelectValue placeholder="All Roles" />
                     </SelectTrigger>
                     <SelectContent>
-                      {roles.map((role) => (
-                        <SelectItem key={role} value={role}>
+                      {roles.map((role, i) => (
+                        <SelectItem key={`role-${i}`} value={`role-${i}`}>
                           {role}
                         </SelectItem>
                       ))}
@@ -1146,8 +1175,8 @@ export default function EmployeeManagementPage() {
                       <SelectValue placeholder="All Managers" />
                     </SelectTrigger>
                     <SelectContent>
-                      {managers.map((manager) => (
-                        <SelectItem key={manager} value={manager}>
+                      {managers.map((manager, i) => (
+                        <SelectItem key={`manager-${i}`} value={`manager-${i}`}>
                           {manager}
                         </SelectItem>
                       ))}

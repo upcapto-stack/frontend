@@ -48,9 +48,23 @@ export function getMicroserviceUrl(
       
       // Handle full URLs (http:// or https://)
       if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
-        // Prevent duplicate path segments (e.g. .../hrms/hrms → .../hrms)
         try {
           const u = new URL(trimmedUrl)
+          // When user is on custom domain (e.g. aap.etelios.com) with HTTPS but env has ALB URL,
+          // use current origin + path so redirect stays on custom domain + SSL (no ALB in URL bar).
+          if (typeof window !== 'undefined') {
+            const origin = window.location.origin
+            const protocol = window.location.protocol
+            const hostname = window.location.hostname
+            const isAlbHost = u.hostname.includes('elb.amazonaws.com')
+            const isCustomDomain = hostname.includes('etelios.com') || (protocol === 'https:' && !hostname.includes('elb.amazonaws.com') && !hostname.includes('localhost'))
+            if (isAlbHost && isCustomDomain && protocol === 'https:') {
+              const pathname = u.pathname.replace(/\/$/, '') || ''
+              const path = pathname ? (pathname.startsWith('/') ? pathname : '/' + pathname) : ''
+              return (origin + path).replace(/\/$/, '') || origin
+            }
+          }
+          // Prevent duplicate path segments (e.g. .../hrms/hrms → .../hrms)
           const segments = u.pathname.replace(/\/$/, '').split('/').filter(Boolean)
           const deduped: string[] = []
           for (const seg of segments) {
@@ -123,6 +137,37 @@ export function getMicroserviceUrl(
     }
     return ''
   }
+}
+
+/**
+ * Server-side: get redirect URL for a microservice when request is from custom domain.
+ * Use in API routes (e.g. login redirect) so redirect stays on https://app.etelios.com, not ALB.
+ * @param envVar - e.g. process.env.NEXT_PUBLIC_HRMS_URL
+ * @param host - request.headers.get('host') (e.g. app.etelios.com)
+ * @param protocol - request.headers.get('x-forwarded-proto') || 'https'
+ */
+export function getMicroserviceUrlForServer(
+  envVar: string | undefined,
+  host: string | null,
+  protocol: string | null
+): string {
+  if (!envVar?.trim() || !host) return envVar?.trim() || ''
+  const trimmed = envVar.trim()
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) return trimmed
+  try {
+    const u = new URL(trimmed)
+    const isAlbHost = u.hostname.includes('elb.amazonaws.com')
+    const isCustomDomain = host.includes('etelios.com') || (protocol === 'https' && !host.includes('elb.amazonaws.com') && !host.includes('localhost'))
+    if (isAlbHost && isCustomDomain && protocol) {
+      const path = u.pathname.replace(/\/$/, '') || ''
+      const base = (protocol === 'https' ? 'https' : 'http') + '://' + host
+      const pathPart = path.startsWith('/') ? path : '/' + path
+      return path ? (base + pathPart).replace(/\/$/, '') || base : base
+    }
+  } catch {
+    // ignore
+  }
+  return trimmed
 }
 
 /**

@@ -50,6 +50,19 @@ export function getCurrentEmployeeName(): string {
   return user.name || (user as any).fullName || (user as any).employeeName || 'Unknown'
 }
 
+const GENERIC_NAMES = ['Admin User', 'User', '']
+
+/**
+ * Get display name for header/sidebar: real name, or email if name is generic placeholder.
+ * Avoids showing hardcoded "Admin User" when backend sends that as default.
+ */
+export function getDisplayName(user: { name?: string; email?: string; fullName?: string; employeeName?: string } | null): string {
+  if (!user) return 'User'
+  const raw = (user.name || (user as any).fullName || (user as any).employeeName || '').trim()
+  if (raw && !GENERIC_NAMES.includes(raw)) return raw
+  return user.email?.trim() || 'User'
+}
+
 /**
  * Get current user ID from Zustand store
  * Replaces: localStorage.getItem('user') then parsing for id

@@ -113,7 +113,7 @@ const publicRoutes = [
 function getShellLoginUrlSafe(request: NextRequest): string {
   try {
     const { getShellLoginUrl } = require('@etelios/shared/lib/auth-redirect')
-    return getShellLoginUrl(request.url)
+    return getShellLoginUrl(request.url, request.url)
   } catch (error) {
     console.error('❌ Error getting Shell login URL:', error)
     const shellBase = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000'

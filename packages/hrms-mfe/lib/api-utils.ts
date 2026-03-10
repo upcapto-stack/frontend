@@ -314,14 +314,12 @@ export async function safeFetch<T = any>(
         localStorage.removeItem('userData')
         localStorage.removeItem('refresh_token')
         
-        // Clear Zustand auth store if available
+        // Clear Zustand auth store if available (use logout; setAuth expects valid user)
         try {
           const { useAuthStore } = require('@etelios/shared/stores')
           const store = useAuthStore.getState()
-          if (store.clearAuth) {
-            store.clearAuth()
-          } else if (store.setAuth) {
-            store.setAuth(null, null, null)
+          if (typeof store.logout === 'function') {
+            store.logout()
           }
         } catch (e) {
           // Auth store not available, continue

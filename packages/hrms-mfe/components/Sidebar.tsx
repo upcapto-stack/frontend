@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useAuthStore } from '@etelios/shared'
+import { getDisplayName } from '@/lib/auth-helpers'
 import { 
   Home,
   Users,
@@ -42,7 +44,11 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
+  const { user } = useAuthStore()
   const [expandedSections, setExpandedSections] = useState<string[]>([])
+
+  const displayName = getDisplayName(user ?? null)
+  const displayEmail = user?.email || ''
 
   const navigationItems = [
     {
@@ -386,14 +392,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className="p-3 border-t border-gray-200 dark:border-gray-700">
             <div className="flex items-center space-x-2">
               <div className="w-6 h-6 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center">
-                <span className="text-white text-xs font-medium">A</span>
+                <span className="text-white text-xs font-medium">
+                  {(displayName || 'U').charAt(0).toUpperCase()}
+                </span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-gray-900 dark:text-white truncate">
-                  Admin User
+                  {displayName}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                  admin@company.com
+                  {displayEmail || '—'}
                 </p>
               </div>
             </div>

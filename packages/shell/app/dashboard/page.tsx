@@ -73,6 +73,14 @@ const LeaveBalanceWidget = dynamic(() => import('@/widgets/LeaveBalanceWidget'),
 const TodayTasksWidget = dynamic(() => import('@/widgets/TodayTasksWidget'), { ssr: false })
 const NotificationsWidget = dynamic(() => import('@/widgets/NotificationsWidget'), { ssr: false })
 
+/** Today's date in user's local timezone (YYYY-MM-DD). Use this instead of toISOString().split('T')[0] which is UTC. */
+function getLocalDateString(d: Date = new Date()): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
 // API Functions
 const fetchAttendanceStats = async (employeeId: string) => {
   const result = await workforceApi.getAttendanceStats(employeeId)
@@ -100,7 +108,7 @@ const fetchPerformance = async (employeeId: string) => {
 }
 
 const fetchRoster = async (employeeId: string) => {
-  const today = new Date().toISOString().split('T')[0]
+  const today = getLocalDateString()
   const result = await workforceApi.getRoster(employeeId, today)
   const empty = { today: { shiftStart: null, shiftEnd: null, storeName: 'Not Assigned' }, upcoming: [] }
   if (!result.success) return empty
@@ -155,7 +163,7 @@ const fetchPayroll = async (employeeId: string) => {
 }
 
 const fetchTimeTracking = async (employeeId: string) => {
-  const today = new Date().toISOString().split('T')[0]
+  const today = getLocalDateString()
   const result = await workforceApi.getTimeEntries(employeeId, today)
   if (result.success) return result.data || []
   return []
@@ -468,7 +476,7 @@ export default function DashboardPage() {
   // 1) GET /api/attendance/today?employeeId=&date= — primary (shell → backend .../attendance/today)
   // 2) GET /api/attendance?employeeId=&date= — fallback list when today returns null
   const queryClient = useQueryClient()
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], [])
+  const todayStr = useMemo(() => getLocalDateString(), [])
   const ATTENDANCE_STATUS_QUERY_KEY = ['attendanceStatus', employeeId, todayStr] as const
   const {
     data: todayAttendanceData,
@@ -677,7 +685,7 @@ export default function DashboardPage() {
     const rawOut = todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut
     const outStr = rawOut ? (typeof rawOut === 'object' ? rawOut?.time : rawOut) : null
     try {
-      const today = new Date().toISOString().split('T')[0]
+      const today = getLocalDateString()
       const checkInDate = new Date(inStr.includes('T') ? inStr : `${today}T${inStr}`)
       if (Number.isNaN(checkInDate.getTime())) return 0
       const endDate = outStr
@@ -1175,7 +1183,7 @@ export default function DashboardPage() {
                 className="px-4 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-lg"
                 asChild
               >
-                <Link href={buildMicroserviceUrl(HRMS_URL, '/leaves/apply')}>
+                <Link href={isAuthenticated ? buildMicroserviceUrlWithToken(HRMS_URL, '/leaves/apply') : buildMicroserviceUrl(HRMS_URL, '/leaves/apply')}>
                   <Calendar className="h-4 w-4 mr-2" />
                   Apply Leave
                 </Link>
@@ -1441,7 +1449,7 @@ export default function DashboardPage() {
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
               >
-                <Link href={buildMicroserviceUrl(HRMS_URL, '/roster?view=employee')}>
+                <Link href={isAuthenticated ? buildMicroserviceUrlWithToken(HRMS_URL, '/roster?view=employee') : buildMicroserviceUrl(HRMS_URL, '/roster?view=employee')}>
                   View Monthly Roster
                 </Link>
               </Button>
@@ -1465,7 +1473,7 @@ export default function DashboardPage() {
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
               >
-                <Link href={buildMicroserviceUrl(HRMS_URL, '/tasks?view=employee')}>
+                <Link href={isAuthenticated ? buildMicroserviceUrlWithToken(HRMS_URL, '/tasks?view=employee') : buildMicroserviceUrl(HRMS_URL, '/tasks?view=employee')}>
                   Open Tasks
                 </Link>
               </Button>
@@ -1484,7 +1492,7 @@ export default function DashboardPage() {
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
               >
-                <Link href={buildMicroserviceUrl(HRMS_URL, '/payroll/payslips?view=employee')}>
+                <Link href={isAuthenticated ? buildMicroserviceUrlWithToken(HRMS_URL, '/payroll/payslips?view=employee') : buildMicroserviceUrl(HRMS_URL, '/payroll/payslips?view=employee')}>
                   View Payslips
                 </Link>
               </Button>
@@ -1509,7 +1517,7 @@ export default function DashboardPage() {
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
                 asChild
               >
-                <Link href={buildMicroserviceUrl(HRMS_URL, '/hr/documents?view=employee')}>
+                <Link href={isAuthenticated ? buildMicroserviceUrlWithToken(HRMS_URL, '/hr/documents?view=employee') : buildMicroserviceUrl(HRMS_URL, '/hr/documents?view=employee')}>
                   Open Documents
                 </Link>
               </Button>

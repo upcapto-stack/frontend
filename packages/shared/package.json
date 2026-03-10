@@ -39,7 +39,8 @@
     "./config/rate-limit-config": "./src/config/rate-limit-config.ts",
     "./config/cache-config": "./src/config/cache-config.ts",
     "./contexts/TenantContext": "./src/contexts/TenantContext.tsx",
-    "./lib/tenant-resolver": "./src/lib/tenant-resolver.ts"
+    "./lib/tenant-resolver": "./src/lib/tenant-resolver.ts",
+    "./lib/format-attendance": "./src/lib/format-attendance.ts"
   },
   "scripts": {
     "dev": "npx tsc --watch",

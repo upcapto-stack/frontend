@@ -34,7 +34,8 @@ resources:
   - repo: self
 
 variables:
-  # Variable group for build-time environment variables
+  # Variable group for build-time environment variables (NEXT_PUBLIC_SHELL_URL, NEXT_PUBLIC_HRMS_URL, etc.)
+  # For single domain (app.etelios.com, no ALB in URL bar): set in group to https://app.etelios.com and https://app.etelios.com/hrms, /crm, etc. See docs/PRODUCTION_DOMAIN_AND_ALB_FIX.md
   - group: frontend-build-variables-prod
   # Container registry service connection (Docker Registry type) - for building and pushing images
   - name: dockerRegistryServiceConnection
@@ -162,6 +163,12 @@ stages:
           --build-arg NEXT_PUBLIC_SALES_URL=$(NEXT_PUBLIC_SALES_URL)
           --build-arg NEXT_PUBLIC_ADMIN_URL=$(NEXT_PUBLIC_ADMIN_URL)
           --build-arg NEXT_PUBLIC_SHELL_URL=$(NEXT_PUBLIC_SHELL_URL)
+          --build-arg NEXT_PUBLIC_HRMS_MFE_URL=$(NEXT_PUBLIC_HRMS_MFE_URL)
+          --build-arg NEXT_PUBLIC_CRM_MFE_URL=$(NEXT_PUBLIC_CRM_MFE_URL)
+          --build-arg NEXT_PUBLIC_INVENTORY_MFE_URL=$(NEXT_PUBLIC_INVENTORY_MFE_URL)
+          --build-arg NEXT_PUBLIC_FINANCIAL_MFE_URL=$(NEXT_PUBLIC_FINANCIAL_MFE_URL)
+          --build-arg NEXT_PUBLIC_SALES_MFE_URL=$(NEXT_PUBLIC_SALES_MFE_URL)
+          --build-arg NEXT_PUBLIC_ADMIN_MFE_URL=$(NEXT_PUBLIC_ADMIN_MFE_URL)
           --build-arg BUILD_ID=$(Build.BuildId)
           --build-arg BUILD_NUMBER=$(Build.BuildId)
           --no-cache=false

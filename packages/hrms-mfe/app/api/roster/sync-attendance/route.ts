@@ -14,19 +14,24 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get roster for the date
+    // Get roster for the date (GET /api/roster expects startDate & endDate, not date)
     const rosterResult = await safeFetch(
-      `/api/roster?date=${date}${employeeId ? `&employeeId=${employeeId}` : ''}`
+      `/api/roster?startDate=${date}&endDate=${date}${employeeId ? `&employeeId=${employeeId}` : ''}`
     )
 
-    if (!rosterResult.success || !rosterResult.data?.roster) {
+    // GET /api/roster returns { success: true, data: rosterArray }; backend may use data.roster
+    const rosterEntries = Array.isArray(rosterResult.data)
+      ? rosterResult.data
+      : Array.isArray(rosterResult.data?.roster)
+        ? rosterResult.data.roster
+        : []
+
+    if (!rosterResult.success || rosterEntries.length === 0) {
       return NextResponse.json(
         { success: false, error: 'No roster found for the specified date' },
         { status: 404 }
       )
     }
-
-    const rosterEntries = rosterResult.data.roster
     const syncResults = []
 
     // Sync each roster entry with attendance

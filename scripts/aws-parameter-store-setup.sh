@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Phase 2.3: Create SSM Parameter Store parameters for frontend build env.
-# Reads env.example.frontend-build; creates /etelios/frontend/<KEY> for each.
+# Reads env file; creates /etelios/frontend/<KEY> for each.
 # Run from repo root. Requires ssm:PutParameter permission.
 # Empty values are stored as "https://placeholder" — update in Console later.
+#
+# For app.etelios.com single-domain (no ALB in URL bar):
+#   ENV_FILE=env.example.frontend-build.aws ./scripts/aws-parameter-store-setup.sh
 
 set -e
 cd "$(dirname "$0")/.."

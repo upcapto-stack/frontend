@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { getHRMSUrl, getAdminUrl } from '@/lib/microservice-urls'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -118,7 +119,7 @@ export function LoginForm() {
           } catch (e) {
             console.error('Failed to store user data:', e)
           }
-          const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL
+          const hrmsUrl = getHRMSUrl()
           if (hrmsUrl) {
             try {
               transferTokenToMFE(accessToken, hrmsUrl, user, refreshToken || '')
@@ -149,8 +150,8 @@ export function LoginForm() {
 
         const userRole = user?.role?.toLowerCase()
         if (userRole === 'superadmin' || userRole === 'super-admin') {
-          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3006'
-          const superAdminUrl = `${adminMfeUrl}/super-admin`
+          const adminMfeUrl = getAdminUrl() || 'http://localhost:3006'
+          const superAdminUrl = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
           try {
             localStorage.setItem('user_data', JSON.stringify(user))
             localStorage.setItem('userData', JSON.stringify(user))
@@ -174,7 +175,7 @@ export function LoginForm() {
           if (redirectUrlObj.origin !== currentOrigin) shouldPassToken = true
         } catch {}
         
-        const hrmsUrl = process.env.NEXT_PUBLIC_HRMS_URL
+        const hrmsUrl = getHRMSUrl()
         if (hrmsUrl && !shouldPassToken) {
           try {
             const hrmsUrlObj = new URL(hrmsUrl)

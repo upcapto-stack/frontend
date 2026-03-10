@@ -26,6 +26,43 @@ import {
 } from '../lib/tenant-resolver'
 import { redirectToShellLogin } from '../lib/auth-redirect'
 
+/** Try to refresh access token; returns true if new token was set. */
+async function tryRefreshAccessToken(): Promise<boolean> {
+  if (typeof window === 'undefined') return false
+  const refreshTokenValue =
+    localStorage.getItem('refresh_token') ||
+    (() => {
+      try {
+        return require('@etelios/shared/stores').useAuthStore.getState().refreshToken
+      } catch {
+        return null
+      }
+    })()
+  if (!refreshTokenValue || refreshTokenValue.length < 20 || refreshTokenValue.includes('mock')) return false
+  try {
+    const apiBase = (window as Window & { __BASE_PATH__?: string }).__BASE_PATH__ || ''
+    const res = await fetch(`${apiBase}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ refreshToken: refreshTokenValue }),
+    })
+    if (!res.ok) return false
+    const data = await res.json()
+    const accessToken = data.accessToken ?? data.data?.accessToken ?? data.data?.access_token
+    if (!accessToken || accessToken.length < 20) return false
+    localStorage.setItem('access_token', accessToken)
+    try {
+      const store = require('@etelios/shared/stores').useAuthStore.getState()
+      if (store.setToken) store.setToken(accessToken)
+      else if (store.user && store.setAuth) store.setAuth(store.user, accessToken, refreshTokenValue)
+    } catch (_) { /* ignore */ }
+    return true
+  } catch (_) {
+    return false
+  }
+}
+
 interface TenantContextValue {
   tenantInfo: TenantInfo | null
   isLoading: boolean
@@ -48,8 +85,27 @@ export function TenantProvider({
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<TenantResolverError | null>(null)
   const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false)
+  const [hasMounted, setHasMounted] = useState(false)
   const lastTokenRef = useRef<string | null>(null)
   const lastTenantIdRef = useRef<string | null>(null)
+
+  // Defer until after first paint (double rAF) so server and initial client render
+  // both output the same tree (children), avoiding hydration mismatch with loading/error UI.
+  // Single rAF can still run before hydration in some Next.js/streaming cases; double rAF is safer.
+  useEffect(() => {
+    let cancelled = false
+    let id2: number | null = null
+    const id1 = requestAnimationFrame(() => {
+      id2 = requestAnimationFrame(() => {
+        if (!cancelled) setHasMounted(true)
+      })
+    })
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(id1)
+      if (id2 != null) cancelAnimationFrame(id2)
+    }
+  }, [])
 
   /**
    * Check if current route is public (doesn't require tenant)
@@ -241,11 +297,16 @@ export function TenantProvider({
             window.location.reload()
           }
         } catch (err) {
-          if (err instanceof TenantResolverError) {
-            if (err.code === TenantResolutionError.TOKEN_EXPIRED) {
-              console.warn('[TenantContext] Token expired - forcing logout')
-              redirectToShellLogin()
-            }
+          if (err instanceof TenantResolverError && err.code === TenantResolutionError.TOKEN_EXPIRED) {
+            // Token expired: try refresh first so idle users don't get logged out
+            tryRefreshAccessToken().then((refreshed) => {
+              if (refreshed) {
+                resolveTenant()
+              } else {
+                console.warn('[TenantContext] Token expired and refresh failed - redirecting to login')
+                redirectToShellLogin()
+              }
+            })
           }
         }
       }
@@ -298,15 +359,8 @@ export function TenantProvider({
   /**
    * Single return path to avoid "Rendered fewer hooks than expected".
    * Always return Provider; decide content inside.
+   * Hydration fix: only branch on loading/error after hasMounted so server and first client paint both render children.
    */
-  const isAuthPage =
-    typeof window !== 'undefined' &&
-    (window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth')
-  const isPublicRoutePage =
-    typeof window !== 'undefined' &&
-    (window.location.pathname === '/' || window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth')
-
-  let content: React.ReactNode = children
   const providerValue = useMemo<TenantContextValue>(
     () => ({
       tenantInfo,
@@ -317,74 +371,86 @@ export function TenantProvider({
     [tenantInfo, isLoading, error, resolveTenant]
   )
 
-  if (error) {
-    if (isAuthPage) {
-      content = children
-    } else if (error.code === TenantResolutionError.MISSING_TOKEN) {
-      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
-        redirectToShellLogin()
+  let content: React.ReactNode = children
+
+  if (!hasMounted) {
+    // Server and initial client render: always children so HTML matches.
+    content = children
+  } else {
+    const isAuthPage =
+      window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth'
+    const isPublicRoutePage =
+      window.location.pathname === '/' || window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth'
+
+    if (error) {
+      if (isAuthPage) {
+        content = children
+      } else if (error.code === TenantResolutionError.MISSING_TOKEN) {
+        if (!window.location.pathname.startsWith('/auth/')) {
+          redirectToShellLogin()
+          content = (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
+              <div>Redirecting to login...</div>
+            </div>
+          )
+        } else {
+          content = children
+        }
+      } else {
         content = (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
-            <div>Redirecting to login...</div>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '100vh',
+              padding: '2rem',
+              fontFamily: 'system-ui, sans-serif',
+            }}
+          >
+            <div
+              style={{
+                maxWidth: '500px',
+                padding: '2rem',
+                border: '2px solid #ef4444',
+                borderRadius: '8px',
+                backgroundColor: '#fef2f2',
+              }}
+            >
+              <h1 style={{ color: '#991b1b', marginBottom: '1rem' }}>Tenant Context Error</h1>
+              <p style={{ color: '#7f1d1d', marginBottom: '1rem' }}>
+                <strong>Code:</strong> {error.code}
+              </p>
+              <p style={{ color: '#7f1d1d', marginBottom: '1.5rem' }}>{error.message}</p>
+              <button
+                onClick={() => {
+                  localStorage.clear()
+                  redirectToShellLogin()
+                }}
+                style={{
+                  padding: '0.5rem 1rem',
+                  backgroundColor: '#dc2626',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                Clear Session & Login
+              </button>
+            </div>
           </div>
         )
+      }
+    } else if (isLoading) {
+      if (isPublicRoutePage) {
+        content = children
+      } else if (shouldRedirectToLogin) {
+        content = null
       } else {
         content = children
       }
-    } else {
-      content = (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: '100vh',
-            padding: '2rem',
-            fontFamily: 'system-ui, sans-serif',
-          }}
-        >
-          <div
-            style={{
-              maxWidth: '500px',
-              padding: '2rem',
-              border: '2px solid #ef4444',
-              borderRadius: '8px',
-              backgroundColor: '#fef2f2',
-            }}
-          >
-            <h1 style={{ color: '#991b1b', marginBottom: '1rem' }}>Tenant Context Error</h1>
-            <p style={{ color: '#7f1d1d', marginBottom: '1rem' }}>
-              <strong>Code:</strong> {error.code}
-            </p>
-            <p style={{ color: '#7f1d1d', marginBottom: '1.5rem' }}>{error.message}</p>
-            <button
-              onClick={() => {
-                localStorage.clear()
-                redirectToShellLogin()
-              }}
-              style={{
-                padding: '0.5rem 1rem',
-                backgroundColor: '#dc2626',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
-            >
-              Clear Session & Login
-            </button>
-          </div>
-        </div>
-      )
-    }
-  } else if (isLoading) {
-    if (typeof window !== 'undefined' && isPublicRoutePage) {
-      content = children
-    } else if (typeof window !== 'undefined' && shouldRedirectToLogin) {
-      content = null
-    } else {
-      content = children
     }
   }
 

@@ -498,7 +498,7 @@ function RosterManagementContent() {
               {loading ? (
                 <div className="space-y-4">
                   {[1, 2, 3, 4, 5].map((i) => (
-                    <div key={i} className="p-4 border rounded-lg animate-pulse">
+                    <div key={`skeleton-${i}`} className="p-4 border rounded-lg animate-pulse">
                       <div className="flex items-center justify-between">
                         <div className="space-y-2">
                           <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-600" />
@@ -514,7 +514,7 @@ function RosterManagementContent() {
                 <div className="space-y-4">
                   {safeList.map((entry, idx) => {
                     const shiftConfig = SHIFTS.find(s => s.value === entry.shift)
-                    const entryKey = entry.id ?? `${entry.employeeId}-${entry.date}-${entry.storeId}-${idx}`
+                    const entryKey = entry?.id ?? `roster-entry-${idx}-${entry?.employeeId ?? 'e'}-${entry?.date ?? 'd'}-${entry?.storeId ?? 's'}`
                     return (
                       <div key={entryKey} className="p-4 border rounded-lg hover:shadow-md transition-shadow">
                         <div className="flex items-center justify-between">
@@ -719,17 +719,15 @@ function RosterManagementContent() {
                       <SelectValue placeholder="All Stores" />
                     </SelectTrigger>
                     <SelectContent>
-                      {[
-                        <SelectItem key="all-stores" value="all">All Stores</SelectItem>,
-                        ...stores.map((store, index) => {
-                          const storeValue = getStoreValue(store, index)
-                          return (
-                            <SelectItem key={`store-${index}`} value={storeValue}>
-                              {store.name || store.storeName}
-                            </SelectItem>
-                          )
-                        })
-                      ]}
+                      <SelectItem key="all-stores" value="all">All Stores</SelectItem>
+                      {stores.map((store, index) => {
+                        const storeValue = getStoreValue(store, index)
+                        return (
+                          <SelectItem key={`store-${storeValue}`} value={storeValue}>
+                            {store.name || store.storeName}
+                          </SelectItem>
+                        )
+                      })}
                     </SelectContent>
                   </Select>
                   <Select value={selectedShift} onValueChange={setSelectedShift}>
@@ -738,14 +736,12 @@ function RosterManagementContent() {
                       <SelectValue placeholder="All Shifts" />
                     </SelectTrigger>
                     <SelectContent>
-                      {[
-                        <SelectItem key="all-shifts" value="all">All Shifts</SelectItem>,
-                        ...SHIFTS.map(shift => (
-                          <SelectItem key={shift.value} value={shift.value}>
-                            {shift.label}
-                          </SelectItem>
-                        ))
-                      ]}
+                      <SelectItem key="all-shifts" value="all">All Shifts</SelectItem>
+                      {SHIFTS.map(shift => (
+                        <SelectItem key={shift.value} value={shift.value}>
+                          {shift.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -755,8 +751,8 @@ function RosterManagementContent() {
 
           {/* Roster Form */}
           {showForm && (
-            <Card className="mb-4 sm:mb-6 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
-              <CardHeader>
+            <Card key="roster-form-card" className="mb-4 sm:mb-6 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+              <CardHeader key="roster-form-header">
                 <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
                   {editingRoster ? 'Edit Roster Entry' : 'Create Roster Entry'}
                 </CardTitle>
@@ -764,7 +760,7 @@ function RosterManagementContent() {
                   Assign employee to store with shift timing. Employee will receive automatic notification.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent key="roster-form-content">
                 <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                     <div className="space-y-2">
@@ -777,7 +773,7 @@ function RosterManagementContent() {
                           {employees.map((emp, index) => {
                             const empKey = getEmployeeKey(emp, index)
                             return (
-                              <SelectItem key={`emp-${index}`} value={emp.id ?? emp.employeeId ?? empKey}>
+                              <SelectItem key={empKey} value={emp.id ?? emp.employeeId ?? empKey}>
                                 {emp.fullName} ({emp.employeeId})
                               </SelectItem>
                             )
@@ -909,7 +905,7 @@ function RosterManagementContent() {
               {loading ? (
                 <div className="space-y-3">
                   {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                    <div key={i} className="flex items-center gap-4 border-b border-gray-100 dark:border-gray-700 pb-3 animate-pulse">
+                    <div key={`skeleton-row-${i}`} className="flex items-center gap-4 border-b border-gray-100 dark:border-gray-700 pb-3 animate-pulse">
                       <div className="h-4 w-28 rounded bg-gray-200 dark:bg-gray-600" />
                       <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-600" />
                       <div className="h-4 w-20 rounded bg-gray-200 dark:bg-gray-600" />
@@ -939,7 +935,7 @@ function RosterManagementContent() {
                     </thead>
                     <tbody>
                       {filteredRoster.map((entry, idx) => (
-                        <tr key={entry.id ?? `roster-${entry.employeeId}-${entry.date}-${entry.storeId}-${idx}`} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <tr key={entry?.id ?? `roster-${idx}-${entry?.employeeId ?? 'e'}-${entry?.date ?? 'd'}-${entry?.storeId ?? 's'}`} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
                           <td className="p-3">
                             <div>
                               <div className="font-medium text-sm text-gray-900 dark:text-white">{entry.employeeName}</div>
@@ -1007,17 +1003,23 @@ function RosterManagementContent() {
             </CardHeader>
             <CardContent className="p-4 sm:p-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-                <CrossModuleLink module="hrms" href="/attendance">
-                  <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-700 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-600 cursor-pointer transition-all duration-200 h-full group">
-                    <CardHeader className="p-4">
-                      <CardTitle className="flex items-center space-x-2 text-sm sm:text-base text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                        <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" />
-                        <span>View Attendance</span>
-                      </CardTitle>
-                      <CardDescription className="text-xs mt-2 text-gray-600 dark:text-gray-400">Check attendance records for scheduled employees</CardDescription>
-                    </CardHeader>
-                  </Card>
-                </CrossModuleLink>
+                {[
+                  { key: 'attendance', module: 'hrms' as const, href: '/attendance', title: 'View Attendance', description: 'Check attendance records for scheduled employees', icon: Clock },
+                ].map((link) => (
+                  <div key={link.key} className="contents">
+                    <CrossModuleLink module={link.module} href={link.href}>
+                      <Card className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-700 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-600 cursor-pointer transition-all duration-200 h-full group">
+                        <CardHeader className="p-4">
+                          <CardTitle className="flex items-center space-x-2 text-sm sm:text-base text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                            <link.icon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400" />
+                            <span>{link.title}</span>
+                          </CardTitle>
+                          <CardDescription className="text-xs mt-2 text-gray-600 dark:text-gray-400">{link.description}</CardDescription>
+                        </CardHeader>
+                      </Card>
+                    </CrossModuleLink>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>

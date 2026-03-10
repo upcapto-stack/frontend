@@ -6,35 +6,63 @@
  */
 
 /**
+ * Resolve env URL to custom domain when request is from app.etelios.com and env has ALB.
+ * Use when building redirect URLs so URL bar stays on custom domain.
+ * @param envUrl - e.g. process.env.NEXT_PUBLIC_SHELL_URL
+ * @param requestOrOriginUrl - request.url (server) or window.location.origin (client)
+ */
+function resolveUrlToCustomDomain(envUrl: string, requestOrOriginUrl?: string): string {
+  if (!envUrl?.trim() || (!envUrl.startsWith('http://') && !envUrl.startsWith('https://'))) return envUrl || ''
+  if (!requestOrOriginUrl) return envUrl.trim().replace(/\/+$/, '')
+  try {
+    const u = new URL(envUrl.trim())
+    const isAlbHost = u.hostname.includes('elb.amazonaws.com')
+    let host = ''
+    let protocol = ''
+    try {
+      const req = new URL(requestOrOriginUrl)
+      host = req.hostname
+      protocol = req.protocol.replace(':', '')
+    } catch {
+      return envUrl.trim().replace(/\/+$/, '')
+    }
+    const isCustomDomain = host.includes('etelios.com') || (protocol === 'https' && !host.includes('elb.amazonaws.com') && !host.includes('localhost'))
+    if (isAlbHost && isCustomDomain && protocol) {
+      const path = u.pathname.replace(/\/+$/, '') || ''
+      const base = `${protocol === 'https' ? 'https' : 'http'}://${host}`
+      return path ? `${base}${path.startsWith('/') ? path : '/' + path}`.replace(/\/+$/, '') : base
+    }
+  } catch {
+    // ignore
+  }
+  return envUrl.trim().replace(/\/+$/, '')
+}
+
+/**
  * Safely get Shell URL from environment variable
+ * When requestUrl is provided (e.g. from middleware), resolve ALB → custom domain so redirect stays on app.etelios.com
  * Returns absolute URL, never throws
  */
-function getShellUrlBase(): string {
-  // Edge Runtime: process.env is available but must be accessed safely
+function getShellUrlBase(requestUrl?: string): string {
   const envShellUrl = process.env.NEXT_PUBLIC_SHELL_URL || ''
-  
-  // Validate shell URL - check if it's a valid URL and not a literal string
-  if (!envShellUrl || 
-      envShellUrl.includes('$(') || 
-      envShellUrl.includes('${') || 
-      envShellUrl.trim() === '' ||
+  if (!envShellUrl || envShellUrl.includes('$(') || envShellUrl.includes('${') || envShellUrl.trim() === '' ||
       (!envShellUrl.startsWith('http://') && !envShellUrl.startsWith('https://'))) {
     return 'http://localhost:3000'
   }
-  
-  // Remove trailing slash
-  return envShellUrl.replace(/\/$/, '')
+  const resolved = resolveUrlToCustomDomain(envShellUrl, requestUrl || (typeof window !== 'undefined' ? window.location.origin : undefined))
+  return resolved.replace(/\/+$/, '') || envShellUrl.replace(/\/+$/, '')
 }
 
 /**
  * Get Shell login URL with return URL
  * ALWAYS returns absolute URL using new URL() for Edge Runtime compatibility
  * @param currentUrl - Current page URL to return to after login
+ * @param requestUrl - Optional request URL (e.g. request.url in middleware) so redirect stays on custom domain when env has ALB
  * @returns Shell login URL with returnUrl parameter (absolute URL)
  */
-export function getShellLoginUrl(currentUrl?: string): string {
+export function getShellLoginUrl(currentUrl?: string, requestUrl?: string): string {
   try {
-    const shellBase = getShellUrlBase()
+    const shellBase = getShellUrlBase(requestUrl)
     
     // Build absolute URL using new URL() - required for Edge Runtime
     const loginPath = '/auth/login'
@@ -66,7 +94,7 @@ export function getShellLoginUrl(currentUrl?: string): string {
   } catch (error) {
     // Fallback: return basic login URL if URL construction fails
     console.error('❌ Error constructing Shell login URL:', error)
-    const shellBase = getShellUrlBase()
+    const shellBase = getShellUrlBase(requestUrl)
     return `${shellBase}/auth/login`
   }
 }
@@ -104,16 +132,12 @@ export function redirectToShellLogin(currentUrl?: string): void {
   localStorage.removeItem('userRole')
   localStorage.removeItem('user_role')
   
-  // Clear Zustand auth store if available
+  // Clear Zustand auth store if available (use logout; setAuth expects valid user)
   try {
     const { useAuthStore } = require('@etelios/shared/stores')
     const store = useAuthStore.getState()
-    if (store.clearAuth) {
-      store.clearAuth()
-    } else if (store.logout) {
+    if (typeof store.logout === 'function') {
       store.logout()
-    } else if (store.setAuth) {
-      store.setAuth(null, null, null)
     }
   } catch (e) {
     // Auth store not available, continue
@@ -121,7 +145,8 @@ export function redirectToShellLogin(currentUrl?: string): void {
   
   // Get current URL if not provided
   const urlToReturn = currentUrl || window.location.href
-  const loginUrl = getShellLoginUrl(urlToReturn)
+  const requestUrl = typeof window !== 'undefined' ? window.location.origin : undefined
+  const loginUrl = getShellLoginUrl(urlToReturn, requestUrl)
   
   console.log('🔐 Redirecting to Shell login:', loginUrl)
   window.location.href = loginUrl

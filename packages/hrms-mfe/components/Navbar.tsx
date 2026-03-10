@@ -24,6 +24,7 @@ import {
 import { useGlobalTheme } from './GlobalThemeProvider'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 import { clearAuthToken } from '@/lib/api-auth'
+import { getDisplayName } from '@/lib/auth-helpers'
 import { useAuthStore } from '@etelios/shared'
 
 interface NavbarProps {
@@ -34,10 +35,14 @@ interface NavbarProps {
 export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
   const router = useRouter()
   const pathname = usePathname()
+  const { user } = useAuthStore()
   const { resolvedTheme, toggleTheme } = useGlobalTheme()
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const [showBackButton, setShowBackButton] = useState(false)
+
+  const displayName = getDisplayName(user ?? null)
+  const displayEmail = user?.email || ''
 
   // Check if we came from shell (should show back button)
   useEffect(() => {
@@ -89,13 +94,10 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
     localStorage.removeItem('userData')
     localStorage.removeItem('refresh_token')
     
-    // Clear Zustand auth store
+    // Clear Zustand auth store (use logout; setAuth expects a valid user and throws on null)
     const store = useAuthStore.getState()
-    if (store.clearAuth) {
-      store.clearAuth()
-    } else {
-      // Fallback: manually clear auth state
-      store.setAuth(null, null, null)
+    if (typeof store.logout === 'function') {
+      store.logout()
     }
     
     // Get shell URL and redirect to shell's login page
@@ -230,15 +232,15 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
                 <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center">
                   <User className="h-4 w-4 text-white" />
                 </div>
-                <span className="hidden md:block text-sm font-medium">Admin User</span>
+                <span className="hidden md:block text-sm font-medium">{displayName}</span>
               </button>
 
               {/* Profile dropdown */}
               {isProfileOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-[70]">
                   <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">Admin User</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">admin@company.com</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{displayName}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{displayEmail || '—'}</p>
                   </div>
                   <div className="py-1">
                     <Link

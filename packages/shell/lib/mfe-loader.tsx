@@ -109,6 +109,31 @@ function getMFEUrl(envVar: string | undefined, moduleName: string, defaultPort: 
   return ''
 }
 
+/**
+ * Resolve MFE URL at runtime so custom domain + HTTPS is used when user is on app.etelios.com
+ * and env points to ALB. Use when fetching remoteEntry or loading scripts.
+ */
+function resolveMfeUrl(url: string): string {
+  if (typeof window === 'undefined' || !url?.trim()) return url || ''
+  const trimmed = url.trim()
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) return trimmed
+  try {
+    const u = new URL(trimmed)
+    const origin = window.location.origin
+    const protocol = window.location.protocol
+    const hostname = window.location.hostname
+    const isAlbHost = u.hostname.includes('elb.amazonaws.com')
+    const isCustomDomain = hostname.includes('etelios.com') || (protocol === 'https:' && !hostname.includes('elb.amazonaws.com') && !hostname.includes('localhost'))
+    if (isAlbHost && isCustomDomain && protocol === 'https:') {
+      const path = u.pathname.replace(/\/$/, '') || ''
+      return path ? (origin + (path.startsWith('/') ? path : '/' + path)).replace(/\/$/, '') || origin : origin
+    }
+  } catch {
+    // ignore
+  }
+  return trimmed
+}
+
 // Micro-Frontend Configuration
 const MFE_CONFIG = {
   crm: {
@@ -278,9 +303,10 @@ export function withMFE<P extends object>(
 // Check if MFE is available
 export async function checkMFEAvailability(mfeName: keyof typeof MFE_CONFIG): Promise<boolean> {
   const config = MFE_CONFIG[mfeName]
-  
+  const url = resolveMfeUrl(config.url)
+  if (!url) return false
   try {
-    const response = await fetch(`${config.url}/_next/static/chunks/remoteEntry.js`, {
+    const response = await fetch(`${url}/_next/static/chunks/remoteEntry.js`, {
       method: 'HEAD',
       mode: 'no-cors'
     })
@@ -293,9 +319,10 @@ export async function checkMFEAvailability(mfeName: keyof typeof MFE_CONFIG): Pr
 // Preload MFE
 export async function preloadMFE(mfeName: keyof typeof MFE_CONFIG): Promise<void> {
   const config = MFE_CONFIG[mfeName]
-  
+  const url = resolveMfeUrl(config.url)
+  if (!url) return Promise.reject(new Error(`MFE URL not resolved for ${mfeName}`))
   const script = document.createElement('script')
-  script.src = `${config.url}/_next/static/chunks/remoteEntry.js`
+  script.src = `${url}/_next/static/chunks/remoteEntry.js`
   script.async = true
   
   return new Promise((resolve, reject) => {

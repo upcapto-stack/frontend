@@ -22,10 +22,13 @@ export async function GET(request: NextRequest) {
     let response: Response | null = null
     let lastError: Error | null = null
 
+    const hasAuth = !!request.headers.get('authorization')
+    const hasTenant = !!request.headers.get('x-tenant-id')
+
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to fetch leave policy from backend endpoint')
-        
+        console.log('[policies/leave] Trying:', backendUrl, '| Auth:', hasAuth, '| X-Tenant-Id:', hasTenant)
+
         response = await fetch(backendUrl, {
           method: 'GET',
           headers: {
@@ -43,16 +46,22 @@ export async function GET(request: NextRequest) {
 
         if (response.ok) {
           const result = await response.json()
-          console.log('✅ Successfully fetched leave policy from backend endpoint')
+          const data = result.data ?? result
+          const keys = data && typeof data === 'object' ? Object.keys(data) : []
+          const leaveTypesCount = Array.isArray(data?.leaveTypes) ? data.leaveTypes.length : Array.isArray(data?.leave_types) ? data.leave_types.length : Array.isArray(data) ? data.length : 0
+          console.log('[policies/leave] ✅ Success from', backendUrl, '| keys:', keys.join(', ') || '(not object)', '| leaveTypes count:', leaveTypesCount)
           return NextResponse.json({
             success: true,
-            data: result.data || result,
+            data: data,
             message: result.message || 'Leave policy retrieved successfully'
           })
         }
+
+        const text = await response.text()
+        console.warn('[policies/leave] ❌', backendUrl, '→', response.status, text.slice(0, 200))
       } catch (error) {
         lastError = error as Error
-        console.warn('❌ Failed to fetch from backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
+        console.warn('[policies/leave] ❌', backendUrl, 'error:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
