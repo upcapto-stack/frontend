@@ -102,6 +102,12 @@ Resources:
           - Name: NEXT_PUBLIC_WS_URL
             Value: /etelios/frontend/NEXT_PUBLIC_WS_URL
             Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_COOKIE_DOMAIN
+            Value: /etelios/frontend/NEXT_PUBLIC_COOKIE_DOMAIN
+            Type: PARAMETER_STORE
+          - Name: NEXT_PUBLIC_COOKIE_SECURE
+            Value: /etelios/frontend/NEXT_PUBLIC_COOKIE_SECURE
+            Type: PARAMETER_STORE
       Cache:
         Type: NO_CACHE
 

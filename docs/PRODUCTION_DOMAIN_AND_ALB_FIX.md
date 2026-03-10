@@ -82,6 +82,8 @@ Then:
 Do **not** set these to `http://etelios-frontend-alb-....elb.amazonaws.com/...` in production if you want the URL bar to stay on `app.etelios.com`.  
 The code now also has a **runtime fallback**: if env still points to the ALB but the user is on `https://app.etelios.com`, redirects and MFE URLs are resolved to the current origin + path so the bar stays on the custom domain.
 
+**Cookie (JWT) on AWS:** Login response me `access_token` HttpOnly cookie set hota hai. Domain/secure ke liye Parameter Store me `NEXT_PUBLIC_COOKIE_DOMAIN` aur `NEXT_PUBLIC_COOKIE_SECURE` set karo. Detail: **[docs/AWS_COOKIE_SETUP.md](AWS_COOKIE_SETUP.md)**.
+
 ---
 
 ## 5. AWS ALB path routing
