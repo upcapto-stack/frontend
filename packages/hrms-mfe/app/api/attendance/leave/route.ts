@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
     if (employeeId) {
       queryParams.set('employeeId', employeeId)
       queryParams.set('employee_id', employeeId)
+      queryParams.set('employee_code', employeeId) // backend may filter by employee_code (e.g. EMP-2026-886706)
     }
     if (dateFrom) {
       queryParams.set('dateFrom', dateFrom)
@@ -45,20 +46,25 @@ export async function GET(request: NextRequest) {
     const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
     const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id')
 
-    // Try multiple endpoint patterns (Backend v3 uses /hr/leave-requests)
+    // Try multiple endpoint patterns. Backend at api.etelios.com uses /api/... (paths without /api return 404).
     const baseWithoutApi = API_BASE_URL ? API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/+$/, '') : ''
     const possibleEndpoints = [
       `${BACKEND_API_URL}/hr/leave-requests?${queryString}`,
       `${BACKEND_API_URL}/hr/leave/requests?${queryString}`,
+      `${BACKEND_API_URL}/attendance/leave?${queryString}`,
       `${BACKEND_API_URL}/hr/leaves?${queryString}`,
       `${HRMS_API_URL}/leaves?${queryString}`,
-      ...(baseWithoutApi ? [`${baseWithoutApi}/hr/leave-requests?${queryString}`, `${baseWithoutApi}/hr/leaves?${queryString}`] : [])
-    ]
+      ...(baseWithoutApi ? [`${baseWithoutApi}/api/attendance/leave?${queryString}`] : [])
+    ].filter(u => u.startsWith('http'))
 
     let response: Response | null = null
     let lastError: Error | null = null
+    let lastTriedUrl: string | null = null
+    let lastResponseStatus: number | null = null
+    let lastResponseBody: string | null = null
 
     for (const backendUrl of possibleEndpoints) {
+      lastTriedUrl = backendUrl
       try {
         console.log('🔄 Fetching leave requests from backend:', backendUrl)
         
@@ -69,8 +75,10 @@ export async function GET(request: NextRequest) {
             ...(authHeader ? { 'Authorization': authHeader } : {}),
             ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
-          signal: AbortSignal.timeout(10000)
+          signal: AbortSignal.timeout(15000)
         })
+
+        lastResponseStatus = response.status
 
         if (response.status === 401) {
           return NextResponse.json(
@@ -123,10 +131,14 @@ export async function GET(request: NextRequest) {
             pagination: normPagination
           })
         } else {
-          console.warn(`❌ Backend returned ${response.status} from ${backendUrl}`)
+          const text = await response.text()
+          lastResponseBody = text.length > 200 ? text.slice(0, 200) + '...' : text
+          console.warn(`❌ Backend returned ${response.status} from ${backendUrl}:`, lastResponseBody)
         }
       } catch (error) {
         lastError = error as Error
+        lastResponseStatus = null
+        lastResponseBody = null
         console.warn(`❌ Failed to fetch from ${backendUrl}:`, error instanceof Error ? error.message : 'Unknown error')
         continue
       }
@@ -146,13 +158,37 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    console.error(`❌ All backend endpoints failed for leave requests. Last error:`, lastError?.message)
+    const isDev = process.env.NODE_ENV !== 'production'
+    // If backend returned a status (e.g. 404, 500), pass it through so client sees real error
+    const passThroughStatus = lastResponseStatus && lastResponseStatus >= 400 ? lastResponseStatus : 503
+    let passThroughMessage = 'Backend API is unavailable. Please try again later.'
+    if (lastResponseStatus && lastResponseBody) {
+      try {
+        const parsed = JSON.parse(lastResponseBody)
+        passThroughMessage = parsed.message ?? parsed.error ?? passThroughMessage
+      } catch {
+        passThroughMessage = lastResponseBody.slice(0, 100) || passThroughMessage
+      }
+    }
+
+    console.error(`❌ All backend endpoints failed for leave requests. Last status: ${lastResponseStatus}, error:`, lastError?.message, 'URL:', lastTriedUrl)
     return NextResponse.json({
       success: false,
       error: 'Failed to fetch leave requests from backend',
-      message: 'Backend API is unavailable. Please try again later.',
-      data: []
-    }, { status: 503 })
+      message: passThroughMessage,
+      data: [],
+      ...(isDev && {
+        _debug: {
+          hint: lastError ? 'Fetch threw (network/timeout/SSL). If backend works in browser, check HRMS server can reach api.etelios.com.' : 'Backend returned non-200. See lastResponseStatus and lastResponseBody.',
+          testWithCurl: `curl -s -H "Authorization: Bearer YOUR_ACCESS_TOKEN" -H "X-Tenant-Id: upcapto" "${BACKEND_API_URL}/hr/leave-requests?page=1&limit=10&employeeId=EMP-2026-886706"`,
+          lastTriedUrl: lastTriedUrl ?? undefined,
+          lastResponseStatus: lastResponseStatus ?? undefined,
+          lastResponseBody: lastResponseBody ?? undefined,
+          lastError: lastError?.message ?? undefined,
+          backendBaseUsed: API_BASE_URL || '(default localhost:3000)'
+        }
+      })
+    }, { status: passThroughStatus })
   } catch (error) {
     return NextResponse.json(
       { success: false, error: 'Failed to fetch leave requests' },

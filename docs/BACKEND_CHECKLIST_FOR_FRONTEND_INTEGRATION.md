@@ -96,6 +96,7 @@ Frontend ab in paths use karta hai. Backend inko expose kare / fix kare:
 |----------|--------|----------------|----------------|
 | `/api/hr/roster` | GET | ✅ 200 | – |
 | `/api/hr/roster?employeeId=&date=` | GET | ✅ 200 | – |
+| `GET /api/attendance/leave` or `GET /api/hr/leave-requests` | GET | 400 – HR_SERVICE_ERROR | Gateway/API reaches backend but **HR service** (leave-requests) fails. Check: HR service up? Gateway → HR service routing? Leave service DB/config? Return 200 with `data: []` when HR is down, or fix HR and return leave list. |
 | `/api/hr/leaves/balance?employeeId=` | GET | 404 (e.g. Employee not found) | Employee resolve karo / balance return karo |
 | `/api/hr/leaves/applications?employeeId=` | GET | 403 | Employee ko apni applications dekhne do |
 | `/api/hr/performance/employee/:id` | GET | 403 (hr.performance.read) | Employee ko apna performance dekhne do (read own) |
@@ -173,6 +174,27 @@ curl -s -X GET "https://api.etelios.com/api/attendance?employeeId=69a97889bdf463
 
 2. **Employee + Store:**  
    User `69a97889bdf46351402d518b` (Rudi@gmail.com, EMP-2026-886706, tenant default) ko HR service me employee ke roop me ensure karo aur store assign karo.
+
+### "Store not assigned" (Add Sales Entry modal)
+
+**Error:** "Store not assigned. Please contact HR to assign a store before adding sales."
+
+**Why:** Dashboard "Add Sales Entry" form needs a `storeId` to submit sales. It uses (in order):
+1. **User profile:** `user.storeId` / `user.store_id` (from login or `/api/auth/me` → `data.store` or `data.store._id`).
+2. **Today’s roster:** If roster API returns `storeId` / `store_id` in today’s roster entry, that is used as fallback.
+
+**Fix:**
+1. **HR / Backend:** Assign a store to the employee (employee profile → store / work location, or roster for the day with a store).
+2. **Backend `/api/auth/me`:** Return `store` (object with `_id` or string ID) and **`employeeId`** (e.g. `EMP-2026-886706`) for the logged-in user. The dashboard uses this `employeeId` to call the roster API; if it’s missing, roster is requested with `user.id` and the backend may return empty, so "Store not assigned" can show even when roster has a store.
+3. **Backend roster API:** Roster entry for the day should include `storeId` or `store_id` so that even if profile has no store, today’s shift store is used for sales.
+
+### 500 – Sales daily-entry: store_id Cast to ObjectId failed
+
+**Error:** `POST /api/sales/daily-entry` returns 500: `SalesOrder validation failed: store_id: Cast to ObjectId failed for value "SHK02" (type string) at path "store_id"`.
+
+**Why:** Dashboard sends `store_id` from roster, which is a **store code** (e.g. `SHK02`), not the store's MongoDB `_id`. Backend expects ObjectId.
+
+**Fix (pick one):** (1) **Sales API** accepts `store_id` as either ObjectId or store code and resolves code to `_id` before saving. (2) **Roster API** returns the store's `_id` (e.g. `storeObjectId`) so frontend can send ObjectId.
 
 3. **403 – Own data:**  
    Employee role ko apna attendance stats, performance, leave applications dekhne do (read-own permission).

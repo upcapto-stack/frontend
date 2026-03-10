@@ -110,7 +110,7 @@ const fetchPerformance = async (employeeId: string) => {
 const fetchRoster = async (employeeId: string) => {
   const today = getLocalDateString()
   const result = await workforceApi.getRoster(employeeId, today)
-  const empty = { today: { shiftStart: null, shiftEnd: null, storeName: 'Not Assigned' }, upcoming: [] }
+  const empty = { today: { shiftStart: null, shiftEnd: null, storeName: 'Not Assigned', storeId: '' }, upcoming: [] }
   if (!result.success) return empty
   // API returns { success, data: [...] }; apiRequest also wraps so result.data may be { success, data: [] }
   const raw = Array.isArray(result.data)
@@ -118,15 +118,16 @@ const fetchRoster = async (employeeId: string) => {
     : (result.data && typeof result.data === 'object' && (result.data as { data?: unknown }).data !== undefined)
       ? (result.data as { data: unknown[] }).data
       : result.data
-  // Backend returns array of roster entries: [{ date, shiftStart, shiftEnd, storeName, ... }]
+  // Backend returns array of roster entries: [{ date, shiftStart, shiftEnd, storeName, storeId, ... }]
   if (Array.isArray(raw) && raw.length > 0) {
     const entry = raw.find((e: { date?: string }) => e?.date === today) ?? raw[0]
     const e = entry as Record<string, unknown>
     const shiftStart = e?.shiftStart ?? e?.shift_start ?? e?.startTime ?? e?.start_time ?? null
     const shiftEnd = e?.shiftEnd ?? e?.shift_end ?? e?.endTime ?? e?.end_time ?? null
     const storeName = (e?.storeName ?? e?.store_name ?? '') as string
+    const storeId = (e?.storeId ?? e?.store_id ?? '') as string
     return {
-      today: { shiftStart, shiftEnd, storeName: storeName || 'Not Assigned' },
+      today: { shiftStart, shiftEnd, storeName: storeName || 'Not Assigned', storeId: storeId || '' },
       upcoming: raw.slice(1).map((item: Record<string, unknown>) => ({
         shiftStart: item?.shiftStart ?? item?.shift_start ?? item?.startTime ?? null,
         shiftEnd: item?.shiftEnd ?? item?.shift_end ?? item?.endTime ?? null,
@@ -136,12 +137,13 @@ const fetchRoster = async (employeeId: string) => {
   }
   // If backend already returns { today, upcoming } shape, use it
   if (raw && typeof raw === 'object' && !Array.isArray(raw) && (raw as { today?: unknown }).today) {
-    const r = raw as { today?: { shiftStart?: string; shiftEnd?: string; storeName?: string }; upcoming?: unknown[] }
+    const r = raw as { today?: { shiftStart?: string; shiftEnd?: string; storeName?: string; storeId?: string }; upcoming?: unknown[] }
     return {
       today: {
         shiftStart: r.today?.shiftStart ?? r.today?.shift_start ?? null,
         shiftEnd: r.today?.shiftEnd ?? r.today?.shift_end ?? null,
-        storeName: r.today?.storeName ?? r.today?.store_name ?? 'Not Assigned'
+        storeName: r.today?.storeName ?? r.today?.store_name ?? 'Not Assigned',
+        storeId: (r.today?.storeId ?? (r.today as Record<string, unknown>)?.store_id ?? '') as string
       },
       upcoming: Array.isArray(r.upcoming) ? r.upcoming : []
     }
@@ -554,7 +556,7 @@ export default function DashboardPage() {
     retryDelay: 1000,
   })
 
-  const { data: roster, isLoading: rosterLoading, error: rosterError } = useQuery({
+  const { data: roster, isLoading: rosterLoading, error: rosterError, refetch: refetchRoster } = useQuery({
     queryKey: ['roster', employeeId],
     queryFn: () => fetchRoster(employeeId),
     enabled: !!employeeId && isAuthenticated,
@@ -1534,7 +1536,7 @@ export default function DashboardPage() {
               <div className="flex flex-wrap gap-2">
                 <Button
                   className="bg-emerald-600 hover:bg-emerald-500 text-white"
-                  onClick={() => { setSalesError(null); setShowSalesForm(true); }}
+                  onClick={() => { setSalesError(null); refetchRoster(); setShowSalesForm(true); }}
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Add Sales Entry
@@ -1639,7 +1641,8 @@ export default function DashboardPage() {
       <SalesEntryForm
         isOpen={showSalesForm}
         onClose={() => setShowSalesForm(false)}
-        storeId={user?.storeId ?? (user as { storeId?: string; store_id?: string })?.store_id ?? ''}
+        storeId={user?.storeId ?? (user as { storeId?: string; store_id?: string })?.store_id ?? (roster?.today as { storeId?: string })?.storeId ?? ''}
+        storeIdLoading={rosterLoading}
         error={salesError}
         clearError={() => setSalesError(null)}
         onSubmit={async (data: SalesEntryData) => {

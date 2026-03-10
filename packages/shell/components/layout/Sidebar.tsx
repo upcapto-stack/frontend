@@ -41,7 +41,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const SALES_URL = getSalesUrl()
   const ADMIN_URL = getAdminUrl()
   
-  // Update menu items client-side to add tokens to HRMS URLs
+  // Update menu items client-side: add auth to all MFE URLs (HRMS, CRM, Admin, Financial, etc.)
   useEffect(() => {
     if (typeof window === 'undefined') return
     
@@ -49,56 +49,61 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       return items.map(item => {
         const updatedItem = { ...item }
         
-        // Update href if it's an HRMS URL
+        // Update href if it's an MFE URL (HRMS, etc.) – add auth so user stays logged in
         if (item.href && (item.href.startsWith('http://') || item.href.startsWith('https://'))) {
           try {
             const urlObj = new URL(item.href)
-            const hrmsUrl = getHRMSUrl()
-            if (hrmsUrl) {
-              const hrmsUrlObj = new URL(hrmsUrl)
-              // If target is HRMS (different origin), add token
-              if (urlObj.origin === hrmsUrlObj.origin) {
-                // Get token from localStorage
-                const token = localStorage.getItem('access_token') || 
-                              localStorage.getItem('accessToken') ||
-                              localStorage.getItem('token')
-                
-                if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
-                  // SECURITY: Use secure code instead of token
+            const currentOrigin = typeof window !== 'undefined' ? window.location.origin : ''
+            const targetOrigin = urlObj.origin
+            const isCrossOrigin = currentOrigin && targetOrigin && currentOrigin !== targetOrigin
+
+            const token = localStorage.getItem('access_token') ||
+              localStorage.getItem('accessToken') ||
+              localStorage.getItem('token')
+            if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) return updatedItem
+
+            // Cross-origin (e.g. Shell localhost:3000 → HRMS localhost:3002): sessionStorage is not shared,
+            // so secure code cannot be redeemed on the other origin. Pass token in URL so MFE can persist it.
+            if (isCrossOrigin) {
+              if (!urlObj.searchParams.has('token')) {
+                urlObj.searchParams.set('token', token)
+                const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                if (userData) {
                   try {
-                    const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
-                    const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-                    const refreshToken = localStorage.getItem('refresh_token')
-                    
-                    let user: any = null
-                    if (userData) {
-                      try {
-                        user = JSON.parse(userData)
-                      } catch (e) {
-                        // Ignore parse errors
-                      }
-                    }
-                    
-                    const code = storeTokenWithCode(
-                      token,
-                      user,
-                      refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') ? refreshToken : undefined
-                    )
-                    
-                    if (!urlObj.searchParams.has('code')) {
-                      urlObj.searchParams.set('code', code)
-                      updatedItem.href = urlObj.toString()
-                      console.log('🔐 [Sidebar] Secure code added to URL (token not exposed)')
-                    }
-                  } catch (error) {
-                    console.error('❌ [Sidebar] Failed to use secure code:', error)
-                    // Don't add token to URL for security
-                  }
+                    urlObj.searchParams.set('user', encodeURIComponent(btoa(unescape(encodeURIComponent(userData)))))
+                  } catch (_) {}
                 }
+                const ref = localStorage.getItem('refresh_token')
+                if (ref && ref.length > 20 && !ref.includes('mock')) urlObj.searchParams.set('refreshToken', ref)
+                updatedItem.href = urlObj.toString()
+                console.log('🔐 [Sidebar] Cross-origin: token added to URL so MFE can persist auth')
               }
+              return updatedItem
+            }
+
+            // Same origin: use secure code for all MFE links (HRMS, CRM, Admin, Financial, etc.)
+            try {
+              const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
+              const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+              const refreshToken = localStorage.getItem('refresh_token')
+              let user: any = null
+              if (userData) {
+                try { user = JSON.parse(userData) } catch (_) {}
+              }
+              const code = storeTokenWithCode(
+                token,
+                user,
+                refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') ? refreshToken : undefined
+              )
+              if (!urlObj.searchParams.has('code')) {
+                urlObj.searchParams.set('code', code)
+                updatedItem.href = urlObj.toString()
+                console.log('🔐 [Sidebar] Secure code added to URL (token not exposed)')
+              }
+            } catch (error) {
+              console.error('❌ [Sidebar] Failed to use secure code:', error)
             }
           } catch (e) {
-            // URL parsing failed - keep original href
             console.warn('[Sidebar] Failed to parse URL:', e)
           }
         }

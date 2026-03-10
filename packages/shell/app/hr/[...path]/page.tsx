@@ -84,6 +84,20 @@ export default function HRCatchAll() {
       // Build the target URL
       const targetUrl = buildMicroserviceUrl(HRMS_URL, fullPath)
       
+      // LOOP GUARD: If already on same HRMS URL, ALB is sending /hr/* to Shell — don't redirect
+      try {
+        const current = new URL(window.location.href)
+        const target = new URL(targetUrl)
+        const currentOriginPath = current.origin + current.pathname.replace(/\/+$/, '')
+        const targetOriginPath = target.origin + target.pathname.replace(/\/+$/, '')
+        if (currentOriginPath === targetOriginPath || (target.pathname !== '/' && currentOriginPath.startsWith(targetOriginPath))) {
+          window.location.href = `${SHELL_URL}/tenant-admin`
+          return
+        }
+      } catch {
+        // ignore
+      }
+      
       console.log('🔍 HR Catch-All Redirect:', {
         pathname,
         fullPath,

@@ -28,6 +28,8 @@ export interface SalesEntryFormProps {
   onClose: () => void
   onSubmit: (data: SalesEntryData) => Promise<void>
   storeId: string
+  /** When true, roster is still loading – show loading message instead of "Store not assigned" */
+  storeIdLoading?: boolean
   error: string | null
   clearError: () => void
 }
@@ -37,6 +39,7 @@ export function SalesEntryForm({
   onClose,
   onSubmit,
   storeId,
+  storeIdLoading = false,
   error,
   clearError,
 }: SalesEntryFormProps) {
@@ -125,7 +128,12 @@ export function SalesEntryForm({
             {error}
           </div>
         )}
-        {!storeId && (
+        {storeIdLoading && !storeId && (
+          <div className="rounded-lg bg-slate-50 dark:bg-slate-900/20 border border-slate-200 dark:border-slate-700 p-3 text-sm text-slate-600 dark:text-slate-400">
+            Loading store info…
+          </div>
+        )}
+        {!storeIdLoading && !storeId && (
           <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3 text-sm text-amber-700 dark:text-amber-300">
             Store not assigned. Please contact HR to assign a store before adding sales.
           </div>
@@ -264,7 +272,7 @@ export function SalesEntryForm({
           <Button type="button" variant="outline" onClick={handleClose} disabled={submitting}>
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting || !storeId}>
+          <Button type="submit" disabled={submitting || !storeId || storeIdLoading}>
             {submitting ? 'Submitting...' : 'Submit'}
           </Button>
         </div>

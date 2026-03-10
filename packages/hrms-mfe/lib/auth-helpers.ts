@@ -30,8 +30,8 @@ export function getCurrentEmployeeId(): string | null {
   const user = store.user
   if (!user) return null
   
-  // Try multiple possible fields
-  return (user as any).employeeId || user.id || (user as any).userId || null
+  // Try multiple possible fields (backend/JWT often use employee_id e.g. EMP-2026-886706)
+  return (user as any).employeeId || (user as any).employee_id || user.id || (user as any).userId || null
 }
 
 /**

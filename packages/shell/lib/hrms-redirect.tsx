@@ -48,6 +48,25 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
       // Build the target URL using the helper function
       const targetUrl = buildMicroserviceUrl(HRMS_URL, targetRoute)
       
+      // LOOP GUARD: If we're already on the HRMS URL (same origin+path), we're being served by Shell
+      // because ALB sent /hrms to Shell. Redirecting again would loop. Show error instead.
+      try {
+        const current = new URL(window.location.href)
+        const target = new URL(targetUrl)
+        const currentOriginPath = current.origin + current.pathname.replace(/\/+$/, '')
+        const targetOriginPath = target.origin + target.pathname.replace(/\/+$/, '')
+        if (currentOriginPath === targetOriginPath || (target.pathname !== '/' && currentOriginPath.startsWith(targetOriginPath))) {
+          setError(
+            'HRMS route is not loading. ALB may be sending /hrms to Shell instead of HRMS. ' +
+            'Fix: Add listener rule /hrms* → HRMS target group, or use subdomain (e.g. hrms.etelios.com).'
+          )
+          setHasRedirected(true)
+          return
+        }
+      } catch {
+        // ignore URL parse errors, proceed with redirect
+      }
+      
       // Store referrer for HRMS back button - only if not already set
       // Priority: 1. Already stored referrer (from sidebar), 2. document.referrer if from shell, 3. current location
       let referrerUrl = sessionStorage.getItem('hrms_referrer')

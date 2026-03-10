@@ -63,6 +63,7 @@ function LeavesPageContent() {
   const [filteredLeaves, setFilteredLeaves] = useState<LeaveRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [leaveFetchError, setLeaveFetchError] = useState<string | null>(null)
   
   // Force employee view if view=employee query parameter is present
   const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
@@ -101,9 +102,12 @@ function LeavesPageContent() {
     try {
       const params = new URLSearchParams()
       
-      // Employee view: do NOT send employeeId – backend derives from token (avoids 403 "admin-only").
-      // Admin view: optionally send employeeId to filter by employee.
-      if (!isEmployee && employeeId) {
+      // Employee view: send current user's employeeId so backend returns only their leave requests.
+      // Admin view: optionally send employeeId to filter by that employee.
+      if (isEmployee && employeeId) {
+        params.append('employeeId', employeeId)
+        params.append('employee_code', employeeId) // some backends filter by employee_code
+      } else if (!isEmployee && employeeId) {
         params.append('employeeId', employeeId)
       }
       
@@ -122,11 +126,17 @@ function LeavesPageContent() {
       const list = Array.isArray(body?.data) ? body.data : []
       setLeaves(list)
       setTotalPages(body?.pagination?.totalPages ?? 1)
+      setLeaveFetchError(null)
     } catch (error: unknown) {
       console.error('Error fetching leaves:', error)
       setLeaves([])
       setTotalPages(1)
-      // 503 = backend unavailable; 401/403 = auth - UI still shows empty list
+      const err = error as { response?: { data?: { message?: string; error?: string } }; message?: string }
+      const msg = err.response?.data?.message ?? err.response?.data?.error ?? err.message
+      const friendly = msg && (String(msg).includes('HR_SERVICE_ERROR') || String(msg).includes('Failed to get leave'))
+        ? 'Leave service is temporarily unavailable. Please try again later.'
+        : msg || 'Unable to load leave requests.'
+      setLeaveFetchError(friendly)
     } finally {
       setLoading(false)
     }
@@ -448,6 +458,16 @@ function LeavesPageContent() {
             </div>
           </CardContent>
         </Card>
+
+        {leaveFetchError && (
+          <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-4 text-amber-800 dark:text-amber-200 text-sm flex items-center justify-between">
+            <span>{leaveFetchError}</span>
+            <Button variant="outline" size="sm" onClick={() => fetchLeaves()} className="border-amber-300 dark:border-amber-700">
+              <RefreshCw className="h-4 w-4 mr-1" />
+              Retry
+            </Button>
+          </div>
+        )}
 
         {/* Leave Requests Table */}
         <Card className="bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700">

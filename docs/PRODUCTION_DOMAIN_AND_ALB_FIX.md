@@ -26,6 +26,8 @@ So: **any place that uses the raw env URL (especially on the server or for redir
 | `packages/shared/src/lib/navigation-sdk.ts` | `getModuleBaseUrl()` and `getCurrentModule()` / `isShellEnvironment()` now use `getModuleUrl()` from cross-module-navigation so all navigation uses resolved URLs (app.etelios.com). |
 | `packages/shell/middleware.ts` | `getShellLoginUrl(request.url, request.url)` so login redirect URL is resolved from request origin. |
 | `packages/shell/app/auth/login/LoginForm.tsx` | Uses `getHRMSUrl()` and `getAdminUrl()` instead of raw `process.env` for token transfer and super-admin redirect. |
+| `packages/shell/lib/hrms-redirect.tsx` | **Loop guard:** if current URL is already the HRMS target URL (same origin+path), redirect nahi — error message (ALB routing / subdomain fix). |
+| `packages/shell/app/hr/[...path]/page.tsx` | Same loop guard: already on HRMS URL → redirect to shell tenant-admin instead of looping. |
 | `env.example.frontend-build` | Documented AWS production block; `env.example.frontend-build.aws` added for one-command Parameter Store setup. |
 
 ---
@@ -109,6 +111,107 @@ So:
 - etc.
 
 Each target group points to the corresponding ECS service (or tasks). Health checks should use the path the service expects (e.g. `/hrms` for HRMS if it uses `basePath: '/hrms'`).
+
+### 5.1 Redirect loop on app.etelios.com/hrms
+
+**Problem:** Parameter Store me `https://app.etelios.com/hrms` set karne ke baad bhi "Redirecting to HRMS..." pe atak jana (loop).
+
+**Cause:** ALB **/hrms** traffic **Shell** ko bhej raha hai (path rule missing ya default rule pe shell hai). Shell ka `/hrms` page HRMSRedirect dikhata hai, jo phir `window.location = https://app.etelios.com/hrms` karta hai → wahi URL → phir se Shell → loop.
+
+**Code fix (done):** `hrms-redirect.tsx` aur `app/hr/[...path]/page.tsx` me **loop guard** add kiya: agar current URL pehle se target HRMS URL jaisa hai to redirect nahi, error message ya shell dashboard pe bhej dete hain. Isse loop break ho jata hai.
+
+**Infra fix (choose one):**
+
+| Option | Description | Parameter Store |
+|--------|-------------|-----------------|
+| **A. Path-based (recommended)** | Same domain, ALB me path rules set karo: `/hrms*` → HRMS target, `/crm*` → CRM, … default → Shell. | `NEXT_PUBLIC_HRMS_URL=https://app.etelios.com/hrms` (jaise ab) |
+| **B. Subdomain** | Har MFE alag subdomain: hrms.etelios.com, crm.etelios.com. DNS me hrms.etelios.com → ALB; ALB me **host-based** rule: host = hrms.etelios.com → HRMS target. | `NEXT_PUBLIC_HRMS_URL=https://hrms.etelios.com`, shell = `https://app.etelios.com` |
+
+- **Option A** – URL bar: `app.etelios.com/hrms`. ALB listener rules me **priority** sahi honi chahiye: `/hrms*` (priority 10) pehle, `/*` (default) baad me.
+- **Option B** – URL bar: `hrms.etelios.com`. Path-based rules ki zarurat nahi; host-based routing se kaam ho jata hai. Pehle jaisa setup (subdomain) isi se milta hai.
+
+### 5.2 How to achieve Option A (path-based routing) — step by step
+
+**Assumption:** You already have one ALB, app.etelios.com DNS → ALB, HTTPS listener with ACM cert. ECS services: etelios-shell, etelios-hrms, etelios-crm, etelios-inventory, etelios-financial, etelios-sales, etelios-admin.
+
+#### Step 1: Target groups (verify/create)
+
+1. **AWS Console** → **EC2** → **Target Groups** (left sidebar under Load Balancing).
+2. Ensure you have one target group per app, e.g.:
+   - `etelios-shell-tg` → Shell ECS service
+   - `etelios-hrms-tg` → HRMS ECS service
+   - `etelios-crm-tg` → CRM ECS service
+   - (same for inventory, financial, sales, admin)
+3. If not, create: **Create target group** → **Instance** or **IP** (for ECS Fargate use **IP**), same VPC as ECS. Register the ECS tasks (or use auto-register via ECS service’s load balancer config).
+
+#### Step 2: ALB listener rules (path-based)
+
+1. **EC2** → **Load Balancers** → select your ALB (e.g. etelios-frontend-alb).
+2. **Listeners** tab → select **HTTPS:443** listener.
+3. **View/edit rules**.
+4. Rules **priority** order matters: lower number = evaluated first. **Default** (e.g. “Default action”) runs only when no rule matches.
+
+**Add rules in this order (higher priority first):**
+
+| Priority | Condition type | Value | Action (Forward to) |
+|----------|----------------|--------|----------------------|
+| 10 | Path is | `/hrms` | Forward to → **etelios-hrms-tg** |
+| 11 | Path pattern | `/hrms/*` | Forward to → **etelios-hrms-tg** |
+| 20 | Path is | `/crm` | Forward to → **etelios-crm-tg** |
+| 21 | Path pattern | `/crm/*` | Forward to → **etelios-crm-tg** |
+| 30 | Path is | `/inventory` | Forward to → **etelios-inventory-tg** |
+| 31 | Path pattern | `/inventory/*` | Forward to → **etelios-inventory-tg** |
+| 40 | Path is | `/financial` | Forward to → **etelios-financial-tg** |
+| 41 | Path pattern | `/financial/*` | Forward to → **etelios-financial-tg** |
+| 50 | Path is | `/sales` | Forward to → **etelios-sales-tg** |
+| 51 | Path pattern | `/sales/*` | Forward to → **etelios-sales-tg** |
+| 60 | Path is | `/admin` | Forward to → **etelios-admin-tg** |
+| 61 | Path pattern | `/admin/*` | Forward to → **etelios-admin-tg** |
+| (default) | — | — | Forward to → **etelios-shell-tg** |
+
+**Important:** Do **not** put multiple path patterns in one rule (e.g. `/hrms*` OR `/crm*` OR `/inventory*` in a single rule). That one rule can forward to only **one** target group, so all those paths would go to the same service. Use **one rule per path pattern**, each forwarding to its own target group.
+
+**Alternative (simpler):** One “Path pattern” per rule. Use one rule per MFE:
+
+| Priority | Path pattern | Forward to |
+|----------|--------------|------------|
+| 10 | `/hrms*` | etelios-hrms-tg |
+| 20 | `/crm*` | etelios-crm-tg |
+| 30 | `/inventory*` | etelios-inventory-tg |
+| 40 | `/financial*` | etelios-financial-tg |
+| 50 | `/sales*` | etelios-sales-tg |
+| 60 | `/admin*` | etelios-admin-tg |
+| Default | — | etelios-shell-tg |
+
+#### Step 3: Health check path (per target group)
+
+- **Shell target group:** Health check path = `/` or `/api/health` (as per your app).
+- **HRMS target group:** Health check path = `/hrms` (HRMS app uses basePath `/hrms`).
+- Same idea for others: **CRM** = `/crm`, **Inventory** = `/inventory`, etc.
+
+Edit each target group → **Health checks** → **Path** = `/hrms`, `/crm`, etc.
+
+#### Step 4: Parameter Store (already done)
+
+You already have:
+
+- `NEXT_PUBLIC_SHELL_URL` = `https://app.etelios.com`
+- `NEXT_PUBLIC_HRMS_URL` = `https://app.etelios.com/hrms`
+- (same for CRM, inventory, financial, sales, admin)
+
+No change needed if these are set.
+
+#### Step 5: Rebuild and deploy (optional)
+
+If you only changed ALB rules, no rebuild needed. If you changed env or code, run CodeBuild and redeploy ECS.
+
+#### Quick check
+
+- Open `https://app.etelios.com` → Shell dashboard.
+- Open `https://app.etelios.com/hrms` → HRMS app (no “Redirecting to HRMS...” loop).
+- Open `https://app.etelios.com/crm` → CRM app.
+
+If `/hrms` still shows Shell’s redirect page, re-check listener rules: **path rule for /hrms must have higher priority than the default rule**, and default must forward to Shell.
 
 ---
 
