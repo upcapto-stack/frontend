@@ -48,7 +48,8 @@ export class OrganizationValidationService {
       } else {
         // Check if manager has appropriate role
         const managerRoles = ['hr-head', 'finance-head', 'sales-head', 'inventory-head', 'manager', 'hr-manager', 'finance-manager', 'sales-manager', 'store-manager']
-        if (!managerRoles.includes(manager.role?.toLowerCase())) {
+        const managerRoleStr = typeof manager.role === 'string' ? manager.role : (manager.role != null ? String(manager.role) : '')
+        if (!managerRoles.includes(managerRoleStr.toLowerCase())) {
           warnings.push(`Manager "${manager.name}" has role "${manager.role}" which may not be appropriate for department head`)
         }
       }
@@ -244,7 +245,8 @@ export class OrganizationValidationService {
 
     // Check if manager has appropriate role
     const managerRoles = ['hr-head', 'finance-head', 'sales-head', 'inventory-head', 'manager', 'hr-manager', 'finance-manager', 'sales-manager', 'store-manager', 'tenant-admin']
-    if (!managerRoles.includes(manager.role?.toLowerCase())) {
+    const managerRoleStr = typeof manager.role === 'string' ? manager.role : (manager.role != null ? String(manager.role) : '')
+    if (!managerRoles.includes(managerRoleStr.toLowerCase())) {
       warnings.push(`Manager "${manager.name}" has role "${manager.role}" which may not be appropriate for department head`)
     }
 
@@ -315,8 +317,10 @@ export class OrganizationValidationService {
 
     const employee = employees.find(emp => emp.id === employeeId || emp.employeeId === employeeId)
     if (employee) {
-      const managerLevel = roleLevels[manager.role?.toLowerCase()] || 0
-      const employeeLevel = roleLevels[employee.role?.toLowerCase()] || 0
+      const mRole = typeof manager.role === 'string' ? manager.role : (manager.role != null ? String(manager.role) : '')
+      const eRole = typeof employee.role === 'string' ? employee.role : (employee.role != null ? String(employee.role) : '')
+      const managerLevel = roleLevels[mRole.toLowerCase()] || 0
+      const employeeLevel = roleLevels[eRole.toLowerCase()] || 0
       
       if (managerLevel < employeeLevel) {
         warnings.push(`Manager "${manager.name}" has lower role level than employee. This may cause hierarchy issues.`)

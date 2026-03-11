@@ -50,16 +50,18 @@ export function getCurrentEmployeeName(): string {
   return user.name || (user as any).fullName || (user as any).employeeName || 'Unknown'
 }
 
-const GENERIC_NAMES = ['Admin User', 'User', '']
+// Names that are placeholders; show email (user detail) instead in navbar/profile
+const GENERIC_NAMES = ['Admin User', 'Admin', 'User', 'Administrator', '']
 
 /**
  * Get display name for header/sidebar: real name, or email if name is generic placeholder.
- * Avoids showing hardcoded "Admin User" when backend sends that as default.
+ * Avoids showing "Admin" / "Admin User" when backend sends that; shows actual user detail (email) instead.
  */
 export function getDisplayName(user: { name?: string; email?: string; fullName?: string; employeeName?: string } | null): string {
   if (!user) return 'User'
   const raw = (user.name || (user as any).fullName || (user as any).employeeName || '').trim()
-  if (raw && !GENERIC_NAMES.includes(raw)) return raw
+  const isGeneric = !raw || GENERIC_NAMES.includes(raw) || raw.toLowerCase() === 'admin' || raw.toLowerCase() === 'administrator'
+  if (raw && !isGeneric) return raw
   return user.email?.trim() || 'User'
 }
 

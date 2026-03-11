@@ -325,8 +325,10 @@ export class EmployeeService {
     }
 
     departmentEmployees.sort((a, b) => {
-      const aLevel = roleLevels[a.role?.toLowerCase()] || 0
-      const bLevel = roleLevels[b.role?.toLowerCase()] || 0
+      const aRoleStr = typeof a.role === 'string' ? a.role : (a.role != null ? String(a.role) : '')
+      const bRoleStr = typeof b.role === 'string' ? b.role : (b.role != null ? String(b.role) : '')
+      const aLevel = roleLevels[aRoleStr.toLowerCase()] || 0
+      const bLevel = roleLevels[bRoleStr.toLowerCase()] || 0
       return bLevel - aLevel // Higher level first
     })
 

@@ -313,16 +313,24 @@ const GoalCard = ({ title, progress, index }: { title: string; progress: number;
   )
 }
 
-const KPICard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="bg-white dark:bg-slate-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-slate-700">
-    <div className="text-xs text-gray-500 dark:text-slate-400 mb-2">{title}</div>
-    <div className="text-lg font-medium text-gray-900 dark:text-slate-100">{children}</div>
+const KPICard = ({ title, children, variant }: { title: string; children: React.ReactNode; variant?: 'default' | 'attendance' }) => (
+  <div className={`rounded-xl p-5 border transition-all duration-200
+    ${variant === 'attendance'
+      ? 'bg-gradient-to-br from-slate-700 to-slate-800 dark:from-slate-800 dark:to-slate-900 border-slate-500/30 dark:border-slate-500/40 shadow-xl shadow-slate-900/10'
+      : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 shadow-md'
+    }`}>
+    <div className={`mb-3 text-xs font-semibold uppercase tracking-wider
+      ${variant === 'attendance' ? 'text-slate-400' : 'text-gray-500 dark:text-slate-400'}
+    `}>{title}</div>
+    <div className={`text-base font-semibold leading-snug
+      ${variant === 'attendance' ? 'text-white space-y-1' : 'text-gray-900 dark:text-slate-100'}
+    `}>{children}</div>
   </div>
 )
 
 const ModuleCard = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <div className="p-5 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow">
-    <div className="text-sm font-semibold mb-3 border-b border-gray-200 dark:border-slate-700 pb-2 text-gray-900 dark:text-slate-200">
+  <div className="p-5 bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-lg shadow-gray-200/50 dark:shadow-slate-900/30">
+    <div className="text-sm font-semibold mb-3 border-b border-gray-200 dark:border-slate-700 pb-2.5 text-gray-900 dark:text-slate-200 tracking-tight">
       {title}
     </div>
     {children}
@@ -1140,18 +1148,18 @@ export default function DashboardPage() {
 
       <div className="min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-slate-100 transition-colors duration-200">
         <div className="max-w-[1300px] mx-auto p-4 sm:p-6 space-y-6 sm:space-y-8">
-          {/* HEADER */}
-          <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          {/* HEADER — Fancy but formal */}
+          <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-gray-200 dark:border-slate-700 shadow-sm p-4 sm:p-5">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 
-                flex items-center justify-center text-white text-lg font-semibold shadow-lg">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 
+                flex items-center justify-center text-white text-lg font-semibold shadow-lg ring-2 ring-white/20 dark:ring-slate-700/50">
                 {userInitials}
               </div>
               <div>
-                <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-                  {getGreeting()}, {user.name?.split(' ')[0] || 'User'} 👋
+                <div className="text-lg font-semibold text-gray-900 dark:text-slate-100 tracking-tight">
+                  {getGreeting()}, {user.name?.split(' ')[0] || 'User'}
                 </div>
-                <div className="text-sm text-gray-600 dark:text-slate-400 capitalize flex items-center gap-2">
+                <div className="text-sm text-gray-600 dark:text-slate-400 capitalize flex items-center gap-2 mt-0.5">
                   <span>{user.role || 'Employee'} • {toDeptValue((user as { department?: unknown }).department) || 'Engineering'}</span>
                   {/* Geofence Status Badge - only show when clocked in */}
                   {isClockedIn && (
@@ -1227,25 +1235,37 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* KPI GRID */}
+          {/* KPI GRID — Fancy but formal */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <KPICard title="Attendance Today">
-              <div className="flex flex-col gap-1">
-                <span>Punch in: {toDisplayTime(punchInDisplayValue) || '--:--'} — Hours: {hoursWorked.toFixed(1)}</span>
-                {/* 10-hour rule indicator */}
-                {isClockedIn && hoursWorked > 0 && hoursWorked < 10 && (
-                  <span className="text-xs text-amber-600 dark:text-amber-400">
-                    Need {(10 - hoursWorked).toFixed(1)}h more for &quot;present&quot;
+            <KPICard title="Attendance Today" variant="attendance">
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-slate-300 dark:text-slate-300">Punch in:</span>
+                  <span className="text-white font-bold">{toDisplayTime(punchInDisplayValue) || '--:--'}</span>
+                </div>
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-slate-300 dark:text-slate-300">Punch out:</span>
+                  <span className="text-white font-bold">
+                    {toDisplayTime(todayAttendance?.checkOut ?? attendanceStats?.today?.checkOut) || (punchInDisplayValue ? 'In progress' : '--:--')}
                   </span>
+                </div>
+                <div>
+                  <span className="text-slate-300 dark:text-slate-300">Hours: </span>
+                  <span className="text-white font-bold">{hoursWorked.toFixed(1)}</span>
+                </div>
+                {/* 10-hour rule — yellow status */}
+                {isClockedIn && hoursWorked > 0 && hoursWorked < 10 && (
+                  <p className="text-sm font-medium text-amber-400 dark:text-amber-400 mt-1">
+                    Need {(10 - hoursWorked).toFixed(1)}h more for &quot;present&quot;
+                  </p>
                 )}
                 {hoursWorked >= 10 && (
-                  <span className="text-xs text-green-600 dark:text-green-400">
+                  <p className="text-sm font-medium text-emerald-400 dark:text-emerald-400 mt-1">
                     ✓ 10-hour requirement met
-                  </span>
+                  </p>
                 )}
-                {/* Sessions count if multiple */}
                 {sessions.length > 1 && (
-                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-500 mt-0.5">
                     {sessions.length} sessions today
                   </span>
                 )}

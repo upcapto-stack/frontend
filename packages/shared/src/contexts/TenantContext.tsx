@@ -89,21 +89,17 @@ export function TenantProvider({
   const lastTokenRef = useRef<string | null>(null)
   const lastTenantIdRef = useRef<string | null>(null)
 
-  // Defer until after first paint (double rAF) so server and initial client render
-  // both output the same tree (children), avoiding hydration mismatch with loading/error UI.
-  // Single rAF can still run before hydration in some Next.js/streaming cases; double rAF is safer.
+  // Defer until after hydration so server and initial client render always output the same tree (children).
+  // Delay ensures we never show loading/error UI (different DOM) during the hydration pass.
   useEffect(() => {
+    if (typeof window === 'undefined') return
     let cancelled = false
-    let id2: number | null = null
-    const id1 = requestAnimationFrame(() => {
-      id2 = requestAnimationFrame(() => {
-        if (!cancelled) setHasMounted(true)
-      })
-    })
+    const id = window.setTimeout(() => {
+      if (!cancelled) setHasMounted(true)
+    }, 50)
     return () => {
       cancelled = true
-      cancelAnimationFrame(id1)
-      if (id2 != null) cancelAnimationFrame(id2)
+      window.clearTimeout(id)
     }
   }, [])
 

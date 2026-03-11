@@ -207,4 +207,17 @@ curl -s -X GET "https://api.etelios.com/api/attendance?employeeId=69a97889bdf463
 
 ---
 
+## 9. Tenant-admin dashboard – Total Employees & Departments
+
+**Page:** `http://localhost:3000/tenant-admin` (Company Dashboard).
+
+**Expected:** "Total Employees" aur "Departments" cards me count dikhna chahiye.
+
+**Current frontend behaviour:**
+- Shell calls `GET /api/dashboard/stats` (proxies to backend `GET /api/dashboard/stats` or `/api/hr/dashboard/stats`).
+- Agar backend ye endpoint nahi deta (404) ya response me `totalEmployees`/`departments` zero aate hain, to **frontend ab fallback use karta hai:** same backend se `GET /api/hr/employees?limit=1&page=1` aur `GET /api/hr/departments` call karke count nikalta hai. Isse tenant-admin pe at least employees aur departments count dikh jate hain jab backend me dashboard/stats na ho.
+- **Backend optional:** Agar backend `GET /api/dashboard/stats` (ya `/api/hr/dashboard/stats`) implement kare aur `totalEmployees`, `activeEmployees`, `departments` (ya snake_case) return kare, to woh use ho jayega; missing/zero fields ke liye phir bhi HR fallback use hota hai.
+
+---
+
 **Contact:** Frontend team – is doc ke hisaab se backend verify/fix karke bata dena kya change kiya, taaki frontend config/expectations update ho saken.

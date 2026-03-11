@@ -2,12 +2,13 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useRef, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
-import { apiUtils } from '@etelios/shared'
+import { apiUtils, useAuthReady, useAuthStore } from '@etelios/shared'
+import { getCodeFromUrl, exchangeCodeForToken, removeCodeFromUrl } from '@etelios/shared'
 import { toDisplayTime, toDisplayLocation } from '@etelios/shared/lib/format-attendance'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -22,6 +23,9 @@ import { toDeptValue } from '@/lib/dept-utils'
 function AttendanceDashboardContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
+  const isAuthReady = useAuthReady()
+  const { setAuth } = useAuthStore()
+  const [tokenAvailable, setTokenAvailable] = useState(false)
   const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
@@ -66,19 +70,68 @@ function AttendanceDashboardContent() {
   // Force employee view if view=employee query parameter is present
   const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
 
-  // Avoid hydration mismatch: only show client-only UI (e.g. badges) after mount
-  useEffect(() => {
-    setMounted(true)
+  // CRITICAL: Process code/token from URL first so clock in/out works when opening via app.etelios.com/hrms/attendance?code=etelios_auth_...
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('code') ?? getCodeFromUrl()
+    const tokenFromUrl = params.get('token')
+    if (code && code.startsWith('etelios_auth_')) {
+      const { token, user, refreshToken } = exchangeCodeForToken(code)
+      if (token && token.length > 20) {
+        localStorage.setItem('access_token', token)
+        if (refreshToken && refreshToken.length > 20) localStorage.setItem('refresh_token', refreshToken)
+        if (user) {
+          try {
+            localStorage.setItem('user_data', JSON.stringify(user))
+            localStorage.setItem('userData', JSON.stringify(user))
+            if (typeof setAuth === 'function') setAuth(user, token, refreshToken || '')
+          } catch (_) {}
+        } else {
+          const store = useAuthStore.getState()
+          if (typeof store?.setAuth === 'function') {
+            store.setAuth(
+              { id: 'temp', email: 'loading@example.com', name: 'Loading...', role: 'employee', permissions: [] } as any,
+              token,
+              refreshToken || ''
+            )
+          }
+        }
+        removeCodeFromUrl()
+      }
+      setTokenAvailable(true)
+      return
+    }
+    if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock')) {
+      localStorage.setItem('access_token', tokenFromUrl)
+      const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+      if (userData) {
+        try {
+          const user = JSON.parse(userData)
+          if (user?.email && typeof setAuth === 'function') setAuth(user, tokenFromUrl, localStorage.getItem('refresh_token') || '')
+        } catch (_) {}
+      }
+      params.delete('token')
+      window.history.replaceState({}, '', window.location.pathname + (params.toString() ? '?' + params.toString() : ''))
+      setTokenAvailable(true)
+      return
+    }
+    const existing = localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+    if (existing && existing.length > 20 && !existing.includes('mock')) setTokenAvailable(true)
   }, [])
 
   useEffect(() => {
+    if (!isAuthReady && !tokenAvailable) return
     const role = getUserRole()
     const empId = getCurrentEmployeeId()
     setUserRole(role)
     setEmployeeId(empId)
-    if (empId) {
-      getCurrentLocation()
-    }
+    if (empId) getCurrentLocation()
+  }, [isAuthReady, tokenAvailable])
+
+  // Avoid hydration mismatch: only show client-only UI (e.g. badges) after mount
+  useEffect(() => {
+    setMounted(true)
   }, [])
 
   const getCurrentLocation = async (): Promise<{ lat: number; lng: number } | null> => {
@@ -279,8 +332,9 @@ function AttendanceDashboardContent() {
     return Array.isArray(raw) ? raw : []
   }
 
-  // Fetch attendance data from backend
+  // Fetch attendance data from backend (wait for token/code to be processed so employeeId is available)
   useEffect(() => {
+    if (isEmployee && !tokenAvailable && !employeeId) return
     const fetchAttendanceData = async () => {
       try {
         setLoading(true)
@@ -367,7 +421,7 @@ function AttendanceDashboardContent() {
     }
 
     fetchAttendanceData()
-  }, [selectedDate, selectedMonth, isEmployee, employeeId])
+  }, [selectedDate, selectedMonth, isEmployee, employeeId, tokenAvailable])
 
   // Open check-in modal
   const openCheckInModal = async () => {

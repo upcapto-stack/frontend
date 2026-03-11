@@ -243,7 +243,8 @@ export class DepartmentService {
     ]
 
     return employees.filter(emp => {
-      const hasManagerRole = managerRoles.includes(emp.role?.toLowerCase())
+      const roleStr = typeof emp.role === 'string' ? emp.role : (emp.role != null ? String(emp.role) : '')
+      const hasManagerRole = managerRoles.includes(roleStr.toLowerCase())
       const isActive = emp.status === 'ACTIVE'
       
       // If departmentId provided, prefer employees in that department
@@ -290,8 +291,10 @@ export class DepartmentService {
 
     // Sort by role priority, then by joining date (oldest first)
     departmentEmployees.sort((a, b) => {
-      const aPriority = rolePriority[a.role?.toLowerCase()] || 0
-      const bPriority = rolePriority[b.role?.toLowerCase()] || 0
+      const aRoleStr = typeof a.role === 'string' ? a.role : (a.role != null ? String(a.role) : '')
+      const bRoleStr = typeof b.role === 'string' ? b.role : (b.role != null ? String(b.role) : '')
+      const aPriority = rolePriority[aRoleStr.toLowerCase()] || 0
+      const bPriority = rolePriority[bRoleStr.toLowerCase()] || 0
       
       if (aPriority !== bPriority) {
         return bPriority - aPriority // Higher priority first
