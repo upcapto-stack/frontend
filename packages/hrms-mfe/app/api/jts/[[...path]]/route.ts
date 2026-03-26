@@ -15,7 +15,11 @@ function forwardHeaders(req: NextRequest): Record<string, string> {
   const h: Record<string, string> = {
     'Content-Type': req.headers.get('content-type') || 'application/json',
   }
-  const auth = req.headers.get('authorization')
+  const auth =
+    req.headers.get('authorization') ||
+    (req.cookies.get('access_token')?.value
+      ? `Bearer ${req.cookies.get('access_token')?.value}`
+      : null)
   if (auth) h.Authorization = auth
   const tid = req.headers.get('x-tenant-id') || req.headers.get('X-Tenant-Id')
   if (tid) h['X-Tenant-Id'] = tid
@@ -61,6 +65,16 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
       })
       lastStatus = res.status
       if (res.ok || res.status === 201 || res.status === 204) {
+        const buf = await res.arrayBuffer()
+        const ct = res.headers.get('content-type') || 'application/json'
+        return new NextResponse(buf, {
+          status: res.status,
+          headers: { 'Content-Type': ct },
+        })
+      }
+
+      // Preserve business/auth errors instead of masking as upstream outage.
+      if ([400, 401, 403, 404, 409, 422, 429].includes(res.status)) {
         const buf = await res.arrayBuffer()
         const ct = res.headers.get('content-type') || 'application/json'
         return new NextResponse(buf, {

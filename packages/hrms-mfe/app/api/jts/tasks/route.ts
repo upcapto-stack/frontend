@@ -15,6 +15,12 @@ export async function GET(request: NextRequest) {
     if (!params.has('page')) params.set('page', '1')
     if (!params.has('limit')) params.set('limit', '25')
 
+    const authHeader =
+      request.headers.get('authorization') ||
+      (request.cookies.get('access_token')?.value
+        ? `Bearer ${request.cookies.get('access_token')?.value}`
+        : '')
+
     // Try to fetch from backend API
     const possibleEndpoints = [
       `${JTS_API_URL}/tasks?${params.toString()}`,
@@ -36,8 +42,8 @@ export async function GET(request: NextRequest) {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
+            ...(authHeader && {
+              'Authorization': authHeader
             }),
             ...(request.headers.get('x-tenant-id') && {
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
@@ -56,6 +62,18 @@ export async function GET(request: NextRequest) {
             pagination: result.pagination,
             message: result.message || 'Tasks retrieved successfully'
           })
+        }
+
+        if (response.status === 401 || response.status === 403) {
+          const result = await response.json().catch(() => ({}))
+          return NextResponse.json(
+            {
+              success: false,
+              error: (result as { error?: string }).error || 'Not authorized',
+              message: (result as { message?: string }).message || 'Not authorized',
+            },
+            { status: response.status }
+          )
         }
 
         // Do not mask integration issues as empty success.
@@ -159,6 +177,12 @@ export async function GET(request: NextRequest) {
 // POST /api/jts/tasks - Create task
 export async function POST(request: NextRequest) {
   try {
+    const authHeader =
+      request.headers.get('authorization') ||
+      (request.cookies.get('access_token')?.value
+        ? `Bearer ${request.cookies.get('access_token')?.value}`
+        : '')
+
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
@@ -207,8 +231,8 @@ export async function POST(request: NextRequest) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
+            ...(authHeader && {
+              'Authorization': authHeader
             }),
             ...(request.headers.get('x-tenant-id') && {
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
