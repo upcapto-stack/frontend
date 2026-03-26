@@ -67,17 +67,24 @@ import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 const fetchTasks = async (filters: any) => {
   try {
     const { jtsClient } = await import('@/lib/api/jts-client')
-    const assigneeId = getCurrentEmployeeId()
-    if (!assigneeId) return [] as TaskRow[]
-
     const taskFilters = {
-      employeeId: assigneeId,
       status: filters.statusFilter !== 'all' ? filters.statusFilter : undefined,
       priority: filters.priorityFilter !== 'all' ? filters.priorityFilter : undefined,
       search: filters.searchTerm || undefined,
     }
-    
-    const response = await jtsClient.getTasks(taskFilters)
+
+    // Prefer backend-owned "my tasks" scope to avoid client-side employee id mapping drift.
+    let response: any
+    try {
+      response = await jtsClient.getTasksMy(taskFilters)
+    } catch {
+      // Fallback to generic list if tenant backend does not expose /tasks/my yet.
+      const assigneeId = getCurrentEmployeeId()
+      response = await jtsClient.getTasks({
+        ...taskFilters,
+        employeeId: assigneeId || undefined,
+      })
+    }
     const tasks = response.data || response.tasks || []
     
     // Map to TaskRow format

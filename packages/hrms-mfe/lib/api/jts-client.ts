@@ -12,6 +12,8 @@ import type {
   TaskStatus,
   JtsTaskComment,
   JtsTaskAttachment,
+  JtsTaskReview,
+  JtsTaskQuality,
   TaskTimerSession,
 } from '../types/task.types'
 import type {
@@ -35,6 +37,9 @@ import {
   normalizeCommentList,
   normalizeComment,
   normalizeAttachmentList,
+  normalizeTaskAttachment,
+  normalizeReviewList,
+  normalizeTaskQuality,
   unwrapJtsData,
 } from './jts-response'
 import { formatJtsApiErrorMessage } from './jts-error'
@@ -240,6 +245,22 @@ export const jtsClient = {
     return normalizeTask(raw)
   },
 
+  async createSelfTask(body: {
+    title: string
+    description?: string
+    taskType: string
+    [key: string]: unknown
+  }): Promise<Task> {
+    const raw = await tryFetchJson([
+      '/jts/tasks/self',
+      '/jts/self-tasks',
+    ], {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    return normalizeTask(raw)
+  },
+
   async updateTask(id: string, data: UpdateTaskDto): Promise<Task> {
     const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(id)}`, {
       method: 'PUT',
@@ -342,6 +363,25 @@ export const jtsClient = {
     return normalizeApprovalList(raw)
   },
 
+  async getPendingApprovalsMe(): Promise<TaskApproval[]> {
+    const raw = await tryFetchJson([
+      '/jts/approvals/pending/me',
+      '/jts/approvals/pending',
+    ])
+    return normalizeApprovalList(raw)
+  },
+
+  async patchApproval(
+    approvalId: string,
+    body: { status?: 'APPROVED' | 'REJECTED' | 'PENDING'; notes?: string; reason?: string }
+  ): Promise<TaskApproval> {
+    const raw = await fetchJson(`/jts/approvals/${encodeURIComponent(approvalId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+    return normalizeApproval(raw)
+  },
+
   async rateTask(
     taskId: string,
     rating: Omit<TaskQualityRating, 'id' | 'taskId' | 'createdAt'>
@@ -422,6 +462,31 @@ export const jtsClient = {
     return fetchJson('/jts/reviews')
   },
 
+  async getSelfTasksMy(filters?: Record<string, string | number | boolean>): Promise<TaskListResponse> {
+    const params = new URLSearchParams()
+    if (filters) {
+      for (const [k, v] of Object.entries(filters)) params.set(k, String(v))
+    }
+    const qs = params.toString()
+    const raw = await fetchJson(`/jts/self-tasks/my${qs ? `?${qs}` : ''}`)
+    return normalizeTaskList(raw)
+  },
+
+  async getTasksMy(filters?: Record<string, string | number | boolean>): Promise<TaskListResponse> {
+    const params = new URLSearchParams()
+    if (filters) {
+      for (const [k, v] of Object.entries(filters)) params.set(k, String(v))
+    }
+    const qs = params.toString()
+    const raw = await fetchJson(`/jts/tasks/my${qs ? `?${qs}` : ''}`)
+    return normalizeTaskList(raw)
+  },
+
+  async getCurrentTenant(): Promise<Record<string, unknown>> {
+    const raw = await fetchJson('/jts/tenant/current')
+    return unwrapJtsData<Record<string, unknown>>(raw)
+  },
+
   /** PATCH canonical status (backend enforces transitions). */
   async patchTaskStatus(
     id: string,
@@ -487,6 +552,37 @@ export const jtsClient = {
     return normalizeSubtasks(raw)
   },
 
+  async createTaskSubtask(
+    id: string,
+    body: {
+      title: string
+      description?: string
+      assignedToEmployeeId?: string
+      dueAt?: string
+    }
+  ): Promise<JtsSubtask> {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(id)}/subtasks`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    return unwrapJtsData<JtsSubtask>(raw)
+  },
+
+  async patchTaskSubtaskStatus(
+    id: string,
+    subtaskId: string,
+    body: { status: string }
+  ): Promise<JtsSubtask> {
+    const raw = await fetchJson(
+      `/jts/tasks/${encodeURIComponent(id)}/subtasks/${encodeURIComponent(subtaskId)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }
+    )
+    return unwrapJtsData<JtsSubtask>(raw)
+  },
+
   async bulkTasks(body: {
     action: string
     taskIds: string[]
@@ -530,6 +626,24 @@ export const jtsClient = {
     return normalizeAttachmentList(raw)
   },
 
+  async addTaskAttachment(
+    taskId: string,
+    body: {
+      fileKey: string
+      fileName: string
+      mimeType?: string
+      sizeBytes?: number
+      attachmentType?: string
+      isEvidence?: boolean
+    }
+  ): Promise<JtsTaskAttachment> {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/attachments`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+    return normalizeTaskAttachment(raw)
+  },
+
   async presignTaskAttachment(
     taskId: string,
     body: { fileName: string; contentType?: string; isEvidence?: boolean }
@@ -543,6 +657,48 @@ export const jtsClient = {
       fileUrl?: string
       attachmentId?: string
     }
+  },
+
+  async presignTaskAttachmentDownload(
+    taskId: string,
+    attachmentId: string
+  ): Promise<{ downloadUrl?: string; url?: string }> {
+    const raw = await fetchJson(
+      `/jts/tasks/${encodeURIComponent(taskId)}/attachments/${encodeURIComponent(attachmentId)}/presign-download`
+    )
+    return unwrapJtsData<{ downloadUrl?: string; url?: string }>(raw)
+  },
+
+  async getTaskReviews(taskId: string): Promise<JtsTaskReview[]> {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/reviews`)
+    return normalizeReviewList(raw)
+  },
+
+  async getTaskApprovals(taskId: string): Promise<TaskApproval[]> {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/approvals`)
+    return normalizeApprovalList(raw)
+  },
+
+  async getTaskQuality(taskId: string): Promise<JtsTaskQuality> {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/quality`)
+    return normalizeTaskQuality(raw)
+  },
+
+  async updateTaskQuality(
+    taskId: string,
+    body: {
+      rating?: number
+      checklistScore?: number
+      timelinessScore?: number
+      qualityScore?: number
+      remarks?: string
+    }
+  ): Promise<JtsTaskQuality> {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/quality`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+    return normalizeTaskQuality(raw)
   },
 
   async submitTaskForReview(taskId: string, body?: { notes?: string }): Promise<Task> {
@@ -565,6 +721,21 @@ export const jtsClient = {
     const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/unblock`, {
       method: 'POST',
       body: JSON.stringify({}),
+    })
+    return normalizeTask(raw)
+  },
+
+  async reassignTask(
+    taskId: string,
+    body: {
+      assignedToEmployeeId?: string
+      assigneeEmployeeId?: string
+      reason?: string
+    }
+  ): Promise<Task> {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/reassign`, {
+      method: 'POST',
+      body: JSON.stringify(body),
     })
     return normalizeTask(raw)
   },
@@ -605,5 +776,213 @@ export const jtsClient = {
 
   async getAnalyticsByTaskType(): Promise<unknown | null> {
     return fetchJsonOptional('/jts/analytics/by-task-type')
+  },
+
+  // -------- Catalog/Admin domain --------
+  async getCatalogTenants(): Promise<unknown> {
+    return fetchJson('/api/v1/jts/catalog/tenants')
+  },
+  async getCatalogTenantCurrent(): Promise<unknown> {
+    return fetchJson('/api/v1/jts/catalog/tenant/current')
+  },
+  async createCatalogTenant(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/catalog/tenants', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+  async patchCatalogTenant(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/catalog/tenants/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+  },
+  async getCatalogOrgNodes(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/jts/catalog/org-nodes${qs}`)
+  },
+  async createCatalogOrgNode(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/catalog/org-nodes', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+  async patchCatalogOrgNode(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/catalog/org-nodes/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+  },
+  async deleteCatalogOrgNode(id: string): Promise<void> {
+    await fetchJson(`/api/v1/jts/catalog/org-nodes/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  async getCatalogEmployees(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/jts/catalog/employees${qs}`)
+  },
+  async createCatalogEmployee(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/catalog/employees', { method: 'POST', body: JSON.stringify(body) })
+  },
+  async bindCatalogEmployeeFromJwt(body?: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/catalog/employees/bind-from-jwt', {
+      method: 'POST',
+      body: JSON.stringify(body ?? {}),
+    })
+  },
+  async alignCatalogEmployeeAuthCode(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}/align-auth-code`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+  },
+  async linkCatalogEmployeeAuthUser(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}/auth-user-link`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  },
+  async patchCatalogEmployee(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+  },
+  async deleteCatalogEmployee(id: string): Promise<void> {
+    await fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  // -------- Recurrence rules --------
+  async getRecurrenceRules(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/jts/recurrence-rules${qs}`)
+  },
+  async createRecurrenceRule(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/recurrence-rules', { method: 'POST', body: JSON.stringify(body) })
+  },
+  async getRecurrenceRule(id: string): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/recurrence-rules/${encodeURIComponent(id)}`)
+  },
+  async patchRecurrenceRule(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/recurrence-rules/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+  },
+  async deleteRecurrenceRule(id: string): Promise<void> {
+    await fetchJson(`/api/v1/jts/recurrence-rules/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  // -------- Performance --------
+  async getPerformanceMetrics(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/jts/performance/metrics${qs}`)
+  },
+  async getPerformanceScores(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/jts/performance/scores${qs}`)
+  },
+  async calculateDailyPerformance(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/performance/calculate-daily', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+  async getPerformanceReviews(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/jts/performance/reviews${qs}`)
+  },
+  async createPerformanceReview(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/performance/reviews', { method: 'POST', body: JSON.stringify(body) })
+  },
+  async patchPerformanceReview(id: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    })
+  },
+  async deletePerformanceReview(id: string): Promise<void> {
+    await fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+  async createPerformanceGoal(reviewId: string, body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(reviewId)}/goals`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+  async getPerformanceGoals(reviewId: string): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(reviewId)}/goals`)
+  },
+  async acknowledgePerformanceReview(reviewId: string, body?: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(reviewId)}/acknowledge`, {
+      method: 'POST',
+      body: JSON.stringify(body ?? {}),
+    })
+  },
+  async getPerformanceAlerts(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/jts/performance/alerts${qs}`)
+  },
+  async createPerformanceAlert(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/jts/performance/alerts', { method: 'POST', body: JSON.stringify(body) })
+  },
+  async resolvePerformanceAlert(id: string, body?: Record<string, unknown>): Promise<unknown> {
+    return fetchJson(`/api/v1/jts/performance/alerts/${encodeURIComponent(id)}/resolve`, {
+      method: 'PATCH',
+      body: JSON.stringify(body ?? {}),
+    })
+  },
+
+  // -------- Notifications --------
+  async getNotifications(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/notifications${qs}`)
+  },
+  async getNotificationsHealth(): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/health')
+  },
+  async getMyNotifications(params?: Record<string, string>): Promise<unknown> {
+    const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
+    return fetchJson(`/api/v1/notifications/me${qs}`)
+  },
+  async markNotificationRead(id: string): Promise<unknown> {
+    return fetchJson(`/api/v1/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' })
+  },
+  async markAllNotificationsRead(): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/me/read-all', { method: 'PATCH' })
+  },
+  async getNotificationPreferencesMe(): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/preferences/me')
+  },
+  async putNotificationPreferencesMe(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/preferences/me', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  },
+  async dispatchNotification(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/dispatch', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+  async processNotificationQueues(body?: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/process-queues', {
+      method: 'POST',
+      body: JSON.stringify(body ?? {}),
+    })
+  },
+  async getNotificationProvidersHealth(): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/providers/health')
+  },
+  async sendNotificationTestEmail(body: Record<string, unknown>): Promise<unknown> {
+    return fetchJson('/api/v1/notifications/test-email', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  },
+
+  // -------- Internal analytics --------
+  async getInternalTenantAnalytics(): Promise<unknown> {
+    return fetchJson('/api/jts/internal/tenant-analytics')
   },
 }

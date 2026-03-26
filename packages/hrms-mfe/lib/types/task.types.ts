@@ -147,6 +147,32 @@ export interface JtsTaskAttachment {
   createdAt?: string
 }
 
+/** Review item returned by task review listing. */
+export interface JtsTaskReview {
+  id: string
+  taskId: string
+  reviewerEmployeeId?: string
+  reviewerName?: string
+  status?: 'APPROVED' | 'REJECTED' | 'REWORK_REQUIRED' | string
+  rating?: number
+  checklistScore?: number
+  remarks?: string
+  notes?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** Task quality projection for read/update quality endpoints. */
+export interface JtsTaskQuality {
+  taskId: string
+  rating?: number
+  checklistScore?: number
+  timelinessScore?: number
+  qualityScore?: number
+  remarks?: string
+  updatedAt?: string
+}
+
 export interface TaskTimerSession {
   id: string
   taskId: string

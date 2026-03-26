@@ -11,6 +11,8 @@ import type {
   TaskQualityRating,
   JtsTaskComment,
   JtsTaskAttachment,
+  JtsTaskReview,
+  JtsTaskQuality,
   TaskTimerSession,
 } from '../types/task.types'
 import type { JtsTimelineEvent, JtsSubtask, JtsExtensionRequest } from '@etelios/shared/lib/jts'
@@ -125,6 +127,22 @@ export function normalizeAttachmentList(raw: unknown): JtsTaskAttachment[] {
   if (isRecord(u) && Array.isArray(u.attachments)) return u.attachments as JtsTaskAttachment[]
   if (isRecord(u) && Array.isArray(u.data)) return u.data as JtsTaskAttachment[]
   return []
+}
+
+export function normalizeTaskAttachment(raw: unknown): JtsTaskAttachment {
+  return unwrapJtsData<JtsTaskAttachment>(raw) as JtsTaskAttachment
+}
+
+export function normalizeReviewList(raw: unknown): JtsTaskReview[] {
+  const u = unwrapJtsData<JtsTaskReview[] | { reviews?: JtsTaskReview[]; data?: JtsTaskReview[] }>(raw)
+  if (Array.isArray(u)) return u
+  if (isRecord(u) && Array.isArray(u.reviews)) return u.reviews as JtsTaskReview[]
+  if (isRecord(u) && Array.isArray(u.data)) return u.data as JtsTaskReview[]
+  return []
+}
+
+export function normalizeTaskQuality(raw: unknown): JtsTaskQuality {
+  return unwrapJtsData<JtsTaskQuality>(raw) as JtsTaskQuality
 }
 
 export function normalizeTimerSessions(raw: unknown): TaskTimerSession[] {
