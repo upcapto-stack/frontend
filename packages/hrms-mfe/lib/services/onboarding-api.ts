@@ -7,6 +7,7 @@ import { ApiResponse } from '../api-utils'
 import { API_BASE_URL } from '../api-config'
 import { transformOnboardingData } from '@etelios/shared/utils'
 import { apiClient, getAuthToken, resolveTenantSafe } from '@etelios/shared'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 
 // API Base URL from environment - Use backend API URL, not frontend
 // Check if API_BASE_URL already includes /api, if not add it
@@ -626,8 +627,8 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
       headers: {
         // Don't set Content-Type, let browser set it with boundary for FormData
         // Add auth token if available
-        ...(typeof window !== 'undefined' && localStorage.getItem('access_token') && {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        ...(typeof window !== 'undefined' && getAccessToken() && {
+          'Authorization': `Bearer ${getAccessToken()}`
         })
       },
       body: formData,

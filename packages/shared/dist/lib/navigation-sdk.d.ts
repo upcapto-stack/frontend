@@ -152,7 +152,7 @@ export declare class MFENavigator {
      */
     private executeNavigation;
     /**
-     * Get module base URL from environment
+     * Get module base URL (uses getModuleUrl so ALB → custom domain resolved when on app.etelios.com)
      */
     private getModuleBaseUrl;
     /**
@@ -189,7 +189,7 @@ export declare class ShellNavigationCoordinator {
      */
     private static buildMFEUrl;
     /**
-     * Get module base URL
+     * Get module base URL (uses getModuleUrl so ALB → custom domain resolved when on app.etelios.com)
      */
     private static getModuleBaseUrl;
 }

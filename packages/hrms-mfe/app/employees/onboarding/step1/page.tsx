@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Progress } from '@/components/ui/progress'
 import { DatePicker } from '@etelios/shared/components/ui'
+import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { ArrowLeft, ArrowRight, Save, User, MapPin, Phone, Mail, Calendar, Info } from 'lucide-react'
 import Link from 'next/link'
 
@@ -214,7 +215,7 @@ export default function OnboardingStep1Page() {
       setIsLoadingCompany(true)
       try {
         // 1) Prefer localStorage (user_data) to avoid API 404 when HRMS is embedded in shell
-        const userData = typeof localStorage !== 'undefined' ? localStorage.getItem('user_data') : null
+        const userData = typeof localStorage !== 'undefined' ? readUserDataJson() : null
         if (userData) {
           try {
             const user = JSON.parse(userData)

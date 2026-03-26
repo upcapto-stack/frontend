@@ -17,6 +17,7 @@ import { Eye,
   Key,
   Check} from 'lucide-react'
 import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
+import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
 export function LoginForm() {
   const router = useRouter()
@@ -94,7 +95,7 @@ export function LoginForm() {
         const data = await loginResponse.json()
         const accessToken = data.accessToken || data.data?.accessToken
         if (accessToken) {
-          localStorage.setItem('access_token', accessToken)
+          setAccessToken(accessToken)
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new Event('tokenUpdated'))
           }
@@ -102,8 +103,7 @@ export function LoginForm() {
         
         const refreshToken = data.refreshToken || data.data?.refreshToken
         if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
-          localStorage.setItem('refresh_token', refreshToken)
-          localStorage.setItem('refreshToken', refreshToken)
+          setRefreshToken(refreshToken)
         } else if (refreshToken) {
           localStorage.removeItem('refresh_token')
           localStorage.removeItem('refreshToken')
@@ -114,8 +114,7 @@ export function LoginForm() {
         if (user && accessToken) {
           setAuth(user, accessToken, refreshToken || '')
           try {
-            localStorage.setItem('user_data', JSON.stringify(user))
-            localStorage.setItem('userData', JSON.stringify(user))
+            setUserDataJson(JSON.stringify(user))
           } catch (e) {
             console.error('Failed to store user data:', e)
           }
@@ -153,8 +152,7 @@ export function LoginForm() {
           const adminMfeUrl = getAdminUrl() || 'http://localhost:3006'
           const superAdminUrl = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
           try {
-            localStorage.setItem('user_data', JSON.stringify(user))
-            localStorage.setItem('userData', JSON.stringify(user))
+            setUserDataJson(JSON.stringify(user))
           } catch (e) {
             console.error('Failed to store user data:', e)
           }

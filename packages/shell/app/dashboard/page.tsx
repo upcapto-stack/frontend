@@ -1160,7 +1160,14 @@ export default function DashboardPage() {
                   {getGreeting()}, {user.name?.split(' ')[0] || 'User'}
                 </div>
                 <div className="text-sm text-gray-600 dark:text-slate-400 capitalize flex items-center gap-2 mt-0.5">
-                  <span>{user.role || 'Employee'} • {toDeptValue((user as { department?: unknown }).department) || 'Engineering'}</span>
+                  <span>
+                    {user.role || 'Employee'} • {
+                      toDeptValue((user as { department?: unknown; departmentName?: unknown; dept?: unknown }).department) ||
+                      toDeptValue((user as { departmentName?: unknown; dept?: unknown }).departmentName) ||
+                      toDeptValue((user as { dept?: unknown }).dept) ||
+                      'No Department'
+                    }
+                  </span>
                   {/* Geofence Status Badge - only show when clocked in */}
                   {isClockedIn && (
                     <GeofenceStatusBadge 

@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-table'
 import { cn } from '../../utils/cn'
 import { StatusBadge, type TaskStatus } from './status-badge'
+import { Badge } from '../ui/badge'
 import { SLAChip, type SLAStatus } from './sla-indicator'
 
 export interface TaskRow {
@@ -18,6 +19,10 @@ export interface TaskRow {
   status: TaskStatus
   dueAt: string
   slaStatus: SLAStatus
+  /** When API sends display code */
+  taskCode?: string
+  isBlocked?: boolean
+  escalationLevel?: number
 }
 
 export interface TaskTableProps {
@@ -113,15 +118,29 @@ const defaultColumns: ColumnDef<TaskRow>[] = [
   {
     accessorKey: 'title',
     header: 'Task',
-    cell: ({ row }) => (
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <PriorityBadge priority={row.original.priority} />
-          <span className="font-medium">{row.original.title}</span>
+    cell: ({ row }) => {
+      return (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <PriorityBadge priority={row.original.priority} />
+            <span className="font-medium">{row.original.title}</span>
+            {row.original.isBlocked && (
+              <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                Blocked
+              </Badge>
+            )}
+            {typeof row.original.escalationLevel === 'number' && row.original.escalationLevel > 0 && (
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                Esc. {row.original.escalationLevel}
+              </Badge>
+            )}
+          </div>
+          <div className="text-xs text-gray-500">
+            {row.original.taskCode ?? `ID: ${row.original.id.slice(0, 8)}…`}
+          </div>
         </div>
-        <div className="text-xs text-gray-500">ID: {row.original.id}</div>
-      </div>
-    ),
+      )
+    },
   },
   {
     accessorKey: 'status',
@@ -131,9 +150,18 @@ const defaultColumns: ColumnDef<TaskRow>[] = [
   {
     accessorKey: 'dueAt',
     header: 'Due',
-    cell: ({ getValue }) => (
-      <span className="text-sm">{formatRelativeTime(getValue() as string)}</span>
-    ),
+    cell: ({ getValue, row }) => {
+      const due = getValue() as string
+      const overdue =
+        !['COMPLETED', 'DONE', 'CANCELLED', 'ARCHIVED', 'REJECTED'].includes(row.original.status as string) &&
+        !Number.isNaN(new Date(due).getTime()) &&
+        new Date(due).getTime() < Date.now()
+      return (
+        <span className={cn('text-sm', overdue && 'font-medium text-red-600')}>
+          {formatRelativeTime(due)}
+        </span>
+      )
+    },
   },
   {
     accessorKey: 'slaStatus',

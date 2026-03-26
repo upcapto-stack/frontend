@@ -36,7 +36,7 @@
       {"name": "NEXT_PUBLIC_FINANCIAL_URL", "value": "/etelios/frontend/NEXT_PUBLIC_FINANCIAL_URL", "type": "PARAMETER_STORE"},
       {"name": "NEXT_PUBLIC_SALES_URL", "value": "/etelios/frontend/NEXT_PUBLIC_SALES_URL", "type": "PARAMETER_STORE"},
       {"name": "NEXT_PUBLIC_ADMIN_URL", "value": "/etelios/frontend/NEXT_PUBLIC_ADMIN_URL", "type": "PARAMETER_STORE"},
-      {"name": "NEXT_PUBLIC_API_BASE_URL", "value": "https://k8s-ingressn-ingressn-3df442ea60-74e6b4f94ffda83f.elb.ap-south-1.amazonaws.com", "type": "PLAINTEXT"},
+      {"name": "NEXT_PUBLIC_API_BASE_URL", "value": "https://api.etelios.com", "type": "PLAINTEXT"},
       {"name": "NEXT_PUBLIC_WS_URL", "value": "/etelios/frontend/NEXT_PUBLIC_WS_URL", "type": "PARAMETER_STORE"}
     ]
   },

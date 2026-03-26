@@ -66,6 +66,7 @@ export const statusColorMap = {
   ACCEPTED: { bg: 'bg-violet-100', text: 'text-violet-800' },
   IN_PROGRESS: { bg: 'bg-emerald-100', text: 'text-emerald-800' },
   ON_HOLD: { bg: 'bg-amber-100', text: 'text-amber-800' },
+  BLOCKED: { bg: 'bg-rose-100', text: 'text-rose-900' },
   PENDING_REVIEW: { bg: 'bg-sky-100', text: 'text-sky-800' },
   COMPLETED: { bg: 'bg-emerald-100', text: 'text-emerald-800' },
   REJECTED: { bg: 'bg-red-100', text: 'text-red-800' },

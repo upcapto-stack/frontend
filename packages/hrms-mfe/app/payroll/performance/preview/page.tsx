@@ -78,59 +78,39 @@ function PerformancePreviewContent() {
       const data = result
 
       if (result.success && result.data) {
-        // Transform the data to performance format
-        const preview = result.data
+        // Transform backend response to performance format (backend should return these fields)
+        const preview = result.data as any
         const performance: PerformanceData = {
-          employeeCode: preview.employeeCode,
-          employeeName: preview.employeeName,
+          employeeCode: preview.employeeCode || employeeCode || '',
+          employeeName: preview.employeeName || preview.employee_name || '',
           department: toDeptValue(preview.department),
-          month: preview.month,
-          year: preview.year,
-          period: preview.period,
-          salesTarget: 100000,
-          salesAchieved: 120000,
-          achievementPercentage: 120,
-          performanceStatus: 'EXCELLENT',
-          incentive: 5000,
-          deductions: 0,
-          netAdjustment: 5000,
+          month: preview.month ?? parseInt(month.toString()),
+          year: preview.year ?? parseInt(year.toString()),
+          period: preview.period || `${month}/${year}`,
+          salesTarget: preview.salesTarget ?? preview.sales_target ?? 0,
+          salesAchieved: preview.salesAchieved ?? preview.sales_achieved ?? 0,
+          achievementPercentage: preview.achievementPercentage ?? preview.achievement_percentage ?? 0,
+          performanceStatus: preview.performanceStatus ?? preview.performance_status ?? '—',
+          incentive: preview.incentive ?? 0,
+          deductions: preview.deductions ?? 0,
+          netAdjustment: preview.netAdjustment ?? preview.net_adjustment ?? 0,
           performanceMetrics: {
-            attendance: 98,
-            productivity: 95,
-            quality: 92,
-            overallScore: 95
+            attendance: preview.performanceMetrics?.attendance ?? preview.attendance ?? 0,
+            productivity: preview.performanceMetrics?.productivity ?? preview.productivity ?? 0,
+            quality: preview.performanceMetrics?.quality ?? preview.quality ?? 0,
+            overallScore: preview.performanceMetrics?.overallScore ?? preview.overall_score ?? 0
           }
         }
         setPerformanceData(performance)
       } else {
-        // Use mock data
-        const mockPerformance: PerformanceData = {
-          employeeCode: employeeCode || 'SALES-001',
-          employeeName: 'Rajesh Kumar',
-          department: 'Sales',
-          month: parseInt(month.toString()),
-          year: parseInt(year.toString()),
-          period: `December 2023`,
-          salesTarget: 100000,
-          salesAchieved: 120000,
-          achievementPercentage: 120,
-          performanceStatus: 'EXCELLENT',
-          incentive: 5000,
-          deductions: 0,
-          netAdjustment: 5000,
-          performanceMetrics: {
-            attendance: 98,
-            productivity: 95,
-            quality: 92,
-            overallScore: 95
-          }
-        }
-        setPerformanceData(mockPerformance)
+        setPerformanceData(null)
+        setMessage({ type: 'error', text: 'No performance data from backend. Ensure GET /api/payroll/salary/preview returns data for this employee and period.' })
       }
     } catch (error) {
       console.error('Error fetching performance data:', error)
-      setMessage({ type: 'error', text: 'An error occurred while fetching performance data' })
-      setTimeout(() => setMessage(null), 5000)
+      setPerformanceData(null)
+      setMessage({ type: 'error', text: 'Failed to load performance data. Check backend GET /api/payroll/salary/preview and try again.' })
+      setTimeout(() => setMessage(null), 6000)
     } finally {
       setLoading(false)
     }

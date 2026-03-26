@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useAuth, useAuthStore } from '@etelios/shared'
+import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
 /**
  * Token Handler Component
@@ -43,8 +44,8 @@ export function TokenHandler() {
     
     console.log('✅ [TokenHandler] Token received from URL params')
     
-    // Store token in localStorage
-    localStorage.setItem('access_token', tokenFromUrl)
+    // Store token via centralized token manager
+    setAccessToken(tokenFromUrl)
     
     // Process user data
     let user: any = null
@@ -52,8 +53,7 @@ export function TokenHandler() {
       try {
         const userDataDecoded = atob(decodeURIComponent(userFromUrl))
         user = JSON.parse(userDataDecoded)
-        localStorage.setItem('user_data', JSON.stringify(user))
-        localStorage.setItem('userData', JSON.stringify(user)) // Legacy support
+        setUserDataJson(JSON.stringify(user))
         console.log('✅ [TokenHandler] User data decoded and stored')
       } catch (e) {
         console.error('❌ [TokenHandler] Error decoding user data:', e)
@@ -64,7 +64,7 @@ export function TokenHandler() {
     let refreshToken: string | null = null
     if (refreshTokenFromUrl && !refreshTokenFromUrl.includes('mock') && !refreshTokenFromUrl.startsWith('mock-')) {
       refreshToken = refreshTokenFromUrl
-      localStorage.setItem('refresh_token', refreshToken)
+      setRefreshToken(refreshToken)
       console.log('✅ [TokenHandler] Refresh token stored')
     }
     

@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { CheckCircle, Clock, Play, AlertCircle, ListTodo, CheckCircle2, Circle } from 'lucide-react'
@@ -31,6 +31,14 @@ export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
 
+  const employeeKey = useMemo(
+    () =>
+      (user as { employeeId?: string; employee_id?: string }).employeeId ||
+      (user as { employee_id?: string }).employee_id ||
+      user.id,
+    [user]
+  )
+
   const { socket, isConnected } = useWorkforceSocket({
     events: ['task.assigned', 'task.started', 'task.completed']
   })
@@ -38,7 +46,7 @@ export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
   useEffect(() => {
     const loadTasks = async () => {
       try {
-        const result = await workforceApi.getTasks(user.id)
+        const result = await workforceApi.getTasks(employeeKey)
         if (result.success && result.data) {
           setTasks(result.data)
         }
@@ -50,14 +58,14 @@ export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
     }
 
     loadTasks()
-  }, [user.id])
+  }, [employeeKey])
 
   // Listen to WebSocket events
   useEffect(() => {
     if (!socket || !isConnected) return
 
     const handleAssigned = (data: any) => {
-      if (data.employeeId === user.id) {
+      if (data.employeeId === employeeKey || data.employeeId === user.id) {
         setTasks(prev => [...prev, {
           id: data.taskId,
           title: data.title,
@@ -83,7 +91,7 @@ export default function TodayTasksWidget({ user }: TodayTasksWidgetProps) {
       socket.off('task.assigned', handleAssigned)
       socket.off('task.completed', handleCompleted)
     }
-  }, [socket, isConnected, user.id])
+  }, [socket, isConnected, employeeKey, user.id])
 
   const handleAccept = async (taskId: string) => {
     try {

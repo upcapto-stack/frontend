@@ -68,19 +68,16 @@ function getAuthToken(): string | null {
       return store.token
     }
     
-    // Fallback to localStorage for backward compatibility
-    // This handles cases where store hasn't hydrated yet
-    const token = localStorage.getItem('access_token')
-    if (token && token.trim() && !token.includes('mock') && !token.startsWith('mock-')) {
-      return token
-    }
-    
-    return null
+    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+    return getAccessToken()
   } catch (error) {
-    // Fallback to localStorage for backward compatibility during migration
-    console.warn('[api-utils] Failed to get token from store, falling back to localStorage:', error)
-    const token = localStorage.getItem('access_token')
-    return token && token.trim() && !token.includes('mock') && !token.startsWith('mock-') ? token : null
+    console.warn('[api-utils] Failed to get token from store, falling back to tokenManager:', error)
+    try {
+      const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+      return getAccessToken()
+    } catch {
+      return null
+    }
   }
 }
 
@@ -222,7 +219,7 @@ export async function safeFetch<T = any>(
       url: response.url
     })
     
-    // Handle 401 Unauthorized - Try token refresh first before clearing
+    // Handle 401: single-flight refresh via shared refreshManager; logout only on invalid refresh
     if (response.status === 401) {
       const method = (options?.method || 'GET').toUpperCase()
       const isWrite = method === 'POST' || method === 'PUT' || method === 'PATCH'
@@ -230,108 +227,64 @@ export async function safeFetch<T = any>(
         /auth\/register|hr\/employees|hr\/onboarding|documents\/upload/.test(fullUrl)
       const skipRedirectOn401 = isWrite && isOnboardingOrEmployeeWrite
 
-      console.warn(`⚠️ [safeFetch:${requestId}] 401 Unauthorized - attempting token refresh:`, {
+      console.warn(`⚠️ [safeFetch:${requestId}] 401 detected – attempting token refresh (single-flight):`, {
         url: fullUrl,
         hasToken: !!authToken,
-        tokenPreview: authToken ? `${authToken.substring(0, 20)}...` : 'none',
         skipRedirectOn401
       })
-      
-      // Try to refresh token before clearing
+
       if (typeof window !== 'undefined') {
         try {
+          const {
+            refreshAccessTokenSingleFlight,
+            logoutTriggered,
+          } = require('@etelios/shared/lib/auth/refreshManager')
           const { useAuthStore } = require('@etelios/shared/stores')
           const store = useAuthStore.getState()
-          const refreshToken = store.refreshToken || localStorage.getItem('refresh_token')
-          
-          // Only attempt refresh if we have a refresh token and auth is ready
-          if (refreshToken && store.isReady) {
-            console.log('🔄 [safeFetch] Attempting token refresh...')
-            
-            // Use same-origin /api/auth/refresh (Shell/MFE proxy → backend) to avoid CORS
-            const refreshEndpoint = '/api/auth/refresh'
-            
-            try {
-              const refreshResponse = await fetch(refreshEndpoint, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ refreshToken }),
-                credentials: 'include',
-              })
-              
-              if (refreshResponse.ok) {
-                const refreshData = await refreshResponse.json()
-                const newToken = refreshData.accessToken ?? refreshData.data?.accessToken ?? refreshData.data?.access_token
-                if (newToken) {
-                  // Update tokens
-                  localStorage.setItem('access_token', newToken)
-                  if (store.setToken) {
-                    store.setToken(newToken)
-                  } else if (store.setAuth && store.user) {
-                    store.setAuth(store.user, newToken, refreshToken)
-                  }
-                  console.log('✅ [safeFetch] Token refreshed successfully, retrying original request')
-                  
-                  // Retry original request with new token
-                  const retryHeaders = {
-                    ...headers,
-                    'Authorization': `Bearer ${newToken}`
-                  }
-                  
-                  const retryResponse = await fetch(fullUrl, {
-                    ...options,
-                    headers: retryHeaders
-                  })
-                  
-                  if (retryResponse.ok) {
-                    const retryData = await retryResponse.json()
-                    return {
-                      success: true,
-                      data: retryData.data || retryData,
-                      message: retryData.message,
-                    }
-                  }
-                }
+          if (!store.isReady) {
+            await store.waitForAuth()
+          }
+
+          const rr = await refreshAccessTokenSingleFlight()
+
+          if (rr.ok && rr.accessToken) {
+            console.log(`✅ [safeFetch:${requestId}] Token refreshed, retrying original request`)
+            const retryHeaders = {
+              ...headers,
+              Authorization: `Bearer ${rr.accessToken}`,
+            }
+            const retryResponse = await fetch(fullUrl, {
+              ...options,
+              signal: controller.signal,
+              headers: retryHeaders,
+              credentials: 'include',
+            })
+            if (retryResponse.ok) {
+              const retryData = await retryResponse.json()
+              return {
+                success: true,
+                data: retryData.data || retryData,
+                message: retryData.message,
               }
-            } catch (refreshError) {
-              console.error('❌ [safeFetch] Token refresh failed:', refreshError)
             }
           }
-        } catch (e) {
-          console.error('❌ [safeFetch] Error during token refresh attempt:', e)
-        }
-        
-        // Only clear tokens if refresh failed or no refresh token available
-        console.error(`❌ [safeFetch:${requestId}] Token refresh failed or unavailable - clearing tokens${skipRedirectOn401 ? ' (skipping redirect for onboarding/employee write)' : ' and redirecting'}`)
-        
-        localStorage.removeItem('access_token')
-        localStorage.removeItem('accessToken')
-        localStorage.removeItem('auth_token')
-        localStorage.removeItem('token')
-        localStorage.removeItem('user_data')
-        localStorage.removeItem('userData')
-        localStorage.removeItem('refresh_token')
-        
-        // Clear Zustand auth store if available (use logout; setAuth expects valid user)
-        try {
-          const { useAuthStore } = require('@etelios/shared/stores')
-          const store = useAuthStore.getState()
-          if (typeof store.logout === 'function') {
-            store.logout()
+
+          if (!rr.ok && rr.reason === 'invalid_refresh') {
+            logoutTriggered('safeFetch: invalid refresh (400/401)')
+            console.error(`❌ [safeFetch:${requestId}] Refresh token rejected – clearing session`)
+            if (!skipRedirectOn401) {
+              useAuthStore.getState().logout?.()
+              const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
+              redirectToShellLogin()
+            }
+          } else if (!rr.ok) {
+            console.warn(`⚠️ [safeFetch:${requestId}] Refresh not completed (${rr.reason}) – preserving session / user_data`)
           }
         } catch (e) {
-          // Auth store not available, continue
-        }
-        
-        // Do not redirect on 401 for onboarding/employee write – let UI show error
-        if (!skipRedirectOn401) {
-          const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
-          redirectToShellLogin()
+          console.error(`❌ [safeFetch:${requestId}] Error during refresh handling:`, e)
         }
       }
-      
+
       return {
         success: false,
         error: 'Authentication required',

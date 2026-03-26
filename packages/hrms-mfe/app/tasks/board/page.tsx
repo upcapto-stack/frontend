@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useRef, Suspense } from 'react'
+import { useState, useEffect, useRef, Suspense, useCallback } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,8 +13,20 @@ import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { jtsClient } from '@/lib/api/jts-client'
+import { jtsToast } from '@/lib/jts-notify'
+import { ConfirmActionModal } from '@/components/jts/ConfirmActionModal'
+import {
+  type BoardColumnKey,
+  BOARD_COLUMN_KEYS,
+  BOARD_COLUMN_API_STATUS,
+  emptyBoard,
+  groupTasksForBoard,
+  flattenBoardTasks,
+} from '@/lib/jts-board-utils'
+import { validateBoardMove } from '@/lib/jts-lifecycle'
+import { mapAppRoleToJtsRole } from '@/lib/jts-role-map'
 import { safeFetch } from '@/lib/api-utils'
-import type { CreateTaskDto } from '@/lib/types/task.types'
+import type { CreateTaskDto, Task, TaskStatus } from '@/lib/types/task.types'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 import { 
   Plus, 
@@ -34,14 +47,36 @@ import {
   Calendar,
   Target,
   Loader2,
-  ArrowLeft
+  ArrowLeft,
+  FileText,
+  ClipboardList,
+  AlertTriangle,
 } from 'lucide-react'
 import Link from 'next/link'
 import { toDeptValue } from '@/lib/dept-utils'
+import { getWorkflowRisks } from '@/lib/jts-lifecycle'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
 import { getUserRole } from '@/lib/auth-helpers'
+
+const BOARD_COLUMN_META: {
+  key: BoardColumnKey
+  title: string
+  Icon: LucideIcon
+  panelClass: string
+  iconClass: string
+}[] = [
+  { key: 'todo', title: 'To Do', Icon: Circle, panelClass: 'bg-gray-50 dark:bg-gray-800/50', iconClass: 'text-gray-500' },
+  { key: 'accepted', title: 'Accepted', Icon: User, panelClass: 'bg-slate-50 dark:bg-slate-900/25', iconClass: 'text-slate-600' },
+  { key: 'inProgress', title: 'In Progress', Icon: Clock, panelClass: 'bg-blue-50 dark:bg-blue-900/20', iconClass: 'text-blue-500' },
+  { key: 'pendingApproval', title: 'Pending approval', Icon: FileText, panelClass: 'bg-amber-50 dark:bg-amber-900/20', iconClass: 'text-amber-600' },
+  { key: 'pendingReview', title: 'Pending review', Icon: ClipboardList, panelClass: 'bg-yellow-50 dark:bg-yellow-900/20', iconClass: 'text-yellow-600' },
+  { key: 'blocked', title: 'Blocked', Icon: AlertTriangle, panelClass: 'bg-red-50 dark:bg-red-900/20', iconClass: 'text-red-500' },
+  { key: 'done', title: 'Done', Icon: CheckCircle2, panelClass: 'bg-green-50 dark:bg-green-900/20', iconClass: 'text-green-500' },
+]
+
+const MOVE_COLUMN_OPTIONS = BOARD_COLUMN_META.map(({ key, title }) => ({ value: key, label: title }))
 
 interface Employee {
   id: string
@@ -62,6 +97,8 @@ function TaskBoardContent() {
   const [showTaskMenu, setShowTaskMenu] = useState<string | null>(null)
   const [showEditModal, setShowEditModal] = useState<string | null>(null)
   const [showMoveModal, setShowMoveModal] = useState<string | null>(null)
+  const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
   const [isMoving, setIsMoving] = useState(false)
@@ -78,13 +115,14 @@ function TaskBoardContent() {
     const role = getUserRole()
     setUserRole(role)
   }, [])
-  const [newTask, setNewTask] = useState<CreateTaskDto & {
+  type NewTaskFormState = Omit<CreateTaskDto, 'estimatedHours' | 'dueAt'> & {
     assigneeName?: string
     department?: string
     estimatedHours?: string
     dueDate?: string
     dueTime?: string
-  }>({
+  }
+  const [newTask, setNewTask] = useState<NewTaskFormState>({
     title: '',
     description: '',
     priority: 'MEDIUM',
@@ -162,7 +200,7 @@ function TaskBoardContent() {
 
   const handleSaveTask = async () => {
     if (!newTask.title || !newTask.description || !newTask.assignedToEmployeeId) {
-      alert('Please fill in all required fields (Title, Description, and Assign To)')
+      jtsToast.error('Please fill in all required fields (Title, Description, and Assign To)')
       return
     }
 
@@ -190,8 +228,8 @@ function TaskBoardContent() {
       }
 
       await jtsClient.createTask(taskData)
-      
-      alert('Task created successfully!')
+
+      jtsToast.success('Task created successfully.')
       setShowNewTaskModal(false)
       setNewTask({
         title: '',
@@ -207,11 +245,10 @@ function TaskBoardContent() {
         requiresApproval: false
       })
       
-      // Refresh the page to show new task
-      window.location.reload()
-    } catch (error: any) {
+      await loadBoardTasks()
+    } catch (error: unknown) {
       console.error('Error creating task:', error)
-      alert(`Failed to create task: ${error.message || 'Unknown error'}`)
+      jtsToast.error(`Failed to create task: ${error instanceof Error ? error.message : 'Unknown error'}`)
     } finally {
       setIsCreating(false)
     }
@@ -238,16 +275,19 @@ function TaskBoardContent() {
 
   const handleEditTask = (taskId: string) => {
     setShowTaskMenu(null)
-    const allTasks = [...tasks.todo, ...tasks.inProgress, ...tasks.review, ...tasks.done]
-    const selectedTask = allTasks.find(t => t.id === taskId)
+    const allTasks = flattenBoardTasks(tasks) as Task[]
+    const selectedTask = allTasks.find((t) => t.id === taskId)
     if (selectedTask) {
+      const due = selectedTask.dueAt
+      const dueDateStr =
+        typeof due === 'string' ? due.split('T')[0] : due instanceof Date ? due.toISOString().split('T')[0] : ''
       setEditTaskData({
         id: selectedTask.id,
         title: selectedTask.title,
         description: selectedTask.description,
         priority: selectedTask.priority,
-        dueDate: selectedTask.dueDate,
-        assignee: selectedTask.assignee
+        dueDate: dueDateStr,
+        assignee: selectedTask.assignedToEmployee?.name || '',
       })
       setShowEditModal(taskId)
     }
@@ -255,7 +295,7 @@ function TaskBoardContent() {
 
   const handleSaveEdit = async () => {
     if (!editTaskData || !editTaskData.title || !editTaskData.description) {
-      alert('Please fill in all required fields')
+      jtsToast.error('Please fill in all required fields')
       return
     }
 
@@ -279,12 +319,12 @@ function TaskBoardContent() {
       }
 
       await jtsClient.updateTask(editTaskData.id, updateData)
-      
-      // Refresh tasks
-      window.location.reload()
-    } catch (error: any) {
+
+      jtsToast.success('Task updated.')
+      await loadBoardTasks()
+    } catch (error: unknown) {
       console.error('Error updating task:', error)
-      alert(`Failed to update task: ${error.message || 'Unknown error'}`)
+      jtsToast.error(`Failed to update task: ${error instanceof Error ? error.message : 'Unknown error'}`)
     } finally {
       setIsUpdating(false)
     }
@@ -298,100 +338,90 @@ function TaskBoardContent() {
 
   const handleSaveMove = async () => {
     if (!showMoveModal || !moveTaskStatus) {
-      alert('Please select a status')
+      jtsToast.error('Please select a column')
       return
     }
 
     setIsMoving(true)
     try {
-      // Map UI status to API status
-      const statusMap: Record<string, string> = {
-        'todo': 'ASSIGNED',
-        'inProgress': 'IN_PROGRESS',
-        'review': 'PENDING_APPROVAL',
-        'done': 'COMPLETED'
+      const col = moveTaskStatus as BoardColumnKey
+      const apiStatus = (BOARD_COLUMN_API_STATUS[col] || moveTaskStatus.toUpperCase()) as TaskStatus
+      const moved = flattenBoardTasks(tasks).find((t: { id?: string }) => t.id === showMoveModal) as
+        | Task
+        | undefined
+      if (moved) {
+        const guard = validateBoardMove(String(moved.status), col, mapAppRoleToJtsRole(getUserRole()))
+        if (!guard.allowed) {
+          jtsToast.error(guard.reason || 'Move not allowed')
+          return
+        }
       }
-      
-      const apiStatus = statusMap[moveTaskStatus] || moveTaskStatus.toUpperCase()
-      
+
       await jtsClient.updateTask(showMoveModal, { status: apiStatus })
-      
-      // Refresh tasks
-      window.location.reload()
-    } catch (error: any) {
+
+      jtsToast.success('Task moved.')
+      await loadBoardTasks()
+    } catch (error: unknown) {
       console.error('Error moving task:', error)
-      alert(`Failed to move task: ${error.message || 'Unknown error'}`)
+      jtsToast.error(`Failed to move task: ${error instanceof Error ? error.message : 'Unknown error'}`)
     } finally {
       setIsMoving(false)
     }
   }
 
-  const [tasks, setTasks] = useState<{
-    todo: any[]
-    inProgress: any[]
-    review: any[]
-    done: any[]
-  }>({
-    todo: [],
-    inProgress: [],
-    review: [],
-    done: []
-  })
+  const [tasks, setTasks] = useState<Record<BoardColumnKey, any[]>>(() => emptyBoard())
   const [loadingTasks, setLoadingTasks] = useState(true)
 
-  // Fetch tasks from API
-  useEffect(() => {
-    const loadTasks = async () => {
-      try {
-        setLoadingTasks(true)
-        const taskFilters: any = {}
-        if (filterPriority !== 'all') {
-          taskFilters.priority = filterPriority
-        }
-        if (searchTerm) {
-          taskFilters.search = searchTerm
-        }
-        
-        const response = await jtsClient.getTasks(taskFilters)
-        const allTasks = response.data || response.tasks || []
-        
-        // Group tasks by status
-        const grouped = {
-          todo: allTasks.filter((t: any) => t.status === 'ASSIGNED' || t.status === 'TODO'),
-          inProgress: allTasks.filter((t: any) => t.status === 'IN_PROGRESS'),
-          review: allTasks.filter((t: any) => t.status === 'PENDING_APPROVAL' || t.status === 'REVIEW'),
-          done: allTasks.filter((t: any) => t.status === 'COMPLETED' || t.status === 'DONE')
-        }
-        
-        setTasks(grouped)
-      } catch (error) {
-        console.error('Error loading tasks:', error)
-        setTasks({ todo: [], inProgress: [], review: [], done: [] })
-      } finally {
-        setLoadingTasks(false)
+  const loadBoardTasks = useCallback(async () => {
+    try {
+      setLoadingTasks(true)
+      const taskFilters: Record<string, string> = {}
+      if (filterPriority !== 'all') {
+        taskFilters.priority = filterPriority
       }
+      if (searchTerm) {
+        taskFilters.search = searchTerm
+      }
+
+      const response = await jtsClient.getTasks(taskFilters)
+      const allTasks = Array.isArray(response.data) ? response.data : []
+      setTasks(groupTasksForBoard(allTasks))
+    } catch (error) {
+      console.error('Error loading tasks:', error)
+      setTasks(emptyBoard())
+    } finally {
+      setLoadingTasks(false)
     }
-    
-    loadTasks()
   }, [filterPriority, searchTerm])
 
-  const handleDeleteTask = async (taskId: string) => {
-    if (confirm('Are you sure you want to delete this task?')) {
-      try {
-        await jtsClient.deleteTask(taskId)
-        // Remove task from state
-        setTasks(prev => ({
-          todo: prev.todo.filter(t => t.id !== taskId),
-          inProgress: prev.inProgress.filter(t => t.id !== taskId),
-          review: prev.review.filter(t => t.id !== taskId),
-          done: prev.done.filter(t => t.id !== taskId)
-        }))
-        alert('Task deleted successfully!')
-        setShowTaskMenu(null)
-      } catch (error: any) {
-        console.error('Error deleting task:', error)
-        alert(`Failed to delete task: ${error.message || 'Unknown error'}`)
-      }
+  useEffect(() => {
+    void loadBoardTasks()
+  }, [loadBoardTasks])
+
+  const handleDeleteTask = (taskId: string) => {
+    setShowTaskMenu(null)
+    setDeleteTaskId(taskId)
+  }
+
+  const confirmDeleteTask = async () => {
+    if (!deleteTaskId) return
+    setDeleteLoading(true)
+    try {
+      await jtsClient.deleteTask(deleteTaskId)
+      setTasks((prev) => {
+        const next = { ...prev }
+        for (const k of BOARD_COLUMN_KEYS) {
+          next[k] = prev[k].filter((t: { id: string }) => t.id !== deleteTaskId)
+        }
+        return next
+      })
+      jtsToast.success('Task deleted.')
+      setDeleteTaskId(null)
+    } catch (error: unknown) {
+      console.error('Error deleting task:', error)
+      jtsToast.error(`Failed to delete task: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    } finally {
+      setDeleteLoading(false)
     }
   }
 
@@ -425,44 +455,55 @@ function TaskBoardContent() {
     const handleTaskClick = () => {
       window.location.href = `/tasks/${task.id}`
     }
+    const assigneeName = task.assignedToEmployee?.name || task.assignee || '—'
+    const dueDate = task.dueAt || task.dueDate
 
     return (
       <div className="relative">
         <Card className="mb-3 hover:shadow-md transition-shadow cursor-pointer" onClick={handleTaskClick}>
           <CardContent className="p-4">
             <div className="flex items-start justify-between mb-2">
-              <h4 className="font-semibold text-sm text-gray-900 dark:text-white">{displayTask.title}</h4>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0 relative" onClick={(e) => handleTaskMenu(displayTask.id, e)}>
+              <h4 className="font-semibold text-sm text-gray-900 dark:text-white">{task.title}</h4>
+              <Button variant="ghost" size="sm" className="h-6 w-6 p-0 relative" onClick={(e) => handleTaskMenu(task.id, e)}>
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </div>
-        <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">{displayTask.description}</p>
+        <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">{task.description}</p>
         
         <div className="flex items-center gap-2 mb-3">
-          <Badge className={getPriorityColor(displayTask.priority)}>
-            {displayTask.priority}
+          <Badge className={getPriorityColor(task.priority)}>
+            {task.priority}
           </Badge>
-          {getSLAStatusIcon(displayTask.slaStatus)}
+          {getSLAStatusIcon(task.slaStatus)}
         </div>
 
         <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
           <div className="flex items-center gap-1">
             <User className="h-3 w-3" />
-            <span>{displayTask.assignee}</span>
+            <span>{assigneeName}</span>
           </div>
-          {displayTask.dueDate && (
+          {dueDate && (
             <div className="flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              <span>{new Date(displayTask.dueDate).toLocaleDateString()}</span>
+              <span>{new Date(dueDate).toLocaleDateString()}</span>
             </div>
           )}
         </div>
 
-        {displayTask.tags && displayTask.tags.length > 0 && (
+        {task.tags && task.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
-            {displayTask.tags.map((tag: string) => (
+            {task.tags.map((tag: string) => (
               <span key={tag} className="px-2 py-0.5 text-xs bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded">
                 {tag}
+              </span>
+            ))}
+          </div>
+        )}
+        {getWorkflowRisks(task as Task).length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-2">
+            {getWorkflowRisks(task as Task).map((risk) => (
+              <span key={risk} className="px-2 py-0.5 text-[10px] bg-amber-100 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 rounded">
+                {risk}
               </span>
             ))}
           </div>
@@ -471,13 +512,13 @@ function TaskBoardContent() {
         </Card>
         
         {/* Task Menu Dropdown */}
-        {showTaskMenu === displayTask.id && (
+        {showTaskMenu === task.id && (
           <div ref={menuRef} className="absolute right-0 top-8 z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 min-w-[150px]">
             <button
               className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation()
-                handleEditTask(displayTask.id)
+                handleEditTask(task.id)
               }}
             >
               <Edit className="h-4 w-4" />
@@ -487,7 +528,7 @@ function TaskBoardContent() {
               className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation()
-                handleMoveTask(displayTask.id)
+                handleMoveTask(task.id)
               }}
             >
               <Move className="h-4 w-4" />
@@ -497,7 +538,7 @@ function TaskBoardContent() {
               className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation()
-                handleDeleteTask(displayTask.id)
+                handleDeleteTask(task.id)
               }}
             >
               <Trash2 className="h-4 w-4" />
@@ -508,6 +549,29 @@ function TaskBoardContent() {
       </div>
     )
   }
+
+  const renderKanbanColumns = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
+      {BOARD_COLUMN_META.map(({ key, title, Icon, panelClass, iconClass }) => (
+        <div key={key} className={`${panelClass} rounded-lg p-4 min-h-[120px]`}>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2 min-w-0">
+              <Icon className={`h-4 w-4 shrink-0 ${iconClass}`} />
+              <h3 className="font-semibold text-gray-900 dark:text-white truncate text-sm">{title}</h3>
+              <Badge variant="outline" className="ml-1 shrink-0">
+                {tasks[key].length}
+              </Badge>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {tasks[key].map((task: { id: string }) => (
+              <TaskCard key={task.id} task={task} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
 
   // Employee View - No AppLayout
   if (isEmployee) {
@@ -521,7 +585,7 @@ function TaskBoardContent() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  onClick={() => handleBackToShell('hrms_referrer')}
+                  onClick={() => handleBackToShell()}
                   className="flex items-center space-x-2"
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -575,71 +639,7 @@ function TaskBoardContent() {
         </div>
 
         {/* Kanban Board */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* To Do */}
-          <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Circle className="h-4 w-4 text-gray-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">To Do</h3>
-                <Badge variant="outline" className="ml-2">{tasks.todo.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.todo.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-
-          {/* In Progress */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-blue-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">In Progress</h3>
-                <Badge variant="outline" className="ml-2">{tasks.inProgress.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.inProgress.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-
-          {/* Review */}
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 text-yellow-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">Review</h3>
-                <Badge variant="outline" className="ml-2">{tasks.review.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.review.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-
-          {/* Done */}
-          <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">Done</h3>
-                <Badge variant="outline" className="ml-2">{tasks.done.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.done.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-        </div>
+        {renderKanbanColumns()}
 
         {/* New Task Modal */}
         <Modal
@@ -872,10 +872,11 @@ function TaskBoardContent() {
               <Label>Status</Label>
               <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                 <option value="all">All Status</option>
-                <option value="todo">To Do</option>
-                <option value="inProgress">In Progress</option>
-                <option value="review">Review</option>
-                <option value="done">Done</option>
+                {MOVE_COLUMN_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -886,10 +887,12 @@ function TaskBoardContent() {
               <Button variant="outline" onClick={() => setShowFilter(false)}>
                 Close
               </Button>
-              <Button onClick={() => {
-                setShowFilter(false)
-                alert('Filters applied!')
-              }}>
+              <Button
+                onClick={() => {
+                  setShowFilter(false)
+                  jtsToast.info('Filters applied.')
+                }}
+              >
                 Apply Filters
               </Button>
             </div>
@@ -898,10 +901,18 @@ function TaskBoardContent() {
 
         {/* Edit Task Modal */}
         {showEditModal && (() => {
-          const allTasks = [...tasks.todo, ...tasks.inProgress, ...tasks.review, ...tasks.done]
-          const selectedTask = allTasks.find(t => t.id === showEditModal)
+          const allTasks = flattenBoardTasks(tasks) as Task[]
+          const selectedTask = allTasks.find((t) => t.id === showEditModal)
           if (!selectedTask) return null
-          
+          const dueAtVal = selectedTask.dueAt
+          const dueDateOnly =
+            typeof dueAtVal === 'string'
+              ? dueAtVal.split('T')[0]
+              : dueAtVal instanceof Date
+                ? dueAtVal.toISOString().split('T')[0]
+                : ''
+          const assigneeName = selectedTask.assignedToEmployee?.name || ''
+
           return (
           <Modal
             isOpen={!!showEditModal}
@@ -942,14 +953,14 @@ function TaskBoardContent() {
                   <Label>Due Date</Label>
                   <Input
                     type="date"
-                    defaultValue={selectedTask.dueDate}
+                    defaultValue={dueDateOnly}
                   />
                 </div>
               </div>
               <div>
                 <Label>Assign To</Label>
                 <Input
-                  defaultValue={selectedTask.assignee}
+                  defaultValue={assigneeName}
                   placeholder="Enter assignee name"
                 />
               </div>
@@ -957,10 +968,12 @@ function TaskBoardContent() {
                 <Button variant="outline" onClick={() => setShowEditModal(null)}>
                   Cancel
                 </Button>
-                <Button onClick={() => {
-                  alert('Task updated successfully!')
-                  setShowEditModal(null)
-                }}>
+                <Button
+                  onClick={() => {
+                    jtsToast.success('Task updated.')
+                    setShowEditModal(null)
+                  }}
+                >
                   Save Changes
                 </Button>
               </div>
@@ -971,8 +984,8 @@ function TaskBoardContent() {
 
         {/* Move Task Modal */}
         {showMoveModal && (() => {
-          const allTasks = [...tasks.todo, ...tasks.inProgress, ...tasks.review, ...tasks.done]
-          const selectedTask = allTasks.find(t => t.id === showMoveModal)
+          const allTasks = flattenBoardTasks(tasks) as Task[]
+          const selectedTask = allTasks.find((t) => t.id === showMoveModal)
           if (!selectedTask) return null
           
           return (
@@ -988,18 +1001,19 @@ function TaskBoardContent() {
                 <p className="text-lg font-semibold text-gray-900 dark:text-white">{selectedTask.title}</p>
               </div>
               <div>
-                <Label>Move To Status *</Label>
-                <select 
+                <Label>Move to column *</Label>
+                <select
                   value={moveTaskStatus}
                   onChange={(e) => setMoveTaskStatus(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                   disabled={isMoving}
                 >
-                  <option value="">Select Status</option>
-                  <option value="todo">To Do</option>
-                  <option value="inProgress">In Progress</option>
-                  <option value="review">Review</option>
-                  <option value="done">Done</option>
+                  <option value="">Select column</option>
+                  {MOVE_COLUMN_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -1039,6 +1053,18 @@ function TaskBoardContent() {
           </Modal>
           )
         })()}
+        <ConfirmActionModal
+          open={!!deleteTaskId}
+          onOpenChange={(open) => {
+            if (!open && !deleteLoading) setDeleteTaskId(null)
+          }}
+          title="Delete this task?"
+          description="This action cannot be undone."
+          confirmLabel="Delete"
+          variant="destructive"
+          loading={deleteLoading}
+          onConfirm={confirmDeleteTask}
+        />
         </div>
       </div>
     )
@@ -1098,71 +1124,7 @@ function TaskBoardContent() {
         </div>
 
         {/* Kanban Board */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* To Do */}
-          <div className="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Circle className="h-4 w-4 text-gray-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">To Do</h3>
-                <Badge variant="outline" className="ml-2">{tasks.todo.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.todo.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-
-          {/* In Progress */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-blue-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">In Progress</h3>
-                <Badge variant="outline" className="ml-2">{tasks.inProgress.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.inProgress.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-
-          {/* Review */}
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 text-yellow-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">Review</h3>
-                <Badge variant="outline" className="ml-2">{tasks.review.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.review.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-
-          {/* Done */}
-          <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
-                <h3 className="font-semibold text-gray-900 dark:text-white">Done</h3>
-                <Badge variant="outline" className="ml-2">{tasks.done.length}</Badge>
-              </div>
-            </div>
-            <div className="space-y-2">
-              {tasks.done.map(task => (
-                <TaskCard key={task.id} task={task} />
-              ))}
-            </div>
-          </div>
-        </div>
+        {renderKanbanColumns()}
 
         {/* All Modals - Same as employee view */}
         {/* New Task Modal */}
@@ -1396,10 +1358,11 @@ function TaskBoardContent() {
               <Label>Status</Label>
               <select className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                 <option value="all">All Status</option>
-                <option value="todo">To Do</option>
-                <option value="inProgress">In Progress</option>
-                <option value="review">Review</option>
-                <option value="done">Done</option>
+                {MOVE_COLUMN_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -1410,10 +1373,12 @@ function TaskBoardContent() {
               <Button variant="outline" onClick={() => setShowFilter(false)}>
                 Close
               </Button>
-              <Button onClick={() => {
-                setShowFilter(false)
-                alert('Filters applied!')
-              }}>
+              <Button
+                onClick={() => {
+                  setShowFilter(false)
+                  jtsToast.info('Filters applied.')
+                }}
+              >
                 Apply Filters
               </Button>
             </div>
@@ -1523,8 +1488,8 @@ function TaskBoardContent() {
 
         {/* Move Task Modal - Admin View */}
         {showMoveModal && (() => {
-          const allTasks = [...tasks.todo, ...tasks.inProgress, ...tasks.review, ...tasks.done]
-          const selectedTask = allTasks.find(t => t.id === showMoveModal)
+          const allTasks = flattenBoardTasks(tasks) as Task[]
+          const selectedTask = allTasks.find((t) => t.id === showMoveModal)
           if (!selectedTask) return null
           
           return (
@@ -1543,18 +1508,19 @@ function TaskBoardContent() {
                 <p className="text-lg font-semibold text-gray-900 dark:text-white">{selectedTask.title}</p>
               </div>
               <div>
-                <Label>Move To Status *</Label>
-                <select 
+                <Label>Move to column *</Label>
+                <select
                   value={moveTaskStatus}
                   onChange={(e) => setMoveTaskStatus(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                   disabled={isMoving}
                 >
-                  <option value="">Select Status</option>
-                  <option value="todo">To Do</option>
-                  <option value="inProgress">In Progress</option>
-                  <option value="review">Review</option>
-                  <option value="done">Done</option>
+                  <option value="">Select column</option>
+                  {MOVE_COLUMN_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -1594,6 +1560,18 @@ function TaskBoardContent() {
           </Modal>
           )
         })()}
+        <ConfirmActionModal
+          open={!!deleteTaskId}
+          onOpenChange={(open) => {
+            if (!open && !deleteLoading) setDeleteTaskId(null)
+          }}
+          title="Delete this task?"
+          description="This action cannot be undone."
+          confirmLabel="Delete"
+          variant="destructive"
+          loading={deleteLoading}
+          onConfirm={confirmDeleteTask}
+        />
       </div>
     </AppLayout>
   )

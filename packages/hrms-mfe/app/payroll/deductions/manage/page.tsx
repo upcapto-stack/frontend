@@ -287,31 +287,18 @@ export default function DeductionManagementPage() {
       const result = { success: true, data: response.data }
       
       if (result.success && result.data) {
-        const storesData = Array.isArray(result.data) ? result.data : []
+        const storesData = Array.isArray(result.data) ? result.data : (result.data as any)?.data ?? []
         setStores(storesData.map((store: any) => ({
-          id: store.id || store.storeId || store.name,
+          id: store.id || store.storeId || store._id || store.name,
           name: store.name || store.storeName,
-          location: store.location || store.city
+          location: store.location || store.city || store.address || ''
         })))
       } else {
-        // Fallback: Use mock stores if API not available
-        setStores([
-          { id: 'mumbai-central', name: 'Mumbai Central', location: 'Mumbai' },
-          { id: 'andheri', name: 'Andheri', location: 'Mumbai' },
-          { id: 'powai', name: 'Powai', location: 'Mumbai' },
-          { id: 'thane', name: 'Thane', location: 'Thane' },
-          { id: 'pune', name: 'Pune', location: 'Pune' }
-        ])
+        setStores([])
       }
     } catch (error) {
-      // Fallback stores
-      setStores([
-        { id: 'mumbai-central', name: 'Mumbai Central', location: 'Mumbai' },
-        { id: 'andheri', name: 'Andheri', location: 'Mumbai' },
-        { id: 'powai', name: 'Powai', location: 'Mumbai' },
-        { id: 'thane', name: 'Thane', location: 'Thane' },
-        { id: 'pune', name: 'Pune', location: 'Pune' }
-      ])
+      console.error('Error fetching stores:', error)
+      setStores([])
     }
   }
 

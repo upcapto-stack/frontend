@@ -6,6 +6,16 @@
 // API Base URL - from environment variable
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || ''
 
+function readAccessToken(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+    return getAccessToken()
+  } catch {
+    return localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+  }
+}
+
 /**
  * Construct service URL from base URL
  * All services use the same base URL
@@ -46,9 +56,7 @@ class ApiClient {
 
   private async request(url: string, options: RequestInit = {}, explicitTenantId?: string) {
     // CRITICAL: Check if running in browser (localStorage only available client-side)
-    const token = typeof window !== 'undefined' 
-      ? (localStorage.getItem('auth-token') || localStorage.getItem('access_token'))
-      : null
+    const token = readAccessToken()
     
     // If URL is already absolute (http/https), use as-is. If relative (starts with /), use as-is (Admin MFE's API routes).
     // Otherwise prepend adminURL for backend paths like "system/health".

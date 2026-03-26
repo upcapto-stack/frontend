@@ -6,6 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import Navigation from '@/components/Navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth, useAuthReady, apiClient, useAuthStore, getTokenBroadcastChannel, receiveTokenFromMFE } from '@etelios/shared'
+import { ACCESS_TOKEN_STORAGE_KEYS, getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { 
   Users, 
   Clock, 
@@ -74,19 +75,19 @@ export default function HRMSDashboard() {
           const { token: tokenFromCode, user: userFromCode, refreshToken: refreshTokenFromCode } = exchangeCodeForToken(code)
           
           if (tokenFromCode && tokenFromCode.length > 20 && !tokenFromCode.includes('mock') && !tokenFromCode.startsWith('mock-')) {
-            localStorage.setItem('access_token', tokenFromCode)
+            setAccessToken(tokenFromCode)
             console.log('✅ [HRMS] PRIORITY 1 - Token received via secure code exchange')
             
             // Store refresh token if available
             if (refreshTokenFromCode && !refreshTokenFromCode.includes('mock') && !refreshTokenFromCode.startsWith('mock-')) {
-              localStorage.setItem('refresh_token', refreshTokenFromCode)
+              setRefreshToken(refreshTokenFromCode)
               console.log('✅ [HRMS] Refresh token received from secure code')
             }
             
             // Store user data if available
             if (userFromCode) {
-              localStorage.setItem('user_data', JSON.stringify(userFromCode))
-              localStorage.setItem('userData', JSON.stringify(userFromCode)) // Legacy support
+              setUserDataJson(JSON.stringify(userFromCode))
+              // Legacy support handled by tokenManager
               setAuth(userFromCode, tokenFromCode, refreshTokenFromCode || '')
               console.log('✅ [HRMS] Zustand store updated with token and user from secure code')
             } else {
@@ -138,7 +139,7 @@ export default function HRMSDashboard() {
     
     if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock') && !tokenFromUrl.startsWith('mock-')) {
       console.warn('⚠️ [HRMS] Using legacy token from URL (INSECURE - should migrate to secure code)')
-      localStorage.setItem('access_token', tokenFromUrl)
+      setAccessToken(tokenFromUrl)
       
       let user: any = null
       let refreshToken: string | null = null
@@ -147,8 +148,8 @@ export default function HRMSDashboard() {
         try {
           const userDataDecoded = atob(decodeURIComponent(userFromUrl))
           user = JSON.parse(userDataDecoded)
-          localStorage.setItem('user_data', JSON.stringify(user))
-          localStorage.setItem('userData', JSON.stringify(user))
+          setUserDataJson(JSON.stringify(user))
+          // Legacy support handled by tokenManager
         } catch (e) {
           console.error('❌ [HRMS] Error decoding user data from URL:', e)
         }
@@ -156,9 +157,9 @@ export default function HRMSDashboard() {
       
       if (refreshTokenFromUrl && !refreshTokenFromUrl.includes('mock') && !refreshTokenFromUrl.startsWith('mock-')) {
         refreshToken = refreshTokenFromUrl
-        localStorage.setItem('refresh_token', refreshToken)
+        setRefreshToken(refreshToken)
       } else {
-        refreshToken = localStorage.getItem('refresh_token')
+        refreshToken = getRefreshToken()
       }
       
       if (user && user.email) {
@@ -189,7 +190,7 @@ export default function HRMSDashboard() {
     const received = receiveTokenFromMFE()
     if (received.token) {
       console.log('✅ Token received from token transfer utilities')
-      localStorage.setItem('access_token', received.token)
+      setAccessToken(received.token)
       
       if (received.user) {
         setAuth(received.user, received.token, received.refreshToken || '')
@@ -197,7 +198,7 @@ export default function HRMSDashboard() {
         console.log('✅ Zustand store updated with token from transfer utilities')
       } else {
         // Try to get user from localStorage
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        const userData = readUserDataJson()
         if (userData) {
           try {
             const user = JSON.parse(userData)
@@ -216,17 +217,15 @@ export default function HRMSDashboard() {
     }
     
     // PRIORITY 3: Check localStorage for existing token
-    const currentToken = localStorage.getItem('access_token') || 
-                        localStorage.getItem('accessToken') ||
-                        localStorage.getItem('token')
+    const currentToken = getAccessToken()
     
     if (currentToken && currentToken.length > 20 && !currentToken.includes('mock') && !currentToken.startsWith('mock-')) {
       // Token exists - verify Zustand store is synced
       const store = useAuthStore.getState()
       if (!store.token || store.token !== currentToken) {
         // Token in localStorage but not in store - sync it
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-        const refreshToken = localStorage.getItem('refresh_token')
+        const userData = readUserDataJson()
+        const refreshToken = getRefreshToken()
         
         if (userData) {
           try {
@@ -246,7 +245,7 @@ export default function HRMSDashboard() {
     }
 
     // PRIORITY 4: Check refresh token (access token may have expired)
-    const refreshToken = localStorage.getItem('refresh_token')
+    const refreshToken = getRefreshToken()
     if (refreshToken && refreshToken.length > 20 && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
       console.warn('⚠️ Access token missing but refresh token exists - token may have expired')
       console.warn('⚠️ API calls will attempt token refresh on 401')
@@ -258,14 +257,14 @@ export default function HRMSDashboard() {
     const channel = getTokenBroadcastChannel()
     const unsubscribe = channel.onToken((token, user, refreshToken) => {
       console.log('✅ Token received via BroadcastChannel')
-      localStorage.setItem('access_token', token)
+      setAccessToken(token)
       
       if (user) {
         setAuth(user, token, refreshToken || '')
         console.log('✅ Zustand store updated with token from BroadcastChannel')
       } else {
         // Try to get user from localStorage
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        const userData = readUserDataJson()
         if (userData) {
           try {
             const parsedUser = JSON.parse(userData)
@@ -292,9 +291,7 @@ export default function HRMSDashboard() {
     if (isAuthReady && !hasAuthParamsInUrl) {
       redirectTimeout = setTimeout(() => {
         // Re-check token (might have arrived via BroadcastChannel or async storage)
-        const finalToken = localStorage.getItem('access_token') || 
-                           localStorage.getItem('accessToken') ||
-                           localStorage.getItem('token')
+        const finalToken = getAccessToken()
         
         const store = useAuthStore.getState()
         const tokenFromStore = store.token
@@ -418,9 +415,7 @@ export default function HRMSDashboard() {
     
     // Re-check token after a short delay to allow token detection to complete
     const checkToken = () => {
-      const tokenFromStorage = localStorage.getItem('access_token') || 
-                              localStorage.getItem('accessToken') ||
-                              localStorage.getItem('token')
+      const tokenFromStorage = getAccessToken()
       
       const store = useAuthStore.getState()
       const tokenFromStore = store.token
@@ -443,7 +438,7 @@ export default function HRMSDashboard() {
         })
       } else {
         console.warn('⚠️ Token still not available after re-check:', {
-          storageKeys: ['access_token', 'accessToken', 'token'].map(k => ({
+          storageKeys: ACCESS_TOKEN_STORAGE_KEYS.map(k => ({
             key: k,
             exists: !!localStorage.getItem(k),
             value: localStorage.getItem(k)?.substring(0, 30) || 'null'
@@ -475,9 +470,7 @@ export default function HRMSDashboard() {
   // Also re-check when auth store becomes ready
   useEffect(() => {
     if (isAuthReady) {
-      const tokenFromStorage = localStorage.getItem('access_token') || 
-                              localStorage.getItem('accessToken') ||
-                              localStorage.getItem('token')
+      const tokenFromStorage = getAccessToken()
       const store = useAuthStore.getState()
       const tokenFromStore = store.token
       
@@ -608,9 +601,7 @@ export default function HRMSDashboard() {
     if (typeof window === 'undefined') return
     
     // Check for token in localStorage (priority 1)
-    const tokenFromStorage = localStorage.getItem('access_token') || 
-                            localStorage.getItem('accessToken') ||
-                            localStorage.getItem('token')
+    const tokenFromStorage = getAccessToken()
     
     // Check for token in Zustand store (priority 2)
     const store = useAuthStore.getState()
@@ -654,10 +645,7 @@ export default function HRMSDashboard() {
         
         // Double-check token before making API calls
         // CRITICAL: Check multiple sources and wait a bit if needed
-        let finalToken = localStorage.getItem('access_token') || 
-                        localStorage.getItem('accessToken') ||
-                        localStorage.getItem('token') ||
-                        useAuthStore.getState().token
+        let finalToken = getAccessToken() || useAuthStore.getState().token
         
         // If no token found, wait a bit and retry (token detection might still be running)
         if (!finalToken || finalToken.length <= 20 || finalToken.includes('mock')) {
@@ -665,19 +653,16 @@ export default function HRMSDashboard() {
           await new Promise(resolve => setTimeout(resolve, 200))
           
           // Retry after wait
-          finalToken = localStorage.getItem('access_token') || 
-                      localStorage.getItem('accessToken') ||
-                      localStorage.getItem('token') ||
-                      useAuthStore.getState().token
+          finalToken = getAccessToken() || useAuthStore.getState().token
         }
         
         if (!finalToken || finalToken.length <= 20 || finalToken.includes('mock')) {
           console.error('❌ No valid token found before API calls - aborting', {
             localStorage: {
-              access_token: localStorage.getItem('access_token')?.substring(0, 30) || 'null',
-              accessToken: localStorage.getItem('accessToken')?.substring(0, 30) || 'null',
-              token: localStorage.getItem('token')?.substring(0, 30) || 'null',
-              userData: localStorage.getItem('userData') ? 'exists' : 'null'
+              access_token: getAccessToken()?.substring(0, 30) || 'null',
+              accessToken: getAccessToken()?.substring(0, 30) || 'null',
+              token: getAccessToken()?.substring(0, 30) || 'null',
+              userData: !!readUserDataJson() ? 'exists' : 'null'
             },
             store: {
               token: useAuthStore.getState().token?.substring(0, 30) || 'null',
@@ -694,7 +679,7 @@ export default function HRMSDashboard() {
         console.log('✅ Making API calls with token available:', {
           tokenPreview: finalToken.substring(0, 30) + '...',
           tokenLength: finalToken.length,
-          source: localStorage.getItem('access_token') ? 'localStorage' : 'store'
+          source: getAccessToken() ? 'localStorage' : 'store'
         })
         
         // NO HARDCODED URL - All APIs use env variables via safeFetch

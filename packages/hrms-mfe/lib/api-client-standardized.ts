@@ -34,29 +34,12 @@ interface ApiRequestOptions extends RequestInit {
  */
 function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null
-  
-  // Check all possible token keys in order of preference
-  const tokenKeys = [
-    'access_token',      // Most common (standard)
-    'accessToken',       // CamelCase variant
-    'auth_token',        // Alternative
-    'token',            // Generic
-    'auth-token',       // Kebab-case
-  ]
-  
-  // Check localStorage first
-  for (const key of tokenKeys) {
-    const token = localStorage.getItem(key)
-    if (token && token.trim()) return token
+  try {
+    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+    return getAccessToken()
+  } catch {
+    return null
   }
-  
-  // Also check sessionStorage as fallback
-  for (const key of tokenKeys) {
-    const token = sessionStorage.getItem(key)
-    if (token && token.trim()) return token
-  }
-  
-  return null
 }
 
 /**
@@ -136,11 +119,12 @@ export async function apiRequest<T = any>(
         ...fetchOptions,
         headers,
         signal: controller.signal,
+        credentials: 'include',
       })
       
       clearTimeout(timeoutId)
       
-      // Handle status codes
+      // Handle 401: delegated to shared refreshManager (single-flight)
       if (response.status === 401) {
         const method = (fetchOptions?.method || 'GET').toUpperCase()
         const isWrite = method === 'POST' || method === 'PUT' || method === 'PATCH'
@@ -148,113 +132,57 @@ export async function apiRequest<T = any>(
           /auth\/register|hr\/employees|hr\/onboarding|documents\/upload/.test(url)
         const skipRedirectOn401 = isWrite && isOnboardingOrEmployeeWrite
 
-        console.warn(`⚠️ [apiRequest] 401 Unauthorized - attempting token refresh:`, {
-          url,
-          endpoint,
-          skipRedirectOn401
-        })
-        
-        // Try to refresh token before clearing
+        console.warn(`⚠️ [apiRequest] 401 detected – refresh (single-flight):`, { url, endpoint, skipRedirectOn401 })
+
         if (typeof window !== 'undefined') {
           try {
+            const {
+              refreshAccessTokenSingleFlight,
+              logoutTriggered,
+            } = require('@etelios/shared/lib/auth/refreshManager')
             const { useAuthStore } = require('@etelios/shared/stores')
             const store = useAuthStore.getState()
-            const refreshToken = store.refreshToken || localStorage.getItem('refresh_token')
-            
-            // Only attempt refresh if we have a refresh token and auth is ready
-            if (refreshToken && store.isReady) {
-              console.log('🔄 [apiRequest] Attempting token refresh...')
-              
-              // Use same-origin /api/auth/refresh (Shell/MFE proxy → backend) to avoid CORS
-              const refreshEndpoint = '/api/auth/refresh'
-              
-              try {
-                const refreshResponse = await fetch(refreshEndpoint, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                  },
-                  body: JSON.stringify({ refreshToken }),
-                  credentials: 'include',
-                })
-                
-                if (refreshResponse.ok) {
-                  const refreshData = await refreshResponse.json()
-                  const newToken = refreshData.accessToken ?? refreshData.data?.accessToken ?? refreshData.data?.access_token
-                  if (newToken) {
-                    // Update tokens
-                    localStorage.setItem('access_token', newToken)
-                    if (store.setToken) {
-                      store.setToken(newToken)
-                    } else if (store.setAuth && store.user) {
-                      store.setAuth(store.user, newToken, refreshToken)
-                    }
-                    console.log('✅ [apiRequest] Token refreshed successfully, retrying original request')
-                    
-                    // Retry original request with new token
-                    const retryHeaders = {
-                      ...headers,
-                      'Authorization': `Bearer ${newToken}`
-                    }
-                    
-                    const retryResponse = await fetch(url, {
-                      ...fetchOptions,
-                      headers: retryHeaders,
-                      signal: controller.signal,
-                    })
-                    
-                    clearTimeout(timeoutId)
-                    
-                    if (retryResponse.ok) {
-                      const retryData = await retryResponse.json()
-                      return {
-                        success: true,
-                        data: retryData.data || retryData,
-                        message: retryData.message,
-                      }
-                    }
-                  }
+            if (!store.isReady) {
+              await store.waitForAuth()
+            }
+
+            const rr = await refreshAccessTokenSingleFlight()
+
+            if (rr.ok && rr.accessToken) {
+              const retryHeaders = {
+                ...headers,
+                Authorization: `Bearer ${rr.accessToken}`,
+              }
+              const retryResponse = await fetch(url, {
+                ...fetchOptions,
+                headers: retryHeaders,
+                signal: controller.signal,
+                credentials: 'include',
+              })
+              clearTimeout(timeoutId)
+              if (retryResponse.ok) {
+                const retryData = await retryResponse.json()
+                return {
+                  success: true,
+                  data: retryData.data || retryData,
+                  message: retryData.message,
                 }
-              } catch (refreshError) {
-                console.error('❌ [apiRequest] Token refresh failed:', refreshError)
+              }
+            }
+
+            if (!rr.ok && rr.reason === 'invalid_refresh') {
+              logoutTriggered('apiRequest: invalid refresh (400/401)')
+              if (!skipRedirectOn401) {
+                useAuthStore.getState().logout?.()
+                const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
+                redirectToShellLogin()
               }
             }
           } catch (e) {
-            console.error('❌ [apiRequest] Error during token refresh attempt:', e)
-          }
-          
-          // Only clear tokens if refresh failed or no refresh token available
-          console.error(`❌ [apiRequest] Token refresh failed or unavailable - clearing tokens${skipRedirectOn401 ? ' (skipping redirect for onboarding/employee write)' : ' and redirecting'}`)
-          
-          const tokenKeys = ['access_token', 'accessToken', 'auth_token', 'token', 'auth-token']
-          tokenKeys.forEach(key => {
-            localStorage.removeItem(key)
-            sessionStorage.removeItem(key)
-          })
-          
-          // Clear user data
-          localStorage.removeItem('user_data')
-          localStorage.removeItem('userData')
-          localStorage.removeItem('refresh_token')
-          
-          // Clear Zustand auth store if available (use logout; setAuth expects valid user)
-          try {
-            const { useAuthStore } = require('@etelios/shared/stores')
-            const store = useAuthStore.getState()
-            if (typeof store.logout === 'function') {
-              store.logout()
-            }
-          } catch (e) {
-            // Auth store not available, continue
-          }
-          
-          // Do not redirect on 401 for onboarding/employee write – let UI show error
-          if (!skipRedirectOn401) {
-            const { redirectToShellLogin } = require('@etelios/shared/lib/auth-redirect')
-            redirectToShellLogin()
+            console.error('❌ [apiRequest] Refresh handling error:', e)
           }
         }
-        
+
         return {
           success: false,
           error: 'Authentication required',

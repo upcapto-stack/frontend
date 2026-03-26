@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, CheckCircle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, Store, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
+import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, Store, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
+import { buildShellJtsMenuItems } from '../../utils/jts-shell-nav'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
 // Removed: buildHRMSUrlWithToken - now using Navigation SDK with clean paths
 
@@ -26,6 +28,31 @@ interface MenuItem {
 }
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const readAccessToken = (): string | null => {
+    try {
+      const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+      return getAccessToken()
+    } catch {
+      return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+    }
+  }
+  const readRefreshToken = (): string | null => {
+    try {
+      const { getRefreshToken } = require('@etelios/shared/lib/auth/tokenManager')
+      return getRefreshToken()
+    } catch {
+      return localStorage.getItem('refresh_token')
+    }
+  }
+  const readUserData = (): string | null => {
+    try {
+      const { readUserDataJson } = require('@etelios/shared/lib/auth/tokenManager')
+      return readUserDataJson()
+    } catch {
+      return localStorage.getItem('user_data') || localStorage.getItem('userData')
+    }
+  }
+
   const router = useRouter()
   const pathname = usePathname()
   const { user } = useAuth()
@@ -57,9 +84,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             const targetOrigin = urlObj.origin
             const isCrossOrigin = currentOrigin && targetOrigin && currentOrigin !== targetOrigin
 
-            const token = localStorage.getItem('access_token') ||
-              localStorage.getItem('accessToken') ||
-              localStorage.getItem('token')
+            const token = readAccessToken()
             if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) return updatedItem
 
             // Cross-origin (e.g. Shell localhost:3000 → HRMS localhost:3002): sessionStorage is not shared,
@@ -67,13 +92,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             if (isCrossOrigin) {
               if (!urlObj.searchParams.has('token')) {
                 urlObj.searchParams.set('token', token)
-                const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                const userData = readUserData()
                 if (userData) {
                   try {
                     urlObj.searchParams.set('user', encodeURIComponent(btoa(unescape(encodeURIComponent(userData)))))
                   } catch (_) {}
                 }
-                const ref = localStorage.getItem('refresh_token')
+                const ref = readRefreshToken()
                 if (ref && ref.length > 20 && !ref.includes('mock')) urlObj.searchParams.set('refreshToken', ref)
                 updatedItem.href = urlObj.toString()
                 console.log('🔐 [Sidebar] Cross-origin: token added to URL so MFE can persist auth')
@@ -84,8 +109,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             // Same origin: use secure code for all MFE links (HRMS, CRM, Admin, Financial, etc.)
             try {
               const { storeTokenWithCode } = require('@etelios/shared/lib/secure-token-transfer')
-              const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-              const refreshToken = localStorage.getItem('refresh_token')
+              const userData = readUserData()
+              const refreshToken = readRefreshToken()
               let user: any = null
               if (userData) {
                 try { user = JSON.parse(userData) } catch (_) {}
@@ -130,7 +155,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       setMenuItems(updatedMenuItems)
       console.log('✅ [Shell Sidebar] Menu items updated with tokens:', {
         menuItemsCount: updatedMenuItems.length,
-        hasToken: !!localStorage.getItem('access_token'),
+        hasToken: !!readAccessToken(),
         userRole: user?.role
       })
     }
@@ -260,14 +285,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'jts',
       label: 'JTS - Jobs & Performance',
       icon: Target,
-      children: [
-        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: `${HRMS_URL}/tasks?view=employee`, mfeRoute: '/tasks?view=employee' },
-        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: `${HRMS_URL}/tasks/board?view=employee`, mfeRoute: '/tasks/board?view=employee' },
-        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: `${HRMS_URL}/performance/me`, mfeRoute: '/performance/me' },
-        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: `${HRMS_URL}/tasks/reviews?view=employee`, mfeRoute: '/tasks/reviews?view=employee' },
-        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: `${HRMS_URL}/sla/alerts?view=employee`, mfeRoute: '/sla/alerts?view=employee' },
-        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: `${HRMS_URL}/tasks/analytics?view=employee`, mfeRoute: '/tasks/analytics?view=employee' }
-      ]
+      children: buildShellJtsMenuItems(HRMS_URL, getNavTier(user?.role), true),
     },
     {
       id: 'payroll',
@@ -333,18 +351,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'jts',
       label: 'JTS - Jobs & Performance',
       icon: Target,
-      children: [
-        { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, href: `${HRMS_URL}/tasks`, mfeRoute: '/tasks' },
-        { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, href: `${HRMS_URL}/tasks/board`, mfeRoute: '/tasks/board' },
-        { id: 'jts-approvals', label: 'Task Approvals', icon: CheckCircle, href: `${HRMS_URL}/tasks/approvals`, mfeRoute: '/tasks/approvals' },
-        { id: 'jts-performance', label: 'My Performance', icon: TrendingUp, href: `${HRMS_URL}/performance/employee`, mfeRoute: '/performance/employee' },
-        { id: 'jts-team-performance', label: 'Team Performance', icon: Users, href: `${HRMS_URL}/performance/team`, mfeRoute: '/performance/team' },
-        { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, href: `${HRMS_URL}/reviews`, mfeRoute: '/reviews' },
-        { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, href: `${HRMS_URL}/sla/alerts`, mfeRoute: '/sla/alerts' },
-        { id: 'jts-sla-config', label: 'SLA Configuration', icon: Settings, href: `${HRMS_URL}/sla/config`, mfeRoute: '/sla/config' },
-        { id: 'jts-workforce', label: 'Unified Workforce', icon: Activity, href: `${HRMS_URL}/workforce/workday`, mfeRoute: '/workforce/workday' },
-        { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, href: `${HRMS_URL}/performance/analytics`, mfeRoute: '/performance/analytics' }
-      ]
+      children: buildShellJtsMenuItems(HRMS_URL, getNavTier(user?.role), false),
     },
     {
       id: 'crm',

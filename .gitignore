@@ -60,3 +60,18 @@ scripts/e2e-employee-credentials.json
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Finder / IDE duplicate folders (never commit)
+packages/admin-mfe/.next 2/
+packages/shared/dist/components 2/
+packages/shared/dist/contexts 2/
+packages/shared/dist/design 2/
+packages/shared/dist/hooks 2/
+packages/shared/dist/lib 2/
+packages/shared/dist/services 2/
+packages/shared/dist/stores 2/
+packages/shared/dist/themes 2/
+packages/shared/dist/types 2/
+packages/shared/dist/utils 2/
+packages/shared/dist/index 2.d.ts
+packages/shared/dist/index 2.js

@@ -1,0 +1,150 @@
+/**
+ * Single source of truth for auth token storage keys (browser).
+ * All API layers should read/write tokens through this module to avoid Shell/MFE drift.
+ */
+const ACCESS_KEYS = ['access_token', 'accessToken', 'token', 'auth_token', 'auth-token'];
+/** Exported for diagnostics / logging (same keys as getAccessToken scans) */
+export const ACCESS_TOKEN_STORAGE_KEYS = [...ACCESS_KEYS];
+const REFRESH_KEYS = ['refresh_token', 'refreshToken'];
+function isMockToken(t) {
+    return t.includes('mock') || t.startsWith('mock-');
+}
+/** Minimum length heuristic for JWT-like access tokens */
+function isPlausibleAccessToken(t) {
+    return t.length > 20 && !isMockToken(t);
+}
+function isPlausibleRefreshToken(t) {
+    return t.length > 10 && !isMockToken(t);
+}
+function hasRequiredAccessClaims(token) {
+    try {
+        const parts = token.split('.');
+        if (parts.length !== 3)
+            return false;
+        const payloadPart = parts[1];
+        const decoded = atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/'));
+        const payload = JSON.parse(decoded);
+        const hasUserId = Boolean(payload.sub || payload.userId || payload.id);
+        const hasEmail = Boolean(payload.email);
+        return hasUserId && hasEmail;
+    }
+    catch {
+        return false;
+    }
+}
+export function getAccessToken() {
+    if (typeof window === 'undefined')
+        return null;
+    try {
+        for (const key of ACCESS_KEYS) {
+            const t = localStorage.getItem(key);
+            if (t?.trim() && isPlausibleAccessToken(t.trim()) && hasRequiredAccessClaims(t.trim()))
+                return t.trim();
+        }
+        for (const key of ACCESS_KEYS) {
+            const t = sessionStorage.getItem(key);
+            if (t?.trim() && isPlausibleAccessToken(t.trim()) && hasRequiredAccessClaims(t.trim()))
+                return t.trim();
+        }
+    }
+    catch {
+        /* storage blocked */
+    }
+    return null;
+}
+export function setAccessToken(token) {
+    if (typeof window === 'undefined')
+        return;
+    try {
+        // Keep every key we read in getAccessToken() in sync (Shell/HRMS legacy drift)
+        for (const key of ACCESS_KEYS) {
+            localStorage.setItem(key, token);
+        }
+    }
+    catch {
+        /* ignore */
+    }
+}
+export function getRefreshToken() {
+    if (typeof window === 'undefined')
+        return null;
+    try {
+        for (const key of REFRESH_KEYS) {
+            const t = localStorage.getItem(key);
+            if (t?.trim() && isPlausibleRefreshToken(t.trim()))
+                return t.trim();
+        }
+    }
+    catch {
+        /* ignore */
+    }
+    return null;
+}
+export function setRefreshToken(token) {
+    if (typeof window === 'undefined')
+        return;
+    try {
+        localStorage.setItem('refresh_token', token);
+        localStorage.setItem('refreshToken', token);
+    }
+    catch {
+        /* ignore */
+    }
+}
+export function readUserDataJson() {
+    if (typeof window === 'undefined')
+        return null;
+    try {
+        return localStorage.getItem('user_data') || localStorage.getItem('userData');
+    }
+    catch {
+        return null;
+    }
+}
+export function setUserDataJson(json) {
+    if (typeof window === 'undefined')
+        return;
+    try {
+        localStorage.setItem('user_data', json);
+        localStorage.setItem('userData', json);
+    }
+    catch {
+        /* ignore */
+    }
+}
+/**
+ * Clear all known auth token keys + session copies. Does NOT remove user_data by default
+ * so tenant/profile can survive transient auth failures.
+ */
+export function clearTokenKeysOnly() {
+    if (typeof window === 'undefined')
+        return;
+    try {
+        for (const key of ACCESS_KEYS) {
+            localStorage.removeItem(key);
+            sessionStorage.removeItem(key);
+        }
+        for (const key of REFRESH_KEYS) {
+            localStorage.removeItem(key);
+            sessionStorage.removeItem(key);
+        }
+    }
+    catch {
+        /* ignore */
+    }
+}
+/**
+ * Full session wipe: tokens + user_data. Use for explicit logout or invalid refresh token.
+ */
+export function clearTokens() {
+    if (typeof window === 'undefined')
+        return;
+    clearTokenKeysOnly();
+    try {
+        localStorage.removeItem('user_data');
+        localStorage.removeItem('userData');
+    }
+    catch {
+        /* ignore */
+    }
+}

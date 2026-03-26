@@ -29,6 +29,18 @@ export interface SystemHealth {
 }
 
 class MetricsService {
+  private getAuthHeader(): string {
+    let token: string | null = null
+    if (typeof window !== 'undefined') {
+      try {
+        const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+        token = getAccessToken()
+      } catch {
+        token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+      }
+    }
+    return token ? `Bearer ${token}` : ''
+  }
   /**
    * Get platform-wide metrics
    * READ-ONLY operation
@@ -71,7 +83,7 @@ class MetricsService {
       // Use API client to fetch alerts
       const response = await fetch('/api/system/alerts', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
+          'Authorization': this.getAuthHeader()
         }
       })
       if (response.ok) {
@@ -94,7 +106,7 @@ class MetricsService {
       // Use API client to fetch activities
       const response = await fetch('/api/activities', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
+          'Authorization': this.getAuthHeader()
         }
       })
       if (response.ok) {

@@ -1,23 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { getApiBaseUrl, getAuthApiUrl, getBackendApiUrl } from '@/lib/api-config-helper'
 
 // POST /api/auth/refresh - Proxy to backend (so HRMS standalone can refresh without CORS)
 const API_BASE_URL = getApiBaseUrl()
 const BACKEND_API_URL = getBackendApiUrl()
-const AUTH_API_URL = `${BACKEND_API_URL}/auth`
+const AUTH_API_URL = getAuthApiUrl()
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
+    const refreshFromCookie = request.cookies.get('refresh_token')?.value
+    const accessFromCookie = request.cookies.get('access_token')?.value
 
-    if (!body.refreshToken && !body.refresh_token) {
+    if (!body.refreshToken && !body.refresh_token && !refreshFromCookie) {
       return NextResponse.json(
         { success: false, error: 'Refresh token is required', message: 'Validation failed' },
         { status: 400 }
       )
     }
 
-    const refreshToken = body.refreshToken || body.refresh_token
+    // Prefer HttpOnly cookie token when available (freshest value on this origin).
+    const refreshToken = refreshFromCookie || body.refreshToken || body.refresh_token
 
     const possibleEndpoints = [
       `${AUTH_API_URL}/refresh`,
@@ -32,8 +35,18 @@ export async function POST(request: NextRequest) {
       try {
         response = await fetch(backendUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ refreshToken }),
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            ...(accessFromCookie ? { Authorization: `Bearer ${accessFromCookie}` } : {}),
+            ...(refreshToken
+              ? { Cookie: `refresh_token=${refreshToken}; access_token=${accessFromCookie || ''}` }
+              : {}),
+          },
+          body: JSON.stringify({
+            refreshToken,
+            refresh_token: refreshToken,
+          }),
           credentials: 'include',
           signal: AbortSignal.timeout(15000),
         })

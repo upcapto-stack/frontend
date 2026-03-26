@@ -8,9 +8,10 @@
  * Get Shell login URL with return URL
  * ALWAYS returns absolute URL using new URL() for Edge Runtime compatibility
  * @param currentUrl - Current page URL to return to after login
+ * @param requestUrl - Optional request URL (e.g. request.url in middleware) so redirect stays on custom domain when env has ALB
  * @returns Shell login URL with returnUrl parameter (absolute URL)
  */
-export declare function getShellLoginUrl(currentUrl?: string): string;
+export declare function getShellLoginUrl(currentUrl?: string, requestUrl?: string): string;
 /**
  * Redirect to Shell login page
  * Clears local auth data before redirecting

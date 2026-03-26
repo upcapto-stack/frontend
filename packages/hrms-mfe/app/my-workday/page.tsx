@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { apiClient, toDisplayTime, toDisplayLocation } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
@@ -310,7 +311,7 @@ export default function MyWorkdayPage() {
       }
 
       // Fetch task stats
-      const taskSummary = await jtsClient.getTaskSummary(empId)
+      const taskSummary = await jtsClient.getTaskSummary()
       setStats(prev => ({
         ...prev,
         activeTasks: taskSummary.inProgress + taskSummary.pending,
@@ -663,12 +664,23 @@ export default function MyWorkdayPage() {
                 <CardContent>
                   <div className="space-y-2">
                     {todayTasks.map((task) => (
-                      <div key={task.id} className="flex items-center justify-between p-2 border rounded">
-                        <div>
-                          <p className="font-medium text-gray-900 dark:text-white">{task.title}</p>
+                      <div key={task.id} className="flex items-center justify-between p-2 border rounded gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            href={`/tasks/${task.id}?view=employee`}
+                            className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 block truncate"
+                          >
+                            {task.title}
+                          </Link>
                           <p className="text-sm text-gray-600 dark:text-gray-400">Priority: {task.priority}</p>
                         </div>
-                        <Badge variant={task.status === 'completed' ? 'default' : 'secondary'}>
+                        <Badge
+                          variant={
+                            task.status === 'COMPLETED' || task.status?.toLowerCase() === 'completed'
+                              ? 'default'
+                              : 'secondary'
+                          }
+                        >
                           {task.status}
                         </Badge>
                       </div>
@@ -850,28 +862,40 @@ export default function MyWorkdayPage() {
                 {todayTasks.length > 0 ? (
                   <div className="space-y-2">
                     {todayTasks.map((task) => (
-                      <div key={task.id} className="flex items-center justify-between p-3 border rounded">
-                        <div>
-                          <p className="font-medium text-gray-900 dark:text-white">{task.title}</p>
+                      <div key={task.id} className="flex items-center justify-between p-3 border rounded gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            href={`/tasks/${task.id}?view=employee`}
+                            className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 block truncate"
+                          >
+                            {task.title}
+                          </Link>
                           <p className="text-sm text-gray-600 dark:text-gray-400">Priority: {task.priority}</p>
                           {task.dueDate && (
                             <p className="text-xs text-gray-500 dark:text-gray-500">Due: {new Date(task.dueDate).toLocaleDateString()}</p>
                           )}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant={task.status === 'completed' ? 'default' : 'secondary'}>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Badge
+                            variant={
+                              task.status === 'COMPLETED' || task.status?.toLowerCase() === 'completed'
+                                ? 'default'
+                                : 'secondary'
+                            }
+                          >
                             {task.status}
                           </Badge>
-                          {task.status !== 'completed' && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleStartTimer(task.id)}
-                            >
-                              <Play className="w-3 h-3 mr-1" />
-                              Start
-                            </Button>
-                          )}
+                          {task.status !== 'COMPLETED' &&
+                            task.status?.toLowerCase() !== 'completed' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleStartTimer(task.id)}
+                              >
+                                <Play className="w-3 h-3 mr-1" />
+                                Start
+                              </Button>
+                            )}
                         </div>
                       </div>
                     ))}

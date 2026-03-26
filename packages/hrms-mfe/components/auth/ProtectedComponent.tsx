@@ -2,6 +2,7 @@
 
 import { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { Button } from '@etelios/shared/components/ui'
 import { Shield, Lock, ArrowLeft } from 'lucide-react'
 
@@ -100,26 +101,27 @@ export function usePermissions() {
     return permissions.some(permission => userPerms?.includes(permission))
   }
 
-  const getUserPermissions = () => {
-    if (typeof window !== 'undefined') {
-      const userData = localStorage.getItem('user')
-      if (userData) {
-        const user = JSON.parse(userData)
-        return user.permissions || []
-      }
+  const parseStoredUser = (): { permissions?: string[]; role?: string } | null => {
+    if (typeof window === 'undefined') return null
+    try {
+      const raw = readUserDataJson()
+      if (raw) return JSON.parse(raw) as { permissions?: string[]; role?: string }
+      const legacy = localStorage.getItem('user')
+      if (legacy) return JSON.parse(legacy) as { permissions?: string[]; role?: string }
+    } catch {
+      /* ignore */
     }
-    return []
+    return null
+  }
+
+  const getUserPermissions = () => {
+    const user = parseStoredUser()
+    return user?.permissions ?? []
   }
 
   const getUserRole = () => {
-    if (typeof window !== 'undefined') {
-      const userData = localStorage.getItem('user')
-      if (userData) {
-        const user = JSON.parse(userData)
-        return user.role
-      }
-    }
-    return null
+    const user = parseStoredUser()
+    return user?.role ?? null
   }
 
   return {

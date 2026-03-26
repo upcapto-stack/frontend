@@ -10,21 +10,10 @@ export async function GET(request: NextRequest) {
     const API_BASE_URL = getApiBaseUrl()
     const JTS_API_URL = `${BACKEND_API_URL}/jts`
     const { searchParams } = new URL(request.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '25')
-    const assignedTo = searchParams.get('assignedTo') || ''
-    const status = searchParams.get('status') || ''
-    const priority = searchParams.get('priority') || ''
-    const taskType = searchParams.get('taskType') || ''
-
-    // Build query parameters
-    const params = new URLSearchParams()
-    if (page) params.append('page', page.toString())
-    if (limit) params.append('limit', limit.toString())
-    if (assignedTo) params.append('assignedTo', assignedTo)
-    if (status) params.append('status', status)
-    if (priority) params.append('priority', priority)
-    if (taskType) params.append('taskType', taskType)
+    /** Forward all list filters to JTS (employeeId, search, assignerId, etc.). */
+    const params = new URLSearchParams(searchParams.toString())
+    if (!params.has('page')) params.set('page', '1')
+    if (!params.has('limit')) params.set('limit', '25')
 
     // Try to fetch from backend API
     const possibleEndpoints = [
@@ -69,19 +58,9 @@ export async function GET(request: NextRequest) {
           })
         }
 
-        // Handle 404 - return empty array for list endpoints
+        // Do not mask integration issues as empty success.
         if (response.status === 404) {
-          return NextResponse.json({
-            success: true,
-            data: [],
-            pagination: {
-              page: 1,
-              limit: 25,
-              total: 0,
-              totalPages: 0
-            },
-            message: 'No tasks found'
-          })
+          continue
         }
 
         // Handle 429 - rate limit
@@ -121,17 +100,14 @@ export async function GET(request: NextRequest) {
 
     // All backend endpoints failed - determine error type
     if (response?.status === 404) {
-      return NextResponse.json({
-        success: true,
-        data: [],
-        pagination: {
-          page: 1,
-          limit: 25,
-          total: 0,
-          totalPages: 0
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'JTS tasks endpoint not found',
+          message: 'Backend contract mismatch: tasks list endpoint returned 404.',
         },
-        message: 'No tasks found'
-      })
+        { status: 502 }
+      )
     }
 
     if (response?.status === 429) {
@@ -186,21 +162,31 @@ export async function POST(request: NextRequest) {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
-    const body = await request.json()
-    
-    // Validate required fields
-    if (!body.title || !body.taskType || !body.assignedTo) {
+    const raw = await request.json()
+    const assignedTo =
+      raw.assignedTo ?? raw.assignedToEmployeeId ?? raw.assigneeId ?? raw.assigned_to
+    const taskType = raw.taskType ?? raw.typeId ?? raw.task_type ?? raw.type_id
+    const body = {
+      ...raw,
+      assignedTo: assignedTo ?? raw.assignedTo,
+      taskType: taskType ?? raw.taskType,
+      typeId: raw.typeId ?? taskType,
+      assignedToEmployeeId: raw.assignedToEmployeeId ?? assignedTo,
+    }
+
+    if (!raw.title || !assignedTo) {
       return NextResponse.json(
-        { 
-          success: false, 
-          error: 'Title, task type, and assigned to are required',
-          message: 'Validation failed'
+        {
+          success: false,
+          error: 'Title and assignee (assignedTo / assignedToEmployeeId) are required',
+          message: 'Validation failed',
         },
         { status: 400 }
       )
     }
 
     // Try to create via backend API
+    const JTS_API_URL = `${getBackendApiUrl()}/jts`
     const possibleEndpoints = [
       `${JTS_API_URL}/tasks`,
       `${BACKEND_API_URL}/jts/tasks`,

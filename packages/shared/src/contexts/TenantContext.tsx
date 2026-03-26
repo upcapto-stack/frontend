@@ -17,7 +17,7 @@
  * - MFEs: <TenantProvider allowSuperAdminWithoutTenant={false}>
  */
 
-import React, { createContext, useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react'
+import React, { createContext, useContext, useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo } from 'react'
 import {
   resolveTenantFromToken,
   TenantInfo,
@@ -25,43 +25,14 @@ import {
   TenantResolutionError,
 } from '../lib/tenant-resolver'
 import { redirectToShellLogin } from '../lib/auth-redirect'
+import { getAccessToken } from '../lib/auth/tokenManager'
+import { refreshAccessTokenSingleFlight } from '../lib/auth/refreshManager'
 
-/** Try to refresh access token; returns true if new token was set. */
-async function tryRefreshAccessToken(): Promise<boolean> {
-  if (typeof window === 'undefined') return false
-  const refreshTokenValue =
-    localStorage.getItem('refresh_token') ||
-    (() => {
-      try {
-        return require('@etelios/shared/stores').useAuthStore.getState().refreshToken
-      } catch {
-        return null
-      }
-    })()
-  if (!refreshTokenValue || refreshTokenValue.length < 20 || refreshTokenValue.includes('mock')) return false
-  try {
-    const apiBase = (window as Window & { __BASE_PATH__?: string }).__BASE_PATH__ || ''
-    const res = await fetch(`${apiBase}/api/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ refreshToken: refreshTokenValue }),
-    })
-    if (!res.ok) return false
-    const data = await res.json()
-    const accessToken = data.accessToken ?? data.data?.accessToken ?? data.data?.access_token
-    if (!accessToken || accessToken.length < 20) return false
-    localStorage.setItem('access_token', accessToken)
-    try {
-      const store = require('@etelios/shared/stores').useAuthStore.getState()
-      if (store.setToken) store.setToken(accessToken)
-      else if (store.user && store.setAuth) store.setAuth(store.user, accessToken, refreshTokenValue)
-    } catch (_) { /* ignore */ }
-    return true
-  } catch (_) {
-    return false
-  }
-}
+// TEMP SAFEGUARD: prevent forced login redirect on refresh failures.
+// Set NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE=false to restore strict mode.
+const DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE =
+  typeof process !== 'undefined' &&
+  process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE !== 'false'
 
 interface TenantContextValue {
   tenantInfo: TenantInfo | null
@@ -89,18 +60,11 @@ export function TenantProvider({
   const lastTokenRef = useRef<string | null>(null)
   const lastTenantIdRef = useRef<string | null>(null)
 
-  // Defer until after hydration so server and initial client render always output the same tree (children).
-  // Delay ensures we never show loading/error UI (different DOM) during the hydration pass.
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    let cancelled = false
-    const id = window.setTimeout(() => {
-      if (!cancelled) setHasMounted(true)
-    }, 50)
-    return () => {
-      cancelled = true
-      window.clearTimeout(id)
-    }
+  // Set hasMounted only after the first commit (post-hydration) so server and initial client render
+  // always output the same tree (children). useLayoutEffect runs after DOM commit but before paint,
+  // so we never show loading/error UI during the hydration pass.
+  useLayoutEffect(() => {
+    setHasMounted(true)
   }, [])
 
   /**
@@ -120,7 +84,7 @@ export function TenantProvider({
       setIsLoading(true)
       setError(null)
 
-      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null
+      const token = typeof window !== 'undefined' ? getAccessToken() : null
 
       if (!token) {
         if (typeof window !== 'undefined') {
@@ -147,47 +111,38 @@ export function TenantProvider({
       setIsLoading(false)
     } catch (err) {
       if (err instanceof TenantResolverError && err.code === TenantResolutionError.TOKEN_EXPIRED) {
-        const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refresh_token') : null
-        if (refreshToken && refreshToken.length > 20 && !refreshToken.startsWith('mock')) {
-          const apiBase = typeof window !== 'undefined' ? (window as Window & { __BASE_PATH__?: string }).__BASE_PATH__ || '' : ''
-          const refreshUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${apiBase}/api/auth/refresh`
-          fetch(refreshUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({ refreshToken }),
-          })
-            .then((res) => res.json())
-            .then((data) => {
-              const newToken = data?.data?.accessToken ?? data?.data?.access_token
-              if (data?.success && newToken) {
-                localStorage.setItem('access_token', newToken)
-                setError(null)
-                setIsLoading(true)
-                try {
-                  const token = localStorage.getItem('access_token')
-                  if (token) {
-                    const resolved = resolveTenantFromToken(token, { allowSuperAdminWithoutTenant })
-                    setTenantInfo(resolved)
-                    lastTokenRef.current = token
-                    lastTenantIdRef.current = resolved.tenantId
-                  }
-                } catch (e) {
-                  setError(err instanceof TenantResolverError ? err : new TenantResolverError(TenantResolutionError.INVALID_TOKEN, 'Failed to resolve tenant'))
-                }
-              } else {
-                setError(err)
-                setTenantInfo(null)
+        void refreshAccessTokenSingleFlight().then((r) => {
+          if (r.ok && r.accessToken) {
+            setError(null)
+            setIsLoading(true)
+            try {
+              const t = getAccessToken()
+              if (t) {
+                const resolved = resolveTenantFromToken(t, { allowSuperAdminWithoutTenant })
+                setTenantInfo(resolved)
+                lastTokenRef.current = t
+                lastTenantIdRef.current = resolved.tenantId
               }
-              setIsLoading(false)
-            })
-            .catch(() => {
-              setError(err)
-              setTenantInfo(null)
-              setIsLoading(false)
-            })
-          return
-        }
+            } catch (e) {
+              setError(
+                err instanceof TenantResolverError
+                  ? err
+                  : new TenantResolverError(TenantResolutionError.INVALID_TOKEN, 'Failed to resolve tenant')
+              )
+            }
+            setIsLoading(false)
+            return
+          }
+          if (!r.ok && r.reason === 'invalid_refresh') {
+            setError(err)
+            setTenantInfo(null)
+            setIsLoading(false)
+            return
+          }
+          // Transient refresh failure: keep prior error state but do not wipe tenant context storage
+          setIsLoading(false)
+        })
+        return
       }
       if (err instanceof TenantResolverError) {
         setError(err)
@@ -212,7 +167,7 @@ export function TenantProvider({
   useEffect(() => {
     // For public routes without token, skip tenant resolution
     if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('access_token')
+      const token = getAccessToken()
       if (!token && isPublicRoute()) {
         // Public route without token - skip tenant resolution
         setIsLoading(false)
@@ -262,7 +217,7 @@ export function TenantProvider({
    */
   useEffect(() => {
     const interval = setInterval(() => {
-      const currentToken = localStorage.getItem('access_token')
+      const currentToken = getAccessToken()
 
       // Token removed - redirect to Shell login (not MFE login)
       if (!currentToken && lastTokenRef.current) {
@@ -295,13 +250,20 @@ export function TenantProvider({
         } catch (err) {
           if (err instanceof TenantResolverError && err.code === TenantResolutionError.TOKEN_EXPIRED) {
             // Token expired: try refresh first so idle users don't get logged out
-            tryRefreshAccessToken().then((refreshed) => {
-              if (refreshed) {
+            void refreshAccessTokenSingleFlight().then((r) => {
+              if (r.ok) {
                 resolveTenant()
-              } else {
-                console.warn('[TenantContext] Token expired and refresh failed - redirecting to login')
+                return
+              }
+              if (r.reason === 'invalid_refresh') {
+                if (DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE) {
+                  console.warn('[TenantContext] Token refresh failed (invalid_refresh), keeping session due to temporary safeguard')
+                  return
+                }
+                console.warn('[TenantContext] Token expired and refresh token invalid - redirecting to login')
                 redirectToShellLogin()
               }
+              // network / malformed / no_refresh_token: do not force logout (preserves user_data / tenant recovery)
             })
           }
         }
@@ -317,7 +279,7 @@ export function TenantProvider({
    */
   useEffect(() => {
     if (isLoading && typeof window !== 'undefined') {
-      const token = localStorage.getItem('access_token')
+      const token = getAccessToken()
       if (!token) {
         // No token - check if this is a public route
         const pathname = window.location.pathname
@@ -342,7 +304,7 @@ export function TenantProvider({
   useEffect(() => {
     if (typeof window === 'undefined') return
     if (isPublicRoute()) return
-    const token = localStorage.getItem('access_token')
+    const token = getAccessToken()
     if (!token) setShouldRedirectToLogin(true)
   }, [isLoading])
 

@@ -18,6 +18,7 @@
 
 import type { ModuleType } from '../types/module'
 import { getModuleUrl } from './cross-module-navigation'
+import { getAccessToken, getRefreshToken, readUserDataJson } from './auth/tokenManager'
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -420,17 +421,14 @@ export class ShellNavigationCoordinator {
    */
   private static async addSecureTokenTransfer(url: URL): Promise<void> {
     try {
-      // Get token from localStorage
-      const token = localStorage.getItem('access_token') || 
-                    localStorage.getItem('accessToken') ||
-                    localStorage.getItem('token')
+      const token = getAccessToken()
       
       if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) {
         return
       }
       
-      const refreshToken = localStorage.getItem('refresh_token')
-      const userDataStr = localStorage.getItem('user_data') || localStorage.getItem('userData')
+      const refreshToken = getRefreshToken()
+      const userDataStr = readUserDataJson()
       
       let user: any = null
       if (userDataStr) {

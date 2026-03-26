@@ -8,6 +8,10 @@ export interface TaskRow {
     status: TaskStatus;
     dueAt: string;
     slaStatus: SLAStatus;
+    /** When API sends display code */
+    taskCode?: string;
+    isBlocked?: boolean;
+    escalationLevel?: number;
 }
 export interface TaskTableProps {
     data: TaskRow[];

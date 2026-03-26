@@ -82,6 +82,10 @@ export declare const statusColorMap: {
         readonly bg: "bg-amber-100";
         readonly text: "text-amber-800";
     };
+    readonly BLOCKED: {
+        readonly bg: "bg-rose-100";
+        readonly text: "text-rose-900";
+    };
     readonly PENDING_REVIEW: {
         readonly bg: "bg-sky-100";
         readonly text: "text-sky-800";

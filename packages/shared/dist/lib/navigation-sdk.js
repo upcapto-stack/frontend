@@ -15,6 +15,8 @@
  * 4. Browser history is managed by Shell only
  * 5. Deep URLs are preserved and recoverable
  */
+import { getModuleUrl } from './cross-module-navigation';
+import { getAccessToken, getRefreshToken, readUserDataJson } from './auth/tokenManager';
 // ============================================================================
 // URL PARAMETER CONSTANTS
 // ============================================================================
@@ -235,11 +237,14 @@ export class MFENavigator {
         window.location.href = url;
     }
     /**
-     * Get module base URL from environment
+     * Get module base URL (uses getModuleUrl so ALB → custom domain resolved when on app.etelios.com)
      */
     getModuleBaseUrl(module) {
         if (typeof window === 'undefined')
             return '';
+        const url = getModuleUrl(module);
+        if (url)
+            return url;
         const envMap = {
             shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
             hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
@@ -316,15 +321,12 @@ export class ShellNavigationCoordinator {
      */
     static async addSecureTokenTransfer(url) {
         try {
-            // Get token from localStorage
-            const token = localStorage.getItem('access_token') ||
-                localStorage.getItem('accessToken') ||
-                localStorage.getItem('token');
+            const token = getAccessToken();
             if (!token || token.length < 20 || token.includes('mock') || token.startsWith('mock-')) {
                 return;
             }
-            const refreshToken = localStorage.getItem('refresh_token');
-            const userDataStr = localStorage.getItem('user_data') || localStorage.getItem('userData');
+            const refreshToken = getRefreshToken();
+            const userDataStr = readUserDataJson();
             let user = null;
             if (userDataStr) {
                 try {
@@ -389,9 +391,12 @@ export class ShellNavigationCoordinator {
         }
     }
     /**
-     * Get module base URL
+     * Get module base URL (uses getModuleUrl so ALB → custom domain resolved when on app.etelios.com)
      */
     static getModuleBaseUrl(module) {
+        const url = getModuleUrl(module);
+        if (url)
+            return url;
         const envMap = {
             shell: process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000',
             hrms: process.env.NEXT_PUBLIC_HRMS_URL || 'http://localhost:3002',
@@ -419,7 +424,7 @@ export function createMFENavigator(module) {
 export function isShellEnvironment() {
     if (typeof window === 'undefined')
         return false;
-    const shellUrl = process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000';
+    const shellUrl = getModuleUrl('shell') || process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000';
     try {
         const currentOrigin = window.location.origin;
         const shellOrigin = new URL(shellUrl).origin;
@@ -436,23 +441,20 @@ export function getCurrentModule() {
     if (typeof window === 'undefined')
         return null;
     const origin = window.location.origin;
-    // Check against all known MFE URLs
-    const modules = [
-        ['shell', process.env.NEXT_PUBLIC_SHELL_URL],
-        ['hrms', process.env.NEXT_PUBLIC_HRMS_URL],
-        ['crm', process.env.NEXT_PUBLIC_CRM_URL],
-        ['sales', process.env.NEXT_PUBLIC_SALES_URL],
-        ['financial', process.env.NEXT_PUBLIC_FINANCIAL_URL],
-        ['inventory', process.env.NEXT_PUBLIC_INVENTORY_URL],
-        ['admin', process.env.NEXT_PUBLIC_ADMIN_URL],
-    ];
-    for (const [module, url] of modules) {
+    const modules = ['shell', 'hrms', 'crm', 'sales', 'financial', 'inventory', 'admin'];
+    for (const module of modules) {
+        const url = getModuleUrl(module) || (module === 'shell' ? process.env.NEXT_PUBLIC_SHELL_URL : undefined) ||
+            (module === 'hrms' ? process.env.NEXT_PUBLIC_HRMS_URL : undefined) ||
+            (module === 'crm' ? process.env.NEXT_PUBLIC_CRM_URL : undefined) ||
+            (module === 'sales' ? process.env.NEXT_PUBLIC_SALES_URL : undefined) ||
+            (module === 'financial' ? process.env.NEXT_PUBLIC_FINANCIAL_URL : undefined) ||
+            (module === 'inventory' ? process.env.NEXT_PUBLIC_INVENTORY_URL : undefined) ||
+            (module === 'admin' ? process.env.NEXT_PUBLIC_ADMIN_URL : undefined);
         if (url) {
             try {
                 const moduleOrigin = new URL(url).origin;
-                if (origin === moduleOrigin) {
+                if (origin === moduleOrigin)
                     return module;
-                }
             }
             catch {
                 continue;

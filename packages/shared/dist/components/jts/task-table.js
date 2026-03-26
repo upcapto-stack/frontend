@@ -3,6 +3,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { flexRender, getCoreRowModel, useReactTable, } from '@tanstack/react-table';
 import { cn } from '../../utils/cn';
 import { StatusBadge } from './status-badge';
+import { Badge } from '../ui/badge';
 import { SLAChip } from './sla-indicator';
 /**
  * Priority Badge component
@@ -47,7 +48,9 @@ const defaultColumns = [
     {
         accessorKey: 'title',
         header: 'Task',
-        cell: ({ row }) => (_jsxs("div", { className: "space-y-1", children: [_jsxs("div", { className: "flex items-center gap-2", children: [_jsx(PriorityBadge, { priority: row.original.priority }), _jsx("span", { className: "font-medium", children: row.original.title })] }), _jsxs("div", { className: "text-xs text-gray-500", children: ["ID: ", row.original.id] })] })),
+        cell: ({ row }) => {
+            return (_jsxs("div", { className: "space-y-1", children: [_jsxs("div", { className: "flex items-center gap-2 flex-wrap", children: [_jsx(PriorityBadge, { priority: row.original.priority }), _jsx("span", { className: "font-medium", children: row.original.title }), row.original.isBlocked && (_jsx(Badge, { variant: "outline", className: "text-[10px] px-1.5 py-0", children: "Blocked" })), typeof row.original.escalationLevel === 'number' && row.original.escalationLevel > 0 && (_jsxs(Badge, { variant: "secondary", className: "text-[10px] px-1.5 py-0", children: ["Esc. ", row.original.escalationLevel] }))] }), _jsx("div", { className: "text-xs text-gray-500", children: row.original.taskCode ?? `ID: ${row.original.id.slice(0, 8)}…` })] }));
+        },
     },
     {
         accessorKey: 'status',
@@ -57,7 +60,13 @@ const defaultColumns = [
     {
         accessorKey: 'dueAt',
         header: 'Due',
-        cell: ({ getValue }) => (_jsx("span", { className: "text-sm", children: formatRelativeTime(getValue()) })),
+        cell: ({ getValue, row }) => {
+            const due = getValue();
+            const overdue = !['COMPLETED', 'DONE', 'CANCELLED', 'ARCHIVED', 'REJECTED'].includes(row.original.status) &&
+                !Number.isNaN(new Date(due).getTime()) &&
+                new Date(due).getTime() < Date.now();
+            return (_jsx("span", { className: cn('text-sm', overdue && 'font-medium text-red-600'), children: formatRelativeTime(due) }));
+        },
     },
     {
         accessorKey: 'slaStatus',

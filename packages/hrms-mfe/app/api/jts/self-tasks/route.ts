@@ -23,13 +23,18 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Try to create via backend API
+    // jts-service v3: self tasks often mount as POST .../tasks/self under /jts (see selfTask.routes.js).
+    // Legacy / alternate: POST .../self-tasks. Try service-canonical paths first.
     const possibleEndpoints = [
+      `${JTS_API_URL}/tasks/self`,
+      `${BACKEND_API_URL}/api/jts/tasks/self`,
+      `${API_BASE_URL}/api/jts/tasks/self`,
       `${JTS_API_URL}/self-tasks`,
       `${BACKEND_API_URL}/jts/self-tasks`,
+      `${BACKEND_API_URL}/api/jts/self-tasks`,
       `${API_BASE_URL}/api/jts/self-tasks`,
       `${BACKEND_API_URL}/task/self-tasks`,
-      `${API_BASE_URL}/api/task/self-tasks`
+      `${API_BASE_URL}/api/task/self-tasks`,
     ]
 
     let response: Response | null = null

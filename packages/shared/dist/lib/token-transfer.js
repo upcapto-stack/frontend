@@ -7,6 +7,7 @@
  * 2. BroadcastChannel (for cross-tab/origin communication)
  * 3. localStorage (for persistence) - already implemented
  */
+import { getAccessToken, getRefreshToken, readUserDataJson } from './auth/tokenManager';
 /**
  * BroadcastChannel for cross-tab/origin token transfer
  * Works within same browser session across different tabs/windows
@@ -126,8 +127,8 @@ export function receiveTokenFromMFE() {
     if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock') && !tokenFromUrl.startsWith('mock-')) {
         // Get user and refreshToken from localStorage (set by Shell)
         // Check both user_data (Zustand persist) and userData (legacy)
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData');
-        const refreshToken = localStorage.getItem('refresh_token');
+        const userData = readUserDataJson();
+        const refreshToken = getRefreshToken();
         try {
             return {
                 token: tokenFromUrl,
@@ -145,13 +146,11 @@ export function receiveTokenFromMFE() {
         }
     }
     // Priority 2: localStorage (from previous transfer)
-    const tokenFromStorage = localStorage.getItem('access_token') ||
-        localStorage.getItem('accessToken') ||
-        localStorage.getItem('token');
+    const tokenFromStorage = getAccessToken();
     if (tokenFromStorage && tokenFromStorage.length > 20 && !tokenFromStorage.includes('mock') && !tokenFromStorage.startsWith('mock-')) {
         // Check both user_data (Zustand persist) and userData (legacy)
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData');
-        const refreshToken = localStorage.getItem('refresh_token');
+        const userData = readUserDataJson();
+        const refreshToken = getRefreshToken();
         try {
             return {
                 token: tokenFromStorage,

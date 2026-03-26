@@ -16,20 +16,10 @@
 
 set -e
 SCRIPT_DIR="$(dirname "$0")"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SSL_DIR="${SSL_DIR:-$SCRIPT_DIR/ssl}"
-CERTS_DIR="${CERTS_DIR:-$REPO_ROOT/certs}"
-
-# Prefer certs/ folder if certificate.pem exists there; else scripts/ssl/
-if [[ -z "${CERT}" && -f "$CERTS_DIR/certificate.pem" ]]; then
-  CERT_FILE="$CERTS_DIR/certificate.pem"
-  KEY_FILE="${KEY:-$CERTS_DIR/etelios-com.key}"
-  CHAIN_FILE="${CHAIN:-$CERTS_DIR/chain.pem}"
-else
-  CERT_FILE="${CERT:-$SSL_DIR/certificate.pem}"
-  KEY_FILE="${KEY:-$SSL_DIR/etelios.com.key}"
-  CHAIN_FILE="${CHAIN:-$SSL_DIR/chain.pem}"
-fi
+CERT_FILE="${CERT:-$SSL_DIR/certificate.pem}"
+KEY_FILE="${KEY:-$SSL_DIR/etelios.com.key}"
+CHAIN_FILE="${CHAIN:-$SSL_DIR/chain.pem}"
 REGION="${AWS_REGION:-ap-south-1}"
 
 while [[ $# -gt 0 ]]; do

@@ -5,7 +5,7 @@
 
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { 
@@ -49,7 +49,15 @@ export default function TasksJobsWidget({ user }: TasksJobsWidgetProps) {
   const [filter, setFilter] = useState<'all' | 'in-progress' | 'assigned' | 'completed' | 'approval'>('all')
   const [searchTerm, setSearchTerm] = useState('')
 
-  console.log('TasksJobsWidget mounted for user:', user?.id)
+  const employeeKey = useMemo(
+    () =>
+      (user as { employeeId?: string; employee_id?: string }).employeeId ||
+      (user as { employee_id?: string }).employee_id ||
+      user.id,
+    [user]
+  )
+
+  console.log('TasksJobsWidget mounted for user:', employeeKey)
 
   const { socket, isConnected } = useWorkforceSocket({
     events: ['task.assigned', 'task.started', 'task.completed', 'task.updated']
@@ -70,8 +78,12 @@ export default function TasksJobsWidget({ user }: TasksJobsWidgetProps) {
   useEffect(() => {
     const loadTasks = async () => {
       try {
-        console.log('Loading tasks for user:', user.id)
-        const result = await workforceApi.getTasks(user.id)
+        const employeeKey =
+          (user as { employeeId?: string; employee_id?: string }).employeeId ||
+          (user as { employee_id?: string }).employee_id ||
+          user.id
+        console.log('Loading tasks for user:', employeeKey)
+        const result = await workforceApi.getTasks(employeeKey)
         console.log('Tasks API result:', result)
         if (result.success && result.data) {
           // Map API response to widget format
@@ -89,9 +101,10 @@ export default function TasksJobsWidget({ user }: TasksJobsWidgetProps) {
               priority: (task.priority || 'medium').toUpperCase() as Task['priority'],
               status: normalizedStatus as Task['status'],
               slaStatus: task.slaStatus || 'ON_TRACK',
-              remainingTime: task.remainingTime || calculateRemainingTime(task.dueDate),
+              remainingTime:
+                task.remainingTime || calculateRemainingTime(task.dueAt || task.dueDate),
               assignedBy: task.assignedBy || 'Manager',
-              dueDate: task.dueDate,
+              dueDate: task.dueAt || task.dueDate,
               createdAt: task.createdAt,
               projectName: task.projectName
             }
@@ -109,14 +122,14 @@ export default function TasksJobsWidget({ user }: TasksJobsWidgetProps) {
     }
 
     loadTasks()
-  }, [user.id])
+  }, [employeeKey])
 
   // Listen to WebSocket events
   useEffect(() => {
     if (!socket || !isConnected) return
 
     const handleAssigned = (data: any) => {
-      if (data.employeeId === user.id) {
+      if (data.employeeId === employeeKey || data.employeeId === user.id) {
         setTasks(prev => [...prev, {
           id: data.taskId,
           title: data.title,
@@ -152,7 +165,7 @@ export default function TasksJobsWidget({ user }: TasksJobsWidgetProps) {
       socket.off('task.completed', handleCompleted)
       socket.off('task.updated', handleUpdated)
     }
-  }, [socket, isConnected, user.id])
+  }, [socket, isConnected, employeeKey, user.id])
 
   const handleStartTask = async (taskId: string) => {
     try {

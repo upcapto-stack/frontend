@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { TaskTable, type TaskRow, StatusBadge, SLAChip } from '@etelios/shared/components/jts'
 import { 
   Plus,
@@ -20,19 +21,57 @@ import {
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { handleBackToShell } from '@/lib/navigation-helpers'
+import { jtsQueryKeys } from '@/lib/jts-query-keys'
+import { getWorkflowRisks } from '@/lib/jts-lifecycle'
+import { JtsHubNav } from '@/components/jts/JtsHubNav'
+
+function TaskSummaryCards({
+  summary,
+}: {
+  summary?: {
+    total: number
+    completed: number
+    inProgress: number
+    pending: number
+    slaBreached: number
+  }
+}) {
+  if (!summary) return null
+  const items = [
+    { label: 'Total', value: summary.total },
+    { label: 'Completed', value: summary.completed },
+    { label: 'In progress', value: summary.inProgress },
+    { label: 'Pending', value: summary.pending },
+    { label: 'SLA breached', value: summary.slaBreached },
+  ]
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-6">
+      {items.map((row) => (
+        <Card key={row.label}>
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{row.label}</p>
+            <p className="text-2xl font-semibold text-gray-900 dark:text-white tabular-nums">{row.value}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
+}
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
-import { getUserRole, getUserId } from '@/lib/auth-helpers'
+import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
   
 // Fetch tasks from API
 const fetchTasks = async (filters: any) => {
   try {
     const { jtsClient } = await import('@/lib/api/jts-client')
-    const userId = getUserId()
-    
+    const assigneeId = getCurrentEmployeeId()
+    if (!assigneeId) return [] as TaskRow[]
+
     const taskFilters = {
-      assignedToEmployeeId: userId,
+      employeeId: assigneeId,
       status: filters.statusFilter !== 'all' ? filters.statusFilter : undefined,
       priority: filters.priorityFilter !== 'all' ? filters.priorityFilter : undefined,
       search: filters.searchTerm || undefined,
@@ -47,8 +86,11 @@ const fetchTasks = async (filters: any) => {
       title: task.title,
       priority: task.priority,
       status: task.status,
-      dueAt: task.dueAt || task.dueDate,
+      dueAt: (task.dueAt || task.due_date || task.dueDate) as string,
       slaStatus: task.slaStatus || 'ON_TRACK',
+      taskCode: task.taskCode,
+      isBlocked: task.isBlocked,
+      escalationLevel: task.escalationLevel,
     })) as TaskRow[]
   } catch (error) {
     console.error('Error fetching tasks:', error)
@@ -66,6 +108,8 @@ function MyTasksPageContent() {
   const [priorityFilter, setPriorityFilter] = useState<string>('all')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [sourceFilter, setSourceFilter] = useState<string>('all')
+  const [dueFrom, setDueFrom] = useState('')
+  const [dueTo, setDueTo] = useState('')
   const [layout, setLayout] = useState<'table' | 'cards'>('table')
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
 
@@ -77,11 +121,23 @@ function MyTasksPageContent() {
     setUserRole(role)
   }, [])
 
+  const employeeId = getCurrentEmployeeId()
+
   // React Query for tasks
   const { data: tasks = [], isLoading } = useQuery({
-    queryKey: ['/tasks', { assigned_to_me: true, status: 'open', searchTerm, statusFilter, priorityFilter }],
+    queryKey: jtsQueryKeys.tasks({ searchTerm, statusFilter, priorityFilter, me: employeeId }),
     queryFn: () => fetchTasks({ searchTerm, statusFilter, priorityFilter }),
     staleTime: 10 * 1000,
+  })
+
+  const { data: summary } = useQuery({
+    queryKey: jtsQueryKeys.taskSummary(employeeId, undefined),
+    queryFn: async () => {
+      const { jtsClient } = await import('@/lib/api/jts-client')
+      return jtsClient.getTaskSummary(employeeId)
+    },
+    enabled: !!employeeId,
+    staleTime: 30 * 1000,
   })
 
   const filteredTasks = tasks.filter((task) => {
@@ -93,6 +149,16 @@ function MyTasksPageContent() {
     }
     if (priorityFilter !== 'all' && task.priority !== priorityFilter) {
       return false
+    }
+    if (dueFrom) {
+      const t = new Date(task.dueAt).getTime()
+      const from = new Date(dueFrom).setHours(0, 0, 0, 0)
+      if (!Number.isNaN(t) && t < from) return false
+    }
+    if (dueTo) {
+      const t = new Date(task.dueAt).getTime()
+      const to = new Date(dueTo).setHours(23, 59, 59, 999)
+      if (!Number.isNaN(t) && t > to) return false
     }
     return true
   })
@@ -132,6 +198,10 @@ function MyTasksPageContent() {
               </Button>
             </div>
           </div>
+
+        <TaskSummaryCards summary={summary} />
+
+        <JtsHubNav tier={getNavTier(userRole)} />
 
         {/* Filter Bar */}
         <Card className="mb-6">
@@ -221,6 +291,28 @@ function MyTasksPageContent() {
                       <option value="manager">Manager</option>
                     </select>
                   </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                      Due from
+                    </label>
+                    <input
+                      type="date"
+                      value={dueFrom}
+                      onChange={(e) => setDueFrom(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                      Due to
+                    </label>
+                    <input
+                      type="date"
+                      value={dueTo}
+                      onChange={(e) => setDueTo(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -271,6 +363,11 @@ function MyTasksPageContent() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <StatusBadge status={task.status} size="sm" />
                       <SLAChip status={task.slaStatus} size="sm" />
+                      {getWorkflowRisks(task as any).map((risk) => (
+                        <Badge key={risk} variant="outline" className="text-[10px]">
+                          {risk}
+                        </Badge>
+                      ))}
                   </div>
                   </div>
                 </CardContent>
@@ -323,6 +420,10 @@ function MyTasksPageContent() {
           </div>
         </div>
 
+        <TaskSummaryCards summary={summary} />
+
+        <JtsHubNav tier={getNavTier(userRole)} />
+
         {/* Filter Bar */}
         <Card className="mb-6">
             <CardContent className="p-4">
@@ -411,6 +512,28 @@ function MyTasksPageContent() {
                       <option value="manager">Manager</option>
                     </select>
                   </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                      Due from
+                    </label>
+                    <input
+                      type="date"
+                      value={dueFrom}
+                      onChange={(e) => setDueFrom(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">
+                      Due to
+                    </label>
+                    <input
+                      type="date"
+                      value={dueTo}
+                      onChange={(e) => setDueTo(e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -461,6 +584,11 @@ function MyTasksPageContent() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <StatusBadge status={task.status} size="sm" />
                       <SLAChip status={task.slaStatus} size="sm" />
+                      {getWorkflowRisks(task as any).map((risk) => (
+                        <Badge key={risk} variant="outline" className="text-[10px]">
+                          {risk}
+                        </Badge>
+                      ))}
                   </div>
                   </div>
                 </CardContent>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
 import { apiUtils, toDisplayTime } from '@etelios/shared'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -174,7 +175,7 @@ export default function AttendanceListPage() {
   const handleBulkExport = async () => {
     try {
       const { getBackendUrl } = await import('@/lib/api-utils')
-      const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null
+      const token = typeof window !== 'undefined' ? getAccessToken() : null
       const response = await fetch(getBackendUrl('/api/attendance/reports?format=csv'), {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       })

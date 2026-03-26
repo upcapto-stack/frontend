@@ -16,17 +16,30 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  * - Shell: <TenantProvider allowSuperAdminWithoutTenant={true}>
  * - MFEs: <TenantProvider allowSuperAdminWithoutTenant={false}>
  */
-import { createContext, useContext, useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { resolveTenantFromToken, TenantResolverError, TenantResolutionError, } from '../lib/tenant-resolver';
 import { redirectToShellLogin } from '../lib/auth-redirect';
+import { getAccessToken } from '../lib/auth/tokenManager';
+import { refreshAccessTokenSingleFlight } from '../lib/auth/refreshManager';
+// TEMP SAFEGUARD: prevent forced login redirect on refresh failures.
+// Set NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE=false to restore strict mode.
+const DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE = typeof process !== 'undefined' &&
+    process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE !== 'false';
 const TenantContext = createContext(undefined);
 export function TenantProvider({ children, allowSuperAdminWithoutTenant = false, }) {
     const [tenantInfo, setTenantInfo] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
     const [shouldRedirectToLogin, setShouldRedirectToLogin] = useState(false);
+    const [hasMounted, setHasMounted] = useState(false);
     const lastTokenRef = useRef(null);
     const lastTenantIdRef = useRef(null);
+    // Set hasMounted only after the first commit (post-hydration) so server and initial client render
+    // always output the same tree (children). useLayoutEffect runs after DOM commit but before paint,
+    // so we never show loading/error UI during the hydration pass.
+    useLayoutEffect(() => {
+        setHasMounted(true);
+    }, []);
     /**
      * Check if current route is public (doesn't require tenant)
      */
@@ -43,7 +56,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
         try {
             setIsLoading(true);
             setError(null);
-            const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+            const token = typeof window !== 'undefined' ? getAccessToken() : null;
             if (!token) {
                 if (typeof window !== 'undefined') {
                     const pathname = window.location.pathname;
@@ -65,49 +78,37 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
         }
         catch (err) {
             if (err instanceof TenantResolverError && err.code === TenantResolutionError.TOKEN_EXPIRED) {
-                const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refresh_token') : null;
-                if (refreshToken && refreshToken.length > 20 && !refreshToken.startsWith('mock')) {
-                    const apiBase = typeof window !== 'undefined' ? window.__BASE_PATH__ || '' : '';
-                    const refreshUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}${apiBase}/api/auth/refresh`;
-                    fetch(refreshUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        credentials: 'include',
-                        body: JSON.stringify({ refreshToken }),
-                    })
-                        .then((res) => res.json())
-                        .then((data) => {
-                        const newToken = data?.data?.accessToken ?? data?.data?.access_token;
-                        if (data?.success && newToken) {
-                            localStorage.setItem('access_token', newToken);
-                            setError(null);
-                            setIsLoading(true);
-                            try {
-                                const token = localStorage.getItem('access_token');
-                                if (token) {
-                                    const resolved = resolveTenantFromToken(token, { allowSuperAdminWithoutTenant });
-                                    setTenantInfo(resolved);
-                                    lastTokenRef.current = token;
-                                    lastTenantIdRef.current = resolved.tenantId;
-                                }
-                            }
-                            catch (e) {
-                                setError(err instanceof TenantResolverError ? err : new TenantResolverError(TenantResolutionError.INVALID_TOKEN, 'Failed to resolve tenant'));
+                void refreshAccessTokenSingleFlight().then((r) => {
+                    if (r.ok && r.accessToken) {
+                        setError(null);
+                        setIsLoading(true);
+                        try {
+                            const t = getAccessToken();
+                            if (t) {
+                                const resolved = resolveTenantFromToken(t, { allowSuperAdminWithoutTenant });
+                                setTenantInfo(resolved);
+                                lastTokenRef.current = t;
+                                lastTenantIdRef.current = resolved.tenantId;
                             }
                         }
-                        else {
-                            setError(err);
-                            setTenantInfo(null);
+                        catch (e) {
+                            setError(err instanceof TenantResolverError
+                                ? err
+                                : new TenantResolverError(TenantResolutionError.INVALID_TOKEN, 'Failed to resolve tenant'));
                         }
                         setIsLoading(false);
-                    })
-                        .catch(() => {
+                        return;
+                    }
+                    if (!r.ok && r.reason === 'invalid_refresh') {
                         setError(err);
                         setTenantInfo(null);
                         setIsLoading(false);
-                    });
-                    return;
-                }
+                        return;
+                    }
+                    // Transient refresh failure: keep prior error state but do not wipe tenant context storage
+                    setIsLoading(false);
+                });
+                return;
             }
             if (err instanceof TenantResolverError) {
                 setError(err);
@@ -127,7 +128,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
     useEffect(() => {
         // For public routes without token, skip tenant resolution
         if (typeof window !== 'undefined') {
-            const token = localStorage.getItem('access_token');
+            const token = getAccessToken();
             if (!token && isPublicRoute()) {
                 // Public route without token - skip tenant resolution
                 setIsLoading(false);
@@ -171,7 +172,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
      */
     useEffect(() => {
         const interval = setInterval(() => {
-            const currentToken = localStorage.getItem('access_token');
+            const currentToken = getAccessToken();
             // Token removed - redirect to Shell login (not MFE login)
             if (!currentToken && lastTokenRef.current) {
                 console.warn('[TenantContext] Token removed - forcing logout');
@@ -199,11 +200,23 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
                     }
                 }
                 catch (err) {
-                    if (err instanceof TenantResolverError) {
-                        if (err.code === TenantResolutionError.TOKEN_EXPIRED) {
-                            console.warn('[TenantContext] Token expired - forcing logout');
-                            redirectToShellLogin();
-                        }
+                    if (err instanceof TenantResolverError && err.code === TenantResolutionError.TOKEN_EXPIRED) {
+                        // Token expired: try refresh first so idle users don't get logged out
+                        void refreshAccessTokenSingleFlight().then((r) => {
+                            if (r.ok) {
+                                resolveTenant();
+                                return;
+                            }
+                            if (r.reason === 'invalid_refresh') {
+                                if (DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE) {
+                                    console.warn('[TenantContext] Token refresh failed (invalid_refresh), keeping session due to temporary safeguard');
+                                    return;
+                                }
+                                console.warn('[TenantContext] Token expired and refresh token invalid - redirecting to login');
+                                redirectToShellLogin();
+                            }
+                            // network / malformed / no_refresh_token: do not force logout (preserves user_data / tenant recovery)
+                        });
                     }
                 }
             }
@@ -216,7 +229,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
      */
     useEffect(() => {
         if (isLoading && typeof window !== 'undefined') {
-            const token = localStorage.getItem('access_token');
+            const token = getAccessToken();
             if (!token) {
                 // No token - check if this is a public route
                 const pathname = window.location.pathname;
@@ -242,7 +255,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
             return;
         if (isPublicRoute())
             return;
-        const token = localStorage.getItem('access_token');
+        const token = getAccessToken();
         if (!token)
             setShouldRedirectToLogin(true);
     }, [isLoading]);
@@ -254,68 +267,73 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
     /**
      * Single return path to avoid "Rendered fewer hooks than expected".
      * Always return Provider; decide content inside.
+     * Hydration fix: only branch on loading/error after hasMounted so server and first client paint both render children.
      */
-    const isAuthPage = typeof window !== 'undefined' &&
-        (window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth');
-    const isPublicRoutePage = typeof window !== 'undefined' &&
-        (window.location.pathname === '/' || window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth');
-    let content = children;
     const providerValue = useMemo(() => ({
         tenantInfo,
         isLoading,
         error,
         refetchTenant: resolveTenant,
     }), [tenantInfo, isLoading, error, resolveTenant]);
-    if (error) {
-        if (isAuthPage) {
-            content = children;
+    let content = children;
+    if (!hasMounted) {
+        // Server and initial client render: always children so HTML matches.
+        content = children;
+    }
+    else {
+        const isAuthPage = window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth';
+        const isPublicRoutePage = window.location.pathname === '/' || window.location.pathname.startsWith('/auth/') || window.location.pathname === '/auth';
+        if (error) {
+            if (isAuthPage) {
+                content = children;
+            }
+            else if (error.code === TenantResolutionError.MISSING_TOKEN) {
+                if (!window.location.pathname.startsWith('/auth/')) {
+                    redirectToShellLogin();
+                    content = (_jsx("div", { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }, children: _jsx("div", { children: "Redirecting to login..." }) }));
+                }
+                else {
+                    content = children;
+                }
+            }
+            else {
+                content = (_jsx("div", { style: {
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        height: '100vh',
+                        padding: '2rem',
+                        fontFamily: 'system-ui, sans-serif',
+                    }, children: _jsxs("div", { style: {
+                            maxWidth: '500px',
+                            padding: '2rem',
+                            border: '2px solid #ef4444',
+                            borderRadius: '8px',
+                            backgroundColor: '#fef2f2',
+                        }, children: [_jsx("h1", { style: { color: '#991b1b', marginBottom: '1rem' }, children: "Tenant Context Error" }), _jsxs("p", { style: { color: '#7f1d1d', marginBottom: '1rem' }, children: [_jsx("strong", { children: "Code:" }), " ", error.code] }), _jsx("p", { style: { color: '#7f1d1d', marginBottom: '1.5rem' }, children: error.message }), _jsx("button", { onClick: () => {
+                                    localStorage.clear();
+                                    redirectToShellLogin();
+                                }, style: {
+                                    padding: '0.5rem 1rem',
+                                    backgroundColor: '#dc2626',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer',
+                                }, children: "Clear Session & Login" })] }) }));
+            }
         }
-        else if (error.code === TenantResolutionError.MISSING_TOKEN) {
-            if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/auth/')) {
-                redirectToShellLogin();
-                content = (_jsx("div", { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }, children: _jsx("div", { children: "Redirecting to login..." }) }));
+        else if (isLoading) {
+            if (isPublicRoutePage) {
+                content = children;
+            }
+            else if (shouldRedirectToLogin) {
+                content = null;
             }
             else {
                 content = children;
             }
-        }
-        else {
-            content = (_jsx("div", { style: {
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '100vh',
-                    padding: '2rem',
-                    fontFamily: 'system-ui, sans-serif',
-                }, children: _jsxs("div", { style: {
-                        maxWidth: '500px',
-                        padding: '2rem',
-                        border: '2px solid #ef4444',
-                        borderRadius: '8px',
-                        backgroundColor: '#fef2f2',
-                    }, children: [_jsx("h1", { style: { color: '#991b1b', marginBottom: '1rem' }, children: "Tenant Context Error" }), _jsxs("p", { style: { color: '#7f1d1d', marginBottom: '1rem' }, children: [_jsx("strong", { children: "Code:" }), " ", error.code] }), _jsx("p", { style: { color: '#7f1d1d', marginBottom: '1.5rem' }, children: error.message }), _jsx("button", { onClick: () => {
-                                localStorage.clear();
-                                redirectToShellLogin();
-                            }, style: {
-                                padding: '0.5rem 1rem',
-                                backgroundColor: '#dc2626',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '4px',
-                                cursor: 'pointer',
-                            }, children: "Clear Session & Login" })] }) }));
-        }
-    }
-    else if (isLoading) {
-        if (typeof window !== 'undefined' && isPublicRoutePage) {
-            content = children;
-        }
-        else if (typeof window !== 'undefined' && shouldRedirectToLogin) {
-            content = null;
-        }
-        else {
-            content = children;
         }
     }
     return _jsx(TenantContext.Provider, { value: providerValue, children: content });

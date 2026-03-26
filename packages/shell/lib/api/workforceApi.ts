@@ -17,9 +17,9 @@ import type {
   EndDayResponse,
 } from '@/types/daily-sales'
 
-// Enable mock by default for local development if API_BASE_URL is not set
-const USE_MOCK = process.env.NEXT_PUBLIC_WORKFORCE_MOCK === 'true' || 
-                 (!process.env.NEXT_PUBLIC_API_BASE_URL && typeof window !== 'undefined')
+// Mock: explicit flag only; never in production
+const USE_MOCK =
+  process.env.NEXT_PUBLIC_WORKFORCE_MOCK === 'true' && process.env.NODE_ENV !== 'production'
 
 interface ApiResponse<T = any> {
   success: boolean

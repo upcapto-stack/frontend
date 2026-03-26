@@ -10,6 +10,7 @@ import { getErrorMessage } from '@/lib/api-utils'
 import { apiUtils, useAuthReady, useAuthStore } from '@etelios/shared'
 import { getCodeFromUrl, exchangeCodeForToken, removeCodeFromUrl } from '@etelios/shared'
 import { toDisplayTime, toDisplayLocation } from '@etelios/shared/lib/format-attendance'
+import { getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -79,12 +80,11 @@ function AttendanceDashboardContent() {
     if (code && code.startsWith('etelios_auth_')) {
       const { token, user, refreshToken } = exchangeCodeForToken(code)
       if (token && token.length > 20) {
-        localStorage.setItem('access_token', token)
-        if (refreshToken && refreshToken.length > 20) localStorage.setItem('refresh_token', refreshToken)
+        setAccessToken(token)
+        if (refreshToken && refreshToken.length > 20) setRefreshToken(refreshToken)
         if (user) {
           try {
-            localStorage.setItem('user_data', JSON.stringify(user))
-            localStorage.setItem('userData', JSON.stringify(user))
+            setUserDataJson(JSON.stringify(user))
             if (typeof setAuth === 'function') setAuth(user, token, refreshToken || '')
           } catch (_) {}
         } else {
@@ -103,12 +103,12 @@ function AttendanceDashboardContent() {
       return
     }
     if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock')) {
-      localStorage.setItem('access_token', tokenFromUrl)
-      const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+      setAccessToken(tokenFromUrl)
+      const userData = readUserDataJson()
       if (userData) {
         try {
           const user = JSON.parse(userData)
-          if (user?.email && typeof setAuth === 'function') setAuth(user, tokenFromUrl, localStorage.getItem('refresh_token') || '')
+          if (user?.email && typeof setAuth === 'function') setAuth(user, tokenFromUrl, getRefreshToken() || '')
         } catch (_) {}
       }
       params.delete('token')
@@ -116,7 +116,7 @@ function AttendanceDashboardContent() {
       setTokenAvailable(true)
       return
     }
-    const existing = localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+    const existing = getAccessToken()
     if (existing && existing.length > 20 && !existing.includes('mock')) setTokenAvailable(true)
   }, [])
 

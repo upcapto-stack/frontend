@@ -5,6 +5,15 @@
  * Platform Admin operates WITHOUT tenant context by default.
  * Tenant context should only be added explicitly when viewing a specific company (READ-ONLY).
  */
+function readAccessToken(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+    return getAccessToken()
+  } catch {
+    return localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+  }
+}
 
 /**
  * Get authentication token from various sources
@@ -19,9 +28,7 @@ export function getAuthToken(request?: Request): string | null {
            null
   } else {
     // Client-side: from localStorage
-    return typeof window !== 'undefined' 
-      ? localStorage.getItem('auth-token') || localStorage.getItem('access_token')
-      : null
+    return readAccessToken()
   }
 }
 

@@ -9,26 +9,19 @@ import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { StatusBadge, SLAIndicator, SLAChip } from '@etelios/shared/components/jts'
+import { StatusBadge, SLAChip } from '@etelios/shared/components/jts'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task, SLAStatus } from '@/lib/types/task.types'
+import type { JtsTimelineEvent } from '@etelios/shared/lib/jts'
 import { handleBackToShell } from '@/lib/navigation-helpers'
-import { 
-  ArrowLeft,
-  Clock,
-  User,
-  Calendar,
-  Target,
-  CheckCircle2,
-  AlertCircle,
-  XCircle,
-  Play,
-  Pause,
-  CheckCircle,
-  FileText,
-  Building2,
-  Loader2
-} from 'lucide-react'
+import { TaskDetailTabs } from '@/components/jts/TaskDetailTabs'
+import { WorkflowHintsCard } from '@/components/jts/WorkflowHintsCard'
+import { TaskLifecycleActions } from '@/components/jts/TaskLifecycleActions'
+import { ConfirmActionModal } from '@/components/jts/ConfirmActionModal'
+import { jtsToast } from '@/lib/jts-notify'
+import { canCompleteTask, canUseElevatedLifecycleActions, hasDependencyHints } from '@/lib/jts-lifecycle'
+import { mapAppRoleToJtsRole } from '@/lib/jts-role-map'
+import { ArrowLeft, User, Target, AlertCircle, Loader2, ShieldAlert, GitBranch } from 'lucide-react'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
@@ -45,6 +38,12 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const [loading, setLoading] = useState(true)
   const [timerRunning, setTimerRunning] = useState(false)
   const [timerDuration, setTimerDuration] = useState('0:00:00')
+  const [timeline, setTimeline] = useState<JtsTimelineEvent[]>([])
+  const [detailSubtasks, setDetailSubtasks] = useState<any[]>([])
+  const [detailAttachments, setDetailAttachments] = useState<any[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [completeModalOpen, setCompleteModalOpen] = useState(false)
+  const [completing, setCompleting] = useState(false)
 
   // Force employee view if view=employee query parameter is present
   const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
@@ -58,6 +57,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
     const fetchTask = async () => {
       try {
         setLoading(true)
+        setLoadError(null)
         const [taskData, slaData] = await Promise.all([
           jtsClient.getTask(id),
           jtsClient.getSLAStatus(id).catch(() => null)
@@ -66,8 +66,8 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
         setSlaStatus(slaData)
       } catch (error) {
         console.error('Error fetching task:', error)
-        // Don't use mock data - show error instead
         setTask(null)
+        setLoadError(error instanceof Error ? error.message : 'Could not load this task.')
       } finally {
         setLoading(false)
       }
@@ -75,6 +75,38 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
 
     fetchTask()
   }, [id])
+
+  useEffect(() => {
+    if (!task?.id) return
+    let cancelled = false
+    jtsClient
+      .getTaskTimeline(task.id)
+      .then((ev) => {
+        if (!cancelled) setTimeline(ev)
+      })
+      .catch(() => {
+        if (!cancelled) setTimeline([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [task?.id])
+
+  useEffect(() => {
+    if (!task?.id) return
+    let cancelled = false
+    Promise.all([
+      jtsClient.getTaskSubtasks(task.id).catch(() => []),
+      jtsClient.getTaskAttachments(task.id).catch(() => []),
+    ]).then(([subs, atts]) => {
+      if (cancelled) return
+      setDetailSubtasks(subs)
+      setDetailAttachments(atts)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [task?.id])
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -117,8 +149,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
     return `${hours}h ${mins}m`
   }
 
-  if (loading || !task) {
-    // Employee View Loading
+  if (loading) {
     if (isEmployee) {
       return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -130,7 +161,6 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
         </div>
       )
     }
-    // Admin View Loading
     return (
       <AppLayout>
         <div className="max-w-7xl mx-auto">
@@ -140,6 +170,60 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </AppLayout>
     )
+  }
+
+  if (!task) {
+    const errBody = (
+      <div className="max-w-lg mx-auto text-center py-16 px-4">
+        <AlertCircle className="h-12 w-12 text-amber-500 mx-auto mb-4" />
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Task unavailable</h2>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">{loadError ?? 'Task not found or you do not have access.'}</p>
+        <Button variant="outline" asChild>
+          <Link href={isEmployee ? '/tasks?view=employee' : '/tasks'}>Back to tasks</Link>
+        </Button>
+      </div>
+    )
+    if (isEmployee) {
+      return <div className="min-h-screen bg-gray-50 dark:bg-gray-900">{errBody}</div>
+    }
+    return <AppLayout>{errBody}</AppLayout>
+  }
+
+  const handleStartTimer = async () => {
+    try {
+      await jtsClient.startTimer(task.id)
+      setTimerRunning(true)
+    } catch {
+      jtsToast.error('Failed to start timer')
+    }
+  }
+
+  const handlePauseTimer = async () => {
+    try {
+      await jtsClient.pauseTimer(task.id)
+      setTimerRunning(false)
+    } catch {
+      jtsToast.error('Failed to pause timer')
+    }
+  }
+
+  const confirmCompleteTask = async () => {
+    const guard = canCompleteTask(task, detailSubtasks as any, detailAttachments as any)
+    if (!guard.allowed) {
+      jtsToast.error(guard.reason || 'Completion blocked by workflow policy.')
+      return
+    }
+    setCompleting(true)
+    try {
+      await jtsClient.completeTask(task.id)
+      jtsToast.success('Task completed.')
+      setCompleteModalOpen(false)
+      router.push(`/tasks${isEmployee ? '?view=employee' : ''}`)
+    } catch {
+      jtsToast.error('Failed to complete task')
+    } finally {
+      setCompleting(false)
+    }
   }
   
   // Employee View - No AppLayout
@@ -165,8 +249,13 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
             {/* Task Header */}
             <Card>
               <CardContent className="p-6">
-                <div className="flex items-start justify-between gap-4 mb-4">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{task.title}</h1>
+                <div className="flex items-start justify-between gap-4 mb-2">
+                  <div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-mono">
+                      {task.taskCode ?? `ID ${task.id.slice(0, 8)}…`}
+                    </p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{task.title}</h1>
+                  </div>
                   <Badge className={getPriorityColor(task.priority)}>
                     {task.priority}
                   </Badge>
@@ -189,164 +278,75 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 </p>
               </CardContent>
             </Card>
-            
-            {/* Timer Card */}
-            <Card className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-blue-200 dark:border-blue-800">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <Clock className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">Task Timer</h2>
-                </div>
-                
-                <div className="flex items-center justify-between flex-wrap gap-4">
+
+            {(task.isBlocked || task.status === 'BLOCKED') && (
+              <Card className="border-amber-500/50 bg-amber-500/10 dark:bg-amber-950/30">
+                <CardContent className="p-4 flex gap-3">
+                  <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-4xl sm:text-5xl font-bold text-blue-600 dark:text-blue-400 mb-2">
-                      {timerDuration}
-                    </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-2">
-                      {timerRunning ? (
-                        <>
-                          <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-                          Timer is running...
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="h-4 w-4" />
-                          Timer stopped
-                        </>
-                      )}
+                    <p className="font-medium text-amber-900 dark:text-amber-100">Execution blocked</p>
+                    <p className="text-sm text-amber-800/90 dark:text-amber-200/90">
+                      {task.blockedReason ?? 'No reason recorded.'}
                     </p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {timerRunning ? (
-                      <>
-                        <Button 
-                          variant="outline"
-                          onClick={async () => {
-                            try {
-                              await jtsClient.pauseTimer(task.id)
-                              setTimerRunning(false)
-                            } catch (error) {
-                              alert('Failed to pause timer')
-                            }
-                          }}
-                        >
-                          <Pause className="h-4 w-4 mr-2" />
-                          Pause Timer
-                        </Button>
-                        <Button 
-                          onClick={async () => {
-                            if (confirm('Mark this task as completed?')) {
-                              try {
-                                await jtsClient.completeTask(task.id)
-                                alert('Task completed successfully!')
-                                router.push(`/tasks${isEmployee ? '?view=employee' : ''}`)
-                              } catch (error) {
-                                alert('Failed to complete task')
-                              }
-                            }
-                          }}
-                          className="bg-purple-600 hover:bg-purple-700"
-                        >
-                          <CheckCircle className="h-4 w-4 mr-2" />
-                          Complete Task
-                        </Button>
-                      </>
-                    ) : (
-                      <Button 
-                        onClick={async () => {
-                          try {
-                            await jtsClient.startTimer(task.id)
-                            setTimerRunning(true)
-                          } catch (error) {
-                            alert('Failed to start timer')
-                          }
-                        }}
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        <Play className="h-4 w-4 mr-2" />
-                        Start Timer
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Task Activity */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  Task Activity
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {task.startedAt && (
-                    <div className="flex gap-4">
-                      <div className="flex flex-col items-center">
-                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                        <div className="w-0.5 h-full bg-gray-300 dark:bg-gray-700"></div>
-                      </div>
-                      <div className="pb-6">
-                        <p className="font-medium text-gray-900 dark:text-white">Task started</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {new Date(task.startedAt).toLocaleString()}
-                        </p>
-                        {task.assignedToEmployee && (
-                          <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                            by {task.assignedToEmployee.name}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  
-                  <div className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    </div>
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">Task assigned</p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {new Date(task.createdAt).toLocaleString()}
-                      </p>
-                      {task.createdByEmployee && (
-                        <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                          by {task.createdByEmployee.name}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Attachments */}
-            {task.attachments && task.attachments.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Attachments
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {task.attachments.map((file, index) => (
-                      <div key={index} className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
-                        <FileText className="h-5 w-5 text-gray-500" />
-                        <span className="flex-1 font-medium text-gray-900 dark:text-white">{file}</span>
-                        <Button size="sm" variant="outline">
-                          Download
-                        </Button>
-                      </div>
-                    ))}
                   </div>
                 </CardContent>
               </Card>
             )}
+
+            {hasDependencyHints(task) && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <GitBranch className="h-4 w-4" />
+                    Dependencies
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Upstream task ids from the API. Open each to verify status before continuing work.
+                  </p>
+                  <ul className="space-y-1 text-sm">
+                    {task.dependencyTaskIds!.map((depId) => (
+                      <li key={depId}>
+                        <Link
+                          href={`/tasks/${depId}${isEmployee ? '?view=employee' : ''}`}
+                          className="text-blue-600 dark:text-blue-400 hover:underline font-mono text-xs"
+                        >
+                          {depId}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardContent className="p-6">
+                <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">Lifecycle</p>
+                <TaskLifecycleActions
+                  task={task}
+                  userRole={userRole}
+                  onTaskUpdated={setTask}
+                  showElevatedActions={canUseElevatedLifecycleActions(mapAppRoleToJtsRole(userRole))}
+                />
+              </CardContent>
+            </Card>
+
+            <TaskDetailTabs
+              task={task}
+              slaStatus={slaStatus}
+              timeline={timeline}
+              timerRunning={timerRunning}
+              timerDuration={timerDuration}
+              setTimerRunning={setTimerRunning}
+              onStartTimer={handleStartTimer}
+              onPauseTimer={handlePauseTimer}
+              onCompleteTask={() => setCompleteModalOpen(true)}
+              onTaskUpdated={setTask}
+              getSLAColor={getSLAColor}
+              formatTimeRemaining={formatTimeRemaining}
+            />
           </div>
           
           {/* Right Column - Metadata */}
@@ -457,6 +457,20 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                     </div>
                   </div>
                 )}
+                {task.reviewerEmployee && (
+                  <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Reviewer</p>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-amber-600 rounded-full flex items-center justify-center text-white font-bold">
+                        {task.reviewerEmployee.name[0]}
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">{task.reviewerEmployee.name}</p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400">{task.reviewerEmployee.employeeId}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
             
@@ -499,30 +513,32 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               </CardContent>
             </Card>
+
+            <WorkflowHintsCard task={task} userRole={userRole} onTaskUpdated={setTask} />
             
-            {/* Quick Actions */}
-            <Card className="bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border-green-200 dark:border-green-800">
+            <Card>
               <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
+                <CardTitle>Collaboration</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <Button variant="outline" className="w-full justify-start">
-                  <FileText className="h-4 w-4 mr-2" />
-                  Add Note
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <FileText className="h-4 w-4 mr-2" />
-                  Upload File
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <User className="h-4 w-4 mr-2" />
-                  Reassign Task
-                </Button>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Add notes and files from the <strong>Comments</strong> and <strong>Files</strong> tabs. Assignment
+                  changes are available on the board or through your admin tooling when the API supports them.
+                </p>
               </CardContent>
             </Card>
           </div>
         </div>
         </div>
+        <ConfirmActionModal
+          open={completeModalOpen}
+          onOpenChange={setCompleteModalOpen}
+          title="Complete task"
+          description="Mark this task as completed? The API may enforce additional rules."
+          confirmLabel="Complete"
+          loading={completing}
+          onConfirm={confirmCompleteTask}
+        />
       </div>
     )
   }
@@ -548,8 +564,13 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
             {/* Task Header */}
             <Card>
               <CardContent className="p-6">
-                <div className="flex items-start justify-between gap-4 mb-4">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{task.title}</h1>
+                <div className="flex items-start justify-between gap-4 mb-2">
+                  <div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 font-mono">
+                      {task.taskCode ?? `ID ${task.id.slice(0, 8)}…`}
+                    </p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">{task.title}</h1>
+                  </div>
                   <Badge className={getPriorityColor(task.priority)}>
                     {task.priority}
                   </Badge>
@@ -572,164 +593,75 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 </p>
               </CardContent>
             </Card>
-            
-            {/* Timer Card */}
-            <Card className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-blue-200 dark:border-blue-800">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <Clock className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">Task Timer</h2>
-                </div>
-                
-                <div className="flex items-center justify-between flex-wrap gap-4">
+
+            {(task.isBlocked || task.status === 'BLOCKED') && (
+              <Card className="border-amber-500/50 bg-amber-500/10 dark:bg-amber-950/30">
+                <CardContent className="p-4 flex gap-3">
+                  <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-4xl sm:text-5xl font-bold text-blue-600 dark:text-blue-400 mb-2">
-                      {timerDuration}
-                    </div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-2">
-                      {timerRunning ? (
-                        <>
-                          <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-                          Timer is running...
-                        </>
-                      ) : (
-                        <>
-                          <Pause className="h-4 w-4" />
-                          Timer stopped
-                        </>
-                      )}
+                    <p className="font-medium text-amber-900 dark:text-amber-100">Execution blocked</p>
+                    <p className="text-sm text-amber-800/90 dark:text-amber-200/90">
+                      {task.blockedReason ?? 'No reason recorded.'}
                     </p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {timerRunning ? (
-                      <>
-                        <Button 
-                          variant="outline"
-                          onClick={async () => {
-                            try {
-                              await jtsClient.pauseTimer(task.id)
-                              setTimerRunning(false)
-                            } catch (error) {
-                              alert('Failed to pause timer')
-                            }
-                          }}
-                        >
-                          <Pause className="h-4 w-4 mr-2" />
-                          Pause Timer
-                        </Button>
-                        <Button 
-                          onClick={async () => {
-                            if (confirm('Mark this task as completed?')) {
-                              try {
-                                await jtsClient.completeTask(task.id)
-                                alert('Task completed successfully!')
-                                router.push('/tasks')
-                              } catch (error) {
-                                alert('Failed to complete task')
-                              }
-                            }
-                          }}
-                          className="bg-purple-600 hover:bg-purple-700"
-                        >
-                          <CheckCircle className="h-4 w-4 mr-2" />
-                          Complete Task
-                        </Button>
-                      </>
-                    ) : (
-                      <Button 
-                        onClick={async () => {
-                          try {
-                            await jtsClient.startTimer(task.id)
-                            setTimerRunning(true)
-                          } catch (error) {
-                            alert('Failed to start timer')
-                          }
-                        }}
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        <Play className="h-4 w-4 mr-2" />
-                        Start Timer
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Task Activity */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  Task Activity
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {task.startedAt && (
-                    <div className="flex gap-4">
-                      <div className="flex flex-col items-center">
-                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                        <div className="w-0.5 h-full bg-gray-300 dark:bg-gray-700"></div>
-                      </div>
-                      <div className="pb-6">
-                        <p className="font-medium text-gray-900 dark:text-white">Task started</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {new Date(task.startedAt).toLocaleString()}
-                        </p>
-                        {task.assignedToEmployee && (
-                          <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                            by {task.assignedToEmployee.name}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  
-                  <div className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    </div>
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">Task assigned</p>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">
-                        {new Date(task.createdAt).toLocaleString()}
-                      </p>
-                      {task.createdByEmployee && (
-                        <p className="text-sm text-gray-500 dark:text-gray-500 mt-1">
-                          by {task.createdByEmployee.name}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            {/* Attachments */}
-            {task.attachments && task.attachments.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Attachments
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {task.attachments.map((file, index) => (
-                      <div key={index} className="flex items-center gap-3 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
-                        <FileText className="h-5 w-5 text-gray-500" />
-                        <span className="flex-1 font-medium text-gray-900 dark:text-white">{file}</span>
-                        <Button size="sm" variant="outline">
-                          Download
-                        </Button>
-                      </div>
-                    ))}
                   </div>
                 </CardContent>
               </Card>
             )}
+
+            {hasDependencyHints(task) && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <GitBranch className="h-4 w-4" />
+                    Dependencies
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Upstream task ids from the API. Open each to verify status before continuing work.
+                  </p>
+                  <ul className="space-y-1 text-sm">
+                    {task.dependencyTaskIds!.map((depId) => (
+                      <li key={depId}>
+                        <Link
+                          href={`/tasks/${depId}`}
+                          className="text-blue-600 dark:text-blue-400 hover:underline font-mono text-xs"
+                        >
+                          {depId}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardContent className="p-6">
+                <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">Lifecycle</p>
+                <TaskLifecycleActions
+                  task={task}
+                  userRole={userRole}
+                  onTaskUpdated={setTask}
+                  showElevatedActions={canUseElevatedLifecycleActions(mapAppRoleToJtsRole(userRole))}
+                />
+              </CardContent>
+            </Card>
+
+            <TaskDetailTabs
+              task={task}
+              slaStatus={slaStatus}
+              timeline={timeline}
+              timerRunning={timerRunning}
+              timerDuration={timerDuration}
+              setTimerRunning={setTimerRunning}
+              onStartTimer={handleStartTimer}
+              onPauseTimer={handlePauseTimer}
+              onCompleteTask={() => setCompleteModalOpen(true)}
+              onTaskUpdated={setTask}
+              getSLAColor={getSLAColor}
+              formatTimeRemaining={formatTimeRemaining}
+            />
           </div>
           
           {/* Right Column - Metadata */}
@@ -840,6 +772,20 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                     </div>
                   </div>
                 )}
+                {task.reviewerEmployee && (
+                  <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Reviewer</p>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-amber-600 rounded-full flex items-center justify-center text-white font-bold">
+                        {task.reviewerEmployee.name[0]}
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">{task.reviewerEmployee.name}</p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400">{task.reviewerEmployee.employeeId}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
             
@@ -882,29 +828,31 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               </CardContent>
             </Card>
+
+            <WorkflowHintsCard task={task} userRole={userRole} onTaskUpdated={setTask} />
             
-            {/* Quick Actions */}
-            <Card className="bg-gradient-to-br from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border-green-200 dark:border-green-800">
+            <Card>
               <CardHeader>
-                <CardTitle>Quick Actions</CardTitle>
+                <CardTitle>Collaboration</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <Button variant="outline" className="w-full justify-start">
-                  <FileText className="h-4 w-4 mr-2" />
-                  Add Note
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <FileText className="h-4 w-4 mr-2" />
-                  Upload File
-                </Button>
-                <Button variant="outline" className="w-full justify-start">
-                  <User className="h-4 w-4 mr-2" />
-                  Reassign Task
-                </Button>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Add notes and files from the <strong>Comments</strong> and <strong>Files</strong> tabs. Assignment
+                  changes are available on the board or through your admin tooling when the API supports them.
+                </p>
               </CardContent>
             </Card>
           </div>
         </div>
+        <ConfirmActionModal
+          open={completeModalOpen}
+          onOpenChange={setCompleteModalOpen}
+          title="Complete task"
+          description="Mark this task as completed? The API may enforce additional rules."
+          confirmLabel="Complete"
+          loading={completing}
+          onConfirm={confirmCompleteTask}
+        />
       </div>
     </AppLayout>
   )

@@ -17,6 +17,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
 // Dynamic imports to ensure client-side only
 let NavigationContextManager: any = null
@@ -264,12 +265,12 @@ function storeTokens(
 
   try {
     if (token && token.length > 20 && !token.includes('mock')) {
-      localStorage.setItem('access_token', token)
-      console.log('✅ [NavContextHandler] Token stored in localStorage')
+      setAccessToken(token)
+      console.log('✅ [NavContextHandler] Token stored via tokenManager')
     }
 
     if (refreshToken && refreshToken.length > 20) {
-      localStorage.setItem('refresh_token', refreshToken)
+      setRefreshToken(refreshToken)
     }
 
     let userData: Record<string, unknown> | null = null
@@ -277,8 +278,7 @@ function storeTokens(
       try {
         const decoded = typeof user === 'string' && user.startsWith('eyJ') ? atob(decodeURIComponent(user)) : atob(user)
         userData = JSON.parse(decoded) as Record<string, unknown>
-        localStorage.setItem('user_data', JSON.stringify(userData))
-        localStorage.setItem('userData', JSON.stringify(userData))
+        setUserDataJson(JSON.stringify(userData))
         console.log('✅ [NavContextHandler] User data stored')
       } catch (e) {
         console.warn('⚠️ [NavContextHandler] Failed to parse user data:', e)

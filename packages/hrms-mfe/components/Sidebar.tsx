@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import type { LucideIcon } from 'lucide-react'
 import { useAuthStore } from '@etelios/shared'
 import { getDisplayName } from '@/lib/auth-helpers'
+import { getNavTier, canSeeNavItem, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { 
   Home,
   Users,
@@ -34,12 +36,263 @@ import {
   CheckCircle,
   Activity,
   TrendingUp,
-  AlertTriangle
+  AlertTriangle,
+  ListTodo,
+  PlusCircle,
+  ClipboardCheck,
+  Crown,
+  BookMarked,
+  Briefcase,
 } from 'lucide-react'
 
 interface SidebarProps {
   isOpen: boolean
   onClose: () => void
+}
+
+type NavChild = {
+  name: string
+  href: string
+  icon: LucideIcon
+  minTier: NavTier
+}
+
+type NavItem =
+  | {
+      name: string
+      href: string
+      icon: LucideIcon
+      badge: string | null
+      minTier: NavTier
+    }
+  | {
+      name: string
+      icon: LucideIcon
+      badge: string | null
+      minTier: NavTier
+      children: NavChild[]
+    }
+
+/** Employee-facing task links open with `view=employee` so pages use the lighter layout. */
+function withEmployeeTaskView(href: string, tier: NavTier): string {
+  if (tier !== 'employee' || !href.startsWith('/tasks')) return href
+  if (href.includes('view=employee')) return href
+  return href.includes('?') ? `${href}&view=employee` : `${href}?view=employee`
+}
+
+const SIDEBAR_SOURCE: NavItem[] = [
+  {
+    name: 'Dashboard',
+    href: '/',
+    icon: Home,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Employee Management',
+    href: '/employees',
+    icon: Users,
+    badge: 'New',
+    minTier: 'manager',
+  },
+  {
+    name: 'JTS - Jobs & Performance',
+    icon: Target,
+    badge: 'New',
+    minTier: 'employee',
+    children: [
+      { name: 'My Tasks', href: '/tasks', icon: ListTodo, minTier: 'employee' },
+      { name: 'Create Task', href: '/tasks/create', icon: PlusCircle, minTier: 'employee' },
+      { name: 'Task Board', href: '/tasks/board', icon: Activity, minTier: 'employee' },
+      { name: 'My Workday', href: '/my-workday', icon: Briefcase, minTier: 'employee' },
+      { name: 'Performance Reviews', href: '/tasks/reviews', icon: FileText, minTier: 'employee' },
+      { name: 'Review Queue', href: '/tasks/review-queue', icon: ClipboardCheck, minTier: 'manager' },
+      { name: 'Task Approvals', href: '/tasks/approvals', icon: CheckCircle, minTier: 'manager' },
+      { name: 'SLA Alerts', href: '/sla/alerts', icon: AlertTriangle, minTier: 'manager' },
+      { name: 'Performance Analytics', href: '/tasks/analytics', icon: BarChart3, minTier: 'manager' },
+      { name: 'Unified Workforce', href: '/workforce/workday', icon: Activity, minTier: 'manager' },
+      { name: 'SLA Configuration', href: '/sla/config', icon: Settings, minTier: 'hr' },
+      { name: 'JTS Policy', href: '/tasks/policy', icon: BookMarked, minTier: 'manager' },
+      { name: 'Founder Console', href: '/tasks/founder-console', icon: Crown, minTier: 'admin' },
+    ],
+  },
+  {
+    name: 'Departments',
+    href: '/hr/departments',
+    icon: Building2,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Org Chart',
+    href: '/hr/org-chart',
+    icon: Building,
+    badge: null,
+    minTier: 'manager',
+  },
+  {
+    name: 'Attendance',
+    href: '/attendance',
+    icon: Clock,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Time Tracking',
+    href: '/hr/time-tracking',
+    icon: Timer,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Leave Management',
+    href: '/hr/leave/dashboard',
+    icon: Calendar,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Payroll',
+    href: '/payroll',
+    icon: DollarSign,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Deductions',
+    href: '/payroll/deductions/manage',
+    icon: MinusCircle,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Benefits',
+    href: '/benefits',
+    icon: Heart,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Performance',
+    href: '/performance',
+    icon: Award,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Recruitment',
+    href: '/recruitment',
+    icon: UserPlus,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Onboarding',
+    href: '/employees/onboarding',
+    icon: LogIn,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Training',
+    href: '/training',
+    icon: Award,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Stores',
+    href: '/stores',
+    icon: Store,
+    badge: null,
+    minTier: 'manager',
+  },
+  {
+    name: 'Transfers',
+    href: '/transfers',
+    icon: ArrowRightLeft,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Roster',
+    href: '/roster',
+    icon: Calendar,
+    badge: null,
+    minTier: 'manager',
+  },
+  {
+    name: 'F&F (Full & Final)',
+    href: '/fnf',
+    icon: FileText,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Incentive',
+    href: '/incentive',
+    icon: Gift,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Statutory',
+    href: '/statutory',
+    icon: Shield,
+    badge: null,
+    minTier: 'employee',
+  },
+  {
+    name: 'Compliance',
+    href: '/compliance',
+    icon: Shield,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'HR Letters',
+    href: '/letters',
+    icon: ScrollText,
+    badge: null,
+    minTier: 'hr',
+  },
+  {
+    name: 'Reports',
+    href: '/reports',
+    icon: BarChart3,
+    badge: null,
+    minTier: 'manager',
+  },
+  {
+    name: 'Settings',
+    href: '/settings',
+    icon: Settings,
+    badge: null,
+    minTier: 'employee',
+  },
+]
+
+function filterNavForTier(source: NavItem[], tier: NavTier): NavItem[] {
+  const out: NavItem[] = []
+  for (const item of source) {
+    if ('children' in item) {
+      const children = item.children
+        .filter((c) => canSeeNavItem(tier, c.minTier))
+        .map((c) => ({
+          ...c,
+          href: withEmployeeTaskView(c.href, tier),
+        }))
+      if (children.length === 0) continue
+      out.push({ ...item, children })
+      continue
+    }
+    if (!canSeeNavItem(tier, item.minTier)) continue
+    out.push({
+      ...item,
+      href: withEmployeeTaskView(item.href, tier),
+    })
+  }
+  return out
 }
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
@@ -50,194 +303,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const displayName = getDisplayName(user ?? null)
   const displayEmail = user?.email || ''
 
-  const navigationItems = [
-    {
-      name: 'Dashboard',
-      href: '/',
-      icon: Home,
-      badge: null
-    },
-    {
-      name: 'Employee Management',
-      href: '/employees',
-      icon: Users,
-      badge: 'New'
-    },
-    {
-      name: 'JTS - Jobs & Performance',
-      icon: Target,
-      badge: 'New',
-      children: [
-        {
-          name: 'Task Board',
-          href: '/tasks/board',
-          icon: Activity
-        },
-        {
-          name: 'Task Approvals',
-          href: '/tasks/approvals',
-          icon: CheckCircle
-        },
-        {
-          name: 'Performance Reviews',
-          href: '/tasks/reviews',
-          icon: FileText
-        },
-        {
-          name: 'SLA Alerts',
-          href: '/sla/alerts',
-          icon: AlertTriangle
-        },
-        {
-          name: 'SLA Configuration',
-          href: '/sla/config',
-          icon: Settings
-        },
-        {
-          name: 'Unified Workforce',
-          href: '/workforce/workday',
-          icon: Activity
-        },
-        {
-          name: 'Performance Analytics',
-          href: '/tasks/analytics',
-          icon: BarChart3
-        }
-      ]
-    },
-    {
-      name: 'Departments',
-      href: '/hr/departments',
-      icon: Building2,
-      badge: null
-    },
-    {
-      name: 'Org Chart',
-      href: '/hr/org-chart',
-      icon: Building,
-      badge: null
-    },
-    {
-      name: 'Attendance',
-      href: '/attendance',
-      icon: Clock,
-      badge: null
-    },
-    {
-      name: 'Time Tracking',
-      href: '/hr/time-tracking',
-      icon: Timer,
-      badge: null
-    },
-    {
-      name: 'Leave Management',
-      href: '/hr/leave/dashboard',
-      icon: Calendar,
-      badge: null
-    },
-    {
-      name: 'Payroll',
-      href: '/payroll',
-      icon: DollarSign,
-      badge: null
-    },
-    {
-      name: 'Deductions',
-      href: '/payroll/deductions/manage',
-      icon: MinusCircle,
-      badge: null
-    },
-    {
-      name: 'Benefits',
-      href: '/benefits',
-      icon: Heart,
-      badge: null
-    },
-    {
-      name: 'Performance',
-      href: '/performance',
-      icon: Award,
-      badge: null
-    },
-    {
-      name: 'Recruitment',
-      href: '/recruitment',
-      icon: UserPlus,
-      badge: null
-    },
-    {
-      name: 'Onboarding',
-      href: '/employees/onboarding',
-      icon: LogIn,
-      badge: null
-    },
-    {
-      name: 'Training',
-      href: '/training',
-      icon: Award,
-      badge: null
-    },
-    {
-      name: 'Stores',
-      href: '/stores',
-      icon: Store,
-      badge: null
-    },
-    {
-      name: 'Transfers',
-      href: '/transfers',
-      icon: ArrowRightLeft,
-      badge: null
-    },
-    {
-      name: 'Roster',
-      href: '/roster',
-      icon: Calendar,
-      badge: null
-    },
-    {
-      name: 'F&F (Full & Final)',
-      href: '/fnf',
-      icon: FileText,
-      badge: null
-    },
-    {
-      name: 'Incentive',
-      href: '/incentive',
-      icon: Gift,
-      badge: null
-    },
-    {
-      name: 'Statutory',
-      href: '/statutory',
-      icon: Shield,
-      badge: null
-    },
-    {
-      name: 'Compliance',
-      href: '/compliance',
-      icon: Shield,
-      badge: null
-    },
-    {
-      name: 'HR Letters',
-      href: '/letters',
-      icon: ScrollText,
-      badge: null
-    },
-    {
-      name: 'Reports',
-      href: '/reports',
-      icon: BarChart3,
-      badge: null
-    },
-    {
-      name: 'Settings',
-      href: '/settings',
-      icon: Settings,
-      badge: null
-    }
-  ]
+  const navTier = getNavTier(user?.role ?? null)
+  const navigationItems = useMemo(() => filterNavForTier(SIDEBAR_SOURCE, navTier), [navTier])
 
   const toggleSection = (sectionName: string) => {
     setExpandedSections(prev =>
@@ -247,7 +314,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     )
   }
 
-  const isActive = (href: string) => pathname === href
+  /** Highlight only when path equals link base (ignore query), so /tasks ≠ /tasks/board. */
+  const isActive = (href: string) => pathname === href.split('?')[0]
 
   return (
     <>

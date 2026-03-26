@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Shield, User, Store, Crown, CheckCircle, AlertCircle, Check, User as UserIcon, Shield as ShieldIcon, Crown as CrownIcon, AlertCircle as AlertCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { cn } from '../../utils/cn'
+import { setAccessToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
 interface LoginCredentials {
   admin: { email: string; password: string; name: string; role: string }
@@ -120,8 +121,7 @@ export default function RoleBasedLogin() {
         // Store real access token from backend
         if (data.accessToken || data.data?.accessToken) {
           const accessToken = data.accessToken || data.data?.accessToken
-          localStorage.setItem('access_token', accessToken)
-          localStorage.setItem('accessToken', accessToken)
+          setAccessToken(accessToken)
           console.log('✅ Stored real access token in localStorage')
         }
         
@@ -129,7 +129,7 @@ export default function RoleBasedLogin() {
         if (data.user || data.data?.user) {
           const userData = data.user || data.data.user
           localStorage.setItem('user', JSON.stringify(userData))
-          localStorage.setItem('user_data', JSON.stringify(userData))
+          setUserDataJson(JSON.stringify(userData))
         }
         
         // Get redirect path from backend

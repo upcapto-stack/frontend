@@ -11,6 +11,7 @@ export type TaskStatus =
   | 'ACCEPTED'
   | 'IN_PROGRESS'
   | 'ON_HOLD'
+  | 'BLOCKED'
   | 'PENDING_REVIEW'
   | 'COMPLETED'
   | 'REJECTED'

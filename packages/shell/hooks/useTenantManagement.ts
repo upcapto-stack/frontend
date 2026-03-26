@@ -25,6 +25,18 @@ export function useTenantManagement(): TenantManagementState {
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [currentTenant, setCurrentTenant] = useState<Tenant | null>(null)
   const [loading, setLoading] = useState(true)
+  const getAuthHeader = (): string => {
+    let token: string | null = null
+    if (typeof window !== 'undefined') {
+      try {
+        const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+        token = getAccessToken()
+      } catch {
+        token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
+      }
+    }
+    return token ? `Bearer ${token}` : ''
+  }
 
   useEffect(() => {
     const loadTenants = async () => {
@@ -35,9 +47,7 @@ export function useTenantManagement(): TenantManagementState {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            ...(typeof window !== 'undefined' && {
-              'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
-            })
+            ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
           },
           credentials: 'include'
         })
@@ -113,9 +123,7 @@ export function useTenantManagement(): TenantManagementState {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && {
-          'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
-        })
+        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
       },
       credentials: 'include',
       body: JSON.stringify(tenantData)
@@ -136,9 +144,7 @@ export function useTenantManagement(): TenantManagementState {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && {
-          'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
-        })
+        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
       },
       credentials: 'include',
       body: JSON.stringify(updates)
@@ -162,9 +168,7 @@ export function useTenantManagement(): TenantManagementState {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && {
-          'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
-        })
+        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
       },
       credentials: 'include'
     })
@@ -347,9 +351,7 @@ export function useTenantManagement(): TenantManagementState {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && {
-          'Authorization': `Bearer ${localStorage.getItem('auth-token') || localStorage.getItem('access_token') || ''}`
-        })
+        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
       },
       credentials: 'include'
     })

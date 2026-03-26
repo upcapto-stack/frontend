@@ -189,6 +189,31 @@ interface QuickAction {
 }
 
 export default function TenantAdminDashboard() {
+  const readAccessToken = (): string | null => {
+    try {
+      const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+      return getAccessToken()
+    } catch {
+      return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+    }
+  }
+  const readRefreshToken = (): string | null => {
+    try {
+      const { getRefreshToken } = require('@etelios/shared/lib/auth/tokenManager')
+      return getRefreshToken()
+    } catch {
+      return localStorage.getItem('refresh_token')
+    }
+  }
+  const readUserData = (): string | null => {
+    try {
+      const { readUserDataJson } = require('@etelios/shared/lib/auth/tokenManager')
+      return readUserDataJson()
+    } catch {
+      return localStorage.getItem('user_data') || localStorage.getItem('userData')
+    }
+  }
+
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -533,10 +558,7 @@ export default function TenantAdminDashboard() {
           const hrmsUrlObj = new URL(hrmsUrl)
           // If target is HRMS (different origin), add token
           if (urlObj.origin === hrmsUrlObj.origin) {
-            // Get token from localStorage
-            const token = localStorage.getItem('access_token') || 
-                          localStorage.getItem('accessToken') ||
-                          localStorage.getItem('token')
+            const token = readAccessToken()
             
             if (token && token.length > 20 && !token.includes('mock') && !token.startsWith('mock-')) {
               // Token exists - add to URL params if not already present
@@ -544,7 +566,7 @@ export default function TenantAdminDashboard() {
                 urlObj.searchParams.set('token', token)
                 
                 // Also add user data if available
-                const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+                const userData = readUserData()
                 if (userData && !urlObj.searchParams.has('user')) {
                   try {
                     const user = JSON.parse(userData)
@@ -556,7 +578,7 @@ export default function TenantAdminDashboard() {
                 }
                 
                 // Also add refresh token if available
-                const refreshToken = localStorage.getItem('refresh_token')
+                const refreshToken = readRefreshToken()
                 if (refreshToken && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-') && !urlObj.searchParams.has('refreshToken')) {
                   urlObj.searchParams.set('refreshToken', refreshToken)
                 }

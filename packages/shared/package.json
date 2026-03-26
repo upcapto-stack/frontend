@@ -25,6 +25,8 @@
     "./lib/api-error-classifier": "./src/lib/api-error-classifier.ts",
     "./lib/cross-module-navigation": "./src/lib/cross-module-navigation.ts",
     "./lib/token-transfer": "./src/lib/token-transfer.ts",
+    "./lib/auth/tokenManager": "./src/lib/auth/tokenManager.ts",
+    "./lib/auth/refreshManager": "./src/lib/auth/refreshManager.ts",
     "./lib/auth-redirect": "./src/lib/auth-redirect.ts",
     "./lib/secure-token-transfer": "./src/lib/secure-token-transfer.ts",
     "./lib/navigation-sdk": "./src/lib/navigation-sdk.ts",
@@ -39,8 +41,10 @@
     "./config/rate-limit-config": "./src/config/rate-limit-config.ts",
     "./config/cache-config": "./src/config/cache-config.ts",
     "./contexts/TenantContext": "./src/contexts/TenantContext.tsx",
+    "./lib/jts": "./src/lib/jts/index.ts",
     "./lib/tenant-resolver": "./src/lib/tenant-resolver.ts",
-    "./lib/format-attendance": "./src/lib/format-attendance.ts"
+    "./lib/format-attendance": "./src/lib/format-attendance.ts",
+    "./lib/hrms-nav-access": "./src/lib/hrms-nav-access.ts"
   },
   "scripts": {
     "dev": "npx tsc --watch",

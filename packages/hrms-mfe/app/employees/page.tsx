@@ -5,6 +5,7 @@ import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
 import { useAuthReady, apiClient, useAuthStore, getTokenBroadcastChannel, receiveTokenFromMFE } from '@etelios/shared'
+import { getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { useHrFilterOptions } from '@/hooks/useHrFilterOptions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -87,12 +88,12 @@ export default function EmployeeManagementPage() {
     
     // PRIORITY 1: Token from URL params (from Shell redirect)
     if (tokenFromUrl && tokenFromUrl.length > 20 && !tokenFromUrl.includes('mock') && !tokenFromUrl.startsWith('mock-')) {
-      localStorage.setItem('access_token', tokenFromUrl)
+      setAccessToken(tokenFromUrl)
       console.log('✅ [employees] Token received from URL params, stored in localStorage')
       
       // Update Zustand store
-      const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-      const refreshToken = localStorage.getItem('refresh_token')
+      const userData = readUserDataJson()
+      const refreshToken = getRefreshToken()
       
       if (userData) {
         try {
@@ -140,14 +141,14 @@ export default function EmployeeManagementPage() {
     const received = receiveTokenFromMFE()
     if (received.token) {
       console.log('✅ [employees] Token received from token transfer utilities')
-      localStorage.setItem('access_token', received.token)
+      setAccessToken(received.token)
       
       if (received.user) {
         setAuth(received.user, received.token, received.refreshToken || '')
         console.log('✅ [employees] Zustand store updated with token from transfer utilities')
       } else {
         // Try to get user from localStorage
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        const userData = readUserDataJson()
         if (userData) {
           try {
             const user = JSON.parse(userData)
@@ -165,17 +166,15 @@ export default function EmployeeManagementPage() {
     }
     
     // PRIORITY 3: Check localStorage for existing token
-    const currentToken = localStorage.getItem('access_token') || 
-                        localStorage.getItem('accessToken') ||
-                        localStorage.getItem('token')
+    const currentToken = getAccessToken()
     
     if (currentToken && currentToken.length > 20 && !currentToken.includes('mock') && !currentToken.startsWith('mock-')) {
       // Token exists - verify Zustand store is synced
       const store = useAuthStore.getState()
       if (!store.token || store.token !== currentToken) {
         // Token in localStorage but not in store - sync it
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-        const refreshToken = localStorage.getItem('refresh_token')
+        const userData = readUserDataJson()
+        const refreshToken = getRefreshToken()
         
         // Try to get user from localStorage first
         if (userData) {
@@ -200,7 +199,7 @@ export default function EmployeeManagementPage() {
       } else if (store.user && store.user.email) {
         // Token matches, but ensure user is set
         if (!store.user || !store.user.email) {
-          const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+          const userData = readUserDataJson()
           if (userData) {
             try {
               const user = JSON.parse(userData)
@@ -219,7 +218,7 @@ export default function EmployeeManagementPage() {
     }
     
     // PRIORITY 4: Check refresh token (access token may have expired)
-    const refreshToken = localStorage.getItem('refresh_token')
+    const refreshToken = getRefreshToken()
     if (refreshToken && refreshToken.length > 20 && !refreshToken.includes('mock') && !refreshToken.startsWith('mock-')) {
       console.warn('⚠️ [employees] Access token missing but refresh token exists - token may have expired')
       console.warn('⚠️ [employees] API calls will attempt token refresh on 401')
@@ -231,14 +230,14 @@ export default function EmployeeManagementPage() {
     const channel = getTokenBroadcastChannel()
     const unsubscribe = channel.onToken((token, user, refreshToken) => {
       console.log('✅ [employees] Token received via BroadcastChannel')
-      localStorage.setItem('access_token', token)
+      setAccessToken(token)
       
       if (user) {
         setAuth(user, token, refreshToken || '')
         console.log('✅ [employees] Zustand store updated with token from BroadcastChannel')
       } else {
         // Try to get user from localStorage
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
+        const userData = readUserDataJson()
         if (userData) {
           try {
             const parsedUser = JSON.parse(userData)
@@ -257,9 +256,7 @@ export default function EmployeeManagementPage() {
     // PRIORITY 6: Re-check token availability after a short delay
     // This handles cases where token detection is still in progress
     const checkToken = () => {
-      const tokenFromStorage = localStorage.getItem('access_token') || 
-                              localStorage.getItem('accessToken') ||
-                              localStorage.getItem('token')
+      const tokenFromStorage = getAccessToken()
       
       const store = useAuthStore.getState()
       const tokenFromStore = store.token
@@ -278,10 +275,7 @@ export default function EmployeeManagementPage() {
     // Final check: If no token after all attempts, redirect to shell login
     const finalTokenCheck = setTimeout(() => {
       const store = useAuthStore.getState()
-      const finalToken = localStorage.getItem('access_token') || 
-                        localStorage.getItem('accessToken') ||
-                        localStorage.getItem('token') ||
-                        store.token
+      const finalToken = getAccessToken() || store.token
       
       if (!isValidToken(finalToken) && store.isReady && !store.isAuthenticated) {
         console.warn('⚠️ [employees] No valid token found - redirecting to Shell login')
@@ -781,7 +775,7 @@ export default function EmployeeManagementPage() {
     try {
       // Get auth token for authorization header
       const authStore = useAuthStore.getState()
-      const token = authStore.token || localStorage.getItem('access_token') || localStorage.getItem('accessToken')
+      const token = authStore.token || getAccessToken()
       
       // Use fetch directly for blob response
       const response = await fetch('/api/hr/employees/export', {

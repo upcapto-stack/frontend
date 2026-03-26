@@ -8,6 +8,47 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, CheckCircle, XCircle, Clock, Calendar, User, FileText, Edit, Trash2, Printer, Share2, Download, Phone, Mail, MessageSquare, AlertCircle, Eye } from 'lucide-react'
+import { apiClient } from '@etelios/shared'
+
+/** Map backend leave-request response to UI shape. Backend may use id/_id, camelCase/snake_case. */
+function mapLeaveResponse(raw: any): any {
+  if (!raw) return null
+  const d = (key: string, def = '') => raw[key] ?? raw[key.replace(/([A-Z])/g, '_$1').toLowerCase()] ?? def
+  const fromDate = raw.fromDate || raw.from_date || raw.startDate || raw.start_date || raw.from
+  const toDate = raw.toDate || raw.to_date || raw.endDate || raw.end_date || raw.to
+  const leaveType = raw.leaveType || raw.leave_type || raw.type
+  const leaveTypeName = typeof leaveType === 'string' ? leaveType : (leaveType?.name || leaveType?.label || 'Leave')
+  return {
+    id: raw.id || raw._id || raw.requestId || raw.leave_request_id || '',
+    empId: raw.employeeId || raw.employee_id || raw.empId || '',
+    name: raw.employeeName || raw.employee_name || raw.name || '',
+    type: leaveTypeName,
+    typeCode: raw.leaveTypeCode || raw.leave_type_code || raw.typeCode || '',
+    from: typeof fromDate === 'string' ? fromDate : (fromDate ? new Date(fromDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''),
+    to: typeof toDate === 'string' ? toDate : (toDate ? new Date(toDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''),
+    days: raw.days ?? raw.total_days ?? 0,
+    durationType: raw.durationType || raw.duration_type || 'Full Day',
+    status: (raw.status || 'pending').toLowerCase(),
+    reason: raw.reason || raw.remarks || '',
+    appliedDate: raw.appliedAt || raw.applied_at || raw.appliedDate || raw.createdAt || '',
+    lastUpdated: raw.updatedAt || raw.updated_at || raw.lastUpdated || raw.appliedDate || '',
+    phone: raw.phone || raw.mobile || '',
+    email: raw.email || '',
+    emergencyContact: raw.emergencyContact || raw.emergency_contact || '—',
+    handoverTo: raw.handoverTo || raw.handover_to || '—',
+    workNotes: raw.workNotes || raw.work_notes || '—',
+    importantDeadlines: raw.importantDeadlines || raw.important_deadlines || '—',
+    attachments: Array.isArray(raw.attachments) ? raw.attachments : (raw.attachmentUrls ? [{ name: 'Attachment', url: raw.attachmentUrls }] : []),
+    workflow: Array.isArray(raw.workflow) ? raw.workflow.map((s: any, i: number) => ({
+      step: s.step ?? i + 1,
+      name: s.name || s.role || s.stepName || `Step ${i + 1}`,
+      approver: s.approver || s.approverName || '—',
+      status: (s.status || 'awaiting').toLowerCase(),
+      comment: s.comment ?? null,
+      actionDate: (s.actionDate || s.action_date) ?? null
+    })) : []
+  }
+}
 
 export default function LeaveDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
@@ -16,50 +57,45 @@ export default function LeaveDetailsPage({ params }: { params: Promise<{ id: str
 
   const [leave, setLeave] = useState<any>(null)
   const [loading, setLoading] = useState(true)
-  const [comments, setComments] = useState([
-    { id: '1', author: 'Sarah Johnson', role: 'Manager', message: 'Approved as per policy.', date: '21 Jan 2024, 11:00 AM' },
-    { id: '2', author: 'Employee', role: 'Employee', message: 'All work completed. Please approve.', date: '20 Jan 2024, 10:35 AM' }
-  ])
+  const [fetchError, setFetchError] = useState<string | null>(null)
+  const [comments, setComments] = useState<{ id: string; author: string; role: string; message: string; date: string }[]>([])
   const [newComment, setNewComment] = useState('')
 
   useEffect(() => {
-    // Mock data - replace with actual API call
-    const mockLeaves = [
-      { 
-        id: 'LEV-2024-001', 
-        empId: 'EMP001', 
-        name: 'Rajesh Kumar', 
-        type: 'Earned Leave (EL)', 
-        typeCode: 'EL',
-        from: '25 January 2024', 
-        to: '28 January 2024', 
-        days: 4, 
-        durationType: 'Multiple Days',
-        status: 'pending', 
-        reason: 'Family vacation planned for this period. All pending work has been completed and handed over to the team lead.', 
-        appliedDate: '20 January 2024, 10:30 AM',
-        lastUpdated: '20 January 2024, 10:30 AM',
-        phone: '+91 9876543210',
-        email: 'employee@company.com',
-        emergencyContact: 'John Doe (+91 9876543211)',
-        handoverTo: 'Rajesh Kumar (Senior Developer)',
-        workNotes: 'All pending tasks documented in project tracker',
-        importantDeadlines: 'None',
-        attachments: [
-          { name: 'medical_certificate.pdf', url: '#' },
-          { name: 'supporting_document.jpg', url: '#' }
-        ],
-        workflow: [
-          { step: 1, name: 'Reporting Manager', approver: 'Sarah Johnson', status: 'pending', comment: null, actionDate: null },
-          { step: 2, name: 'HR Manager', approver: 'David Wilson', status: 'awaiting', comment: null, actionDate: null },
-          { step: 3, name: 'Final Approval', approver: 'CEO', status: 'awaiting', comment: null, actionDate: null }
-        ]
+    let cancelled = false
+    async function fetchLeave() {
+      try {
+        setLoading(true)
+        setFetchError(null)
+        const res = await apiClient.get(`/api/hr/leave-requests/${leaveId}`)
+        const data = res.data?.data ?? res.data
+        if (cancelled) return
+        if (data) {
+          setLeave(mapLeaveResponse(data))
+          const c = (data.comments || data.remarks || []) as any[]
+          if (c.length) {
+            setComments(c.map((x: any, i: number) => ({
+              id: String(x.id ?? i + 1),
+              author: x.author || x.authorName || x.by || '—',
+              role: x.role || '—',
+              message: x.message || x.comment || x.body || '',
+              date: x.date || x.createdAt || x.created_at || '—'
+            })))
+          }
+        } else {
+          setLeave(null)
+          setFetchError('Leave request not found')
+        }
+      } catch (e: any) {
+        if (cancelled) return
+        setLeave(null)
+        setFetchError(e?.response?.data?.message || e?.message || 'Failed to load leave request')
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-    ]
-    
-    const foundLeave = mockLeaves.find(l => l.id === leaveId) || mockLeaves[0]
-    setLeave(foundLeave)
-    setLoading(false)
+    }
+    fetchLeave()
+    return () => { cancelled = true }
   }, [leaveId])
 
   const getStatusBadge = (status: string) => {
@@ -95,11 +131,11 @@ export default function LeaveDetailsPage({ params }: { params: Promise<{ id: str
     )
   }
 
-  if (!leave) {
+  if (!leave && !loading) {
     return (
       <Layout title="Leave Details" subtitle="View leave request details">
         <div className="text-center">
-          <p className="text-gray-600 dark:text-gray-400 mb-4">Leave request not found</p>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{fetchError || 'Leave request not found'}</p>
           <Button onClick={() => router.push('/leaves')}>Back to Leaves</Button>
         </div>
       </Layout>

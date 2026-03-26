@@ -2,6 +2,7 @@
  * Authentication utilities for API calls
  * Handles token storage and retrieval
  */
+import { clearTokenKeysOnly, getAccessToken, setAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 
 /**
  * Get authentication token from storage
@@ -9,11 +10,7 @@
  */
 export function getAuthToken(): string {
   if (typeof window === 'undefined') return ''
-  
-  // Try localStorage first
-  const token = localStorage.getItem('auth_token') || 
-                localStorage.getItem('token') ||
-                localStorage.getItem('access_token')
+  const token = getAccessToken()
   
   if (token) return token
   
@@ -34,7 +31,7 @@ export function getAuthToken(): string {
  */
 export function setAuthToken(token: string): void {
   if (typeof window === 'undefined') return
-  localStorage.setItem('auth_token', token)
+  setAccessToken(token)
 }
 
 /**
@@ -42,9 +39,7 @@ export function setAuthToken(token: string): void {
  */
 export function clearAuthToken(): void {
   if (typeof window === 'undefined') return
-  localStorage.removeItem('auth_token')
-  localStorage.removeItem('token')
-  localStorage.removeItem('access_token')
+  clearTokenKeysOnly()
 }
 
 /**

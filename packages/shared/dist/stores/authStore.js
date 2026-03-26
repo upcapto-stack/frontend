@@ -13,23 +13,18 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { resolveTenantSafe } from '../lib/tenant-resolver';
+import { clearTokens as clearAllAuthStorage, getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken as persistRefreshToken, setUserDataJson, } from '../lib/auth/tokenManager';
 export const useAuthStore = create()(persist((set, get) => {
     // SECURITY: Synchronous bootstrap with tenant validation
     let initialIsReady = false;
     let initialAuth = {};
     if (typeof window !== 'undefined') {
         try {
-            const storedToken = localStorage.getItem('access_token');
-            const storedRefreshToken = localStorage.getItem('refresh_token');
-            const storedUser = localStorage.getItem('user_data');
-            // Validate token is not mock
-            const hasValidToken = storedToken &&
-                !storedToken.includes('mock') &&
-                !storedToken.startsWith('mock-') &&
-                storedToken.length > 20;
-            const hasValidRefreshToken = storedRefreshToken &&
-                !storedRefreshToken.includes('mock') &&
-                !storedRefreshToken.startsWith('mock-');
+            const storedToken = getAccessToken();
+            const storedRefreshToken = getRefreshToken();
+            const storedUser = readUserDataJson();
+            const hasValidToken = !!storedToken;
+            const hasValidRefreshToken = !!storedRefreshToken;
             // If valid auth exists, bootstrap immediately
             if (hasValidToken && storedUser) {
                 try {
@@ -83,7 +78,7 @@ export const useAuthStore = create()(persist((set, get) => {
         setToken: (token) => {
             set({ token });
             if (typeof window !== 'undefined') {
-                localStorage.setItem('access_token', token);
+                setAccessToken(token);
             }
         },
         setRefreshToken: (refreshToken) => {
@@ -94,7 +89,7 @@ export const useAuthStore = create()(persist((set, get) => {
             }
             set({ refreshToken });
             if (typeof window !== 'undefined') {
-                localStorage.setItem('refresh_token', refreshToken);
+                persistRefreshToken(refreshToken);
             }
         },
         setAuth: (user, token, refreshToken) => {
@@ -141,16 +136,22 @@ export const useAuthStore = create()(persist((set, get) => {
                 isAuthenticated: true,
                 isReady: true
             });
-            // Update localStorage
+            // Persist via tokenManager (single source of truth for keys)
             if (typeof window !== 'undefined') {
-                localStorage.setItem('access_token', token);
+                setAccessToken(token);
                 if (refreshToken) {
-                    localStorage.setItem('refresh_token', refreshToken);
+                    persistRefreshToken(refreshToken);
                 }
                 else {
-                    localStorage.removeItem('refresh_token');
+                    try {
+                        localStorage.removeItem('refresh_token');
+                        localStorage.removeItem('refreshToken');
+                    }
+                    catch {
+                        /* ignore */
+                    }
                 }
-                localStorage.setItem('user_data', JSON.stringify(secureUser));
+                setUserDataJson(JSON.stringify(secureUser));
             }
         },
         logout: () => {
@@ -161,9 +162,7 @@ export const useAuthStore = create()(persist((set, get) => {
                 isAuthenticated: false
             });
             if (typeof window !== 'undefined') {
-                localStorage.removeItem('access_token');
-                localStorage.removeItem('refresh_token');
-                localStorage.removeItem('user_data');
+                clearAllAuthStorage();
             }
         },
         setLoading: (loading) => set({ loading }),
@@ -208,15 +207,20 @@ export const useAuthStore = create()(persist((set, get) => {
             if (state.refreshToken && (state.refreshToken.includes('mock') || state.refreshToken.startsWith('mock-'))) {
                 console.warn('⚠️ [authStore] Cleaning mock refresh token');
                 state.refreshToken = null;
-                localStorage.removeItem('refresh_token');
+                try {
+                    localStorage.removeItem('refresh_token');
+                    localStorage.removeItem('refreshToken');
+                }
+                catch {
+                    /* ignore */
+                }
             }
             if (state.token && (state.token.includes('mock') || state.token.startsWith('mock-'))) {
                 console.warn('⚠️ [authStore] Cleaning mock access token');
                 state.token = null;
                 state.user = null;
                 state.isAuthenticated = false;
-                localStorage.removeItem('access_token');
-                localStorage.removeItem('user_data');
+                clearAllAuthStorage();
             }
             // SECURITY: Validate tenant consistency
             if (state.token && state.user) {
@@ -258,9 +262,7 @@ export const useAuthStore = create()(persist((set, get) => {
                             state.isAuthenticated = false;
                             state.isReady = true;
                             if (typeof window !== 'undefined') {
-                                localStorage.removeItem('access_token');
-                                localStorage.removeItem('refresh_token');
-                                localStorage.removeItem('user_data');
+                                clearAllAuthStorage();
                             }
                         }
                     }

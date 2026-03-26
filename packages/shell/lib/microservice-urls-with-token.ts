@@ -8,6 +8,33 @@ import { getHRMSUrl, buildMicroserviceUrl as baseBuildMicroserviceUrl } from './
 
 const NAV_PARAMS_CONTEXT = '_nav_ctx'
 
+function readAccessToken(): string | null {
+  try {
+    const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
+    return getAccessToken()
+  } catch {
+    return localStorage.getItem('access_token') || localStorage.getItem('accessToken') || localStorage.getItem('token')
+  }
+}
+
+function readRefreshToken(): string | null {
+  try {
+    const { getRefreshToken } = require('@etelios/shared/lib/auth/tokenManager')
+    return getRefreshToken()
+  } catch {
+    return localStorage.getItem('refresh_token')
+  }
+}
+
+function readUserDataStr(): string | null {
+  try {
+    const { readUserDataJson } = require('@etelios/shared/lib/auth/tokenManager')
+    return readUserDataJson()
+  } catch {
+    return localStorage.getItem('user_data') || localStorage.getItem('userData')
+  }
+}
+
 /**
  * Build microservice URL with token if user is authenticated
  * This ensures token is passed when navigating from Shell to HRMS
@@ -42,9 +69,7 @@ export function buildMicroserviceUrlWithToken(
     // If target is HRMS (different origin), add token
     if (urlObj.origin === hrmsUrlObj.origin) {
       // Get token from localStorage first, then auth store (in case store was set before localStorage sync)
-      let token = localStorage.getItem('access_token') ||
-                  localStorage.getItem('accessToken') ||
-                  localStorage.getItem('token')
+      let token = readAccessToken()
       if (!token || token.length <= 20 || token.includes('mock') || token.startsWith('mock-')) {
         try {
           const store = require('@etelios/shared/stores').useAuthStore.getState()
@@ -61,8 +86,8 @@ export function buildMicroserviceUrlWithToken(
         // and HRMS will immediately sync it into an HttpOnly cookie + remove URL params.
         const isCrossOrigin = urlObj.origin !== window.location.origin
 
-        const userData = localStorage.getItem('user_data') || localStorage.getItem('userData')
-        const refreshToken = localStorage.getItem('refresh_token')
+        const userData = readUserDataStr()
+        const refreshToken = readRefreshToken()
 
         if (!isCrossOrigin) {
           // Same-origin: can use secure code

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -19,51 +19,93 @@ import {
   AlertTriangle,
   FileText
 } from 'lucide-react'
+import { jtsClient } from '@/lib/api/jts-client'
+import type { TaskApproval } from '@/lib/types/task.types'
+import { getCurrentEmployeeId, getUserId } from '@/lib/auth-helpers'
+import { JTS_APPROVAL_TYPES } from '@etelios/shared/lib/jts'
+import { jtsToast } from '@/lib/jts-notify'
+import { PromptActionModal } from '@/components/jts/PromptActionModal'
+import { summarizeApprovalPayload } from '@/lib/jts-approval-payload'
+
+function safeDisplayDate(value: string): string {
+  if (!value || value === '—') return '—'
+  const t = Date.parse(value)
+  if (Number.isNaN(t)) return value
+  return new Date(t).toLocaleString()
+}
+
+type ApprovalRow = {
+  id: string
+  taskId: string
+  taskTitle: string
+  employeeName: string
+  employeeId: string
+  submittedDate: string
+  dueDate: string
+  priority: string
+  status: string
+  description: string
+  attachments: number
+  approvalTypeKey: string
+  approvalType: string
+  payload?: Record<string, unknown>
+}
+
+function mapToRows(raw: TaskApproval[]): ApprovalRow[] {
+  return raw.map((a) => ({
+    id: a.id,
+    taskId: a.taskId,
+    taskTitle: (a as { taskTitle?: string }).taskTitle || `Task ${a.taskId.slice(0, 8)}…`,
+    employeeName: (a as { requestedByName?: string }).requestedByName || a.requestedByEmployeeId || '—',
+    employeeId: a.requestedByEmployeeId || '—',
+    submittedDate: typeof a.createdAt === 'string' ? a.createdAt.split('T')[0] : new Date(a.createdAt).toISOString().split('T')[0],
+    dueDate: (a as { dueDate?: string }).dueDate || '—',
+    priority: (a as { priority?: string }).priority || 'MEDIUM',
+    status: a.status,
+    description: a.reason || 'Pending approval',
+    attachments: (a as { attachments?: number }).attachments ?? 0,
+    approvalTypeKey: String(a.approvalType || 'UNSPECIFIED').toUpperCase(),
+    approvalType: (a.approvalType || 'General').replace(/_/g, ' '),
+    payload: a.payload,
+  }))
+}
 
 export default function TaskApprovalsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
   const [showFilter, setShowFilter] = useState(false)
   const [showDetailsModal, setShowDetailsModal] = useState<string | null>(null)
-  const [approvals, setApprovals] = useState([
-    {
-      id: '1',
-      taskTitle: 'Update inventory system',
-      employeeName: 'John Doe',
-      employeeId: 'EMP001',
-      submittedDate: '2024-01-17',
-      dueDate: '2024-01-20',
-      priority: 'CRITICAL',
-      status: 'PENDING',
-      description: 'Task completion request for inventory system update',
-      attachments: 2
-    },
-    {
-      id: '2',
-      taskTitle: 'Customer follow-up completion',
-      employeeName: 'Jane Smith',
-      employeeId: 'EMP002',
-      submittedDate: '2024-01-17',
-      dueDate: '2024-01-19',
-      priority: 'HIGH',
-      status: 'PENDING',
-      description: 'Completed customer follow-up tasks',
-      attachments: 1
-    },
-    {
-      id: '3',
-      taskTitle: 'Storage room organization',
-      employeeName: 'Bob Wilson',
-      employeeId: 'EMP003',
-      submittedDate: '2024-01-16',
-      dueDate: '2024-01-22',
-      priority: 'MEDIUM',
-      status: 'PENDING',
-      description: 'Storage reorganization completed',
-      attachments: 0
-    }
-  ])
+  const [approvals, setApprovals] = useState<ApprovalRow[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [approvalTypeTab, setApprovalTypeTab] = useState<string>('all')
+  const [rejectApprovalId, setRejectApprovalId] = useState<string | null>(null)
+  const [rejectLoading, setRejectLoading] = useState(false)
 
+  const loadApprovals = useCallback(async () => {
+    const approverId = getCurrentEmployeeId() || getUserId()
+    if (!approverId) {
+      setLoadError('Sign in required to load approvals.')
+      setApprovals([])
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setLoadError(null)
+    try {
+      const list = await jtsClient.getPendingApprovals(approverId)
+      setApprovals(mapToRows(Array.isArray(list) ? list : []))
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : 'Failed to load approvals')
+      setApprovals([])
+    } finally {
+      setLoading(false)
+    }
+  }, [approvalTypeTab])
+
+  useEffect(() => {
+    loadApprovals()
+  }, [loadApprovals])
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -78,16 +120,29 @@ export default function TaskApprovalsPage() {
     }
   }
 
-  const handleApprove = (id: string) => {
-    setApprovals(approvals.map(approval => 
-      approval.id === id ? { ...approval, status: 'APPROVED' } : approval
-    ))
+  const handleApprove = async (id: string) => {
+    try {
+      await jtsClient.approveTask(id)
+      jtsToast.success('Approved.')
+      await loadApprovals()
+    } catch {
+      jtsToast.error('Approve failed')
+    }
   }
 
-  const handleReject = (id: string) => {
-    setApprovals(approvals.map(approval => 
-      approval.id === id ? { ...approval, status: 'REJECTED' } : approval
-    ))
+  const submitReject = async (reason: string) => {
+    if (!rejectApprovalId) return
+    setRejectLoading(true)
+    try {
+      await jtsClient.rejectTaskApproval(rejectApprovalId, reason.trim() || 'Rejected')
+      jtsToast.success('Rejected.')
+      setRejectApprovalId(null)
+      await loadApprovals()
+    } catch {
+      jtsToast.error('Reject failed')
+    } finally {
+      setRejectLoading(false)
+    }
   }
 
   const handleFilter = () => {
@@ -98,9 +153,40 @@ export default function TaskApprovalsPage() {
     setShowDetailsModal(id)
   }
 
+  const handleReject = (id: string) => {
+    setRejectApprovalId(id)
+  }
+
   const selectedApproval = approvals.find(a => a.id === showDetailsModal)
 
-  const pendingApprovals = approvals.filter(a => a.status === 'PENDING')
+  const pendingCount = approvals.filter((a) => a.status === 'PENDING').length
+  const approvedCount = approvals.filter((a) => a.status === 'APPROVED').length
+  const rejectedCount = approvals.filter((a) => a.status === 'REJECTED').length
+  const avgResponseHours = approvals.length
+    ? (
+        approvals.reduce((sum, a) => {
+          const submitted = new Date(a.submittedDate).getTime()
+          if (Number.isNaN(submitted)) return sum
+          return sum + (Date.now() - submitted) / 36e5
+        }, 0) / approvals.length
+      ).toFixed(1)
+    : '0.0'
+
+  const displayedApprovals = useMemo(() => {
+    return approvals.filter((a) => {
+      if (filterStatus !== 'all' && a.status !== filterStatus) return false
+      if (approvalTypeTab !== 'all' && a.approvalTypeKey !== approvalTypeTab) return false
+      if (
+        searchTerm &&
+        !`${a.taskTitle} ${a.employeeName} ${a.employeeId}`
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase())
+      ) {
+        return false
+      }
+      return true
+    })
+  }, [approvals, filterStatus, approvalTypeTab, searchTerm])
 
   return (
     <AppLayout>
@@ -115,8 +201,17 @@ export default function TaskApprovalsPage() {
               <p className="text-gray-600 dark:text-gray-400">
                 Review and approve pending task completions
               </p>
+              {loadError && (
+                <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">{loadError}</p>
+              )}
+              {loading && (
+                <p className="text-sm text-gray-500 mt-2">Loading approvals…</p>
+              )}
             </div>
             <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => loadApprovals()}>
+                Refresh
+              </Button>
               <Button variant="outline" size="sm" onClick={handleFilter}>
                 <Filter className="h-4 w-4 mr-2" />
                 Filter
@@ -156,7 +251,7 @@ export default function TaskApprovalsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Pending</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{pendingApprovals.length}</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{pendingCount}</p>
                 </div>
                 <Clock className="h-8 w-8 text-yellow-500" />
               </div>
@@ -167,7 +262,7 @@ export default function TaskApprovalsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Approved Today</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">12</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{approvedCount}</p>
                 </div>
                 <CheckCircle2 className="h-8 w-8 text-green-500" />
               </div>
@@ -178,7 +273,7 @@ export default function TaskApprovalsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Rejected Today</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">2</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{rejectedCount}</p>
                 </div>
                 <XCircle className="h-8 w-8 text-red-500" />
               </div>
@@ -189,7 +284,7 @@ export default function TaskApprovalsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Avg. Response</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white">2.5h</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-white">{avgResponseHours}h</p>
                 </div>
                 <AlertTriangle className="h-8 w-8 text-blue-500" />
               </div>
@@ -197,9 +292,40 @@ export default function TaskApprovalsPage() {
           </Card>
         </div>
 
+        <div className="flex flex-wrap gap-2 mb-6">
+          <Button
+            type="button"
+            size="sm"
+            variant={approvalTypeTab === 'all' ? 'default' : 'outline'}
+            onClick={() => setApprovalTypeTab('all')}
+          >
+            All types
+          </Button>
+          {JTS_APPROVAL_TYPES.map((t: string) => (
+            <Button
+              key={t}
+              type="button"
+              size="sm"
+              variant={approvalTypeTab === t ? 'default' : 'outline'}
+              className="text-xs"
+              onClick={() => setApprovalTypeTab(t)}
+            >
+              {t.replace(/_/g, ' ')}
+            </Button>
+          ))}
+          <Button
+            type="button"
+            size="sm"
+            variant={approvalTypeTab === 'UNSPECIFIED' ? 'default' : 'outline'}
+            onClick={() => setApprovalTypeTab('UNSPECIFIED')}
+          >
+            Unspecified
+          </Button>
+        </div>
+
         {/* Approval List */}
         <div className="space-y-4">
-          {pendingApprovals.map((approval) => (
+          {displayedApprovals.map((approval) => (
             <Card key={approval.id} className="hover:shadow-md transition-shadow">
               <CardContent className="p-6">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -216,6 +342,9 @@ export default function TaskApprovalsPage() {
                       <Badge className={getPriorityColor(approval.priority)}>
                         {approval.priority}
                       </Badge>
+                      <Badge variant="outline" className="text-xs font-normal">
+                        {approval.approvalType}
+                      </Badge>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-gray-600 dark:text-gray-400">
@@ -230,13 +359,23 @@ export default function TaskApprovalsPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4" />
-                        <span>Due: {new Date(approval.dueDate).toLocaleDateString()}</span>
+                        <span>Due: {safeDisplayDate(approval.dueDate)}</span>
                       </div>
                       {approval.attachments > 0 && (
                         <div className="flex items-center gap-2">
                           <span className="text-blue-600 dark:text-blue-400">
                             {approval.attachments} attachment(s)
                           </span>
+                        </div>
+                      )}
+                      {approval.payload && Object.keys(approval.payload).length > 0 && (
+                        <div className="text-xs text-amber-800 dark:text-amber-200 space-y-0.5 rounded border border-amber-500/30 bg-amber-500/5 p-2">
+                          {summarizeApprovalPayload(approval.approvalTypeKey, approval.payload).map((row) => (
+                            <div key={row.label} className="flex gap-2">
+                              <span className="font-medium shrink-0">{row.label}:</span>
+                              <span className="truncate">{row.value}</span>
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -259,7 +398,7 @@ export default function TaskApprovalsPage() {
                       Approve
                     </Button>
                     <Button
-                      onClick={() => handleReject(approval.id)}
+                      onClick={() => setRejectApprovalId(approval.id)}
                       variant="outline"
                       className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20"
                     >
@@ -273,7 +412,7 @@ export default function TaskApprovalsPage() {
           ))}
         </div>
 
-        {pendingApprovals.length === 0 && (
+        {displayedApprovals.length === 0 && (
           <Card>
             <CardContent className="p-12 text-center">
               <CheckCircle2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -358,13 +497,34 @@ export default function TaskApprovalsPage() {
                 </div>
                 <div>
                   <Label>Due Date</Label>
-                  <p className="text-gray-900 dark:text-white">{new Date(selectedApproval.dueDate).toLocaleDateString()}</p>
+                  <p className="text-gray-900 dark:text-white">{safeDisplayDate(selectedApproval.dueDate)}</p>
                 </div>
               </div>
               {selectedApproval.attachments > 0 && (
                 <div>
                   <Label>Attachments</Label>
                   <p className="text-blue-600 dark:text-blue-400">{selectedApproval.attachments} file(s) attached</p>
+                </div>
+              )}
+              {selectedApproval.payload && Object.keys(selectedApproval.payload).length > 0 && (
+                <div>
+                  <Label>Request details</Label>
+                  <dl className="mt-2 text-sm space-y-2 border rounded-md p-3 bg-muted/40">
+                    {summarizeApprovalPayload(selectedApproval.approvalTypeKey, selectedApproval.payload).map(
+                      (row) => (
+                        <div key={row.label}>
+                          <dt className="text-xs font-medium text-muted-foreground">{row.label}</dt>
+                          <dd className="text-gray-900 dark:text-white break-words">{row.value}</dd>
+                        </div>
+                      )
+                    )}
+                  </dl>
+                  <details className="mt-2">
+                    <summary className="text-xs cursor-pointer text-muted-foreground">Raw JSON</summary>
+                    <pre className="mt-1 text-xs bg-gray-100 dark:bg-gray-900 rounded p-3 overflow-auto max-h-40">
+                      {JSON.stringify(selectedApproval.payload, null, 2)}
+                    </pre>
+                  </details>
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-4 border-t">
@@ -383,8 +543,8 @@ export default function TaskApprovalsPage() {
                 </Button>
                 <Button
                   onClick={() => {
-                    handleReject(selectedApproval.id)
                     setShowDetailsModal(null)
+                    handleReject(selectedApproval.id)
                   }}
                   variant="outline"
                   className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/20"
@@ -396,6 +556,22 @@ export default function TaskApprovalsPage() {
             </div>
           </Modal>
         )}
+
+        <PromptActionModal
+          open={!!rejectApprovalId}
+          onOpenChange={(open) => {
+            if (!open && !rejectLoading) setRejectApprovalId(null)
+          }}
+          title="Reject approval"
+          description="Optional: add a reason for the employee."
+          placeholder="Reason (optional)"
+          confirmLabel="Reject"
+          variant="destructive"
+          required={false}
+          multiline
+          loading={rejectLoading}
+          onConfirm={submitReject}
+        />
       </div>
     </AppLayout>
   )

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import { 
@@ -26,6 +26,7 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 import { clearAuthToken } from '@/lib/api-auth'
 import { getDisplayName } from '@/lib/auth-helpers'
 import { useAuthStore } from '@etelios/shared'
+import { clearTokens } from '@etelios/shared/lib/auth/tokenManager'
 
 interface NavbarProps {
   onMenuToggle: () => void
@@ -40,9 +41,15 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const [showBackButton, setShowBackButton] = useState(false)
+  const [mounted, setMounted] = useState(false)
+
+  useLayoutEffect(() => setMounted(true), [])
 
   const displayName = getDisplayName(user ?? null)
   const displayEmail = user?.email || ''
+  // Avoid hydration mismatch: server has no auth store, client gets user after rehydration. Show placeholder until mounted.
+  const safeDisplayName = mounted ? displayName : 'User'
+  const safeDisplayEmail = mounted ? displayEmail : ''
 
   // Check if we came from shell (should show back button)
   useEffect(() => {
@@ -90,9 +97,7 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
     // Clear all auth tokens from localStorage
     clearAuthToken()
     localStorage.removeItem('userRole')
-    localStorage.removeItem('user_data')
-    localStorage.removeItem('userData')
-    localStorage.removeItem('refresh_token')
+    clearTokens()
     
     // Clear Zustand auth store (use logout; setAuth expects a valid user and throws on null)
     const store = useAuthStore.getState()
@@ -232,15 +237,15 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
                 <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center">
                   <User className="h-4 w-4 text-white" />
                 </div>
-                <span className="hidden md:block text-sm font-medium">{displayName}</span>
+                <span className="hidden md:block text-sm font-medium">{safeDisplayName}</span>
               </button>
 
               {/* Profile dropdown */}
               {isProfileOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-[70]">
                   <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">{displayName}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{displayEmail || '—'}</p>
+<p className="text-sm font-medium text-gray-900 dark:text-white">{safeDisplayName}</p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400">{safeDisplayEmail || '—'}</p>
                   </div>
                   <div className="py-1">
                     <Link

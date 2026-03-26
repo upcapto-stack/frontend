@@ -9,9 +9,12 @@ export type TaskStatus =
   | 'ACCEPTED'
   | 'IN_PROGRESS'
   | 'ON_HOLD'
+  | 'BLOCKED'
   | 'PENDING_REVIEW'
   | 'COMPLETED'
   | 'REJECTED'
+  | 'CANCELLED'
+  | 'ARCHIVED'
 
 export type TaskSource = 'SYSTEM' | 'MANAGER' | 'SELF'
 
@@ -23,6 +26,8 @@ export interface Task {
   priority: TaskPriority
   status: TaskStatus
   source: TaskSource
+  /** Display code from backend (e.g. TSK-2026-001) */
+  taskCode?: string
   
   // Assignment
   createdByEmployeeId: string
@@ -37,12 +42,19 @@ export interface Task {
     name: string
     employeeId: string
   }
+  reviewerEmployeeId?: string
+  reviewerEmployee?: {
+    id: string
+    name: string
+    employeeId: string
+  }
   
   // Task Type & SLA
   typeId?: string
   taskType?: TaskType
   slaMinutes: number
   dueAt: Date | string
+  slaPolicyId?: string
   
   // Workday linkage
   workdayId?: string
@@ -50,6 +62,19 @@ export interface Task {
   // Approval (for self-tasks)
   requiresApproval: boolean
   approval?: TaskApproval
+  /** Policy flags (backend-driven) */
+  requiresReview?: boolean
+  requiresEvidence?: boolean
+  requiresTimer?: boolean
+  
+  /** Blocked execution */
+  isBlocked?: boolean
+  blockedReason?: string
+  escalationLevel?: number
+  dependencyTaskIds?: string[]
+  parentTaskId?: string
+  isRecurring?: boolean
+  recurrenceRuleId?: string
   
   // Timestamps
   createdAt: Date | string
@@ -60,7 +85,9 @@ export interface Task {
   
   // Additional fields
   estimatedHours?: number
+  estimatedMinutes?: number
   actualHours?: number
+  actualMinutes?: number
   attachments?: string[]
   notes?: string
 }
@@ -91,6 +118,42 @@ export interface TaskApproval {
   reason?: string
   createdAt: Date | string
   decidedAt?: Date | string
+  /** When backend supports typed approvals (checklist §7) */
+  approvalType?: string
+  payload?: Record<string, unknown>
+}
+
+/** Task comment thread item */
+export interface JtsTaskComment {
+  id: string
+  taskId: string
+  body: string
+  authorEmployeeId: string
+  authorName?: string
+  visibility?: 'INTERNAL' | 'TEAM' | 'PUBLIC'
+  createdAt: string
+  mentions?: string[]
+}
+
+/** Registered attachment / evidence */
+export interface JtsTaskAttachment {
+  id: string
+  taskId: string
+  fileName: string
+  fileUrl?: string
+  mimeType?: string
+  isEvidence?: boolean
+  uploadedByEmployeeId?: string
+  createdAt?: string
+}
+
+export interface TaskTimerSession {
+  id: string
+  taskId: string
+  startedAt: string
+  pausedAt?: string
+  stoppedAt?: string
+  durationSeconds?: number
 }
 
 export interface TaskTimer {
@@ -134,9 +197,18 @@ export interface CreateTaskDto {
   assignedToEmployeeId: string
   typeId?: string
   estimatedHours?: number
+  estimatedMinutes?: number
   dueAt?: Date | string
   source?: TaskSource
   requiresApproval?: boolean
+  reviewerEmployeeId?: string
+  requiresReview?: boolean
+  requiresEvidence?: boolean
+  requiresTimer?: boolean
+  parentTaskId?: string
+  dependencyTaskIds?: string[]
+  slaPolicyId?: string
+  tags?: string[]
 }
 
 export interface UpdateTaskDto {
@@ -149,7 +221,12 @@ export interface UpdateTaskDto {
 }
 
 export interface TaskFilters {
+  page?: number
+  limit?: number
+  /** Canonical assignee filter (JTS / HR employee id) */
   employeeId?: string
+  /** @deprecated Prefer employeeId — normalized to query params in jtsClient */
+  assignedToEmployeeId?: string
   assignerId?: string
   status?: TaskStatus | TaskStatus[]
   priority?: TaskPriority | TaskPriority[]
@@ -157,6 +234,9 @@ export interface TaskFilters {
   date?: string
   workdayId?: string
   requiresApproval?: boolean
+  search?: string
+  taskType?: string
+  reviewerEmployeeId?: string
 }
 
 export interface TaskListResponse {

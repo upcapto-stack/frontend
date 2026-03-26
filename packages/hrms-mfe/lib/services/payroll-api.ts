@@ -6,6 +6,7 @@
 import { apiClient } from '@etelios/shared'
 import { PAYROLL_API_URL, HR_SERVICE_URL, ATTENDANCE_SERVICE_URL, FINANCIAL_SERVICE_URL } from '../api-config'
 import { getAuthHeaders } from '../api-auth'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 
 // ============================================================================
 // Types & Interfaces
@@ -651,7 +652,7 @@ export async function sendPayslip(
  * Download payslip
  */
 export async function downloadPayslip(payslipId: string): Promise<Blob> {
-  const token = localStorage.getItem('auth_token') || ''
+  const token = getAccessToken() || ''
   const response = await fetch(
     `${PAYROLL_API_URL}/payslip/${payslipId}/download`,
     {

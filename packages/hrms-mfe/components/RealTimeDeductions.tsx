@@ -55,8 +55,11 @@ export default function RealTimeDeductions({
     if (typeof window !== 'undefined' && (window as any).io) {
       try {
         const io = (window as any).io
-        const socketUrl = process.env.NEXT_PUBLIC_WS_URL || process.env.NEXT_PUBLIC_WS_SERVER_URL || 
-        
+        const socketUrl =
+          process.env.NEXT_PUBLIC_WS_URL ||
+          process.env.NEXT_PUBLIC_WS_SERVER_URL ||
+          ''
+
         const socket = io(socketUrl, {
           transports: ['websocket', 'polling'],
           reconnection: true

@@ -1,32 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
-// Mock data
-const mockExports = [
-  {
-    id: '1',
-    exportType: 'epf',
-    period: '2024-03',
-    status: 'generated',
-    fileName: 'EPF_ECR_2024-03.txt',
-    filePath: '#',
-    recordCount: 1250,
-    createdAt: '2024-03-31',
-    generatedAt: '2024-03-31'
-  },
-  {
-    id: '2',
-    exportType: 'esic',
-    period: '2024-03',
-    status: 'generated',
-    fileName: 'ESIC_2024-03.txt',
-    filePath: '#',
-    recordCount: 1250,
-    createdAt: '2024-03-31',
-    generatedAt: '2024-03-31'
-  }
-]
 
+// GET /api/hr/statutory/exports - Proxies to backend. No mock data; returns 503 if backend unavailable.
 export async function GET(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)

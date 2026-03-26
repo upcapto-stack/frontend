@@ -7,6 +7,8 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
 import { useAuthStore } from '../stores/authStore'
 import { resolveTenantSafe } from './tenant-resolver'
+import { getAccessToken } from './auth/tokenManager'
+import { refreshAccessTokenSingleFlight, logoutTriggered } from './auth/refreshManager'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
@@ -18,6 +20,12 @@ const DEBUG_API =
   typeof process !== 'undefined' &&
   process.env.NODE_ENV === 'development' &&
   (process.env.NEXT_PUBLIC_DEBUG_API_CLIENT === 'true' || process.env.NEXT_PUBLIC_DEBUG_API === 'true')
+
+// TEMP SAFEGUARD: keep session even if refresh fails with 401.
+// Set NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE=false to restore strict behavior.
+const DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE =
+  typeof process !== 'undefined' &&
+  process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE !== 'false'
 
 // Helper function to get auth token from Zustand store (not localStorage)
 function getAuthToken(): string | null {
@@ -33,50 +41,23 @@ function getUser(): { tenantId?: string } | null {
   return store.user
 }
 
-// Helper function to refresh token (uses Zustand store)
-// Uses same-origin /api/auth/refresh so request goes through Shell/MFE proxy → backend (avoids CORS).
-async function refreshToken(): Promise<string | null> {
-  if (typeof window === 'undefined') return null
-  
-  try {
-    const store = useAuthStore.getState()
-    const refreshTokenValue = store.refreshToken
-    if (!refreshTokenValue) return null
-
-    // Use relative URL so refresh goes through current origin (Shell or MFE) proxy → backend.
-    // Direct backend URL from browser causes CORS; proxy avoids it.
-    const refreshEndpoint = '/api/auth/refresh'
-
-    const response = await fetch(refreshEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refreshToken: refreshTokenValue }),
-      credentials: 'include',
-    })
-
-    if (!response.ok) {
-      return null
-    }
-
-    const data = await response.json()
-    // Backend may return { accessToken } or { data: { accessToken } }; Shell proxy returns { data: { accessToken } }
-    const accessToken = data.accessToken ?? data.data?.accessToken ?? data.data?.access_token
-    if (accessToken) {
-      store.setToken(accessToken)
-      return accessToken
-    }
-    return null
-  } catch (error) {
-    console.error('Token refresh error:', error)
-    return null
-  }
-}
-
 // Generate unique idempotency key
 function generateIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+}
+
+function hasNonExpiredAccessToken(token: string | null | undefined, skewSeconds = 60): boolean {
+  if (!token) return false
+  try {
+    const payloadPart = token.split('.')[1]
+    if (!payloadPart) return false
+    const payload = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number }
+    if (!payload.exp) return false
+    const now = Math.floor(Date.now() / 1000)
+    return payload.exp > now + skewSeconds
+  } catch {
+    return false
+  }
 }
 
 // Create axios instance
@@ -140,8 +121,7 @@ apiClient.interceptors.request.use(
     
     // Priority 2: localStorage (fallback if store not ready or empty)
     if (!token && typeof window !== 'undefined') {
-      token = localStorage.getItem('access_token') || 
-              localStorage.getItem('accessToken')
+      token = getAccessToken()
       
       // Validate token
       if (token && (token.includes('mock') || token.startsWith('mock-') || token.length <= 20)) {
@@ -258,9 +238,14 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean; _retryCount?: number }
 
-    // Handle 401 Unauthorized - Try to refresh token
+    // Handle 401 Unauthorized - single path: refresh (single-flight) then retry once
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true
+
+      if (DEBUG_API || process.env.NEXT_PUBLIC_DEBUG_AUTH === 'true') {
+        // eslint-disable-next-line no-console
+        console.warn('⚠️ [api-client] 401 detected – attempting refresh (single-flight)')
+      }
 
       const requestUrl = (originalRequest.url || '')
       const method = (originalRequest?.method || 'get').toUpperCase()
@@ -278,30 +263,34 @@ apiClient.interceptors.response.use(
         await store.waitForAuth()
       }
 
-      try {
-        const newToken = await refreshToken()
+      const refreshResult = await refreshAccessTokenSingleFlight()
 
-        if (newToken) {
-          originalRequest.headers = {
-            ...originalRequest.headers,
-            Authorization: `Bearer ${newToken}`,
-          }
-          return apiClient(originalRequest)
-        } else {
-          if (store.isReady && store.isAuthenticated && !skipRedirectOn401) {
-            const { redirectToShellLogin } = require('./auth-redirect')
-            redirectToShellLogin()
-          }
+      if (refreshResult.ok && refreshResult.accessToken) {
+        originalRequest.headers = {
+          ...originalRequest.headers,
+          Authorization: `Bearer ${refreshResult.accessToken}`,
         }
-      } catch (refreshError) {
-        if (DEBUG_API) {
-          console.error('Token refresh failed:', refreshError)
-        }
-        if (store.isReady && store.isAuthenticated && !skipRedirectOn401) {
+        return apiClient(originalRequest)
+      }
+
+      if (!refreshResult.ok && refreshResult.reason === 'invalid_refresh') {
+        logoutTriggered('refresh endpoint returned 400/401 (invalid refresh token)')
+        const s2 = useAuthStore.getState()
+        const accessStillValid = hasNonExpiredAccessToken(s2.token)
+        if (
+          s2.isReady &&
+          s2.isAuthenticated &&
+          !skipRedirectOn401 &&
+          !accessStillValid &&
+          !DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE
+        ) {
+          s2.logout()
           const { redirectToShellLogin } = require('./auth-redirect')
           redirectToShellLogin()
         }
+        return Promise.reject(error)
       }
+      // no_refresh_token, network, http_error, malformed_response → do not logout; surface 401 to caller
     }
 
     // Retry for 5xx and network errors (idempotent methods only)

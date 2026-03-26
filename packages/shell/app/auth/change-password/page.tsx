@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
+import { clearTokens, getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 
 export default function ChangePasswordPage() {
   const router = useRouter()
@@ -54,7 +55,7 @@ export default function ChangePasswordPage() {
     try {
       // Get token from sessionStorage (set during login for first-time password change)
       const tempToken = sessionStorage.getItem('temp_auth_token') || 
-                       localStorage.getItem('access_token')
+                       getAccessToken()
       
       const headers: HeadersInit = {
         'Content-Type': 'application/json'
@@ -78,10 +79,7 @@ export default function ChangePasswordPage() {
         
         // Clear all existing auth data
         try {
-          localStorage.removeItem('access_token')
-          localStorage.removeItem('refresh_token')
-          localStorage.removeItem('user_data')
-          localStorage.removeItem('userData')
+          clearTokens()
           sessionStorage.removeItem('temp_auth_token')
           console.log('✅ Cleared all auth data after password change')
         } catch (e) {

@@ -3,6 +3,8 @@
  * Handles redirecting back to shell dashboard with proper referrer handling
  */
 
+import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
+
 /**
  * Get the shell URL from environment variable or current origin
  */
@@ -59,7 +61,11 @@ function getDashboardUrl(shellUrl: string): string {
     // Get user role to determine correct dashboard
     let userRole = 'employee'
     try {
-      const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+      const userStr =
+        readUserDataJson() ||
+        (typeof window !== 'undefined'
+          ? localStorage.getItem('user') || sessionStorage.getItem('user')
+          : null)
       if (userStr) {
         try {
           const user = JSON.parse(userStr)

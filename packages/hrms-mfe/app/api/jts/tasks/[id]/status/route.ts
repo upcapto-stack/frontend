@@ -29,18 +29,52 @@ export async function PATCH(
       )
     }
 
-    // Validate status
-    const validStatuses = ['assigned', 'in_progress', 'on_hold', 'completed', 'cancelled']
-    if (!validStatuses.includes(body.status)) {
+    // Validate canonical statuses (accept lowercase aliases from older clients)
+    const statusAliases: Record<string, string> = {
+      assigned: 'ASSIGNED',
+      in_progress: 'IN_PROGRESS',
+      on_hold: 'ON_HOLD',
+      completed: 'COMPLETED',
+      cancelled: 'CANCELLED',
+      blocked: 'BLOCKED',
+      pending_review: 'PENDING_REVIEW',
+      accepted: 'ACCEPTED',
+      pending_approval: 'PENDING_APPROVAL',
+      rejected: 'REJECTED',
+      archived: 'ARCHIVED',
+      draft: 'DRAFT',
+    }
+    const canonicalStatuses = [
+      'DRAFT',
+      'PENDING_APPROVAL',
+      'ASSIGNED',
+      'ACCEPTED',
+      'IN_PROGRESS',
+      'ON_HOLD',
+      'BLOCKED',
+      'PENDING_REVIEW',
+      'COMPLETED',
+      'REJECTED',
+      'CANCELLED',
+      'ARCHIVED',
+    ]
+    const incoming = String(body.status || '')
+    const upper = incoming.toUpperCase()
+    const normalizedStatus = canonicalStatuses.includes(upper)
+      ? upper
+      : statusAliases[incoming.toLowerCase()]
+
+    if (!normalizedStatus) {
       return NextResponse.json(
         { 
           success: false, 
-          error: `Invalid status. Must be one of: ${validStatuses.join(', ')}`,
+          error: `Invalid status. Must be one of: ${canonicalStatuses.join(', ')}`,
           message: 'Validation failed'
         },
         { status: 400 }
       )
     }
+    const normalizedBody = { ...body, status: normalizedStatus }
 
     // Try to update via backend API
     const possibleEndpoints = [
@@ -69,7 +103,7 @@ export async function PATCH(
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
             })
           },
-          body: JSON.stringify(body),
+          body: JSON.stringify(normalizedBody),
           credentials: 'include',
           signal: AbortSignal.timeout(10000)
         })
