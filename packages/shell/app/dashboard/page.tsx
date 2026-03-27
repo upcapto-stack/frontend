@@ -415,7 +415,16 @@ export default function DashboardPage() {
   const [employeeIdHydrated, setEmployeeIdHydrated] = useState(false)
   useEffect(() => {
     if (!isAuthReady || !isAuthenticated || !user) return
-    const u = user as { employeeId?: string; employee_id?: string; storeId?: string; store_id?: string }
+    const u = user as {
+      employeeId?: string
+      employee_id?: string
+      storeId?: string
+      store_id?: string
+      department?: unknown
+      departmentName?: unknown
+      dept?: unknown
+      departmentRef?: unknown
+    }
     const hasEmpId = !!(u.employeeId ?? u.employee_id)
     if (hasEmpId || employeeIdHydrated) {
       if (hasEmpId) setEmployeeIdHydrated(true)
@@ -427,6 +436,7 @@ export default function DashboardPage() {
         if (cancelled || !res) return
         const profile = res?.data ?? res
         const empId = profile?.employeeId ?? profile?.employee_id
+        const profileDept = profile?.department ?? profile?.departmentName ?? profile?.dept ?? profile?.departmentRef
         const storeRaw = profile?.store
         const storeId =
           typeof storeRaw === 'string'
@@ -444,6 +454,16 @@ export default function DashboardPage() {
           }
           if (storeId && typeof storeId === 'string' && !(currentUser as any).storeId) {
             updates.storeId = storeId
+          }
+          if (profileDept && !toDeptValue((currentUser as any).department) && !toDeptValue((currentUser as any).departmentName) && !toDeptValue((currentUser as any).dept) && !toDeptValue((currentUser as any).departmentRef)) {
+            ;(updates as any).department = profileDept
+            ;(updates as any).departmentRef = profile?.departmentRef ?? profileDept
+            ;(updates as any).departmentName =
+              typeof profile?.departmentName === 'string'
+                ? profile.departmentName
+                : typeof profileDept === 'string'
+                  ? profileDept
+                  : undefined
           }
           if (Object.keys(updates).length > 0) setUser({ ...currentUser, ...updates })
         }
@@ -1165,6 +1185,7 @@ export default function DashboardPage() {
                       toDeptValue((user as { department?: unknown; departmentName?: unknown; dept?: unknown }).department) ||
                       toDeptValue((user as { departmentName?: unknown; dept?: unknown }).departmentName) ||
                       toDeptValue((user as { dept?: unknown }).dept) ||
+                      toDeptValue((user as { departmentRef?: unknown }).departmentRef) ||
                       'No Department'
                     }
                   </span>
@@ -1500,11 +1521,15 @@ export default function DashboardPage() {
               <Button
                 variant="outline"
                 className="px-3 py-2 bg-gray-100 dark:bg-slate-700 hover:bg-gray-200 dark:hover:bg-slate-600 text-gray-900 dark:text-slate-100 border-gray-300 dark:border-slate-600 rounded-md text-sm"
-                asChild
+                onClick={() => {
+                  const target = isAuthenticated
+                    ? buildMicroserviceUrlWithToken(HRMS_URL, '/tasks?view=employee')
+                    : buildMicroserviceUrl(HRMS_URL, '/tasks?view=employee')
+                  // Force full-page navigation so token params survive unchanged.
+                  window.location.href = target
+                }}
               >
-                <Link href={isAuthenticated ? buildMicroserviceUrlWithToken(HRMS_URL, '/tasks?view=employee') : buildMicroserviceUrl(HRMS_URL, '/tasks?view=employee')}>
-                  Open Tasks
-                </Link>
+                Open Tasks
               </Button>
             </ModuleCard>
 

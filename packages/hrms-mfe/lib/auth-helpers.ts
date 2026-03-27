@@ -35,6 +35,23 @@ export function getCurrentEmployeeId(): string | null {
 }
 
 /**
+ * Strict employee ID resolver.
+ * Unlike `getCurrentEmployeeId`, this does NOT fall back to generic user IDs
+ * (e.g. admin auth ids like LENSTRACK-ADMIN-001).
+ */
+export function getCurrentEmployeeIdStrict(): string | null {
+  if (typeof window === 'undefined') return null
+  const store = useAuthStore.getState()
+  const user = store.user
+  if (!user) return null
+
+  const direct = (user as any).employeeId || (user as any).employee_id || null
+  if (!direct) return null
+  const value = String(direct).trim()
+  return value || null
+}
+
+/**
  * Get current employee name from Zustand store
  * Replaces: localStorage.getItem('user') then parsing for name
  * 

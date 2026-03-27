@@ -182,7 +182,7 @@ export default function EnhancedLayout({ children, title, description }: Enhance
 
               {/* Settings */}
               <button
-                onClick={() => router.push('/settings')}
+                onClick={() => router.push('/my-account')}
                 className="p-2 text-gray-200 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
               >
                 <Settings className="h-5 w-5" />

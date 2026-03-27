@@ -104,6 +104,10 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         path.startsWith('/leaves') ||
         path.startsWith('/payroll') ||
         path.startsWith('/employees') ||
+        path.startsWith('/tasks') ||
+        path.startsWith('/my-workday') ||
+        path.startsWith('/workforce') ||
+        path.startsWith('/sla') ||
         path.startsWith('/performance') ||
         path.startsWith('/recruitment') ||
         path.startsWith('/training') ||
@@ -213,6 +217,10 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
         path.startsWith('/leaves') || 
         path.startsWith('/payroll') ||
         path.startsWith('/employees') ||
+        path.startsWith('/tasks') ||
+        path.startsWith('/my-workday') ||
+        path.startsWith('/workforce') ||
+        path.startsWith('/sla') ||
         path.startsWith('/performance') ||
         path.startsWith('/recruitment') ||
         path.startsWith('/training') ||

@@ -398,12 +398,29 @@ export default function MyWorkdayPage() {
         // Start timer for a specific task
         await jtsClient.startTimer(taskId)
       } else {
-        // Start general time tracking
-        await apiClient.post('/api/hr/time-tracking/start', {
-          employeeId,
-          projectName: 'General Work',
-          task: 'Daily Tasks'
-        })
+        // Employee-safe fallback: start timer against an actionable JTS task
+        // (HR time-tracking endpoint may require elevated permission: hr.timetracking.create).
+        let nextTask = todayTasks.find(
+          (t) =>
+            t.status !== 'COMPLETED' &&
+            t.status?.toLowerCase() !== 'completed'
+        )
+        if (!nextTask) {
+          // If today's filtered list is empty, try full "my tasks" list.
+          const mine = await jtsClient.getTasksMy({ page: 1, limit: 100 } as any)
+          const list = Array.isArray((mine as any)?.data) ? (mine as any).data : []
+          nextTask = list.find(
+            (t: any) =>
+              t?.id &&
+              t?.status !== 'COMPLETED' &&
+              String(t?.status || '').toLowerCase() !== 'completed'
+          )
+        }
+        if (!nextTask) {
+          console.warn('No active task available to start timer')
+          return
+        }
+        await jtsClient.startTimer(nextTask.id)
       }
       await fetchTodayTimeEntries(employeeId, new Date().toISOString().split('T')[0])
     } catch (error) {

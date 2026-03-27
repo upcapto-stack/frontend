@@ -252,6 +252,31 @@ export async function POST(request: NextRequest) {
             message: result.message || 'Task created successfully'
           }, { status: 201 })
         }
+
+        // Preserve backend validation/auth/business errors for frontend visibility.
+        if ([400, 401, 403, 404, 409, 422, 429].includes(response.status)) {
+          const err = await response.json().catch(() => ({}))
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                (err as { error?: string; code?: string }).error ||
+                (err as { code?: string }).code ||
+                'Task creation failed',
+              message:
+                (err as { message?: string }).message ||
+                'Task creation failed',
+              ...(err && typeof err === 'object' ? err : {}),
+            },
+            { status: response.status }
+          )
+        }
+
+        // Upstream outage classes: try next candidate.
+        if ([500, 502, 503, 504].includes(response.status)) {
+          console.warn(`Backend returned ${response.status}, trying next endpoint`)
+          continue
+        }
       } catch (error) {
         lastError = error as Error
         // Don't log URLs to prevent exposing sensitive environment variables

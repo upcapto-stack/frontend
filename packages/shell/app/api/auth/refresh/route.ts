@@ -24,75 +24,88 @@ export async function POST(request: NextRequest) {
 
     const refreshToken = body.refreshToken || body.refresh_token
 
-    // Try to refresh token via backend API
+    const baseTrim = API_BASE_URL.replace(/\/+$/, '')
+    const legacyAuthPaths =
+      baseTrim.endsWith('/api') || baseTrim.endsWith('/api/')
+        ? [`${baseTrim}/auth/refresh-token`, `${baseTrim}/auth/refresh`]
+        : [`${baseTrim}/api/auth/refresh-token`, `${baseTrim}/api/auth/refresh`]
+
     const possibleEndpoints = [
-      `${AUTH_API_URL}/refresh`,
-      `${BACKEND_API_URL}/auth/refresh`,
-      `${API_BASE_URL}/api/auth/refresh`
+      ...new Set([
+        `${AUTH_API_URL}/refresh-token`,
+        `${AUTH_API_URL}/refresh`,
+        `${BACKEND_API_URL}/auth/refresh-token`,
+        `${BACKEND_API_URL}/auth/refresh`,
+        ...legacyAuthPaths,
+      ]),
     ]
 
-    let response: Response | null = null
     let lastError: Error | null = null
+    let last401: Record<string, unknown> | null = null
 
     for (const backendUrl of possibleEndpoints) {
       try {
-        console.log('🔍 Trying to refresh token at backend endpoint')
-        
-        response = await fetch(backendUrl, {
+        console.log('🔍 Trying to refresh token at backend endpoint:', backendUrl)
+
+        const response = await fetch(backendUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Accept': 'application/json'
+            Accept: 'application/json',
           },
           body: JSON.stringify({
-            refreshToken: refreshToken
+            refreshToken,
+            refresh_token: refreshToken,
           }),
           credentials: 'include',
-          signal: AbortSignal.timeout(15000)
+          signal: AbortSignal.timeout(15000),
         })
 
         if (response.ok) {
           const result = await response.json()
           console.log('✅ Successfully refreshed token at backend endpoint')
-          
-          // Return response in expected format
+
           if (result.data) {
             return NextResponse.json({
               success: true,
               data: {
                 accessToken: result.data.accessToken || result.data.access_token,
                 refreshToken: result.data.refreshToken || result.data.refresh_token || refreshToken,
-                expiresIn: result.data.expiresIn || result.data.expires_in || 86400
+                expiresIn: result.data.expiresIn || result.data.expires_in || 86400,
               },
-              message: result.message || 'Token refreshed successfully'
-            })
-          } else {
-            return NextResponse.json({
-              success: true,
-              data: {
-                accessToken: result.accessToken || result.access_token,
-                refreshToken: result.refreshToken || result.refresh_token || refreshToken,
-                expiresIn: result.expiresIn || result.expires_in || 86400
-              },
-              message: result.message || 'Token refreshed successfully'
+              message: result.message || 'Token refreshed successfully',
             })
           }
-        } else if (response.status === 401) {
-          const errorData = await response.json().catch(() => ({}))
-          return NextResponse.json(
-            { 
-              success: false, 
-              error: errorData.error || 'Invalid refresh token',
-              message: errorData.message || 'Refresh token is invalid or expired'
+          return NextResponse.json({
+            success: true,
+            data: {
+              accessToken: result.accessToken || result.access_token,
+              refreshToken: result.refreshToken || result.refresh_token || refreshToken,
+              expiresIn: result.expiresIn || result.expires_in || 86400,
             },
-            { status: 401 }
-          )
+            message: result.message || 'Token refreshed successfully',
+          })
+        }
+        if (response.status === 401) {
+          last401 = (await response.json().catch(() => ({}))) as Record<string, unknown>
+          continue
         }
       } catch (error) {
         lastError = error as Error
         console.warn('❌ Failed to refresh token at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
+    }
+
+    if (last401) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: (last401.error as string) || 'Invalid refresh token',
+          message: (last401.message as string) || 'Refresh token is invalid or expired',
+        },
+        { status: 401 }
+      )
     }
 
     // All backend endpoints failed

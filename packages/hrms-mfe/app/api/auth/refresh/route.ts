@@ -8,9 +8,14 @@ const AUTH_API_URL = getAuthApiUrl()
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
+    let body: Record<string, unknown> = {}
+    try {
+      const raw = await request.text()
+      if (raw.trim()) body = JSON.parse(raw) as Record<string, unknown>
+    } catch {
+      body = {}
+    }
     const refreshFromCookie = request.cookies.get('refresh_token')?.value
-    const accessFromCookie = request.cookies.get('access_token')?.value
 
     if (!body.refreshToken && !body.refresh_token && !refreshFromCookie) {
       return NextResponse.json(
@@ -20,28 +25,46 @@ export async function POST(request: NextRequest) {
     }
 
     // Prefer HttpOnly cookie token when available (freshest value on this origin).
-    const refreshToken = refreshFromCookie || body.refreshToken || body.refresh_token
+    const refreshToken =
+      refreshFromCookie ||
+      (typeof body.refreshToken === 'string' ? body.refreshToken : undefined) ||
+      (typeof body.refresh_token === 'string' ? body.refresh_token : undefined)
+
+    if (!refreshToken) {
+      return NextResponse.json(
+        { success: false, error: 'Refresh token is required', message: 'Validation failed' },
+        { status: 400 }
+      )
+    }
+
+    const baseTrim = API_BASE_URL.replace(/\/+$/, '')
+    const legacyAuthPaths =
+      baseTrim.endsWith('/api') || baseTrim.endsWith('/api/')
+        ? [`${baseTrim}/auth/refresh-token`, `${baseTrim}/auth/refresh`]
+        : [`${baseTrim}/api/auth/refresh-token`, `${baseTrim}/api/auth/refresh`]
 
     const possibleEndpoints = [
-      `${AUTH_API_URL}/refresh`,
-      `${BACKEND_API_URL}/auth/refresh`,
-      `${API_BASE_URL}/api/auth/refresh`,
+      ...new Set([
+        `${AUTH_API_URL}/refresh-token`,
+        `${AUTH_API_URL}/refresh`,
+        `${BACKEND_API_URL}/auth/refresh-token`,
+        `${BACKEND_API_URL}/auth/refresh`,
+        ...legacyAuthPaths,
+      ]),
     ]
 
-    let response: Response | null = null
     let lastError: Error | null = null
+    let last401: Record<string, unknown> | null = null
 
+    // Do not forward access_token (often expired) or fake Cookie headers: backend middleware may
+    // reject the request before the refresh handler runs.
     for (const backendUrl of possibleEndpoints) {
       try {
-        response = await fetch(backendUrl, {
+        const response = await fetch(backendUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
-            ...(accessFromCookie ? { Authorization: `Bearer ${accessFromCookie}` } : {}),
-            ...(refreshToken
-              ? { Cookie: `refresh_token=${refreshToken}; access_token=${accessFromCookie || ''}` }
-              : {}),
           },
           body: JSON.stringify({
             refreshToken,
@@ -75,20 +98,25 @@ export async function POST(request: NextRequest) {
           })
         }
         if (response.status === 401) {
-          const errorData = await response.json().catch(() => ({}))
-          return NextResponse.json(
-            {
-              success: false,
-              error: errorData.error || 'Invalid refresh token',
-              message: errorData.message || 'Refresh token is invalid or expired',
-            },
-            { status: 401 }
-          )
+          const errorData = (await response.json().catch(() => ({}))) as Record<string, unknown>
+          last401 = errorData
+          continue
         }
       } catch (error) {
         lastError = error as Error
         continue
       }
+    }
+
+    if (last401) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: (last401.error as string) || 'Invalid refresh token',
+          message: (last401.message as string) || 'Refresh token is invalid or expired',
+        },
+        { status: 401 }
+      )
     }
 
     return NextResponse.json(

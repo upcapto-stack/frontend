@@ -51,40 +51,40 @@ const roleRoutes = {
   'super-admin': [
     '/super-admin', '/admin', '/tenant-admin', '/dashboard', '/hr', '/financial', '/inventory', '/sales', '/crm',
     '/medical', '/optical', '/prescriptions', '/qsr', '/grocery', '/catalog', '/procurement', '/notifications',
-    '/monitoring', '/storefront', '/attendance', '/documents', '/settings'
+    '/monitoring', '/storefront', '/attendance', '/documents', '/settings', '/my-account'
   ],
   'superadmin': [ // Alternative format
     '/super-admin', '/admin', '/tenant-admin', '/dashboard', '/hr', '/financial', '/inventory', '/sales', '/crm',
     '/medical', '/optical', '/prescriptions', '/qsr', '/grocery', '/catalog', '/procurement', '/notifications',
-    '/monitoring', '/storefront', '/attendance', '/documents', '/settings'
+    '/monitoring', '/storefront', '/attendance', '/documents', '/settings', '/my-account'
   ],
   'admin': [
     '/tenant-admin', '/dashboard', '/admin', '/hr', '/financial', '/inventory', '/sales', '/crm',
     '/medical', '/optical', '/prescriptions', '/qsr', '/grocery', '/catalog', '/procurement', '/notifications',
-    '/monitoring', '/storefront', '/attendance', '/documents', '/settings'
+    '/monitoring', '/storefront', '/attendance', '/documents', '/settings', '/my-account'
   ],
   'tenant-admin': [
     '/tenant-admin', '/dashboard', '/admin', '/hr', '/employees', '/attendance', '/leaves', '/payroll',
     '/performance', '/recruitment', '/training', '/benefits', '/compliance', '/stores', '/transfers',
     '/roster', '/fnf', '/incentive', '/statutory', '/letters', '/reports', '/settings',
-    '/financial', '/inventory', '/sales', '/crm', '/notifications', '/documents'
+    '/financial', '/inventory', '/sales', '/crm', '/notifications', '/documents', '/my-account'
   ],
   'moc': [
     '/tenant-admin', '/dashboard', '/admin', '/hr', '/employees', '/attendance', '/leaves', '/payroll',
     '/performance', '/recruitment', '/training', '/benefits', '/compliance', '/stores', '/transfers',
     '/roster', '/fnf', '/incentive', '/statutory', '/letters', '/reports', '/settings',
-    '/financial', '/inventory', '/sales', '/crm', '/notifications', '/documents'
+    '/financial', '/inventory', '/sales', '/crm', '/notifications', '/documents', '/my-account'
   ],
   'module-owner': [
     '/tenant-admin', '/dashboard', '/admin', '/hr', '/financial', '/inventory', '/sales', '/crm',
-    '/notifications', '/monitoring', '/storefront', '/attendance', '/documents', '/settings'
+    '/notifications', '/monitoring', '/storefront', '/attendance', '/documents', '/settings', '/my-account'
   ],
-  'hr': ['/dashboard', '/hr', '/notifications', '/documents', '/profile'],
-  'manager': ['/dashboard', '/sales', '/inventory', '/notifications', '/profile'],
+  'hr': ['/dashboard', '/hr', '/notifications', '/documents', '/profile', '/my-account'],
+  'manager': ['/dashboard', '/sales', '/inventory', '/notifications', '/profile', '/my-account'],
   'employee': [
     '/employee', '/employee/dashboard', '/employee-dashboard', '/employee/attendance', '/employee/leave',
     '/employee/profile', '/dashboard', '/profile', '/notifications', '/attendance', '/leaves',
-    '/training', '/performance', '/payroll', '/expenses', '/documents', '/settings'
+    '/training', '/performance', '/payroll', '/expenses', '/documents', '/settings', '/my-account'
   ]
 }
 

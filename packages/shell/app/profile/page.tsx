@@ -1,192 +1,240 @@
 'use client'
 
-import Layout from '@/components/layout/Layout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Shield, Plus, Eye, Edit, Trash2, ArrowLeft, User, Eye as EyeIcon, Edit as EditIcon, Trash2 as TrashIcon, Plus as PlusIcon, User as UserIcon } from 'lucide-react'
+import Layout from '@/components/layout/Layout'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  ArrowLeft,
+  Building2,
+  CalendarDays,
+  IdCard,
+  Loader2,
+  Mail,
+  Phone,
+  Shield,
+  User,
+} from 'lucide-react'
+
+type AnyRecord = Record<string, unknown>
+
+function pickString(...values: unknown[]): string {
+  for (const v of values) {
+    if (typeof v === 'string' && v.trim()) return v.trim()
+  }
+  return ''
+}
+
+function formatDate(value: unknown): string {
+  if (!value) return '—'
+  const raw = typeof value === 'string' ? value : String(value)
+  const d = new Date(raw)
+  if (Number.isNaN(d.getTime())) return raw
+  return d.toLocaleDateString()
+}
+
+function toDeptLabel(value: unknown): string {
+  if (!value) return ''
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'object') {
+    const v = value as AnyRecord
+    return pickString(v.name, v.departmentName, v.label, v.code)
+  }
+  return ''
+}
 
 export default function UserProfilePage() {
   const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [profile, setProfile] = useState<AnyRecord | null>(null)
 
-  const handleBack = () => {
-    router.back()
-  }
+  useEffect(() => {
+    let cancelled = false
 
-  const handleAdd = () => {
+    const load = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'include' })
+        const body = (await res.json().catch(() => ({}))) as AnyRecord
+        if (!res.ok) {
+          throw new Error(pickString(body.message, body.error) || 'Failed to load profile')
+        }
+        const user = (body.data as AnyRecord) || body
+        if (!cancelled) setProfile(user)
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load profile')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
 
-  const handleView = (id: string) => {
+    void load()
+    return () => {
+      cancelled = true
     }
+  }, [])
 
-  const handleEdit = (id: string) => {
-    }
+  const info = useMemo(() => {
+    const u = profile || {}
+    const department = toDeptLabel(u.department) || toDeptLabel(u.departmentRef) || pickString(u.departmentName, u.dept)
+    const storeValue = u.store
+    const storeName =
+      toDeptLabel(storeValue) ||
+      (typeof storeValue === 'object' && storeValue
+        ? pickString((storeValue as AnyRecord).name, (storeValue as AnyRecord).storeName)
+        : '') ||
+      pickString(u.storeName)
 
-  const handleDelete = (id: string) => {
+    return {
+      fullName: pickString(u.name, u.fullName, u.employeeName, u.username) || '—',
+      email: pickString(u.email) || '—',
+      phone: pickString(u.phone, u.mobile, u.mobileNumber, u.contactNumber) || '—',
+      role: pickString(u.role, u.userRole) || 'employee',
+      employeeId: pickString(u.employeeId, u.employee_id) || '—',
+      userId: pickString(u.id, u.userId, u._id, u.authUserId) || '—',
+      designation: pickString(u.designation, u.jobTitle, u.title) || '—',
+      department: department || '—',
+      store: storeName || '—',
+      joiningDate: formatDate((u.joiningDate as unknown) || (u.joining_date as unknown) || (u.createdAt as unknown)),
+      manager: pickString(
+        (u.manager as AnyRecord | undefined)?.name,
+        u.reportingManagerName,
+        u.managerName
+      ) || '—',
     }
+  }, [profile])
 
   return (
     <Layout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button 
-              variant="outline" 
-              onClick={handleBack}
-              className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
+      <div className="max-w-5xl mx-auto space-y-6 p-4 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={() => router.back()}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>
             <div>
-              <h1 className="text-3xl font-bold text-black dark:text-white">User Profile</h1>
-              <p className="text-black dark:text-white">user profile management and tracking</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-slate-100">Employee Profile</h1>
+              <p className="text-sm text-gray-600 dark:text-slate-400">
+                Your account, employment and organization details.
+              </p>
             </div>
           </div>
-          <Button 
-            className="bg-orange-400 hover:bg-orange-600 text-white"
-            onClick={handleAdd}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add User
-          </Button>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        {loading ? (
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Total User</CardTitle>
-              <Shield className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,234</div>
-              <p className="text-xs text-black dark:text-white">+12% from last month</p>
+            <CardContent className="py-10 flex items-center justify-center gap-2 text-gray-600 dark:text-slate-300">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading profile...
             </CardContent>
           </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Active</CardTitle>
-              <Shield className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">856</div>
-              <p className="text-xs text-black dark:text-white">69% of total</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Pending</CardTitle>
-              <Shield className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">89</div>
-              <p className="text-xs text-black dark:text-white">Awaiting processing</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-black dark:text-white">Completed</CardTitle>
-              <Shield className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-black dark:text-white">1,145</div>
-              <p className="text-xs text-black dark:text-white">93% completion rate</p>
-            </CardContent>
-          </Card>
-        </div>
+        ) : null}
 
-        {/* Content */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-black dark:text-white">Recent User Profile</CardTitle>
-            <CardDescription className="text-black dark:text-white">Latest user profile entries</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-orange-400" />
+        {error ? (
+          <Card>
+            <CardContent className="py-8 text-red-600 dark:text-red-400">{error}</CardContent>
+          </Card>
+        ) : null}
+
+        {!loading && !error ? (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5" />
+                  Personal Information
+                </CardTitle>
+                <CardDescription>Basic identity and contact details.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Full name</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100">{info.fullName}</p>
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 1</h3>
-                  <p className="text-sm text-black dark:text-white">Description of the entry</p>
-                  <p className="text-sm text-black dark:text-white">Created 2 hours ago</p>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Email</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100 flex items-center gap-2">
+                    <Mail className="h-4 w-4" />
+                    {info.email}
+                  </p>
                 </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('1')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('1')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('1')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Phone</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100 flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    {info.phone}
+                  </p>
                 </div>
-                <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">Active</Badge>
-              </div>
-              
-              <div className="flex items-center space-x-4 p-4 border rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-full flex items-center justify-center">
-                  <Shield className="w-5 h-5 text-orange-400" />
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Role</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100 flex items-center gap-2">
+                    <Shield className="h-4 w-4" />
+                    {info.role}
+                  </p>
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-medium text-black dark:text-white">Sample Entry 2</h3>
-                  <p className="text-sm text-black dark:text-white">Another description</p>
-                  <p className="text-sm text-black dark:text-white">Created 1 day ago</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <IdCard className="h-5 w-5" />
+                  Employment Details
+                </CardTitle>
+                <CardDescription>Employee and reporting details.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Employee ID</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100">{info.employeeId}</p>
                 </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleView('2')}
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-orange-500 text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-900"
-                    onClick={() => handleEdit('2')}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="border-red-500 text-red-400 hover:bg-red-50 dark:hover:bg-red-900"
-                    onClick={() => handleDelete('2')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">User ID</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100">{info.userId}</p>
                 </div>
-                <Badge variant="outline">Pending</Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Designation</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100">{info.designation}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Reporting manager</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100">{info.manager}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Joining date</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100 flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4" />
+                    {info.joiningDate}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5" />
+                  Organization Details
+                </CardTitle>
+                <CardDescription>Department and location mapping.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Department</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100">{info.department}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 dark:text-slate-400">Store / Branch</p>
+                  <p className="font-medium text-gray-900 dark:text-slate-100">{info.store}</p>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        ) : null}
       </div>
     </Layout>
   )

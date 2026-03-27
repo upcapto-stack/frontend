@@ -383,7 +383,10 @@ function TaskBoardContent() {
         taskFilters.search = searchTerm
       }
 
-      const response = await jtsClient.getTasks(taskFilters)
+      // Employee view must always be scoped to "my tasks" only.
+      const response = isEmployee
+        ? await jtsClient.getTasksMy(taskFilters as Record<string, string | number | boolean>)
+        : await jtsClient.getTasks(taskFilters)
       const allTasks = Array.isArray(response.data) ? response.data : []
       setTasks(groupTasksForBoard(allTasks))
     } catch (error) {
@@ -392,7 +395,7 @@ function TaskBoardContent() {
     } finally {
       setLoadingTasks(false)
     }
-  }, [filterPriority, searchTerm])
+  }, [filterPriority, isEmployee, searchTerm])
 
   useEffect(() => {
     void loadBoardTasks()

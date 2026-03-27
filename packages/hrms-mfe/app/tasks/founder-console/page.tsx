@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task } from '@/lib/types/task.types'
-import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react'
 import { formatDueAt } from '@/lib/jts-formatters'
 import { getWorkflowRisks } from '@/lib/jts-lifecycle'
@@ -22,15 +21,19 @@ export default function FounderConsolePage() {
 
   useEffect(() => {
     const run = async () => {
-      const eid = getCurrentEmployeeId()
       setLoading(true)
       try {
-        const [slaList, taskRes] = await Promise.all([
-          jtsClient.getSLAAlerts(eid ?? undefined).catch(() => [] as Task[]),
-          jtsClient.getTasks({ priority: 'CRITICAL' }).catch(() => ({ data: [] as Task[] })),
-        ])
-        setAlerts(slaList)
-        setCritical(taskRes.data ?? [])
+        const taskRes = await jtsClient
+          .getTasks({ priority: 'CRITICAL', limit: 200 } as any)
+          .catch(() => ({ data: [] as Task[] }))
+        const criticalList = taskRes.data ?? []
+        // SLA alert endpoint is not available in current backend contract.
+        // Derive alert list from tasks that show SLA/workflow risk markers.
+        const derivedAlerts = criticalList.filter((t) =>
+          getWorkflowRisks(t).some((r) => /sla|breach|overdue/i.test(r))
+        )
+        setAlerts(derivedAlerts)
+        setCritical(criticalList)
       } finally {
         setLoading(false)
       }

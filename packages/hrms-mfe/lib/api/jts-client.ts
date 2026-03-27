@@ -81,6 +81,17 @@ function getJtsBaseUrl(): string {
   return ''
 }
 
+function getProxyBaseUrl(): string {
+  const bp = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '')
+  return `${bp}/api`
+}
+
+function isLikelyNetworkFetchError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false
+  const msg = err.message.toLowerCase()
+  return msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')
+}
+
 function shouldIncludeCredentials(url: string): boolean {
   if (typeof window === 'undefined') return false
   return url.startsWith('/') || url.startsWith(window.location.origin)
@@ -120,11 +131,27 @@ async function fetchJson(endpoint: string, options: RequestInit = {}): Promise<u
     throw new Error('JTS is not configured (set NEXT_PUBLIC_JTS_API_URL or use HRMS proxy in production)')
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers: buildHeaders(options.headers as HeadersInit),
-    credentials: shouldIncludeCredentials(url) ? 'include' : options.credentials,
-  })
+  let response: Response
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: buildHeaders(options.headers as HeadersInit),
+      credentials: shouldIncludeCredentials(url) ? 'include' : options.credentials,
+    })
+  } catch (err) {
+    // Browser direct-to-backend calls can fail with CORS/network issues.
+    // Retry once through same-origin proxy to avoid false "service unavailable" UX.
+    if (typeof window !== 'undefined' && !base.startsWith('/') && isLikelyNetworkFetchError(err)) {
+      const proxyUrl = `${getProxyBaseUrl()}${path}`
+      response = await fetch(proxyUrl, {
+        ...options,
+        headers: buildHeaders(options.headers as HeadersInit),
+        credentials: 'include',
+      })
+    } else {
+      throw err
+    }
+  }
 
   if (!response.ok) {
     const errBody = await response.json().catch(() => null)
@@ -200,6 +227,19 @@ function mapAnalyticsParams(params?: Record<string, string>): Record<string, str
     }
   }
   return mapped
+}
+
+function appendDefinedParams(
+  params: URLSearchParams,
+  values?: Record<string, string | number | boolean | null | undefined>
+): void {
+  if (!values) return
+  for (const [k, v] of Object.entries(values)) {
+    if (v === undefined || v === null) continue
+    const str = String(v).trim()
+    if (!str || str === 'undefined' || str === 'null') continue
+    params.set(k, str)
+  }
 }
 
 function normalizeTaskSummary(body: unknown): {
@@ -403,7 +443,10 @@ export const jtsClient = {
     if (employeeId) params.append('employeeId', employeeId)
     if (teamId) params.append('teamId', teamId)
     const qs = params.toString()
-    const raw = await fetchJson(`/jts/sla/alerts${qs ? `?${qs}` : ''}`)
+    const raw = await tryFetchJson([
+      `/jts/sla/alerts${qs ? `?${qs}` : ''}`,
+      `/jts/tasks/sla/alerts${qs ? `?${qs}` : ''}`,
+    ])
     if (Array.isArray(raw)) return raw as Task[]
     const u = unwrapJtsData<Task[] | TaskListResponse>(raw)
     if (Array.isArray(u)) return u
@@ -433,6 +476,8 @@ export const jtsClient = {
     } else {
       const id = encodeURIComponent(employeeId)
       paths.push(`/jts/tasks/summary/${id}${dateQs}`)
+      // Some tenants/backends expose summary under /me for token user even when UI has employee code.
+      paths.push(`/jts/tasks/summary/me${dateQs}`)
     }
     const body = await tryGetJson<unknown>(paths)
     if (body) return normalizeTaskSummary(body)
@@ -464,9 +509,7 @@ export const jtsClient = {
 
   async getSelfTasksMy(filters?: Record<string, string | number | boolean>): Promise<TaskListResponse> {
     const params = new URLSearchParams()
-    if (filters) {
-      for (const [k, v] of Object.entries(filters)) params.set(k, String(v))
-    }
+    appendDefinedParams(params, filters)
     const qs = params.toString()
     const raw = await fetchJson(`/jts/self-tasks/my${qs ? `?${qs}` : ''}`)
     return normalizeTaskList(raw)
@@ -474,9 +517,7 @@ export const jtsClient = {
 
   async getTasksMy(filters?: Record<string, string | number | boolean>): Promise<TaskListResponse> {
     const params = new URLSearchParams()
-    if (filters) {
-      for (const [k, v] of Object.entries(filters)) params.set(k, String(v))
-    }
+    appendDefinedParams(params, filters)
     const qs = params.toString()
     const raw = await fetchJson(`/jts/tasks/my${qs ? `?${qs}` : ''}`)
     return normalizeTaskList(raw)

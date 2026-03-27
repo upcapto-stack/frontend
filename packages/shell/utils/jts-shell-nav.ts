@@ -14,6 +14,7 @@ import {
   PlusCircle,
   Settings,
 } from 'lucide-react'
+import { buildMicroserviceUrlWithToken } from '../lib/microservice-urls-with-token'
 
 /** Mirrors HRMS `Sidebar` JTS children order and `minTier` (packages/hrms-mfe/components/Sidebar.tsx). */
 export type JtsShellNavLeaf = {
@@ -58,7 +59,7 @@ export function buildShellJtsMenuItems(
     id: l.id,
     label: l.label,
     icon: l.icon,
-    href: `${HRMS_URL}${l.path}${suffix}`,
+    href: buildMicroserviceUrlWithToken(HRMS_URL, `${l.path}${suffix}`),
     mfeRoute: `${l.path}${suffix}`,
   }))
 }

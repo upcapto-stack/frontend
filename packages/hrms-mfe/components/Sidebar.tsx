@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
@@ -299,12 +299,22 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
   const { user } = useAuthStore()
   const [expandedSections, setExpandedSections] = useState<string[]>([])
+  const [hydrated, setHydrated] = useState(false)
 
-  const displayName = getDisplayName(user ?? null)
-  const displayEmail = user?.email || ''
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
 
-  const navTier = getNavTier(user?.role ?? null)
-  const navigationItems = useMemo(() => filterNavForTier(SIDEBAR_SOURCE, navTier), [navTier])
+  // Keep SSR and first client render identical to avoid hydration mismatch.
+  const displayName = hydrated ? getDisplayName(user ?? null) : 'User'
+  const displayEmail = hydrated ? user?.email || '' : ''
+
+  const navTier = hydrated ? getNavTier(user?.role ?? null) : 'employee'
+  // Render a deterministic placeholder nav until hydration completes.
+  const navigationItems = useMemo(
+    () => (hydrated ? filterNavForTier(SIDEBAR_SOURCE, navTier) : []),
+    [hydrated, navTier]
+  )
 
   const toggleSection = (sectionName: string) => {
     setExpandedSections(prev =>
@@ -355,6 +365,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto py-2">
             <div className="px-3 space-y-0.5">
+              {!hydrated && (
+                <>
+                  <div className="h-8 rounded-md bg-gray-100 dark:bg-gray-700 animate-pulse" />
+                  <div className="h-8 rounded-md bg-gray-100 dark:bg-gray-700 animate-pulse" />
+                  <div className="h-8 rounded-md bg-gray-100 dark:bg-gray-700 animate-pulse" />
+                </>
+              )}
               {navigationItems.map((item) => {
                 if (item.children) {
                   const isExpanded = expandedSections.includes(item.name.toLowerCase().replace(' ', '-'))

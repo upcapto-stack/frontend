@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, Suspense, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -62,6 +62,35 @@ function TaskSummaryCards({
 // Import auth helpers (replaces localStorage reads)
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+
+const ALLOWED_SLA = new Set(['OK', 'PRE_SLA', 'BREACH', 'EXTRA_DELAY'])
+const ALLOWED_TASK_STATUS = new Set([
+  'PENDING',
+  'ASSIGNED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'DONE',
+  'CANCELLED',
+  'ARCHIVED',
+  'REJECTED',
+  'BLOCKED',
+  'ON_HOLD',
+])
+
+function normalizeSlaStatus(raw: unknown): TaskRow['slaStatus'] {
+  const s = String(raw || '').trim().toUpperCase()
+  if (ALLOWED_SLA.has(s)) return s as TaskRow['slaStatus']
+  if (s === 'ON_TRACK' || s === 'HEALTHY') return 'OK'
+  if (s === 'AT_RISK' || s === 'WARNING') return 'PRE_SLA'
+  if (s === 'BREACHED' || s === 'OVERDUE') return 'BREACH'
+  if (s === 'SEVERELY_OVERDUE') return 'EXTRA_DELAY'
+  return 'OK'
+}
+
+function normalizeTaskStatus(raw: unknown): TaskRow['status'] {
+  const s = String(raw || '').trim().toUpperCase()
+  return (ALLOWED_TASK_STATUS.has(s) ? s : 'PENDING') as TaskRow['status']
+}
   
 // Fetch tasks from API
 const fetchTasks = async (filters: any) => {
@@ -80,25 +109,38 @@ const fetchTasks = async (filters: any) => {
     } catch {
       // Fallback to generic list if tenant backend does not expose /tasks/my yet.
       const assigneeId = getCurrentEmployeeId()
+      const strictAssigneeId =
+        assigneeId && /^EMP[-_A-Z0-9]+$/i.test(String(assigneeId).trim()) ? assigneeId : undefined
       response = await jtsClient.getTasks({
         ...taskFilters,
-        employeeId: assigneeId || undefined,
+        employeeId: strictAssigneeId,
       })
     }
     const tasks = response.data || response.tasks || []
     
-    // Map to TaskRow format
-    return tasks.map((task: any) => ({
-      id: task.id,
-      title: task.title,
-      priority: task.priority,
-      status: task.status,
-      dueAt: (task.dueAt || task.due_date || task.dueDate) as string,
-      slaStatus: task.slaStatus || 'ON_TRACK',
-      taskCode: task.taskCode,
-      isBlocked: task.isBlocked,
-      escalationLevel: task.escalationLevel,
-    })) as TaskRow[]
+    // Map to TaskRow format with safe fallbacks (TaskTable expects string `id`).
+    return tasks
+      .map((task: any) => {
+        const rawId = task?.id ?? task?._id ?? task?.taskId ?? task?.task_id
+        const id = rawId != null ? String(rawId) : ''
+        if (!id) return null
+        const priority = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].includes(task?.priority)
+          ? task.priority
+          : 'MEDIUM'
+        const dueAt = String(task?.dueAt || task?.due_date || task?.dueDate || new Date().toISOString())
+        return {
+          id,
+          title: String(task?.title || task?.name || 'Untitled task'),
+          priority,
+          status: normalizeTaskStatus(task?.status),
+          dueAt,
+          slaStatus: normalizeSlaStatus(task?.slaStatus),
+          taskCode: task?.taskCode ? String(task.taskCode) : undefined,
+          isBlocked: Boolean(task?.isBlocked),
+          escalationLevel: typeof task?.escalationLevel === 'number' ? task.escalationLevel : undefined,
+        } as TaskRow
+      })
+      .filter(Boolean) as TaskRow[]
   } catch (error) {
     console.error('Error fetching tasks:', error)
     return [] as TaskRow[]
@@ -129,6 +171,8 @@ function MyTasksPageContent() {
   }, [])
 
   const employeeId = getCurrentEmployeeId()
+  const strictEmployeeId =
+    employeeId && /^EMP[-_A-Z0-9]+$/i.test(String(employeeId).trim()) ? employeeId : null
 
   // React Query for tasks
   const { data: tasks = [], isLoading } = useQuery({
@@ -138,14 +182,54 @@ function MyTasksPageContent() {
   })
 
   const { data: summary } = useQuery({
-    queryKey: jtsQueryKeys.taskSummary(employeeId, undefined),
+    queryKey: jtsQueryKeys.taskSummary(strictEmployeeId, undefined),
     queryFn: async () => {
       const { jtsClient } = await import('@/lib/api/jts-client')
-      return jtsClient.getTaskSummary(employeeId)
+      // For admin/non-employee users, use backend-owned "/me" summary scope.
+      return jtsClient.getTaskSummary(strictEmployeeId)
     },
-    enabled: !!employeeId,
     staleTime: 30 * 1000,
   })
+
+  const effectiveSummary = useMemo(() => {
+    const fromApi = summary
+    const hasAnyApiValue =
+      !!fromApi &&
+      [fromApi.total, fromApi.completed, fromApi.inProgress, fromApi.pending, fromApi.slaBreached].some(
+        (v) => Number(v) > 0
+      )
+    if (hasAnyApiValue) return fromApi
+
+    const list = Array.isArray(tasks) ? tasks : []
+    if (list.length === 0) {
+      return fromApi
+    }
+    const doneStatuses = new Set(['COMPLETED', 'DONE'])
+    const inProgressStatuses = new Set(['IN_PROGRESS', 'STARTED'])
+    const pendingStatuses = new Set(['PENDING', 'ASSIGNED', 'OPEN', 'TODO'])
+
+    let completed = 0
+    let inProgress = 0
+    let pending = 0
+    let slaBreached = 0
+
+    for (const t of list as any[]) {
+      const s = String(t?.status || '').toUpperCase()
+      const sla = String(t?.slaStatus || '').toUpperCase()
+      if (doneStatuses.has(s)) completed += 1
+      else if (inProgressStatuses.has(s)) inProgress += 1
+      else if (pendingStatuses.has(s)) pending += 1
+      if (sla === 'BREACH' || sla === 'BREACHED' || sla === 'OVERDUE') slaBreached += 1
+    }
+
+    return {
+      total: list.length,
+      completed,
+      inProgress,
+      pending,
+      slaBreached,
+    }
+  }, [summary, tasks])
 
   const filteredTasks = tasks.filter((task) => {
     if (searchTerm && !task.title.toLowerCase().includes(searchTerm.toLowerCase())) {
@@ -206,7 +290,7 @@ function MyTasksPageContent() {
             </div>
           </div>
 
-        <TaskSummaryCards summary={summary} />
+        <TaskSummaryCards summary={effectiveSummary} />
 
         <JtsHubNav tier={getNavTier(userRole)} />
 
@@ -427,7 +511,7 @@ function MyTasksPageContent() {
           </div>
         </div>
 
-        <TaskSummaryCards summary={summary} />
+        <TaskSummaryCards summary={effectiveSummary} />
 
         <JtsHubNav tier={getNavTier(userRole)} />
 

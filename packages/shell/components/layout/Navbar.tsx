@@ -454,7 +454,10 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                       variant="ghost"
                       size="sm"
                       className="w-full justify-start text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white"
-                      onClick={() => router.push('/settings')}
+                      onClick={() => {
+                        setShowUserMenu(false)
+                        router.push('/my-account')
+                      }}
                     >
                       <Settings className="h-4 w-4 mr-3" />
                       Settings

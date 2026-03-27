@@ -27,6 +27,15 @@ import { ArrowLeft, User, Target, AlertCircle, Loader2, ShieldAlert, GitBranch }
 // Import auth helpers (replaces localStorage reads)
 import { getUserRole } from '@/lib/auth-helpers'
 
+function normalizeSlaChipStatus(raw: unknown): 'OK' | 'PRE_SLA' | 'BREACH' | 'EXTRA_DELAY' {
+  const s = String(raw || '').trim().toUpperCase()
+  if (s === 'OK' || s === 'ON_TRACK' || s === 'HEALTHY') return 'OK'
+  if (s === 'PRE_SLA' || s === 'WARNING' || s === 'AT_RISK') return 'PRE_SLA'
+  if (s === 'BREACH' || s === 'BREACHED' || s === 'OVERDUE') return 'BREACH'
+  if (s === 'EXTRA_DELAY' || s === 'SEVERELY_OVERDUE') return 'EXTRA_DELAY'
+  return 'OK'
+}
+
 function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
@@ -263,9 +272,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 
                 <div className="flex gap-2 mb-6 flex-wrap">
                   <StatusBadge status={task.status as any} />
-                  {slaStatus && (
-                    <SLAChip status={slaStatus.status as any} />
-                  )}
+                  {slaStatus && <SLAChip status={normalizeSlaChipStatus(slaStatus.status)} />}
                   {task.source && (
                     <Badge variant="outline">
                       Source: {task.source}
@@ -578,9 +585,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 
                 <div className="flex gap-2 mb-6 flex-wrap">
                   <StatusBadge status={task.status as any} />
-                  {slaStatus && (
-                    <SLAChip status={slaStatus.status as any} />
-                  )}
+                  {slaStatus && <SLAChip status={normalizeSlaChipStatus(slaStatus.status)} />}
                   {task.source && (
                     <Badge variant="outline">
                       Source: {task.source}

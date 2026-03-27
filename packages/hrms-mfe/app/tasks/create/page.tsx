@@ -13,9 +13,118 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { jtsClient } from '@/lib/api/jts-client'
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { resolveTenantSafe } from '@etelios/shared/lib/tenant-resolver'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { jtsToast } from '@/lib/jts-notify'
 import { handleBackToShell } from '@/lib/navigation-helpers'
+
+type EmployeeOption = {
+  /** MongoDB ObjectId — JTS `assignedToEmployeeId` / `reviewerEmployeeId` must be this, not HR codes like EMP-… */
+  mongoId: string
+  employeeId: string
+  name: string
+  department: string
+}
+
+/** JTS validates employee refs as 24-char hex ObjectIds */
+function isMongoObjectId(s: string): boolean {
+  return /^[a-f0-9]{24}$/i.test(s.trim())
+}
+
+function assigneeLabelFor(emp: EmployeeOption): string {
+  return `${emp.name} (${emp.employeeId})${emp.department ? ` - ${emp.department}` : ''}`
+}
+
+type ParentTaskOption = {
+  id: string
+  title: string
+  taskCode?: string
+  status?: string
+}
+
+function extractTaskArray(payload: any): any[] {
+  if (Array.isArray(payload)) return payload
+  if (!payload || typeof payload !== 'object') return []
+  if (Array.isArray(payload.data)) return payload.data
+  if (Array.isArray(payload.tasks)) return payload.tasks
+  if (Array.isArray(payload.items)) return payload.items
+  if (payload.data && typeof payload.data === 'object') {
+    if (Array.isArray(payload.data.items)) return payload.data.items
+    if (Array.isArray(payload.data.tasks)) return payload.data.tasks
+  }
+  return []
+}
+
+function toDeptLabel(value: unknown): string {
+  if (!value) return ''
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'object') {
+    const v = value as Record<string, unknown>
+    return String(v.name || v.departmentName || v.label || '').trim()
+  }
+  return ''
+}
+
+function taskDepartment(task: any): string {
+  return (
+    toDeptLabel(task?.department) ||
+    toDeptLabel(task?.departmentName) ||
+    toDeptLabel(task?.assignedToEmployee?.department) ||
+    toDeptLabel(task?.assignedToEmployee?.departmentName) ||
+    toDeptLabel(task?.employee?.department) ||
+    toDeptLabel(task?.employee?.departmentName)
+  )
+}
+
+function readJwtPayload(token: string | null): Record<string, unknown> | null {
+  if (!token) return null
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(base64)) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+function getCurrentUserEmployeeKeys(): string[] {
+  const keys = new Set<string>()
+
+  const push = (value: unknown) => {
+    if (typeof value !== 'string') return
+    const v = value.trim()
+    if (!v) return
+    keys.add(v.toLowerCase())
+  }
+
+  push(getCurrentEmployeeId())
+
+  try {
+    const raw = localStorage.getItem('user')
+    if (raw) {
+      const u = JSON.parse(raw) as Record<string, unknown>
+      push(u.employeeId)
+      push(u.employee_id)
+      push(u.id)
+      push(u.userId)
+      push(u._id)
+    }
+  } catch {
+    /* ignore */
+  }
+
+  const payload = readJwtPayload(getAccessToken())
+  if (payload) {
+    push(payload.employee_id)
+    push(payload.employeeId)
+    push(payload.userId)
+    push(payload.sub)
+  }
+
+  return Array.from(keys)
+}
 
 export default function CreateTaskPage() {
   const router = useRouter()
@@ -26,33 +135,270 @@ export default function CreateTaskPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('MEDIUM')
-  const [assigneeId, setAssigneeId] = useState('')
-  const [reviewerId, setReviewerId] = useState('')
+  const [assigneeMongoId, setAssigneeMongoId] = useState('')
+  const [reviewerMongoId, setReviewerMongoId] = useState('')
   const [dueAt, setDueAt] = useState('')
   const [requiresReview, setRequiresReview] = useState(false)
   const [requiresEvidence, setRequiresEvidence] = useState(false)
   const [requiresTimer, setRequiresTimer] = useState(false)
   const [estimatedHours, setEstimatedHours] = useState('')
   const [parentTaskId, setParentTaskId] = useState('')
-  const [dependencyTaskIdsRaw, setDependencyTaskIdsRaw] = useState('')
+  const [employees, setEmployees] = useState<EmployeeOption[]>([])
+  const [loadingEmployees, setLoadingEmployees] = useState(false)
+  const [myDepartment, setMyDepartment] = useState('')
+  const [assigneeQuery, setAssigneeQuery] = useState('')
+  const [reviewerQuery, setReviewerQuery] = useState('')
+  const [parentTaskQuery, setParentTaskQuery] = useState('')
+  const [parentTasks, setParentTasks] = useState<ParentTaskOption[]>([])
+  const [loadingParentTasks, setLoadingParentTasks] = useState(false)
+  const [dependencyTaskQuery, setDependencyTaskQuery] = useState('')
+  const [selectedDependencyTasks, setSelectedDependencyTasks] = useState<ParentTaskOption[]>([])
+  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const isManager = userRole?.toLowerCase() === 'manager'
 
   useEffect(() => {
     setUserRole(getUserRole())
-    const me = getCurrentEmployeeId()
-    if (me) setAssigneeId(me)
+    try {
+      const raw = localStorage.getItem('user')
+      if (raw) {
+        const u = JSON.parse(raw) as Record<string, unknown>
+        setMyDepartment(
+          toDeptLabel(u.department) ||
+            toDeptLabel(u.departmentName) ||
+            toDeptLabel(u.dept) ||
+            ''
+        )
+      }
+    } catch {
+      /* ignore */
+    }
   }, [])
 
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  useEffect(() => {
+    const loadParentTasksByRole = async () => {
+      setLoadingParentTasks(true)
+      try {
+        let list: any[] = []
+        if (isEmployee) {
+          const mine = await jtsClient.getTasksMy({ page: 1, limit: 200 } as any)
+          list = extractTaskArray(mine)
+          if (list.length === 0) {
+            const meId = getCurrentEmployeeId()
+            const scoped = await jtsClient.getTasks({
+              employeeId: meId || undefined,
+              page: 1,
+              limit: 200,
+            } as any)
+            list = extractTaskArray(scoped)
+          }
+        } else if (isManager) {
+          const all = await jtsClient.getTasks({ page: 1, limit: 400 } as any)
+          const allList = extractTaskArray(all)
+          const dept = myDepartment.trim().toLowerCase()
+          list = dept
+            ? allList.filter((t: any) => taskDepartment(t).toLowerCase() === dept)
+            : allList
+        } else {
+          const all = await jtsClient.getTasks({ page: 1, limit: 200 } as any)
+          list = extractTaskArray(all)
+        }
+        const normalized = list
+          .map((t: any) => {
+            const id = String(t?.id || t?._id || t?.taskId || '').trim()
+            if (!id) return null
+            return {
+              id,
+              title: String(t?.title || t?.name || 'Untitled task'),
+              taskCode: t?.taskCode ? String(t.taskCode) : undefined,
+              status: t?.status ? String(t.status) : undefined,
+            } as ParentTaskOption
+          })
+          .filter(Boolean) as ParentTaskOption[]
+        setParentTasks(normalized)
+        // Keep parent selection only if still valid in current scope.
+        if (parentTaskId && !normalized.some((t) => t.id === parentTaskId)) {
+          setParentTaskId('')
+          setParentTaskQuery('')
+        }
+      } catch {
+        setParentTasks([])
+        setParentTaskId('')
+        setParentTaskQuery('')
+      } finally {
+        setLoadingParentTasks(false)
+      }
+    }
+    void loadParentTasksByRole()
+  }, [isEmployee, isManager, myDepartment])
+
+  useEffect(() => {
+    const loadEmployees = async () => {
+      setLoadingEmployees(true)
+      try {
+        const token = getAccessToken()
+        const tenantId = token ? resolveTenantSafe(token)?.tenantId : undefined
+        const headers: Record<string, string> = {}
+        if (token) headers.Authorization = `Bearer ${token}`
+        if (tenantId) headers['X-Tenant-Id'] = tenantId
+
+        // Primary endpoint enforces tenant header; fallback endpoint supports broader shapes.
+        let res = await fetch('/api/hr/employees?limit=200&page=1', {
+          credentials: 'include',
+          headers,
+        })
+        if (!res.ok) {
+          res = await fetch('/api/employees?limit=200&page=1', {
+            credentials: 'include',
+            headers,
+          })
+        }
+        const json = await res.json().catch(() => ({}))
+        const payload = Array.isArray(json)
+          ? json
+          : (json?.data?.items || json?.data?.employees || json?.data || json?.employees || [])
+        const normalized: EmployeeOption[] = (Array.isArray(payload) ? payload : [])
+          .map((emp: any) => {
+            const rawDocId = String(emp?._id ?? emp?.id ?? '').trim()
+            const hrCode = String(emp?.employeeId || emp?.employee_id || '').trim()
+            const mongoId = isMongoObjectId(rawDocId)
+              ? rawDocId
+              : isMongoObjectId(hrCode)
+                ? hrCode
+                : ''
+            if (!mongoId) return null
+            const employeeId = hrCode || mongoId
+            const name = String(
+              emp?.fullName ||
+                `${emp?.firstName || ''} ${emp?.lastName || ''}`.trim() ||
+                emp?.name ||
+                employeeId
+            ).trim()
+            const department = toDeptLabel(emp?.department) || toDeptLabel(emp?.departmentName)
+            return {
+              mongoId,
+              employeeId,
+              name,
+              department,
+            }
+          })
+          .filter(Boolean) as EmployeeOption[]
+        setEmployees(normalized)
+      } catch {
+        setEmployees([])
+      } finally {
+        setLoadingEmployees(false)
+      }
+    }
+    void loadEmployees()
+  }, [])
+
+  // Map logged-in user (HR code or JWT id) to HRMS employee document id for default assignee.
+  useEffect(() => {
+    if (employees.length === 0) return
+    const meKeys = getCurrentUserEmployeeKeys()
+    if (meKeys.length === 0) return
+    const match = employees.find(
+      (e) =>
+        meKeys.includes(e.mongoId.toLowerCase()) ||
+        meKeys.includes(e.employeeId.toLowerCase())
+    )
+    if (!match) return
+    setAssigneeMongoId((prev) => (prev ? prev : match.mongoId))
+    setAssigneeQuery((prev) => (prev ? prev : assigneeLabelFor(match)))
+  }, [employees])
+
+  const visibleEmployees =
+    isEmployee && myDepartment
+      ? employees.filter((e) => e.department && e.department.toLowerCase() === myDepartment.toLowerCase())
+      : employees
+
+  const filteredAssignees = visibleEmployees.filter((e) => {
+    const q = assigneeQuery.trim().toLowerCase()
+    if (!q) return true
+    return (
+      e.name.toLowerCase().includes(q) ||
+      e.employeeId.toLowerCase().includes(q) ||
+      e.department.toLowerCase().includes(q)
+    )
+  })
+
+  const filteredReviewers = visibleEmployees.filter((e) => {
+    const q = reviewerQuery.trim().toLowerCase()
+    if (!q) return true
+    return (
+      e.name.toLowerCase().includes(q) ||
+      e.employeeId.toLowerCase().includes(q) ||
+      e.department.toLowerCase().includes(q)
+    )
+  })
+
+  const parentTaskLabelFor = (t: ParentTaskOption) =>
+    `${t.taskCode ? `${t.taskCode} - ` : ''}${t.title} [${t.id}]${t.status ? ` (${t.status})` : ''}`
+
+  const filteredParentTasks = parentTasks.filter((t) => {
+    const q = parentTaskQuery.trim().toLowerCase()
+    if (!q) return true
+    return (
+      t.id.toLowerCase().includes(q) ||
+      t.title.toLowerCase().includes(q) ||
+      (t.taskCode || '').toLowerCase().includes(q) ||
+      (t.status || '').toLowerCase().includes(q)
+    )
+  })
+
+  const filteredDependencyTasks = parentTasks.filter((t) => {
+    if (parentTaskId && t.id === parentTaskId) return false
+    if (selectedDependencyTasks.some((s) => s.id === t.id)) return false
+    const q = dependencyTaskQuery.trim().toLowerCase()
+    if (!q) return true
+    return (
+      t.id.toLowerCase().includes(q) ||
+      t.title.toLowerCase().includes(q) ||
+      (t.taskCode || '').toLowerCase().includes(q) ||
+      (t.status || '').toLowerCase().includes(q)
+    )
+  })
+
+  const assignToMe = () => {
+    const meKeys = getCurrentUserEmployeeKeys()
+    if (meKeys.length === 0) {
+      jtsToast.error('Current user employee id not found. Please select assignee manually.')
+      return
+    }
+
+    const match =
+      visibleEmployees.find(
+        (e) => meKeys.includes(e.mongoId.toLowerCase()) || meKeys.includes(e.employeeId.toLowerCase())
+      ) ||
+      employees.find(
+        (e) => meKeys.includes(e.mongoId.toLowerCase()) || meKeys.includes(e.employeeId.toLowerCase())
+      )
+
+    if (!match) {
+      jtsToast.error('Could not map current user to employee list. Please select assignee manually.')
+      return
+    }
+
+    setAssigneeMongoId(match.mongoId)
+    setAssigneeQuery(assigneeLabelFor(match))
+    jtsToast.success('Assigned to you.')
+  }
 
   const submit = async () => {
-    if (!title.trim() || !assigneeId.trim()) {
+    if (!title.trim() || !assigneeMongoId.trim()) {
       jtsToast.error('Title and assignee are required.')
       return
     }
-    const deps = dependencyTaskIdsRaw
-      .split(/[\s,]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
+    if (!isMongoObjectId(assigneeMongoId)) {
+      jtsToast.error('Pick assignee from suggestions — JTS needs the employee record id (24-char), not the HR code alone.')
+      return
+    }
+    if (reviewerMongoId && !isMongoObjectId(reviewerMongoId)) {
+      jtsToast.error('Pick reviewer from suggestions — same 24-char employee id required.')
+      return
+    }
+    const selectedDeps = selectedDependencyTasks.map((t) => t.id)
+    const mergedDeps = Array.from(new Set([...selectedDeps])).filter((id) => id !== parentTaskId)
 
     setSaving(true)
     try {
@@ -60,17 +406,19 @@ export default function CreateTaskPage() {
         title: title.trim(),
         description: description.trim() || '—',
         priority,
-        assignedToEmployeeId: assigneeId.trim(),
+        assignedToEmployeeId: assigneeMongoId.trim(),
         dueAt: dueAt ? new Date(dueAt).toISOString() : undefined,
         estimatedHours: estimatedHours ? Number(estimatedHours) : undefined,
-        source: 'SELF',
+        // SELF source requires requester employee mapping in backend catalog.
+        // For manager/admin-created tasks use MANAGER source.
+        source: isEmployee ? 'SELF' : 'MANAGER',
         requiresApproval: false,
-        reviewerEmployeeId: reviewerId.trim() || undefined,
+        reviewerEmployeeId: reviewerMongoId.trim() || undefined,
         requiresReview: requiresReview || undefined,
         requiresEvidence: requiresEvidence || undefined,
         requiresTimer: requiresTimer || undefined,
         parentTaskId: parentTaskId.trim() || undefined,
-        dependencyTaskIds: deps.length > 0 ? deps : undefined,
+        dependencyTaskIds: mergedDeps.length > 0 ? mergedDeps : undefined,
       })
       jtsToast.success('Task created.')
       router.push(`/tasks/${t.id}${isEmployee ? '?view=employee' : ''}`)
@@ -85,9 +433,6 @@ export default function CreateTaskPage() {
     <Card>
       <CardHeader>
         <CardTitle>Create task</CardTitle>
-        <p className="text-sm text-muted-foreground font-normal">
-          Posts to <code className="text-xs">POST /jts/tasks</code>. Assignee must be a valid employee id in your tenant.
-        </p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
@@ -105,7 +450,7 @@ export default function CreateTaskPage() {
               id="prio"
               value={priority}
               onChange={(e) => setPriority(e.target.value as typeof priority)}
-              className="w-full mt-1 px-3 py-2 text-sm border rounded-md bg-background"
+              className="w-full mt-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
             >
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
@@ -114,51 +459,216 @@ export default function CreateTaskPage() {
             </select>
           </div>
           <div>
-            <Label htmlFor="due">Due (local)</Label>
-            <Input id="due" type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+            <Label htmlFor="due">DUE Date and Time</Label>
+            <Input
+              id="due"
+              type="datetime-local"
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              className="text-gray-900 dark:text-gray-100 [color-scheme:light] dark:[color-scheme:dark]"
+            />
           </div>
         </div>
         <div>
-          <Label htmlFor="assignee">Assigned to (employee id)</Label>
-          <Input id="assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} />
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="assignee">Assigned to</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={assignToMe}
+              disabled={loadingEmployees}
+            >
+              Assign to me
+            </Button>
+          </div>
+          <Input
+            id="assignee-search"
+            list="assignee-options"
+            value={assigneeQuery}
+            onChange={(e) => {
+              const value = e.target.value
+              setAssigneeQuery(value)
+              const matchByLabel = visibleEmployees.find((emp) => assigneeLabelFor(emp) === value)
+              if (matchByLabel) {
+                setAssigneeMongoId(matchByLabel.mongoId)
+                return
+              }
+              const byCode = visibleEmployees.find(
+                (emp) => emp.employeeId.toLowerCase() === value.trim().toLowerCase()
+              )
+              const byMongo = visibleEmployees.find(
+                (emp) => emp.mongoId.toLowerCase() === value.trim().toLowerCase()
+              )
+              setAssigneeMongoId(byCode?.mongoId || byMongo?.mongoId || '')
+            }}
+            placeholder={loadingEmployees ? 'Loading employees...' : 'Type and select assignee'}
+            className="mt-1"
+          />
+          <datalist id="assignee-options">
+            {filteredAssignees.slice(0, 100).map((emp) => (
+              <option key={emp.mongoId} value={assigneeLabelFor(emp)} />
+            ))}
+          </datalist>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {assigneeMongoId
+              ? 'Selected assignee.'
+              : 'Choose from suggestions to select employee.'}
+          </p>
         </div>
         <div>
-          <Label htmlFor="reviewer">Reviewer (optional)</Label>
-          <Input id="reviewer" value={reviewerId} onChange={(e) => setReviewerId(e.target.value)} />
+          <Label htmlFor="reviewer">Reviewer</Label>
+          <Input
+            id="reviewer-search"
+            list="reviewer-options"
+            value={reviewerQuery}
+            onChange={(e) => {
+              const value = e.target.value
+              setReviewerQuery(value)
+              const matchByLabel = visibleEmployees.find((emp) => assigneeLabelFor(emp) === value)
+              if (matchByLabel) {
+                setReviewerMongoId(matchByLabel.mongoId)
+                return
+              }
+              const byCode = visibleEmployees.find(
+                (emp) => emp.employeeId.toLowerCase() === value.trim().toLowerCase()
+              )
+              const byMongo = visibleEmployees.find(
+                (emp) => emp.mongoId.toLowerCase() === value.trim().toLowerCase()
+              )
+              setReviewerMongoId(byCode?.mongoId || byMongo?.mongoId || '')
+            }}
+            placeholder={loadingEmployees ? 'Loading employees...' : 'Type and select reviewer'}
+            className="mt-1"
+          />
+          <datalist id="reviewer-options">
+            {filteredReviewers.slice(0, 100).map((emp) => (
+              <option key={`rev-${emp.mongoId}`} value={assigneeLabelFor(emp)} />
+            ))}
+          </datalist>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {reviewerMongoId ? 'Selected reviewer.' : 'Select reviewer from suggestions.'}
+          </p>
         </div>
         <div>
-          <Label htmlFor="parent">Parent task id (optional)</Label>
+          <Label htmlFor="parent">Parent task id</Label>
           <Input
             id="parent"
-            value={parentTaskId}
-            onChange={(e) => setParentTaskId(e.target.value)}
-            placeholder="UUID of parent task"
+            list="parent-task-options"
+            value={parentTaskQuery}
+            onChange={(e) => {
+              const value = e.target.value
+              setParentTaskQuery(value)
+              const exactLabel = parentTasks.find((t) => parentTaskLabelFor(t) === value)
+              if (exactLabel) {
+                setParentTaskId(exactLabel.id)
+                return
+              }
+              const exactId = parentTasks.find((t) => t.id.toLowerCase() === value.trim().toLowerCase())
+              setParentTaskId(exactId ? exactId.id : '')
+            }}
+            placeholder={
+              loadingParentTasks
+                ? 'Loading parent tasks...'
+                : 'Type and select parent task'
+            }
           />
+          <datalist id="parent-task-options">
+            {filteredParentTasks.slice(0, 120).map((t) => (
+              <option key={t.id} value={parentTaskLabelFor(t)} />
+            ))}
+          </datalist>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {parentTaskId
+              ? `Selected parent task ID: ${parentTaskId}`
+              : 'Select a parent task from suggestions.'}
+          </p>
         </div>
         <div>
-          <Label htmlFor="deps">Dependency task ids (optional)</Label>
+          <Label htmlFor="deps">Dependency task ids</Label>
           <Input
-            id="deps"
-            value={dependencyTaskIdsRaw}
-            onChange={(e) => setDependencyTaskIdsRaw(e.target.value)}
-            placeholder="Comma or space separated task UUIDs"
+            id="deps-search"
+            list="dependency-task-options"
+            value={dependencyTaskQuery}
+            onChange={(e) => {
+              const value = e.target.value
+              setDependencyTaskQuery(value)
+              const exactLabel = parentTasks.find((t) => parentTaskLabelFor(t) === value)
+              if (exactLabel && !selectedDependencyTasks.some((s) => s.id === exactLabel.id)) {
+                setSelectedDependencyTasks((prev) => [...prev, exactLabel])
+                setDependencyTaskQuery('')
+              }
+            }}
+            placeholder={loadingParentTasks ? 'Loading tasks...' : 'Type and select dependency task'}
+            className="mt-1 mb-2"
           />
+          <datalist id="dependency-task-options">
+            {filteredDependencyTasks.slice(0, 120).map((t) => (
+              <option key={`dep-${t.id}`} value={parentTaskLabelFor(t)} />
+            ))}
+          </datalist>
+          {selectedDependencyTasks.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {selectedDependencyTasks.map((t) => (
+                <span
+                  key={`chip-${t.id}`}
+                  className="inline-flex items-center gap-1 rounded-full bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 px-2 py-1 text-xs"
+                >
+                  {t.taskCode || t.id}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedDependencyTasks((prev) => prev.filter((x) => x.id !== t.id))
+                    }
+                    className="ml-1"
+                  >
+                    x
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <p className="mt-1 text-xs text-muted-foreground">
+            Select one or more dependency tasks from suggestions.
+          </p>
         </div>
         <div>
-          <Label htmlFor="est">Estimated hours (optional)</Label>
-          <Input id="est" type="number" min={0} step={0.25} value={estimatedHours} onChange={(e) => setEstimatedHours(e.target.value)} />
+          <Label htmlFor="est">Estimated hours to complete the task</Label>
+          <Input
+            id="est"
+            type="text"
+            inputMode="decimal"
+            placeholder="e.g. 2 or 1.5"
+            value={estimatedHours}
+            onChange={(e) => setEstimatedHours(e.target.value)}
+          />
         </div>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={requiresReview} onChange={(e) => setRequiresReview(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={requiresReview}
+              onChange={(e) => setRequiresReview(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400"
+            />
             Requires review
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={requiresEvidence} onChange={(e) => setRequiresEvidence(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={requiresEvidence}
+              onChange={(e) => setRequiresEvidence(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400"
+            />
             Requires evidence
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={requiresTimer} onChange={(e) => setRequiresTimer(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={requiresTimer}
+              onChange={(e) => setRequiresTimer(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400"
+            />
             Requires timer
           </label>
         </div>
@@ -180,7 +690,7 @@ export default function CreateTaskPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 md:p-6">
         <div className="max-w-2xl mx-auto space-y-6">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="sm" onClick={() => handleBackToShell('hrms_referrer')}>
+            <Button variant="outline" size="sm" onClick={() => handleBackToShell()}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Button>

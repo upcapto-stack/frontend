@@ -10,10 +10,8 @@
  */
 export function resolveJtsBaseUrl(raw: string | undefined | null): string {
   const trimmedInput = (raw && raw.trim()) || ''
-  const isProd =
-    typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'production'
-  /** In production, empty URL means caller should use HRMS proxy — never default to localhost. */
-  const fallback = isProd ? '' : 'http://localhost:3018/api'
+  /** Empty fallback lets caller decide same-origin proxy (`/api`) in browser. */
+  const fallback = ''
   const s = trimmedInput || fallback
   const trimmed = s.replace(/\/+$/, '')
   // Avoid .../jts/jts/... when env is mistakenly set to .../jts

@@ -379,6 +379,7 @@ export default function TenantAdminDashboard() {
     // HRMS routes (Port 3002)
     if (path.startsWith('/hr') || path.startsWith('/attendance') || path.startsWith('/leaves') || 
         path.startsWith('/employees') || path.startsWith('/payroll') || path.startsWith('/benefits') ||
+        path.startsWith('/tasks') || path.startsWith('/my-workday') || path.startsWith('/workforce') || path.startsWith('/sla') ||
         path.startsWith('/performance') || path.startsWith('/training') || path.startsWith('/recruitment') ||
         path.startsWith('/compliance') || path.startsWith('/roster') || path.startsWith('/stores') ||
         path.startsWith('/transfers') || path.startsWith('/fnf') || path.startsWith('/statutory') ||
@@ -450,7 +451,7 @@ export default function TenantAdminDashboard() {
         path.startsWith('/customers') || path.startsWith('/contacts') || path.startsWith('/leads') ||
         path.startsWith('/appointments') || path.startsWith('/campaigns') || path.startsWith('/loyalty') ||
         path.startsWith('/wallet') || path.startsWith('/family') || path.startsWith('/communications') ||
-        path.startsWith('/tasks') || path.startsWith('/notes') || path.startsWith('/opportunities') ||
+        path.startsWith('/notes') || path.startsWith('/opportunities') ||
         path.startsWith('/pipeline') || path.startsWith('/reports') || path.startsWith('/analytics') ||
         path.startsWith('/automation') || path.startsWith('/calendar') || path.startsWith('/segments') ||
         path.startsWith('/scoring') || path.startsWith('/engagement') || path.startsWith('/conversion') ||
@@ -497,7 +498,7 @@ export default function TenantAdminDashboard() {
       let targetPath = route
       
       // Check if it's a microservice URL
-      if (microserviceUrl.includes('/hr') || microserviceUrl.includes('hrms') || route.startsWith('/hr') || route.startsWith('/attendance') || route.startsWith('/leaves') || route.startsWith('/employees') || route.startsWith('/payroll')) {
+      if (microserviceUrl.includes('/hr') || microserviceUrl.includes('hrms') || route.startsWith('/hr') || route.startsWith('/attendance') || route.startsWith('/leaves') || route.startsWith('/employees') || route.startsWith('/payroll') || route.startsWith('/tasks') || route.startsWith('/my-workday') || route.startsWith('/workforce') || route.startsWith('/sla')) {
         targetModule = 'hrms'
         targetPath = route.startsWith('/hr') ? route.substring(3) : route
       } else if (microserviceUrl.includes('admin') || route.startsWith('/admin') || route.startsWith('/settings') || route.startsWith('/security') || route.startsWith('/system') || route.startsWith('/tenant') || route.startsWith('/super-admin')) {
