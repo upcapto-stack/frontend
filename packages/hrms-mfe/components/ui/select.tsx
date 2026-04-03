@@ -112,7 +112,7 @@ function safeSelectChild(children: React.ReactNode): React.ReactNode {
   if (typeof children === 'string' || typeof children === 'number') return children
   if (React.isValidElement(children)) return children
   if (typeof children === 'object' && !Array.isArray(children)) {
-    const o = children as Record<string, unknown>
+    const o = children as unknown as Record<string, unknown>
     return String(o.name ?? o.code ?? o.id ?? o._id ?? o.label ?? '')
   }
   return children

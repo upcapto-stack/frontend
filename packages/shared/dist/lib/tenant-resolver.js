@@ -86,10 +86,15 @@ export function resolveTenantFromToken(token, options = {}) {
     }
     // Extract user info
     const userId = payload.sub || payload.userId || payload.id;
-    const userEmail = payload.email;
+    const userEmailRaw = payload.email ||
+        payload.preferred_username ||
+        payload.username ||
+        payload.upn ||
+        payload.unique_name;
+    const userEmail = typeof userEmailRaw === 'string' ? userEmailRaw : '';
     const userRole = payload.role;
-    if (!userId || !userEmail) {
-        throw new TenantResolverError(TenantResolutionError.INVALID_PAYLOAD, 'Token missing required claims (userId, email)');
+    if (!userId) {
+        throw new TenantResolverError(TenantResolutionError.INVALID_PAYLOAD, 'Token missing required user id claim');
     }
     // Determine if user is super-admin
     const isSuperAdmin = isSuperAdminRole(userRole);
@@ -101,6 +106,9 @@ export function resolveTenantFromToken(token, options = {}) {
         payload.organization_id ||
         payload.companyId ||
         payload.company_id;
+    if (!userEmail && !isSuperAdmin && !tenantId) {
+        throw new TenantResolverError(TenantResolutionError.INVALID_PAYLOAD, 'Token missing email (or tenant) claims needed to resolve context');
+    }
     // CRITICAL: Non-super-admin MUST have tenantId
     if (!isSuperAdmin && !tenantId) {
         throw new TenantResolverError(TenantResolutionError.MISSING_TENANT_CLAIM, 'Token missing tenantId claim. Backend must include tenantId in JWT for tenant users.');

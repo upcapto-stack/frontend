@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
+import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function PayrollRedirect() {
   const [error, setError] = useState<string | null>(null)

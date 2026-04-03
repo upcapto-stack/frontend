@@ -88,6 +88,60 @@ const roleRoutes = {
   ]
 }
 
+type RoleRoutesKey = keyof typeof roleRoutes
+
+/**
+ * Map backend/JWT role strings to a key that exists on roleRoutes (for ACL).
+ * Unknown values → null (caller defaults to employee).
+ */
+function mapJwtRoleToAclRole(raw: unknown): RoleRoutesKey | null {
+  if (raw == null) return null
+  let r = String(raw).toLowerCase().replace(/[_\s]/g, '-').trim()
+  if (!r) return null
+  if (r === 'module-owner' || r === 'module_owner' || r === 'moc' || r === 'moduleowner') return 'moc'
+  if (r === 'superadmin' || r === 'super_admin') return 'superadmin'
+  if (r === 'tenantadmin' || r === 'tenant_admin') return 'tenant-admin'
+  if (r === 'hr' || r.startsWith('hr-')) return 'hr'
+  if (r in roleRoutes) return r as RoleRoutesKey
+  return null
+}
+
+/** Profile API sometimes returns role as a populated ref id (24-char hex) instead of slug. */
+function isMongoObjectIdString(s: string): boolean {
+  return /^[a-f0-9]{24}$/i.test(s.trim())
+}
+
+/** Normalize profile user.role (string | {name} | string[]). */
+function normalizeUserRoleField(user: Record<string, unknown> | null | undefined): void {
+  if (!user) return
+  const roleVal = user.role
+  if (roleVal == null) return
+  if (typeof roleVal === 'string') return
+  if (Array.isArray(roleVal) && roleVal.length > 0) {
+    user.role = String(roleVal[0])
+    return
+  }
+  if (typeof roleVal === 'object' && roleVal !== null) {
+    const o = roleVal as Record<string, unknown>
+    user.role = String(o.name ?? o.role ?? o.key ?? o.id ?? 'employee')
+  }
+}
+
+/** Pick user object from /auth/profile JSON (handles nested shapes). */
+function pickUserFromProfileResponse(result: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+  if (!result || typeof result !== 'object') return null
+  const d = result.data as Record<string, unknown> | undefined
+  if (d && typeof d === 'object') {
+    const u = d.user as Record<string, unknown> | undefined
+    if (u && typeof u === 'object') return u
+    if (typeof d.role === 'string' || d.email || d.id) return d
+  }
+  const u = result.user as Record<string, unknown> | undefined
+  if (u && typeof u === 'object') return u
+  if (typeof result.role === 'string' || result.email || result.id) return result as Record<string, unknown>
+  return null
+}
+
 // Public routes that don't require authentication
 const publicRoutes = [
   '/',
@@ -157,6 +211,17 @@ async function validateJWTToken(token: string): Promise<any> {
 
     // Use SINGLE endpoint only - /auth/profile
     const authEndpoint = `${apiWithApiPrefix}/auth/profile`
+
+    const jwtPayload = decodeJWT(token)
+    const rawTenant =
+      jwtPayload && typeof jwtPayload === 'object'
+        ? (jwtPayload as Record<string, unknown>).tenantId ||
+          (jwtPayload as Record<string, unknown>).tenant_id ||
+          (jwtPayload as Record<string, unknown>).organizationId ||
+          (jwtPayload as Record<string, unknown>).companyId
+        : null
+    const tenantHeader =
+      typeof rawTenant === 'string' && rawTenant.trim() ? rawTenant.trim() : ''
     
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 5000)
@@ -168,14 +233,17 @@ async function validateJWTToken(token: string): Promise<any> {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
+          ...(tenantHeader ? { 'X-Tenant-Id': tenantHeader } : {}),
         },
         signal: controller.signal,
       })
       
       if (response.ok) {
         clearTimeout(timeoutId)
-        const result = await response.json()
-        return result.data || result.user || result || null
+        const result = (await response.json()) as Record<string, unknown>
+        const picked = pickUserFromProfileResponse(result)
+        if (picked) return picked
+        return (result.data || result.user || result) as Record<string, unknown> | null
       }
       
       clearTimeout(timeoutId)
@@ -236,20 +304,51 @@ export async function middleware(request: NextRequest) {
   
   // Validate token with backend
   try {
-    let user = await validateJWTToken(accessToken)
+    let user = (await validateJWTToken(accessToken)) as Record<string, unknown> | null
+    if (user) {
+      normalizeUserRoleField(user)
+      if (user.role != null) {
+        const roleStr = String(user.role).trim()
+        if (isMongoObjectIdString(roleStr)) {
+          const payload = decodeJWT(accessToken)
+          const jwtRole =
+            payload && typeof payload === 'object'
+              ? (payload as Record<string, unknown>).role ||
+                (payload as Record<string, unknown>).userRole ||
+                (payload as Record<string, unknown>).user_role
+              : undefined
+          const mappedFromJwt = mapJwtRoleToAclRole(jwtRole)
+          user.role = mappedFromJwt || 'employee'
+          console.log(
+            '[Middleware] Profile role is ObjectId; ACL from JWT:',
+            user.role
+          )
+        } else {
+          const mappedFromProfile = mapJwtRoleToAclRole(user.role)
+          if (mappedFromProfile) user.role = mappedFromProfile
+        }
+      }
+    }
     
-    // If backend /auth/profile failed (e.g. 403 for employee), use JWT payload so login still works.
-    // SECURITY: Only grant employee (least privilege) when profile failed – never trust payload.role
-    // for higher roles, to prevent forged JWT from escalating to admin/hr.
+    // If backend /auth/profile failed, build user from JWT. Map role only to known roleRoutes keys
+    // so login redirect (e.g. /tenant-admin for admin) matches ACL; unknown JWT roles → employee.
     if (!user) {
       const payload = decodeJWT(accessToken)
       if (payload && typeof payload === 'object' && (payload.userId || payload.sub || payload.email)) {
+        const mapped = mapJwtRoleToAclRole(
+          payload.role || payload.userRole || payload.user_role
+        )
+        const role = mapped || 'employee'
         user = {
           id: payload.userId || payload.sub || payload.user_id,
           email: payload.email || payload.emailOrEmployeeId,
-          role: 'employee', // always least privilege when profile failed; never use payload.role here
+          role,
         }
-        console.log('🔍 [Middleware] Using user from JWT (backend profile failed), role set to employee only')
+        console.log(
+          '🔍 [Middleware] Profile unavailable — ACL role from JWT (mapped):',
+          role,
+          mapped ? '' : '(unmapped → employee)'
+        )
       }
     }
     
@@ -270,7 +369,7 @@ export async function middleware(request: NextRequest) {
         payload.isFirstLogin
       )
       if (jwtMustChange) {
-        (user as Record<string, unknown>).mustChangePassword = true
+        (user as Record<string, unknown>).mustChangePassword = true;
         (user as Record<string, unknown>).passwordTemporary = true
       }
       // CRITICAL: If backend /auth/profile didn't return role (or returned 403), use role from JWT so employee doesn't get "Access denied"
@@ -316,9 +415,13 @@ export async function middleware(request: NextRequest) {
     
     // Check role-based access
     // Normalize role name to handle different formats (super-admin, superadmin, SUPER_ADMIN, etc.)
-    let normalizedRole = user.role?.toLowerCase().replace(/[_\s]/g, '-') || ''
-    let allowedRoutes = roleRoutes[normalizedRole as keyof typeof roleRoutes] || 
-                        roleRoutes[user.role as keyof typeof roleRoutes] || []
+    const userRec = user as Record<string, unknown>
+    const roleRaw = String(userRec.role ?? '')
+    let normalizedRole = roleRaw.toLowerCase().replace(/[_\s]/g, '-') || ''
+    let allowedRoutes =
+      roleRoutes[normalizedRole as keyof typeof roleRoutes] ||
+      roleRoutes[roleRaw as keyof typeof roleRoutes] ||
+      []
 
     // If profile returned a role not in our map (e.g. "user", "staff"), use JWT role and map to employee
     if (allowedRoutes.length === 0 && payload && typeof payload === 'object') {
@@ -332,13 +435,15 @@ export async function middleware(request: NextRequest) {
       }
     }
 
+    const roleEffective = String(userRec.role ?? '')
+
     if (allowedRoutes.length === 0) {
-      console.warn(`❌ No routes defined for role: "${user.role}" (normalized: "${normalizedRole}")`)
+      console.warn(`❌ No routes defined for role: "${roleEffective}" (normalized: "${normalizedRole}")`)
       console.warn(`Available roles:`, Object.keys(roleRoutes))
       return NextResponse.redirect(new URL('/access-denied', request.url))
     }
     
-    console.log(`🔍 [Middleware] User role: "${user.role}" → Normalized: "${normalizedRole}"`)
+    console.log(`🔍 [Middleware] User role: "${roleEffective}" → Normalized: "${normalizedRole}"`)
     
     console.log(`✅ [Middleware] Role "${normalizedRole}" has ${allowedRoutes.length} allowed routes`)
     
@@ -360,21 +465,21 @@ export async function middleware(request: NextRequest) {
       )
       if (hasMicrofrontendAccess) {
         const response = NextResponse.next()
-        response.headers.set('x-user-role', user.role || '')
+        response.headers.set('x-user-role', String(userRec.role ?? ''))
         return response
       }
     }
     
     if (!hasAccess) {
-      console.warn(`Access denied for role ${user.role} to path ${pathname}`)
+      console.warn(`Access denied for role ${roleEffective} to path ${pathname}`)
       return NextResponse.redirect(new URL('/access-denied', request.url))
     }
     
     // Add user info to headers
     const response = NextResponse.next()
-    response.headers.set('x-user-id', user.id || '')
-    response.headers.set('x-user-role', user.role || '')
-    response.headers.set('x-user-email', user.email || '')
+    response.headers.set('x-user-id', String(userRec.id ?? ''))
+    response.headers.set('x-user-role', String(userRec.role ?? ''))
+    response.headers.set('x-user-email', String(userRec.email ?? ''))
     
     return response
   } catch (error) {

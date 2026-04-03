@@ -118,6 +118,8 @@ const nextConfig = {
   // Performance optimizations
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons', 'date-fns', 'recharts'],
+    // Avoid flaky PageNotFoundError / ENOINT on API routes during parallel static generation
+    staticGenerationMaxConcurrency: 1,
     // Fix for clientReferenceManifest issues in Next.js 15
     serverActions: {
       bodySizeLimit: '2mb',

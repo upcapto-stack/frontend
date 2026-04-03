@@ -666,20 +666,20 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                           menuItem: item.label,
                         },
                       }
-                    ).catch(error => {
+                    ).catch((error: unknown) => {
                       console.error('❌ [Sidebar] Navigation SDK failed, falling back:', error)
                       // Fallback to direct navigation
-                      window.location.href = item.href
+                      window.location.href = item.href ?? '/'
                     })
-                  } catch (error) {
+                  } catch (error: unknown) {
                     console.error('❌ [Sidebar] Navigation setup failed, falling back:', error)
                     // Fallback to direct navigation
-                    window.location.href = item.href
+                    window.location.href = item.href ?? '/'
                   }
                 }
               } else {
                 // Navigate within shell
-                router.push(item.href)
+                router.push(item.href ?? '/')
               }
               onClose()
             }

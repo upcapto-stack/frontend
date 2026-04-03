@@ -80,7 +80,7 @@ import {
   Music,
   Play,
   Pause,
-  Stop,
+  CircleStop as Stop,
   SkipBack,
   SkipForward,
   Repeat,
@@ -93,10 +93,19 @@ import {
 export default function SendNotification() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
-  const [notification, setNotification] = useState({
+  const [notification, setNotification] = useState<{
+    type: string
+    recipientType: string
+    recipients: string[]
+    customRecipients: string
+    subject: string
+    message: string
+    template: string
+    priority: string
+  }>({
     type: 'email',
     recipientType: 'all',
-    recipients: [],
+    recipients: [] as string[],
     customRecipients: '',
     subject: '',
     message: '',

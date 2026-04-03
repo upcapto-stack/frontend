@@ -71,7 +71,7 @@ export default function StatutoryDeductionsPage() {
       const response = await apiClient.get('/api/hr/statutory/deductions', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const data = result.data.deductions || []

@@ -42,7 +42,7 @@ interface TimelineEvent {
 export default function SalesOrderDetailsPage() {
   const router = useRouter()
   const params = useParams()
-  const orderId = params.id as string
+  const orderId = params?.id != null ? String(params.id) : ''
 
   const [order] = useState({
     id: orderId,

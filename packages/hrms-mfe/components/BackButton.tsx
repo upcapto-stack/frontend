@@ -25,7 +25,8 @@ interface BackButtonProps {
   label?: string
   className?: string
   variant?: 'default' | 'outline' | 'ghost'
-  size?: 'sm' | 'md' | 'lg'
+  /** `md` maps to the Button `default` size (Button has no `md`). */
+  size?: 'sm' | 'md' | 'lg' | 'default' | 'icon'
   showIcon?: boolean
 }
 
@@ -38,7 +39,15 @@ export default function BackButton({
   showIcon = true
 }: BackButtonProps) {
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = usePathname() ?? ''
+  const buttonSize: 'default' | 'sm' | 'lg' | 'icon' =
+    size === 'md' || size === 'default'
+      ? 'default'
+      : size === 'lg'
+        ? 'lg'
+        : size === 'icon'
+          ? 'icon'
+          : 'sm'
 
   // If href is provided, use Link component
   if (href) {
@@ -46,7 +55,7 @@ export default function BackButton({
       <Link href={href}>
         <Button 
           variant={variant} 
-          size={size}
+          size={buttonSize}
           className={`flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-200 ${className}`}
         >
           {showIcon && <ArrowLeft className="w-4 h-4" />}
@@ -78,7 +87,7 @@ export default function BackButton({
   return (
     <Button 
       variant={variant} 
-      size={size}
+      size={buttonSize}
       onClick={handleBack}
       className={`flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-200 ${className}`}
     >

@@ -214,7 +214,7 @@ class APIHealthChecker {
           return {
             service: api.name,
             url: api.url,
-            status: response.ok ? 'healthy' : 'unhealthy',
+            status: (response.ok ? 'healthy' : 'unhealthy') as 'healthy' | 'unhealthy',
             responseTime,
             error: response.ok ? undefined : `HTTP ${response.status}`,
             lastChecked: new Date().toISOString()
@@ -232,17 +232,20 @@ class APIHealthChecker {
       })
     )
 
-    return results.map((result, index) => {
+    return results.map((result, index): APIStatus => {
       if (result.status === 'fulfilled') {
-        return result.value
-      } else {
+        const v = result.value
         return {
-          service: backendAPIs[index].name,
-          url: backendAPIs[index].url,
-          status: 'unhealthy',
-          error: result.reason?.message || 'Unknown error',
-          lastChecked: new Date().toISOString()
+          ...v,
+          status: v.status as APIStatus['status'],
         }
+      }
+      return {
+        service: backendAPIs[index].name,
+        url: backendAPIs[index].url,
+        status: 'unhealthy',
+        error: result.reason?.message || 'Unknown error',
+        lastChecked: new Date().toISOString(),
       }
     })
   }
@@ -283,9 +286,8 @@ export async function runHealthCheck(): Promise<void> {
     const backendResults = await checkBackendAPIs()
     backendResults.forEach(api => {
       const statusIcon = api.status === 'healthy' ? '✅' : '❌'
+      void statusIcon
       })
-    
-    return result
   } catch (error) {
     console.error('❌ Health check failed:', error)
     throw error

@@ -25,7 +25,7 @@ import Link from 'next/link'
 export default function DepartmentDetailPage() {
   const router = useRouter()
   const params = useParams()
-  const deptId = params.id as string
+  const deptId = (params?.id ?? '') as string
   const [department, setDepartment] = useState<any>(null)
   const [loading, setLoading] = useState(true)
 

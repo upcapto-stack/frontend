@@ -115,8 +115,8 @@ export default function AssetRegisterReportsPage() {
   const handleShareReport = () => {
     }
 
-  const getReportColor = (color) => {
-    const colors = {
+  const getReportColor = (color: string) => {
+    const colors: Record<string, string> = {
       blue: 'bg-blue-100 text-blue-800 border-blue-200',
       green: 'bg-green-100 text-green-800 border-green-200',
       purple: 'bg-purple-100 text-purple-800 border-purple-200',
@@ -126,7 +126,7 @@ export default function AssetRegisterReportsPage() {
       pink: 'bg-pink-100 text-pink-800 border-pink-200',
       teal: 'bg-teal-100 text-teal-800 border-teal-200'
     }
-    return colors[color] || colors.blue
+    return colors[color] ?? colors.blue
   }
 
   return (

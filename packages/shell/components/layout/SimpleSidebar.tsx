@@ -712,7 +712,10 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
 
   // Filter menu items based on user role - only show items user has access to
   // Use isMounted to prevent hydration mismatch (user comes from localStorage)
-  const filteredMenuItems = filterMenuItems(menuItems, user?.role || null)
+  const filteredMenuItems = filterMenuItems(
+    menuItems as unknown as Parameters<typeof filterMenuItems>[0],
+    user?.role || null
+  ) as typeof menuItems
 
   return (
     <>
@@ -760,12 +763,12 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
           ) : (
             filteredMenuItems.map((item) => {
             const IconComponent = item.icon
-            const isItemActive = isActive(item.path)
+            const isItemActive = isActive(item.path ?? '')
             const hasChildren = item.items && item.items.length > 0
             const isExpanded = expandedSections.includes(item.id)
             
             // Check if any child item is active
-            const hasActiveChild = hasChildren && item.items?.some(subItem => isActive(subItem.path))
+            const hasActiveChild = hasChildren && item.items?.some((subItem) => isActive(subItem.path ?? ''))
             const isSectionActive = isItemActive || hasActiveChild
             
             return (
@@ -775,7 +778,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
                     if (hasChildren) {
                       toggleSection(item.id)
                     } else {
-                      handleNavigation(item.path, e)
+                      handleNavigation(item.path ?? '', e)
                     }
                   }}
                   className={cn(

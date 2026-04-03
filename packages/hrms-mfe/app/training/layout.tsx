@@ -28,7 +28,7 @@ function TrainerLayoutContent({
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const { user } = useAuth()
 
   // Check if employee view (uses Zustand store)

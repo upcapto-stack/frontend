@@ -580,6 +580,3 @@ class AuthService {
 
 // Export singleton instance
 export const authService = new AuthService()
-
-// Export types
-export type { User, AuthResponse, LoginCredentials }

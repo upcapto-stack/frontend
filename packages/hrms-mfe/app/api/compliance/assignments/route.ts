@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
     const searchParams = request.nextUrl.searchParams
     const policyId = searchParams.get('policyId')
     const employeeId = searchParams.get('employeeId')
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
     const body = await request.json()
 
     const possibleEndpoints = [

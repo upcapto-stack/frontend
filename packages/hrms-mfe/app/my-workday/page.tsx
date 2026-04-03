@@ -28,6 +28,9 @@ import {
   Briefcase
 } from 'lucide-react'
 import { jtsClient } from '@/lib/api/jts-client'
+import { getCurrentEmployeeId, getCurrentEmployeeIdStrict, getUserRole } from '@/lib/auth-helpers'
+import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { WorkdayOversightPanel } from './WorkdayOversightPanel'
 
 interface RosterEntry {
   id: string
@@ -76,10 +79,7 @@ interface Task {
   dueDate?: string
 }
 
-// Import auth helpers (replaces localStorage reads)
-import { getCurrentEmployeeId } from '@/lib/auth-helpers'
-
-export default function MyWorkdayPage() {
+function EmployeeSelfWorkdayPanel() {
   const [activeTab, setActiveTab] = useState<'overview' | 'roster' | 'attendance' | 'timing' | 'tasks'>('overview')
   const [loading, setLoading] = useState(true)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
@@ -105,7 +105,7 @@ export default function MyWorkdayPage() {
   const [locationError, setLocationError] = useState<string | null>(null)
 
   useEffect(() => {
-    const empId = getCurrentEmployeeId()
+    const empId = getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()
     setEmployeeId(empId)
     if (empId) {
       fetchAllData(empId)
@@ -463,7 +463,6 @@ export default function MyWorkdayPage() {
       : !!(todayAttendance?.checkIn && !todayAttendance?.checkOut)
 
   return (
-    <AppLayout>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -925,6 +924,77 @@ export default function MyWorkdayPage() {
           </TabsContent>
         </Tabs>
       </div>
+  )
+}
+
+export default function MyWorkdayPage() {
+  const [mounted, setMounted] = useState(false)
+  const [tier, setTier] = useState<NavTier>('employee')
+  const [leadTab, setLeadTab] = useState<'self' | 'team'>('self')
+
+  useEffect(() => {
+    setMounted(true)
+    setTier(getNavTier(getUserRole()))
+  }, [])
+
+  if (!mounted) {
+    return (
+      <AppLayout>
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
+        </div>
+      </AppLayout>
+    )
+  }
+
+  if (tier === 'admin') {
+    return (
+      <AppLayout>
+        <WorkdayOversightPanel
+          scope="tenant"
+          title="Workday oversight"
+          description="Roster and attendance for every staff member. Pick a date to review the full organization."
+        />
+      </AppLayout>
+    )
+  }
+
+  if (tier === 'manager' || tier === 'hr') {
+    return (
+      <AppLayout>
+        <div className="space-y-6">
+          <Tabs value={leadTab} onValueChange={(v) => setLeadTab(v as 'self' | 'team')}>
+            <TabsList className="grid w-full max-w-lg grid-cols-2 h-auto p-1">
+              <TabsTrigger value="self" className="py-2">
+                My workday
+              </TabsTrigger>
+              <TabsTrigger value="team" className="py-2">
+                {tier === 'hr' ? 'Organization' : 'Team workday'}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="self" className="mt-6">
+              <EmployeeSelfWorkdayPanel />
+            </TabsContent>
+            <TabsContent value="team" className="mt-6">
+              <WorkdayOversightPanel
+                scope={tier === 'hr' ? 'tenant' : 'team'}
+                title={tier === 'hr' ? 'Organization workday' : 'Team workday'}
+                description={
+                  tier === 'hr'
+                    ? 'All employees: shift roster and attendance for the selected date.'
+                    : 'Your direct reports: shift roster and attendance for the selected date.'
+                }
+              />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </AppLayout>
+    )
+  }
+
+  return (
+    <AppLayout>
+      <EmployeeSelfWorkdayPanel />
     </AppLayout>
   )
 }

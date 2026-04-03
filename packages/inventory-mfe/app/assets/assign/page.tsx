@@ -95,7 +95,7 @@ export default function AssetAssignPage() {
   }
 
   const handleInputChange = (field: string, value: any) => {
-    setFormData(prev => ({
+    setFormData((prev: Partial<AssetIssue>) => ({
       ...prev,
       [field]: value
     }))
@@ -196,7 +196,7 @@ export default function AssetAssignPage() {
               <option value="">Select Asset</option>
               {(assets || []).map((asset) => (
                 <option key={asset.id} value={asset.id}>
-                  {asset.name} ({asset.assetId}) - {asset.category}
+                  {asset.name} ({asset.id}) - {asset.category}
                 </option>
               ))}
             </select>
@@ -215,7 +215,7 @@ export default function AssetAssignPage() {
                 </div>
                 <div>
                   <span className="font-medium text-gray-700 dark:text-gray-300">Asset ID:</span>
-                  <span className="ml-2 text-gray-600 dark:text-gray-400">{selectedAsset.assetId}</span>
+                  <span className="ml-2 text-gray-600 dark:text-gray-400">{selectedAsset.id}</span>
                 </div>
                 <div>
                   <span className="font-medium text-gray-700 dark:text-gray-300">Category:</span>

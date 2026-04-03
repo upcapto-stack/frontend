@@ -71,30 +71,38 @@ export default function SalesProductsPage() {
       if (response.ok) {
         const data = await response.json()
         // Map inventory items to sales products with mock sales metrics
-        const mappedProducts: Product[] = Array.isArray(data) ? data.map((item: { id?: string; sku?: string; name?: string; category?: string | string[]; brand?: string; price?: number; cost?: number; stock?: number; status?: string }) => ({
+        const mappedProducts: Product[] = Array.isArray(data) ? data.map((item: { id?: string; sku?: string; name?: string; category?: string | string[]; brand?: string; price?: number; cost?: number; stock?: number; status?: string }) => {
+          const categoryStr = Array.isArray(item.category)
+            ? (item.category[0] ?? 'Uncategorized')
+            : (item.category ?? 'Uncategorized')
+          const unit = item.price ?? 0
+          return {
           id: item.id || item.sku || `prod-${Math.random()}`,
           name: item.name || 'Unknown Product',
           sku: item.sku || 'N/A',
-          category: item.category?.[0] || item.category || 'Uncategorized',
+          category: categoryStr,
           brand: item.brand || 'Unknown',
-          price: item.unitPrice || 0,
-          cost: item.costPrice || 0,
-          stock: item.currentStock || 0,
+          price: unit,
+          cost: item.cost ?? 0,
+          stock: item.stock ?? 0,
           status: item.status === 'active' ? 'in-stock' : item.stock === 0 ? 'out-of-stock' : 'low-stock',
-          // Mock sales metrics (in real app, these would come from sales API)
           salesCount: Math.floor(Math.random() * 500) + 10,
-          revenue: (item.unitPrice || 0) * (Math.floor(Math.random() * 500) + 10),
+          revenue: unit * (Math.floor(Math.random() * 500) + 10),
           lastSold: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toLocaleDateString()
-        })) : []
+        }}) : []
         
         setProducts(mappedProducts)
         
         // Calculate statistics
         const activeCount = mappedProducts.filter(p => p.status === 'in-stock').length
         const totalRevenue = mappedProducts.reduce((sum, p) => sum + (p.revenue || 0), 0)
-        const topSellerProduct = mappedProducts.reduce((max, p) => 
-          (p.salesCount || 0) > (max.salesCount || 0) ? p : max, mappedProducts[0] || { name: 'N/A' }
-        )
+        const topSellerProduct =
+          mappedProducts.length > 0
+            ? mappedProducts.reduce(
+                (max, p) => ((p.salesCount || 0) > (max.salesCount || 0) ? p : max),
+                mappedProducts[0]
+              )
+            : ({ name: 'N/A', salesCount: 0 } as Pick<Product, 'name' | 'salesCount'>)
         
         setStats({
           totalProducts: mappedProducts.length,

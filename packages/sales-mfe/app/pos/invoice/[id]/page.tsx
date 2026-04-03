@@ -46,14 +46,22 @@ export default function InvoicePage() {
   const {
     invoiceId,
     customer,
-    cart,
-    payments,
-    subtotal,
-    discount,
-    tax,
-    grandTotal,
-    timestamp,
+    cart: cartRaw,
+    payments: paymentsRaw,
+    subtotal: subtotalRaw,
+    discount: discountRaw,
+    tax: taxRaw,
+    grandTotal: grandTotalRaw,
+    timestamp: timestampRaw,
   } = invoiceData
+
+  const cart = cartRaw ?? []
+  const payments = paymentsRaw ?? []
+  const subtotal = subtotalRaw ?? 0
+  const discount = discountRaw ?? 0
+  const tax = taxRaw ?? 0
+  const grandTotal = grandTotalRaw ?? 0
+  const timestamp = timestampRaw ?? new Date().toISOString()
 
   const invoiceDate = new Date(timestamp)
   const invoiceTime = invoiceDate.toLocaleTimeString('en-IN', {
@@ -68,8 +76,8 @@ export default function InvoicePage() {
   })
 
   // Calculate CGST and SGST (9% each)
-  const cgst = tax / 2
-  const sgst = tax / 2
+  const cgst = (tax ?? 0) / 2
+  const sgst = (tax ?? 0) / 2
 
   // Generate mock IRN and Ack No
   const irn = '1234567890ABCDEF'
@@ -90,7 +98,7 @@ export default function InvoicePage() {
 
   const handleWhatsApp = () => {
     if (customer?.phone) {
-      const message = `Your invoice ${invoiceId} for ₹${grandTotal.toFixed(0)} is ready.`
+      const message = `Your invoice ${invoiceId} for ₹${(grandTotal ?? 0).toFixed(0)} is ready.`
       const whatsappUrl = `https://wa.me/${customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`
       window.open(whatsappUrl, '_blank')
     } else {
@@ -184,7 +192,10 @@ export default function InvoicePage() {
                 <h3 className="font-semibold mb-2 text-gray-900 dark:text-white">ITEMS</h3>
                 <div className="space-y-3">
                   {cart.map((item: { id?: string; name?: string; price?: number; qty?: number; discount?: number }, index: number) => {
-                    const itemTotal = item.price * item.qty - (item.discount || 0)
+                    const price = item.price ?? 0
+                    const qty = item.qty ?? 0
+                    const disc = item.discount ?? 0
+                    const itemTotal = price * qty - disc
                     return (
                       <div key={item.id} className="text-sm">
                         <div className="flex justify-between mb-1">
@@ -194,12 +205,12 @@ export default function InvoicePage() {
                         </div>
                         <div className="pl-4 space-y-1 text-xs text-gray-600 dark:text-gray-400">
                           <div className="flex justify-between">
-                            <span>Qty: {item.qty} × ₹{item.price.toLocaleString()}</span>
-                            <span>₹{(item.price * item.qty).toLocaleString()}</span>
+                            <span>Qty: {qty} × ₹{price.toLocaleString()}</span>
+                            <span>₹{(price * qty).toLocaleString()}</span>
                           </div>
-                          {item.discount > 0 && (
+                          {disc > 0 && (
                             <div className="flex justify-between text-red-600">
-                              <span>Disc: -₹{item.discount.toLocaleString()}</span>
+                              <span>Disc: -₹{disc.toLocaleString()}</span>
                             </div>
                           )}
                           <div className="flex justify-between font-semibold text-gray-900 dark:text-white">
@@ -254,18 +265,18 @@ export default function InvoicePage() {
                   <div key={index} className="text-sm">
                     <div className="flex justify-between">
                       <span className="capitalize">{payment.method}:</span>
-                      <span>₹{payment.amount.toFixed(0)}</span>
+                      <span>₹{(payment.amount ?? 0).toFixed(0)}</span>
                     </div>
                   </div>
                 ))}
-                {payments.length > 0 && payments[0].method === 'cash' && (
+                {payments.length > 0 && payments[0]?.method === 'cash' && (
                   <div className="text-sm mt-1">
                     <div className="flex justify-between">
-                      <span>Cash: ₹{payments[0].amount.toFixed(0)}</span>
+                      <span>Cash: ₹{(payments[0]?.amount ?? 0).toFixed(0)}</span>
                     </div>
-                    {payments[0].amount > grandTotal && (
+                    {(payments[0]?.amount ?? 0) > grandTotal && (
                       <div className="flex justify-between">
-                        <span>Change: ₹{(payments[0].amount - grandTotal).toFixed(0)}</span>
+                        <span>Change: ₹{((payments[0]?.amount ?? 0) - grandTotal).toFixed(0)}</span>
                       </div>
                     )}
                   </div>

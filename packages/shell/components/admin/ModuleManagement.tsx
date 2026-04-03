@@ -34,8 +34,7 @@ export default function ModuleManagement() {
 
   useEffect(() => {
     if (currentUser?.tenantId) {
-      const modules = getTenantModules(currentUser.tenantId)
-      setTenantModules(modules)
+      setTenantModules([])
     }
     
     // Load available modules
@@ -105,7 +104,7 @@ export default function ModuleManagement() {
       }
     ]
     setAvailableModules(allModules)
-  }, [currentUser, tenants])
+  }, [currentUser?.tenantId])
 
   const filteredModules = availableModules.filter(module => {
     const matchesSearch = module.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -132,12 +131,10 @@ export default function ModuleManagement() {
       })
 
       if (response.ok) {
-        // Also update local state
-        await assignModule(currentUser.tenantId, module)
-        
-        // Refresh tenant modules
-        const updatedModules = getTenantModules(currentUser.tenantId)
-        setTenantModules(updatedModules)
+        setTenantModules((prev) => {
+          const rest = prev.filter((m) => m.id !== module.id)
+          return [...rest, module]
+        })
         
         alert('Module assigned successfully!')
       } else {
@@ -165,12 +162,7 @@ export default function ModuleManagement() {
       })
 
       if (response.ok) {
-        // Also update local state
-        await removeModule(currentUser.tenantId, moduleId)
-        
-        // Refresh tenant modules
-        const updatedModules = getTenantModules(currentUser.tenantId)
-        setTenantModules(updatedModules)
+        setTenantModules((prev) => prev.filter((m) => m.id !== moduleId))
         
         alert('Module removed successfully!')
       } else {
@@ -437,7 +429,6 @@ export default function ModuleManagement() {
           </div>
         </CardContent>
       </Card>
-      </div>
     </div>
   )
 }

@@ -8,6 +8,7 @@ export async function GET(
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
     const { year } = await params
 
     const possibleEndpoints = [

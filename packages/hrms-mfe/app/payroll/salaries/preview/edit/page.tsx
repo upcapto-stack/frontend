@@ -51,7 +51,7 @@ interface SalaryPreview {
 }
 
 function SalaryPreviewEditContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [salaryPreview, setSalaryPreview] = useState<SalaryPreview | null>(null)
@@ -82,7 +82,7 @@ function SalaryPreviewEditContent() {
       const response = await apiClient.get('/api/payroll/salary/preview', {
         params: { employeeCode, month, year }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success && result.data) {
@@ -135,11 +135,18 @@ function SalaryPreviewEditContent() {
       const { apiClient } = await import('@etelios/shared/lib/api-client')
       const response = await apiClient.put('/api/payroll/salary/preview', {
         employeeCode,
-        month: parseInt(month.toString()),
-        year: parseInt(year.toString()),
-        ...formData
+        month: parseInt(month.toString(), 10),
+        year: parseInt(year.toString(), 10),
+        baseSalary,
+        basicSalary,
+        hra,
+        specialAllowance,
+        overtime,
+        bonus,
+        incentives,
+        remarks,
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Salary preview updated successfully!' })

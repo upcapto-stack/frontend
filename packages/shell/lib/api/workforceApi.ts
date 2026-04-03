@@ -361,20 +361,23 @@ export const workforceApi = {
   // Employee Daily Sales (backend: /api/sales/*) – always call real API, no mock
   async addSalesEntry(data: SalesEntryData): Promise<ApiResponse<SalesEntryResponse['data']>> {
     const res = await apiRequest<SalesEntryResponse>('POST', '/api/sales/daily-entry', data, { timeout: 15000 })
-    if (!res.success) return res
-    return { success: true, data: res.data?.data, message: res.data?.message }
+    if (!res.success) return res as unknown as ApiResponse<SalesEntryResponse['data']>
+    return { success: true, data: res.data?.data as SalesEntryResponse['data'], message: res.data?.message }
   },
 
   async getTodaySales(): Promise<ApiResponse<TodaySalesData>> {
     const res = await apiRequest<TodaySalesResponse>('GET', '/api/sales/employee/today')
-    if (!res.success) return res
-    return { success: true, data: res.data?.data ?? (res.data as any) }
+    if (!res.success) return res as unknown as ApiResponse<TodaySalesData>
+    return {
+      success: true,
+      data: (res.data?.data ?? (res.data as TodaySalesData | undefined)) as TodaySalesData,
+    }
   },
 
   async endDay(): Promise<ApiResponse<EndDayResponse['data']>> {
     const res = await apiRequest<EndDayResponse>('POST', '/api/sales/employee/end-day', undefined, { timeout: 15000 })
-    if (!res.success) return res
-    return { success: true, data: res.data?.data, message: res.data?.message }
+    if (!res.success) return res as unknown as ApiResponse<EndDayResponse['data']>
+    return { success: true, data: res.data?.data as EndDayResponse['data'], message: res.data?.message }
   },
 }
 

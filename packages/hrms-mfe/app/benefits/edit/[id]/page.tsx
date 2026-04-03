@@ -96,7 +96,7 @@ export default function EditBenefitPage() {
         ...formData,
         cost: parseFloat(formData.cost)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setSuccessMessage('Benefit updated successfully!')

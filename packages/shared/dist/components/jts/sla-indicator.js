@@ -83,5 +83,11 @@ export const SLAIndicator = ({ dueAt, slaMinutes, now = new Date(), }) => {
  */
 export const SLAChip = ({ status, size = 'sm' }) => {
     const { light, lightText } = slaColorMap[status];
-    return (_jsxs("span", { className: cn('inline-flex items-center rounded-full font-medium', size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm', light, lightText), children: [status === 'OK' && '✓ OK', status === 'PRE_SLA' && '⚠ Pre-SLA', status === 'BREACH' && '🚨 Breach', status === 'EXTRA_DELAY' && '🔥 Extra Delay'] }));
+    const darkColors = {
+        OK: 'dark:bg-emerald-900/50 dark:text-emerald-200',
+        PRE_SLA: 'dark:bg-amber-900/50 dark:text-amber-200',
+        BREACH: 'dark:bg-red-900/50 dark:text-red-200',
+        EXTRA_DELAY: 'dark:bg-red-900/70 dark:text-red-100',
+    };
+    return (_jsxs("span", { className: cn('inline-flex items-center rounded-full font-medium', size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm', light, lightText, darkColors[status]), children: [status === 'OK' && '✓ OK', status === 'PRE_SLA' && '⚠ Pre-SLA', status === 'BREACH' && '🚨 Breach', status === 'EXTRA_DELAY' && '🔥 Extra Delay'] }));
 };

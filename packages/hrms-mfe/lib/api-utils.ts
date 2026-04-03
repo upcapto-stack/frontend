@@ -7,9 +7,12 @@ import { HRMS_API_URL, API_BASE_URL, API_TIMEOUT, USE_MOCK_API } from './api-con
 
 export interface ApiResponse<T = any> {
   success: boolean
-  data?: T
-  error?: string
-  message?: string
+  data?: T | null
+  error?: string | null
+  message?: string | null
+  /** Present on some list endpoints (benefits, leaves, etc.). */
+  pagination?: unknown
+  _debug?: Record<string, unknown>
 }
 
 /**

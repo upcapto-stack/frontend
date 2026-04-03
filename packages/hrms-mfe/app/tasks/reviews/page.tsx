@@ -23,8 +23,70 @@ import {
   ArrowLeft,
 } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
-import { getUserRole } from '@/lib/auth-helpers'
+import {
+  getUserRole,
+  getCurrentEmployeeId,
+  getCurrentEmployeeIdStrict,
+  getCurrentEmployeeName,
+} from '@/lib/auth-helpers'
+import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { apiClient } from '@etelios/shared'
 import { parseReviewsFromApi, type JtsReviewRow } from '@/lib/jts-reviews-map'
+
+type ManagerTeamState = { status: 'na' } | { status: 'loading' } | { status: 'ready'; ids: Set<string> }
+
+function idsMatch(a: string, b: string): boolean {
+  const x = String(a || '').trim().toLowerCase()
+  const y = String(b || '').trim().toLowerCase()
+  return Boolean(x && y && x === y)
+}
+
+function extractHrEmployeesForTeam(raw: unknown): { employeeId: string; reportingManager?: string }[] {
+  const r = raw as Record<string, unknown> | unknown[] | null | undefined
+  let list: unknown[] = []
+  if (Array.isArray(r)) list = r
+  else if (r && typeof r === 'object') {
+    const d = (r as Record<string, unknown>).data
+    if (Array.isArray(d)) list = d
+    else if (d && typeof d === 'object' && Array.isArray((d as Record<string, unknown>).data)) {
+      list = (d as Record<string, unknown>).data as unknown[]
+    }
+  }
+  return list
+    .map((item) => {
+      const o = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>
+      return {
+        employeeId: String(o.employeeId || o.id || '').trim(),
+        reportingManager: String(o.reportingManager || o.reporting_manager || o.managerName || ''),
+      }
+    })
+    .filter((e) => e.employeeId)
+}
+
+async function fetchManagerTeamEmployeeIds(): Promise<string[]> {
+  const myId = getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()
+  if (!myId) return []
+  try {
+    const res = await apiClient.get('/api/hr/employees', {
+      params: { manager: myId, limit: 300, page: 1 },
+    })
+    let rows = extractHrEmployeesForTeam(res.data)
+    if (!rows.length) {
+      const allRes = await apiClient.get('/api/hr/employees', { params: { limit: 500, page: 1 } })
+      rows = extractHrEmployeesForTeam(allRes.data)
+      const myLower = myId.toLowerCase()
+      const nameLower = getCurrentEmployeeName().toLowerCase()
+      rows = rows.filter((e) => {
+        const rm = String(e.reportingManager || '').toLowerCase()
+        if (!rm) return false
+        return rm.includes(myLower) || (nameLower.length > 2 && rm.includes(nameLower))
+      })
+    }
+    return rows.map((e) => e.employeeId)
+  } catch {
+    return []
+  }
+}
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -47,9 +109,10 @@ function getRatingColor(rating: number) {
 }
 
 function JTSPerformanceReviewsContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const [navTier, setNavTier] = useState<NavTier | null>(null)
+  const [managerTeam, setManagerTeam] = useState<ManagerTeamState>({ status: 'na' })
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
   const [filterDept, setFilterDept] = useState('all')
@@ -57,30 +120,42 @@ function JTSPerformanceReviewsContent() {
   const [showFilter, setShowFilter] = useState(false)
   const [showDetailsModal, setShowDetailsModal] = useState<string | null>(null)
   const [showExportModal, setShowExportModal] = useState(false)
-  const [reviews, setReviews] = useState<JtsReviewRow[]>([])
+  const [allReviews, setAllReviews] = useState<JtsReviewRow[]>([])
   const [reviewsLoading, setReviewsLoading] = useState(true)
   const [reviewsError, setReviewsError] = useState<string | null>(null)
 
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
-
   useEffect(() => {
-    setUserRole(getUserRole())
+    const t = getNavTier(getUserRole())
+    setNavTier(t)
+    if (t === 'manager') {
+      setManagerTeam({ status: 'loading' })
+      void fetchManagerTeamEmployeeIds().then((ids) => {
+        setManagerTeam({ status: 'ready', ids: new Set(ids) })
+      })
+    } else {
+      setManagerTeam({ status: 'na' })
+    }
   }, [])
 
   useEffect(() => {
+    if (navTier === null) return
     let cancelled = false
     ;(async () => {
       setReviewsLoading(true)
       try {
         const { jtsClient } = await import('@/lib/api/jts-client')
-        const raw = await jtsClient.getReviews()
+        const me = getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()
+        const raw =
+          navTier === 'employee' && me
+            ? await jtsClient.getReviews({ employeeId: me })
+            : await jtsClient.getReviews()
         if (!cancelled) {
-          setReviews(parseReviewsFromApi(raw))
+          setAllReviews(parseReviewsFromApi(raw))
           setReviewsError(null)
         }
       } catch (e) {
         if (!cancelled) {
-          setReviews([])
+          setAllReviews([])
           setReviewsError(e instanceof Error ? e.message : 'Failed to load reviews')
         }
       } finally {
@@ -90,26 +165,56 @@ function JTSPerformanceReviewsContent() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [navTier])
+
+  const scopedReviews = useMemo(() => {
+    if (!navTier) return []
+    if (navTier === 'admin' || navTier === 'hr') return allReviews
+    if (navTier === 'employee') {
+      const me = getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()
+      const myName = (getCurrentEmployeeName() || '').trim().toLowerCase()
+      return allReviews.filter((r) => {
+        if (me && idsMatch(r.employeeId, me)) return true
+        if (myName.length > 2 && r.employeeName.trim().toLowerCase() === myName) return true
+        return false
+      })
+    }
+    if (navTier === 'manager') {
+      if (managerTeam.status !== 'ready') return []
+      const ids = managerTeam.ids
+      if (ids.size === 0) return []
+      return allReviews.filter((r) => {
+        const rid = String(r.employeeId || '').trim()
+        if (ids.has(rid)) return true
+        return [...ids].some((tid) => idsMatch(rid, tid))
+      })
+    }
+    return allReviews
+  }, [navTier, allReviews, managerTeam])
+
+  const isEmployeeLayout = viewParam === 'employee' || navTier === 'employee'
+
+  const scopeLoading = navTier === 'manager' && managerTeam.status === 'loading'
+  const listLoading = reviewsLoading || scopeLoading || navTier === null
 
   const departments = useMemo(() => {
     const s = new Set<string>()
-    for (const r of reviews) {
+    for (const r of scopedReviews) {
       if (r.department) s.add(String(r.department))
     }
     return ['all', ...Array.from(s).sort()]
-  }, [reviews])
+  }, [scopedReviews])
 
   const periods = useMemo(() => {
     const s = new Set<string>()
-    for (const r of reviews) {
+    for (const r of scopedReviews) {
       if (r.reviewPeriod) s.add(String(r.reviewPeriod))
     }
     return ['all', ...Array.from(s).sort()]
-  }, [reviews])
+  }, [scopedReviews])
 
   const filteredReviews = useMemo(() => {
-    return reviews.filter((r) => {
+    return scopedReviews.filter((r) => {
       if (filterStatus !== 'all' && r.status !== filterStatus) return false
       if (filterDept !== 'all' && String(r.department) !== filterDept) return false
       if (filterPeriod !== 'all' && String(r.reviewPeriod) !== filterPeriod) return false
@@ -121,14 +226,14 @@ function JTSPerformanceReviewsContent() {
         toDeptValue(r.department).toLowerCase().includes(q)
       )
     })
-  }, [reviews, searchTerm, filterStatus, filterDept, filterPeriod])
+  }, [scopedReviews, searchTerm, filterStatus, filterDept, filterPeriod])
 
   const avgRatingDisplay =
-    reviews.length > 0
-      ? (reviews.reduce((sum, r) => sum + r.overallRating, 0) / reviews.length).toFixed(1)
+    scopedReviews.length > 0
+      ? (scopedReviews.reduce((sum, r) => sum + r.overallRating, 0) / scopedReviews.length).toFixed(1)
       : '—'
 
-  const selectedReview = reviews.find((r) => r.id === showDetailsModal)
+  const selectedReview = scopedReviews.find((r) => r.id === showDetailsModal)
 
   const headerActions = (
     <div className="flex items-center gap-2">
@@ -168,26 +273,48 @@ function JTSPerformanceReviewsContent() {
     </div>
   )
 
+  const uniqueReviewedPeople = useMemo(() => {
+    const s = new Set<string>()
+    for (const r of scopedReviews) {
+      const id = String(r.employeeId || r.employeeName).trim()
+      if (id) s.add(id)
+    }
+    return s.size
+  }, [scopedReviews])
+
   const statsRow = (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
       <Card>
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Total Reviews</p>
-              <p className="text-2xl font-bold text-gray-900 dark:text-white">{reviews.length}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">In scope</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white">{scopedReviews.length}</p>
             </div>
             <Award className="h-8 w-8 text-blue-500" />
          </div>
         </CardContent>
       </Card>
+      {(navTier === 'admin' || navTier === 'hr') && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600 dark:text-gray-400">People</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{uniqueReviewedPeople}</p>
+              </div>
+              <Award className="h-8 w-8 text-violet-500 opacity-90" />
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">Completed</p>
               <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-                {reviews.filter((r) => r.status === 'COMPLETED').length}
+                {scopedReviews.filter((r) => r.status === 'COMPLETED').length}
               </p>
             </div>
             <CheckCircle className="h-8 w-8 text-green-500" />
@@ -200,10 +327,23 @@ function JTSPerformanceReviewsContent() {
             <div>
               <p className="text-sm text-gray-600 dark:text-gray-400">In Progress</p>
               <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                {reviews.filter((r) => r.status === 'IN_PROGRESS').length}
+                {scopedReviews.filter((r) => r.status === 'IN_PROGRESS').length}
               </p>
             </div>
             <Clock className="h-8 w-8 text-blue-500" />
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Pending</p>
+              <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+                {scopedReviews.filter((r) => r.status === 'PENDING').length}
+              </p>
+            </div>
+            <Clock className="h-8 w-8 text-amber-500" />
           </div>
         </CardContent>
       </Card>
@@ -301,11 +441,19 @@ function JTSPerformanceReviewsContent() {
           </CardContent>
         </Card>
       ))}
-      {reviews.length === 0 && !reviewsLoading && (
+      {filteredReviews.length === 0 && !listLoading && (
         <Card>
           <CardContent className="p-12 text-center">
             <Award className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">No performance reviews found</p>
+            <p className="text-gray-600 dark:text-gray-400">
+              {navTier === 'manager' && managerTeam.status === 'ready' && managerTeam.ids.size === 0
+                ? 'No team members found — set reporting manager on HR records or verify the manager query.'
+                : navTier === 'employee' &&
+                    !(getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()) &&
+                    scopedReviews.length === 0
+                  ? 'Link your employee profile to see reviews tied to your ID.'
+                  : 'No performance reviews in your scope'}
+            </p>
           </CardContent>
         </Card>
       )}
@@ -446,17 +594,25 @@ function JTSPerformanceReviewsContent() {
 
   const statusHints = (
     <>
-      {reviewsLoading && (
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">Loading reviews…</p>
-      )}
+      {listLoading && <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">Loading reviews…</p>}
       {reviewsError && <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">{reviewsError}</p>}
-      {!reviewsLoading && !reviewsError && reviews.length === 0 && (
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">No reviews returned from API.</p>
+      {!listLoading && !reviewsError && allReviews.length > 0 && scopedReviews.length === 0 && (
+        <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">
+          API returned reviews, but none match your role scope (check employee IDs / team linkage).
+        </p>
       )}
     </>
   )
 
-  if (isEmployee) {
+  if (navTier === null) {
+    return (
+      <div className="min-h-[40vh] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
+      </div>
+    )
+  }
+
+  if (isEmployeeLayout) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
@@ -495,8 +651,13 @@ function JTSPerformanceReviewsContent() {
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">Performance Reviews</h1>
-              <p className="text-gray-600 dark:text-gray-400">Performance reviews from the JTS reviews API (read-only)</p>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                {navTier === 'admin' || navTier === 'hr'
+                  ? 'Performance Reviews — organization'
+                  : navTier === 'manager'
+                    ? 'Performance Reviews — team'
+                    : 'Performance Reviews'}
+              </h1>
               {statusHints}
             </div>
             {headerActions}

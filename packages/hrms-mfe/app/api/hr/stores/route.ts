@@ -333,7 +333,8 @@ export async function POST(request: NextRequest) {
     }
 
     // All backend endpoints failed
-    console.error(`❌ [POST /api/hr/stores] All backend endpoints failed. Last error:`, lastError?.message)
+    const lastErr = lastError as Error | null
+    console.error(`❌ [POST /api/hr/stores] All backend endpoints failed. Last error:`, lastErr?.message)
     console.error(`  - Last response status: ${lastResponseStatus}`)
     console.error(`  - Last response preview: ${lastResponseText}`)
     
@@ -354,7 +355,7 @@ export async function POST(request: NextRequest) {
         message: errorMessage,
         _debug: {
           triedEndpoints: possibleEndpoints,
-          lastError: lastError?.message,
+          lastError: lastErr?.message,
           lastResponseStatus,
           lastResponsePreview: lastResponseText,
           suggestion: lastResponseStatus === 500 

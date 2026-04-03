@@ -39,14 +39,14 @@ export default function SettingsTab() {
       setSaveSuccess(true)
       await refetchSettings()
       setTimeout(() => setSaveSuccess(false), 3000)
-    } catch (error: Record<string, unknown>) {
-      setSaveError(error.message || 'Failed to save settings')
+    } catch (error: unknown) {
+      setSaveError(error instanceof Error ? error.message : 'Failed to save settings')
     } finally {
       setIsSaving(false)
     }
   }
 
-  const handleSettingChange = (key: string, value: Record<string, unknown>) => {
+  const handleSettingChange = (key: string, value: unknown) => {
     setSettings((prev: Record<string, unknown>) => ({
       ...prev,
       [key]: value

@@ -137,15 +137,16 @@ const fetchRoster = async (employeeId: string) => {
   }
   // If backend already returns { today, upcoming } shape, use it
   if (raw && typeof raw === 'object' && !Array.isArray(raw) && (raw as { today?: unknown }).today) {
-    const r = raw as { today?: { shiftStart?: string; shiftEnd?: string; storeName?: string; storeId?: string }; upcoming?: unknown[] }
+    const r = raw as { today?: Record<string, unknown>; upcoming?: unknown[] }
+    const t = r.today
     return {
       today: {
-        shiftStart: r.today?.shiftStart ?? r.today?.shift_start ?? null,
-        shiftEnd: r.today?.shiftEnd ?? r.today?.shift_end ?? null,
-        storeName: r.today?.storeName ?? r.today?.store_name ?? 'Not Assigned',
-        storeId: (r.today?.storeId ?? (r.today as Record<string, unknown>)?.store_id ?? '') as string
+        shiftStart: (t?.shiftStart ?? t?.shift_start ?? null) as string | null,
+        shiftEnd: (t?.shiftEnd ?? t?.shift_end ?? null) as string | null,
+        storeName: (t?.storeName ?? t?.store_name ?? 'Not Assigned') as string,
+        storeId: (t?.storeId ?? t?.store_id ?? '') as string,
       },
-      upcoming: Array.isArray(r.upcoming) ? r.upcoming : []
+      upcoming: Array.isArray(r.upcoming) ? r.upcoming : [],
     }
   }
   return empty
@@ -676,8 +677,18 @@ export default function DashboardPage() {
   }, [])
 
   // Normalize in case API returns { data: [...] } instead of array
-  const timeEntriesList = Array.isArray(timeEntries) ? timeEntries : (timeEntries?.data ?? [])
-  const tasksList = Array.isArray(tasks) ? tasks : (tasks?.data ?? [])
+  const timeEntriesRaw = timeEntries as unknown[] | { data?: unknown[] } | null | undefined
+  const timeEntriesList = Array.isArray(timeEntriesRaw)
+    ? timeEntriesRaw
+    : (timeEntriesRaw && typeof timeEntriesRaw === 'object' && 'data' in timeEntriesRaw
+        ? ((timeEntriesRaw as { data?: unknown[] }).data ?? [])
+        : [])
+  const tasksRaw = tasks as unknown[] | { data?: unknown[] } | null | undefined
+  const tasksList = Array.isArray(tasksRaw)
+    ? tasksRaw
+    : (tasksRaw && typeof tasksRaw === 'object' && 'data' in tasksRaw
+        ? ((tasksRaw as { data?: unknown[] }).data ?? [])
+        : [])
 
   // Calculate values — use time-tracking when available (duration in hours, or from startTime/endTime), else attendance checkIn/checkOut
   const totalHoursToday = timeEntriesList.reduce((sum: number, entry: any) => {
@@ -734,9 +745,10 @@ export default function DashboardPage() {
   // AI Insights
   const aiInsights = useMemo(() => {
     const insights = []
-    if (roster?.today?.shiftStart) {
+    const shiftStartRaw = roster?.today?.shiftStart
+    if (typeof shiftStartRaw === 'string' && shiftStartRaw.includes(':')) {
       const shiftTime = new Date()
-      const [hours, minutes] = roster.today.shiftStart.split(':')
+      const [hours, minutes] = shiftStartRaw.split(':')
       shiftTime.setHours(parseInt(hours), parseInt(minutes), 0)
       const hoursUntilShift = (shiftTime.getTime() - Date.now()) / (1000 * 60 * 60)
       if (hoursUntilShift > 0 && hoursUntilShift <= 2) {
@@ -1182,8 +1194,8 @@ export default function DashboardPage() {
                 <div className="text-sm text-gray-600 dark:text-slate-400 capitalize flex items-center gap-2 mt-0.5">
                   <span>
                     {user.role || 'Employee'} • {
-                      toDeptValue((user as { department?: unknown; departmentName?: unknown; dept?: unknown }).department) ||
-                      toDeptValue((user as { departmentName?: unknown; dept?: unknown }).departmentName) ||
+                      toDeptValue((user as { department?: unknown }).department) ||
+                      toDeptValue((user as { departmentName?: unknown }).departmentName) ||
                       toDeptValue((user as { dept?: unknown }).dept) ||
                       toDeptValue((user as { departmentRef?: unknown }).departmentRef) ||
                       'No Department'
@@ -1389,7 +1401,7 @@ export default function DashboardPage() {
                     ))}
                   </div>
                   <div className="relative z-10 flex items-end gap-2 w-full h-full">
-                    {(performance?.trends && performance.trends.length > 0 ? performance.trends : []).map((v, i) => {
+                    {(performance?.trends && performance.trends.length > 0 ? performance.trends : []).map((v: number, i: number) => {
                       const colors = [
                         'from-blue-500 via-cyan-500 to-teal-500',
                         'from-purple-500 via-pink-500 to-rose-500',
@@ -1485,14 +1497,24 @@ export default function DashboardPage() {
             {/* ROSTER */}
             <ModuleCard title="Shift & Roster">
               <div className="text-sm text-gray-700 dark:text-slate-300 mb-1">
-                Next Shift: {roster?.upcoming?.[0]?.shiftStart && roster?.upcoming?.[0]?.shiftEnd
-                  ? `${roster.upcoming[0].shiftStart} – ${roster.upcoming[0].shiftEnd}`
-                  : roster?.today?.shiftStart && roster?.today?.shiftEnd
-                    ? `${roster.today.shiftStart} – ${roster.today.shiftEnd}`
-                    : 'No shift assigned'}
+                Next Shift: {(() => {
+                  const up0 = roster?.upcoming?.[0] as Record<string, unknown> | undefined
+                  const today = roster?.today as Record<string, unknown> | undefined
+                  const upStart = up0?.shiftStart ?? up0?.shift_start
+                  const upEnd = up0?.shiftEnd ?? up0?.shift_end
+                  const tStart = today?.shiftStart ?? today?.shift_start
+                  const tEnd = today?.shiftEnd ?? today?.shift_end
+                  if (upStart && upEnd) return `${upStart} – ${upEnd}`
+                  if (tStart && tEnd) return `${tStart} – ${tEnd}`
+                  return 'No shift assigned'
+                })()}
               </div>
               <div className="text-xs text-gray-600 dark:text-slate-400 mb-3">
-                Location: {roster?.upcoming?.[0]?.storeName || roster?.today?.storeName || 'Not Assigned'}
+                Location: {(() => {
+                  const up0 = roster?.upcoming?.[0] as Record<string, unknown> | undefined
+                  const today = roster?.today as Record<string, unknown> | undefined
+                  return (up0?.storeName ?? up0?.store_name ?? today?.storeName ?? today?.store_name ?? 'Not Assigned') as string
+                })()}
               </div>
               <Button
                 variant="outline"
@@ -1555,10 +1577,12 @@ export default function DashboardPage() {
             {/* DOCUMENTS */}
             <ModuleCard title="Documents & Announcements">
               <div className="text-sm text-gray-700 dark:text-slate-300 mb-2">
-                {notifications?.total > 0 ? `${notifications.total} new circulars available` : 'No new circulars'}
+                {(notifications?.total ?? 0) > 0
+                  ? `${notifications?.total ?? 0} new circulars available`
+                  : 'No new circulars'}
               </div>
               <ul className="mt-2 text-xs space-y-1 mb-3">
-                {notifications?.total > 0 ? (
+                {(notifications?.total ?? 0) > 0 ? (
                   <>
                     <li className="text-gray-600 dark:text-slate-400">- Check documents section for updates</li>
                   </>

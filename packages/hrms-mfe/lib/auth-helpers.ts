@@ -5,6 +5,7 @@
  */
 
 import { useAuthStore } from '@etelios/shared/stores'
+import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 
 /**
  * Get current user role from Zustand store
@@ -16,6 +17,29 @@ export function getUserRole(): string | null {
   if (typeof window === 'undefined') return null
   const store = useAuthStore.getState()
   return store.user?.role || null
+}
+
+/**
+ * `role` claim from access token (JWT). Use when Zustand may still hold a stale persisted user
+ * (e.g. direct open `/tasks/board?token=...&user=...` before store sync).
+ */
+export function getRoleFromAccessToken(tokenOverride?: string | null): string | null {
+  if (typeof window === 'undefined') return null
+  const token = tokenOverride ?? getAccessToken()
+  if (!token || token.split('.').length < 2) return null
+  try {
+    const json = atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+    const payload = JSON.parse(json) as { role?: unknown; userRole?: unknown; user_role?: unknown }
+    const r = payload.role ?? payload.userRole ?? payload.user_role
+    return typeof r === 'string' && r.trim() ? r : null
+  } catch {
+    return null
+  }
+}
+
+/** Prefer JWT role, then store — matches backend session for nav / task views. */
+export function getEffectiveAppRole(): string | null {
+  return getRoleFromAccessToken() ?? getUserRole()
 }
 
 /**
@@ -92,5 +116,36 @@ export function getUserId(): string | null {
   if (typeof window === 'undefined') return null
   const store = useAuthStore.getState()
   return store.user?.id || null
+}
+
+const MONGO_OBJECT_ID_RE = /^[a-f0-9]{24}$/i
+
+/**
+ * JTS pending-approvals APIs expect `approverId` as a 24-char hex MongoDB id (JWT `userId`),
+ * not HR employee codes like LENSTRACK-ADMIN-001. Prefer JWT, then store `user.id` if hex.
+ */
+export function getJtsApproverObjectId(): string | null {
+  if (typeof window === 'undefined') return null
+
+  const token = getAccessToken()
+  if (token) {
+    try {
+      const parts = token.split('.')
+      if (parts.length === 3) {
+        const json = atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))
+        const payload = JSON.parse(json) as { userId?: string; sub?: string; id?: string }
+        const raw = String(payload.userId || payload.sub || payload.id || '').trim()
+        if (raw && MONGO_OBJECT_ID_RE.test(raw)) return raw
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const id = getUserId()
+  const fromStore = id ? String(id).trim() : ''
+  if (fromStore && MONGO_OBJECT_ID_RE.test(fromStore)) return fromStore
+
+  return null
 }
 

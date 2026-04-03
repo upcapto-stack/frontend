@@ -29,10 +29,40 @@ import {
   Briefcase
 } from 'lucide-react'
 
+interface InterviewFormState {
+  candidateName: string
+  candidateEmail: string
+  candidatePhone: string
+  jobTitle: string
+  interviewDate: string
+  interviewTime: string
+  duration: number
+  type: string
+  round: number
+  location: string
+  interviewer: string
+  backupInterviewer: string
+  venue: string
+  address: string
+  meetingLink: string
+  instructions: string
+  sendEmailToCandidate: boolean
+  sendEmailToInterviewer: boolean
+  sendSMSToCandidate: boolean
+  sendCalendarInvite: boolean
+  sendReminder24Hours: boolean
+  sendReminder2Hours: boolean
+  agenda: string[]
+}
+
+type InterviewFormErrors = Partial<
+  Pick<InterviewFormState, 'interviewDate' | 'interviewTime' | 'interviewer' | 'venue' | 'meetingLink'>
+>
+
 export default function ScheduleInterviewPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<InterviewFormState>({
     // Candidate Information
     candidateName: 'Dr. Priya Sharma',
     candidateEmail: 'priya.sharma@email.com',
@@ -122,7 +152,7 @@ export default function ScheduleInterviewPage() {
     'Ms. Anjali Patel'
   ])
 
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState<InterviewFormErrors>({})
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -131,28 +161,28 @@ export default function ScheduleInterviewPage() {
     return () => clearTimeout(timer)
   }, [])
 
-  const handleInputChange = (field, value) => {
+  const handleInputChange = <K extends keyof InterviewFormState>(field: K, value: InterviewFormState[K]) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }))
   }
 
-  const handleArrayChange = (field, index, value) => {
+  const handleArrayChange = (field: 'agenda', index: number, value: string) => {
     setFormData(prev => ({
       ...prev,
-      [field]: prev[field].map((item, i) => i === index ? value : item)
+      [field]: prev[field].map((item, i) => (i === index ? value : item))
     }))
   }
 
-  const addArrayItem = (field) => {
+  const addArrayItem = (field: 'agenda') => {
     setFormData(prev => ({
       ...prev,
       [field]: [...prev[field], '']
     }))
   }
 
-  const removeArrayItem = (field, index) => {
+  const removeArrayItem = (field: 'agenda', index: number) => {
     setFormData(prev => ({
       ...prev,
       [field]: prev[field].filter((_, i) => i !== index)
@@ -160,27 +190,30 @@ export default function ScheduleInterviewPage() {
   }
 
   const validateForm = () => {
-    const newErrors = {}
-    
+    const newErrors: InterviewFormErrors = {}
+
     if (!formData.interviewDate) newErrors.interviewDate = 'Interview date is required'
     if (!formData.interviewTime) newErrors.interviewTime = 'Interview time is required'
     if (!formData.interviewer) newErrors.interviewer = 'Interviewer is required'
     if (formData.location === 'office' && !formData.venue) newErrors.venue = 'Venue is required for office interviews'
-    if (formData.location === 'online' && !formData.meetingLink) newErrors.meetingLink = 'Meeting link is required for online interviews'
-    
+    if (formData.location === 'online' && !formData.meetingLink)
+      newErrors.meetingLink = 'Meeting link is required for online interviews'
+
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSave = async (type) => {
-    if (type === 'draft' || validateForm()) {
+  const handleSave = async (type: 'draft' | 'preview' | 'schedule') => {
+    if (type === 'draft' || type === 'preview' || validateForm()) {
       setIsSaving(true)
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000))
       setIsSaving(false)
-      
+
       if (type === 'draft') {
         alert('Interview scheduled and saved as draft')
+      } else if (type === 'preview') {
+        alert('Preview (not scheduled)')
       } else {
         alert('Interview scheduled and notifications sent')
       }

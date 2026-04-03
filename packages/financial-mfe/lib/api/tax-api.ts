@@ -106,7 +106,11 @@ export interface TaxReport {
 
 // API Base Configuration
 // API Configuration - use environment variables
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_FINANCE_API_URL || process.env.NEXT_PUBLIC_FINANCIAL_API_URL || ;
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_FINANCE_API_URL ||
+  process.env.NEXT_PUBLIC_FINANCIAL_API_URL ||
+  ''
 const FINANCE_API_URL = process.env.NEXT_PUBLIC_FINANCE_API_URL || process.env.NEXT_PUBLIC_FINANCIAL_API_URL || `${API_BASE_URL}/api/finance`;
 
 class TaxAPIService {
@@ -505,15 +509,6 @@ class TaxAPIService {
 
 // Export singleton instance
 export const taxAPI = new TaxAPIService();
-
-// Export types for external use
-export type {
-  GSTRate,
-  HSNCode,
-  State,
-  TaxCalculation,
-  TaxReport,
-};
 
 // Utility functions
 export const formatCurrency = (amount: number): string => {

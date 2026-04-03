@@ -748,7 +748,7 @@ export default function BalanceSheet() {
                 <Checkbox 
                   id="includeNotes" 
                   checked={includeNotes}
-                  onCheckedChange={setIncludeNotes}
+                  onCheckedChange={(v) => setIncludeNotes(v === true)}
                 />
                 <Label htmlFor="includeNotes">Include Notes</Label>
               </div>

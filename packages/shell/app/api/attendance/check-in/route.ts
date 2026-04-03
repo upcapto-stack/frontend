@@ -101,6 +101,10 @@ export async function POST(request: NextRequest) {
     if (accuracy != null) backendBody.accuracy = Number(accuracy)
     if (photo && typeof photo === 'string') backendBody.selfie = photo
 
+    /** Last non-2xx from primary backend attempts (404/5xx/timeouts) — used when falling back to “accept without persist”. */
+    let lastBackendProbe: { status?: number; message?: string; pathSuffix?: string } | null = null
+    let lastBackendFetchError: string | null = null
+
     // 1) Try live backend first — use exact path and body as clockin-rudi.js script
     const hasBackend = BACKEND_API_URL.startsWith('http') || (ATTENDANCE_BASE && ATTENDANCE_BASE.startsWith('http'))
     if (hasBackend) {
@@ -167,13 +171,23 @@ export async function POST(request: NextRequest) {
               { status: res.status }
             )
           }
-        } catch {
+          const msg = String(data?.message ?? data?.error ?? '').slice(0, 200)
+          try {
+            const u = new URL(backendUrl)
+            lastBackendProbe = { status: res.status, message: msg || undefined, pathSuffix: u.pathname }
+          } catch {
+            lastBackendProbe = { status: res.status, message: msg || undefined }
+          }
+        } catch (e) {
+          lastBackendFetchError =
+            e instanceof Error ? e.message.slice(0, 200) : 'fetch failed'
           continue
         }
       }
     }
 
     // 3) HRMS fallback when backend returned non-2xx (e.g. different backend URL from HRMS)
+    let hrmsFallbackStatus: number | null = null
     if (employeeId) {
       try {
         const hrmsRes = await fetch(`${HRMS_URL}/api/attendance/check-in`, {
@@ -184,6 +198,7 @@ export async function POST(request: NextRequest) {
           signal: AbortSignal.timeout(CLOCK_IN_TIMEOUT_MS),
           cache: 'no-store',
         })
+        hrmsFallbackStatus = hrmsRes.status
         if (hrmsRes.ok || hrmsRes.status === 201) {
           const hrmsData = await hrmsRes.json().catch(() => ({}))
           return NextResponse.json(
@@ -192,6 +207,7 @@ export async function POST(request: NextRequest) {
           )
         }
       } catch {
+        hrmsFallbackStatus = hrmsFallbackStatus ?? -1
         // fall through
       }
     }
@@ -207,6 +223,11 @@ export async function POST(request: NextRequest) {
             acceptedWithoutBackend: true,
             _debug: {
               hint: 'HRMS and backend returned non-2xx. Check NEXT_PUBLIC_HRMS_URL and backend check-in/clock-in URL. Punch accepted so UI works.',
+              hasBackendConfigured: hasBackend,
+              lastBackendProbe,
+              lastBackendFetchError,
+              hrmsUrlTried: `${HRMS_URL}/api/attendance/check-in`,
+              hrmsFallbackStatus: hrmsFallbackStatus ?? null,
             },
           },
           message: 'Check-in accepted. Backend did not persist — configure HRMS/backend for persistence.',

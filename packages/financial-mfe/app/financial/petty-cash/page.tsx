@@ -59,7 +59,10 @@ export default function PettyCashPage() {
     e.preventDefault()
     const newTransaction = {
       id: transactions.length + 1,
-      ...formData,
+      date: formData.date,
+      description: formData.description,
+      amount: parseFloat(formData.amount) || 0,
+      type: formData.type,
       balance: 0 // Calculate based on previous balance
     }
     setTransactions([newTransaction, ...transactions])

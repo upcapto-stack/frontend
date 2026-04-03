@@ -67,7 +67,7 @@ export default function MyIncentiveClaimsPage() {
     try {
       setLoading(true)
       const response = await apiClient.get('/api/hr/incentive/my-claims')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const claimsData = Array.isArray(result.data) ? result.data : []
@@ -90,6 +90,7 @@ export default function MyIncentiveClaimsPage() {
             id: '1',
             type: 'performance',
             performanceMetric: 'Tasks Completed',
+            period: '2024-03',
             date: '2024-03-15',
             amount: 500,
             status: 'paid',

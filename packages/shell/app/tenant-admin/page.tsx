@@ -165,7 +165,7 @@ interface SalesForecast {
 
 interface SalesTrend {
   month: string
-  actual: number
+  actual: number | null
   forecast: number
   variance?: number
 }

@@ -24,9 +24,9 @@ function hasRequiredAccessClaims(token) {
         const payloadPart = parts[1];
         const decoded = atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/'));
         const payload = JSON.parse(decoded);
+        // Backend refresh/access tokens may include userId without email; profile/email lives in user_data.
         const hasUserId = Boolean(payload.sub || payload.userId || payload.id);
-        const hasEmail = Boolean(payload.email);
-        return hasUserId && hasEmail;
+        return hasUserId;
     }
     catch {
         return false;

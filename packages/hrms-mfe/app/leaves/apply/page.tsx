@@ -56,15 +56,16 @@ function normalizeBalanceToLeaveTypes(raw: unknown): Array<{ value: string; labe
 
 /** Backend se jo response aaye waisa hi dikhane ke liye – message / error / body use karta hai */
 function getBackendErrorMessage(error: unknown): string {
-  const err = error as { response?: { data?: Record<string, unknown>; status?: number }; message?: string }
+  const err = error as { response?: { data?: unknown; status?: number }; message?: string }
   const data = err?.response?.data
-  if (data && typeof data === 'object') {
-    if (typeof data.message === 'string' && data.message.trim()) return data.message
-    if (typeof data.error === 'string' && data.error.trim()) return data.error
-    if (typeof data.detail === 'string' && data.detail.trim()) return data.detail
-    if (typeof data.msg === 'string' && data.msg.trim()) return data.msg
-  }
   if (typeof data === 'string' && data.trim()) return data
+  if (data && typeof data === 'object') {
+    const o = data as Record<string, unknown>
+    if (typeof o.message === 'string' && o.message.trim()) return o.message
+    if (typeof o.error === 'string' && o.error.trim()) return o.error
+    if (typeof o.detail === 'string' && o.detail.trim()) return o.detail
+    if (typeof o.msg === 'string' && o.msg.trim()) return o.msg
+  }
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
 
@@ -129,8 +130,11 @@ export default function ApplyLeavePage() {
 
   // Current user's department and employeeId for Handover To (same department colleagues only)
   const user = useAuthStore((s) => s.user)
-  const userDepartment = user ? toDeptValue((user as Record<string, unknown>).department) : ''
-  const userEmployeeId = user?.employeeId ?? (user as Record<string, unknown>)?.employee_id as string | undefined
+  const userRec = user ? (user as unknown as Record<string, unknown>) : null
+  const userDepartment = userRec
+    ? toDeptValue(userRec.department as string | { id?: string; _id?: string; name?: string; code?: string } | null | undefined)
+    : ''
+  const userEmployeeId = user?.employeeId ?? (userRec?.employee_id as string | undefined)
 
   // Fetch employees for Handover To dropdown – same department only (employee view)
   useEffect(() => {
@@ -214,11 +218,12 @@ export default function ApplyLeavePage() {
         halfDayOption: formData.leaveDuration === 'half' ? (formData.halfDayOption === 'first' ? 'FIRST_HALF' : 'SECOND_HALF') : undefined
       }
       const res = await apiClient.post('/api/attendance/leave', payload)
-      const ok = res?.success ?? (res?.data && !res?.error)
+      const body = res.data as { success?: boolean; error?: string; message?: string; data?: unknown }
+      const ok = body?.success ?? (body?.data != null && !body?.error)
       if (ok) {
         handleBackToShell('hrms_referrer')
       } else {
-        setSubmitError((res?.message ?? res?.error) ?? 'Failed to submit leave request')
+        setSubmitError((body?.message ?? body?.error) ?? 'Failed to submit leave request')
       }
     } catch (error: unknown) {
       console.error('Error submitting leave request:', error)
@@ -241,11 +246,15 @@ export default function ApplyLeavePage() {
         leave_type: formData.leaveType,
         reason: formData.reason.trim()
       })
-      const ok = res?.success ?? (res?.data && !res?.error)
+      const body = res.data as { success?: boolean; error?: string; message?: string; data?: unknown }
+      const ok = body?.success ?? (body?.data != null && !body?.error)
       if (ok) {
         handleBackToShell('hrms_referrer')
       } else {
-        setSubmitError((res?.message ?? res?.error) ?? (res?.error === 'ALREADY_EXISTS' ? 'You are already on leave for today.' : 'Failed to mark leave for today'))
+        setSubmitError(
+          (body?.message ?? body?.error) ??
+            (body?.error === 'ALREADY_EXISTS' ? 'You are already on leave for today.' : 'Failed to mark leave for today')
+        )
       }
     } catch (error: unknown) {
       console.error('Error marking leave for today:', error)

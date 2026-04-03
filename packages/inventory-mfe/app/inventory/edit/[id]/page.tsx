@@ -27,13 +27,14 @@ interface InventoryItem {
 export default function EditInventoryItem() {
   const router = useRouter()
   const params = useParams()
+  const itemId = params?.id != null ? String(params.id) : ''
   const [formData, setFormData] = useState<InventoryItem | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     fetchItem()
-  }, [params.id])
+  }, [itemId])
 
   const fetchItem = async () => {
     try {
@@ -41,7 +42,7 @@ export default function EditInventoryItem() {
       
       // Try to get from API
       try {
-        const data = await apiRequest<InventoryItem>(`/items/${params.id}`)
+        const data = await apiRequest<InventoryItem>(`/items/${itemId}`)
         setFormData(data)
       } catch (error) {
         // Try to get from sessionStorage
@@ -81,7 +82,7 @@ export default function EditInventoryItem() {
     try {
       // Try to save via API
       try {
-        await apiRequest(`/items/${params.id}`, {
+        await apiRequest(`/items/${itemId}`, {
           method: 'PUT',
           body: JSON.stringify(formData)
         })

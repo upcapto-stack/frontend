@@ -6,9 +6,9 @@ import { HRMS_API_URL, API_BASE_URL, API_TIMEOUT, API_TIMEOUT_GET, API_TIMEOUT_P
 
 export interface ApiResponse<T = any> {
   success: boolean
-  data?: T
-  error?: string
-  message?: string
+  data?: T | null
+  error?: string | null
+  message?: string | null
 }
 
 interface RetryOptions {

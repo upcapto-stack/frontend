@@ -128,6 +128,7 @@ export function usePermissions() {
     checkPermission,
     getUserPermissions,
     getUserRole,
-    hasPermission: (permissions: string[]) => checkPermission(permissions, getUserRole(), getUserPermissions())
+    hasPermission: (permissions: string[]) =>
+      checkPermission(permissions, getUserRole() ?? undefined, getUserPermissions())
   }
 }

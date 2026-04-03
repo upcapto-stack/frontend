@@ -22,7 +22,7 @@ export default function EmployeeSalaryManagementPage() {
   const [selectedLocation, setSelectedLocation] = useState('')
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
-  const [employees, setEmployees] = useState([])
+  const [employees, setEmployees] = useState<Array<{ id: string; [key: string]: unknown }>>([])
   const [loading, setLoading] = useState(true)
   const [pagination, setPagination] = useState({
     page: 1,
@@ -87,7 +87,7 @@ export default function EmployeeSalaryManagementPage() {
       setSelectedRecords([])
       setSelectAll(false)
     } else {
-      setEmployees.map((employee: any) => employee.id)
+      setSelectedRecords(employees.map((employee: { id: string }) => employee.id))
       setSelectAll(true)
     }
   }

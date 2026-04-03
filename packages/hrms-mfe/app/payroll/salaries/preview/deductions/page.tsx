@@ -33,7 +33,7 @@ interface Deduction {
 }
 
 function SalaryDeductionsContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const [loading, setLoading] = useState(true)
   const [deductions, setDeductions] = useState<Deduction[]>([])
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
@@ -57,7 +57,7 @@ function SalaryDeductionsContent() {
       const response = await apiClient.get('/api/payroll/salary/deductions', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success) {
@@ -85,7 +85,7 @@ function SalaryDeductionsContent() {
       const response = await apiClient.delete('/api/payroll/salary/deductions', {
         params: { id }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success) {

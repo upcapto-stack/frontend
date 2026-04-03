@@ -45,6 +45,27 @@ import {
   AlertCircle
 } from 'lucide-react'
 
+interface SearchCandidateRow {
+  id: number
+  name: string
+  email: string
+  phone: string
+  location: string
+  experience: string
+  skills: string[]
+  education: string
+  availability: string
+  expectedSalary: number
+  status: string
+  source: string
+  lastActive: string
+  rating: number
+  profileCompleteness: number
+  resume: string
+  linkedin: string
+  portfolio: string
+}
+
 export default function CandidateSearchPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -61,7 +82,7 @@ export default function CandidateSearchPage() {
     dateRange: 'all'
   })
   
-  const [candidates, setCandidates] = useState([
+  const [candidates, setCandidates] = useState<SearchCandidateRow[]>([
     {
       id: 1,
       name: 'Dr. Priya Sharma',
@@ -164,7 +185,7 @@ export default function CandidateSearchPage() {
     }
   ])
 
-  const [searchResults, setSearchResults] = useState([])
+  const [searchResults, setSearchResults] = useState<SearchCandidateRow[]>([])
   const [totalResults, setTotalResults] = useState(0)
 
   const [locations] = useState([

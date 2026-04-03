@@ -81,6 +81,9 @@ interface DashboardWidget {
   change?: string;
   trend?: 'up' | 'down' | 'neutral';
   color: string;
+  /** String id for WidgetRenderer dynamic imports (employee dashboard) */
+  component?: string;
+  category?: string;
   permission?: {
     module: string;
     resource: string;
@@ -174,7 +177,20 @@ export default function DynamicDashboard({ user, widgets: propsWidgets }: Dashbo
         {widgetsWithComponent.length > 0 ? (
           <WidgetRenderer 
             user={user} 
-            widgets={widgetsWithComponent}
+            widgets={widgetsWithComponent.map((w) => ({
+              ...w,
+              component: w.component ?? w.id,
+            })) as Array<{
+              id: string
+              title: string
+              description?: string
+              component: string
+              alwaysVisible?: boolean
+              category?: string
+              icon?: string
+              color?: string
+              size?: 'small' | 'medium' | 'large' | 'full'
+            }>}
             role={user.role}
           />
         ) : (
@@ -242,13 +258,13 @@ export default function DynamicDashboard({ user, widgets: propsWidgets }: Dashbo
               {(() => {
                 // Group widgets by category
                 const widgetsByCategory = widgets.reduce((acc, widget) => {
-                  const category = widget.category || 'module'
+                  const category = String(widget.category || 'module')
                   if (!acc[category]) {
                     acc[category] = []
                   }
-                  acc[category].push(widget)
+                  acc[category].push(widget as DashboardWidget)
                   return acc
-                }, {} as Record<string, typeof widgets>)
+                }, {} as Record<string, DashboardWidget[]>)
 
                 return Object.entries(widgetsByCategory).map(([category, categoryWidgets]) => (
                   <div key={category} className="space-y-4">
@@ -450,6 +466,7 @@ function NavigationItem({ item, user }: { item: any; user: User }) {
 function getRoleTitle(role: UserRole): string {
   const titles: Record<UserRole, string> = {
     'super-admin': 'Super Admin',
+    admin: 'Admin',
     'tenant-admin': 'Tenant Admin',
     'hr-head': 'HR Head',
     'finance-head': 'Finance Head',

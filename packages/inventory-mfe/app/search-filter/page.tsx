@@ -37,6 +37,8 @@ interface SearchFilters {
   sortOrder: string;
 }
 
+type SavedSearchEntry = { id: string; name: string; filters: Record<string, unknown> }
+
 export default function AdvancedSearchFilter() {
   const [filters, setFilters] = useState<SearchFilters>({
     searchTerm: '',
@@ -54,7 +56,7 @@ export default function AdvancedSearchFilter() {
     sortOrder: 'asc'
   });
 
-  const [savedSearches, setSavedSearches] = useState([
+  const [savedSearches, setSavedSearches] = useState<SavedSearchEntry[]>([
     { id: '1', name: 'Low Stock Electronics', filters: { category: 'electronics', stockLevel: 'low' } },
     { id: '2', name: 'High Value Items', filters: { priceMin: 50000, priceMax: 1000000 } },
     { id: '3', name: 'Out of Stock', filters: { stockLevel: 'out' } }
@@ -122,19 +124,19 @@ export default function AdvancedSearchFilter() {
   const handleSaveSearch = () => {
     const searchName = prompt('Enter name for this search:');
     if (searchName) {
-      const newSearch = {
+      const newSearch: SavedSearchEntry = {
         id: Date.now().toString(),
         name: searchName,
-        filters: { ...filters }
+        filters: { ...filters } as Record<string, unknown>
       };
       setSavedSearches([...savedSearches, newSearch]);
     }
   };
 
-  const handleLoadSavedSearch = (savedSearch: any) => {
+  const handleLoadSavedSearch = (savedSearch: SavedSearchEntry) => {
     setFilters(prev => ({
       ...prev,
-      ...savedSearch.filters
+      ...(savedSearch.filters as Partial<SearchFilters>)
     }));
   };
 

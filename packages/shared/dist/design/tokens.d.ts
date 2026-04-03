@@ -98,6 +98,14 @@ export declare const statusColorMap: {
         readonly bg: "bg-red-100";
         readonly text: "text-red-800";
     };
+    readonly CANCELLED: {
+        readonly bg: "bg-gray-200";
+        readonly text: "text-gray-800";
+    };
+    readonly ARCHIVED: {
+        readonly bg: "bg-slate-200";
+        readonly text: "text-slate-800";
+    };
 };
 /**
  * SLA status color mappings

@@ -2,9 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useRef, Suspense, useCallback } from 'react'
+import { useState, useEffect, useRef, Suspense, useCallback, useMemo } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { useSearchParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -53,12 +52,14 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import Link from 'next/link'
+import { useAuthStore } from '@etelios/shared'
 import { toDeptValue } from '@/lib/dept-utils'
 import { getWorkflowRisks } from '@/lib/jts-lifecycle'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
-import { getUserRole } from '@/lib/auth-helpers'
+import { getRoleFromAccessToken, getUserRole } from '@/lib/auth-helpers'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 
 const BOARD_COLUMN_META: {
   key: BoardColumnKey
@@ -67,13 +68,13 @@ const BOARD_COLUMN_META: {
   panelClass: string
   iconClass: string
 }[] = [
-  { key: 'todo', title: 'To Do', Icon: Circle, panelClass: 'bg-gray-50 dark:bg-gray-800/50', iconClass: 'text-gray-500' },
-  { key: 'accepted', title: 'Accepted', Icon: User, panelClass: 'bg-slate-50 dark:bg-slate-900/25', iconClass: 'text-slate-600' },
-  { key: 'inProgress', title: 'In Progress', Icon: Clock, panelClass: 'bg-blue-50 dark:bg-blue-900/20', iconClass: 'text-blue-500' },
-  { key: 'pendingApproval', title: 'Pending approval', Icon: FileText, panelClass: 'bg-amber-50 dark:bg-amber-900/20', iconClass: 'text-amber-600' },
-  { key: 'pendingReview', title: 'Pending review', Icon: ClipboardList, panelClass: 'bg-yellow-50 dark:bg-yellow-900/20', iconClass: 'text-yellow-600' },
-  { key: 'blocked', title: 'Blocked', Icon: AlertTriangle, panelClass: 'bg-red-50 dark:bg-red-900/20', iconClass: 'text-red-500' },
-  { key: 'done', title: 'Done', Icon: CheckCircle2, panelClass: 'bg-green-50 dark:bg-green-900/20', iconClass: 'text-green-500' },
+  { key: 'todo', title: 'To Do', Icon: Circle, panelClass: 'bg-gray-50 border border-gray-200 dark:bg-slate-900/90 dark:border-slate-700', iconClass: 'text-gray-500 dark:text-slate-300' },
+  { key: 'accepted', title: 'Accepted', Icon: User, panelClass: 'bg-slate-50 border border-slate-200 dark:bg-slate-900/90 dark:border-slate-700', iconClass: 'text-slate-600 dark:text-slate-300' },
+  { key: 'inProgress', title: 'In Progress', Icon: Clock, panelClass: 'bg-blue-50 border border-blue-200 dark:bg-blue-950/70 dark:border-blue-800', iconClass: 'text-blue-600 dark:text-blue-300' },
+  { key: 'pendingApproval', title: 'Pending approval', Icon: FileText, panelClass: 'bg-amber-50 border border-amber-200 dark:bg-amber-950/70 dark:border-amber-800', iconClass: 'text-amber-600 dark:text-amber-300' },
+  { key: 'pendingReview', title: 'Pending review', Icon: ClipboardList, panelClass: 'bg-yellow-50 border border-yellow-200 dark:bg-yellow-950/70 dark:border-yellow-800', iconClass: 'text-yellow-700 dark:text-yellow-300' },
+  { key: 'blocked', title: 'Blocked', Icon: AlertTriangle, panelClass: 'bg-red-50 border border-red-200 dark:bg-red-950/70 dark:border-red-800', iconClass: 'text-red-600 dark:text-red-300' },
+  { key: 'done', title: 'Done', Icon: CheckCircle2, panelClass: 'bg-green-50 border border-green-200 dark:bg-green-950/70 dark:border-green-800', iconClass: 'text-green-600 dark:text-green-300' },
 ]
 
 const MOVE_COLUMN_OPTIONS = BOARD_COLUMN_META.map(({ key, title }) => ({ value: key, label: title }))
@@ -87,11 +88,15 @@ interface Employee {
 }
 
 function TaskBoardContent() {
-  const searchParams = useSearchParams()
-  const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const token = useAuthStore((s) => s.token)
+  const userRole = useAuthStore((s) => s.user?.role ?? null)
+  /** JWT wins over persisted store so manager+token URL is not stuck in employee mode. */
+  const effectiveRole = useMemo(() => getRoleFromAccessToken(token) ?? userRole, [token, userRole])
   const [searchTerm, setSearchTerm] = useState('')
   const [filterPriority, setFilterPriority] = useState('all')
+  const [filterEmployeeId, setFilterEmployeeId] = useState('all')
+  const [filterDepartment, setFilterDepartment] = useState('all')
+  const [pendingOnly, setPendingOnly] = useState(false)
   const [showFilter, setShowFilter] = useState(false)
   const [showNewTaskModal, setShowNewTaskModal] = useState(false)
   const [showTaskMenu, setShowTaskMenu] = useState<string | null>(null)
@@ -108,13 +113,9 @@ function TaskBoardContent() {
   const [departments, setDepartments] = useState<string[]>([])
   const [loadingEmployees, setLoadingEmployees] = useState(false)
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  /** My-tasks board + minimal shell: only real employee tier. `?view=employee` must not turn managers into employee mode. */
+  const isEmployee = effectiveRole != null && getNavTier(effectiveRole) === 'employee'
 
-  useEffect(() => {
-    const role = getUserRole()
-    setUserRole(role)
-  }, [])
   type NewTaskFormState = Omit<CreateTaskDto, 'estimatedHours' | 'dueAt'> & {
     assigneeName?: string
     department?: string
@@ -346,9 +347,7 @@ function TaskBoardContent() {
     try {
       const col = moveTaskStatus as BoardColumnKey
       const apiStatus = (BOARD_COLUMN_API_STATUS[col] || moveTaskStatus.toUpperCase()) as TaskStatus
-      const moved = flattenBoardTasks(tasks).find((t: { id?: string }) => t.id === showMoveModal) as
-        | Task
-        | undefined
+      const moved = (flattenBoardTasks(tasks) as Task[]).find((t) => t.id === showMoveModal)
       if (moved) {
         const guard = validateBoardMove(String(moved.status), col, mapAppRoleToJtsRole(getUserRole()))
         if (!guard.allowed) {
@@ -372,6 +371,17 @@ function TaskBoardContent() {
   const [tasks, setTasks] = useState<Record<BoardColumnKey, any[]>>(() => emptyBoard())
   const [loadingTasks, setLoadingTasks] = useState(true)
 
+  const employeeDeptMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const emp of employees) {
+      const dept = toDeptValue(emp.department)
+      if (!dept) continue
+      if (emp.id) map.set(String(emp.id), dept)
+      if (emp.employeeId) map.set(String(emp.employeeId), dept)
+    }
+    return map
+  }, [employees])
+
   const loadBoardTasks = useCallback(async () => {
     try {
       setLoadingTasks(true)
@@ -382,12 +392,30 @@ function TaskBoardContent() {
       if (searchTerm) {
         taskFilters.search = searchTerm
       }
+      if (filterEmployeeId !== 'all') {
+        taskFilters.employeeId = filterEmployeeId
+      }
 
       // Employee view must always be scoped to "my tasks" only.
       const response = isEmployee
         ? await jtsClient.getTasksMy(taskFilters as Record<string, string | number | boolean>)
         : await jtsClient.getTasks(taskFilters)
-      const allTasks = Array.isArray(response.data) ? response.data : []
+      let allTasks = Array.isArray(response.data) ? response.data : []
+
+      if (filterDepartment !== 'all') {
+        allTasks = allTasks.filter((task) => {
+          const deptFromTask = toDeptValue((task as any)?.assignedToEmployee?.department)
+          if (deptFromTask) return deptFromTask === filterDepartment
+          const assigneeId = String((task as any)?.assignedToEmployeeId || '')
+          return assigneeId ? employeeDeptMap.get(assigneeId) === filterDepartment : false
+        })
+      }
+
+      if (pendingOnly) {
+        const terminal = new Set(['COMPLETED', 'DONE', 'CANCELLED', 'ARCHIVED', 'REJECTED'])
+        allTasks = allTasks.filter((task) => !terminal.has(String((task as any)?.status || '').toUpperCase()))
+      }
+
       setTasks(groupTasksForBoard(allTasks))
     } catch (error) {
       console.error('Error loading tasks:', error)
@@ -395,7 +423,7 @@ function TaskBoardContent() {
     } finally {
       setLoadingTasks(false)
     }
-  }, [filterPriority, isEmployee, searchTerm])
+  }, [employeeDeptMap, filterDepartment, filterEmployeeId, filterPriority, isEmployee, pendingOnly, searchTerm])
 
   useEffect(() => {
     void loadBoardTasks()
@@ -459,19 +487,28 @@ function TaskBoardContent() {
       window.location.href = `/tasks/${task.id}`
     }
     const assigneeName = task.assignedToEmployee?.name || task.assignee || '—'
+    const assigneeDept = toDeptValue(task.assignedToEmployee?.department) || employeeDeptMap.get(String(task.assignedToEmployeeId || ''))
     const dueDate = task.dueAt || task.dueDate
 
     return (
       <div className="relative">
-        <Card className="mb-3 hover:shadow-md transition-shadow cursor-pointer" onClick={handleTaskClick}>
+        <Card
+          className="mb-3 cursor-pointer border border-border bg-card/95 hover:shadow-md hover:ring-1 hover:ring-primary/30 transition-all"
+          onClick={handleTaskClick}
+        >
           <CardContent className="p-4">
-            <div className="flex items-start justify-between mb-2">
-              <h4 className="font-semibold text-sm text-gray-900 dark:text-white">{task.title}</h4>
-              <Button variant="ghost" size="sm" className="h-6 w-6 p-0 relative" onClick={(e) => handleTaskMenu(task.id, e)}>
+            <div className="flex items-start justify-between gap-2 mb-2 min-w-0">
+              <h4 className="min-w-0 flex-1 font-semibold text-sm text-gray-900 dark:text-white break-words line-clamp-2">{task.title}</h4>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 relative shrink-0 text-muted-foreground hover:text-foreground"
+                onClick={(e) => handleTaskMenu(task.id, e)}
+              >
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </div>
-        <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">{task.description}</p>
+        <p className="text-xs text-gray-600 dark:text-gray-300 mb-3 break-words line-clamp-3">{task.description}</p>
         
         <div className="flex items-center gap-2 mb-3">
           <Badge className={getPriorityColor(task.priority)}>
@@ -480,18 +517,24 @@ function TaskBoardContent() {
           {getSLAStatusIcon(task.slaStatus)}
         </div>
 
-        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-          <div className="flex items-center gap-1">
-            <User className="h-3 w-3" />
-            <span>{assigneeName}</span>
+        <div className="flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-300 min-w-0">
+          <div className="flex items-center gap-1 min-w-0">
+            <User className="h-3 w-3 shrink-0" />
+            <span className="truncate">{assigneeName}</span>
           </div>
           {dueDate && (
-            <div className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
+            <div className="flex items-center gap-1 shrink-0">
+              <Clock className="h-3 w-3 shrink-0" />
               <span>{new Date(dueDate).toLocaleDateString()}</span>
             </div>
           )}
         </div>
+
+        {assigneeDept && (
+          <div className="mt-1 text-[11px] text-gray-500 dark:text-gray-400 truncate">
+            Dept: {assigneeDept}
+          </div>
+        )}
 
         {task.tags && task.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-2">
@@ -516,9 +559,9 @@ function TaskBoardContent() {
         
         {/* Task Menu Dropdown */}
         {showTaskMenu === task.id && (
-          <div ref={menuRef} className="absolute right-0 top-8 z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 min-w-[150px]">
+          <div ref={menuRef} className="absolute right-0 top-8 z-50 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg py-1 min-w-[150px]">
             <button
-              className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+              className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation()
                 handleEditTask(task.id)
@@ -528,7 +571,7 @@ function TaskBoardContent() {
               Edit
             </button>
             <button
-              className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+              className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation()
                 handleMoveTask(task.id)
@@ -538,7 +581,7 @@ function TaskBoardContent() {
               Move
             </button>
             <button
-              className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
+              className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-300 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation()
                 handleDeleteTask(task.id)
@@ -561,7 +604,7 @@ function TaskBoardContent() {
             <div className="flex items-center gap-2 min-w-0">
               <Icon className={`h-4 w-4 shrink-0 ${iconClass}`} />
               <h3 className="font-semibold text-gray-900 dark:text-white truncate text-sm">{title}</h3>
-              <Badge variant="outline" className="ml-1 shrink-0">
+                <Badge variant="outline" className="ml-1 shrink-0 border-border text-foreground bg-background/80 dark:bg-slate-900/70">
                 {tasks[key].length}
               </Badge>
             </div>
@@ -574,6 +617,110 @@ function TaskBoardContent() {
         </div>
       ))}
     </div>
+  )
+
+  const boardSummary = useMemo(() => {
+    const all = flattenBoardTasks(tasks) as Task[]
+    const terminal = new Set(['COMPLETED', 'DONE', 'CANCELLED', 'ARCHIVED', 'REJECTED'])
+    const pending = all.filter((t) => !terminal.has(String(t.status || '').toUpperCase())).length
+    return {
+      total: all.length,
+      pending,
+      inProgress: tasks.inProgress.length,
+      blocked: tasks.blocked.length + tasks.pendingApproval.length + tasks.pendingReview.length,
+      done: tasks.done.length,
+    }
+  }, [tasks])
+
+  const activeFilterCount = useMemo(() => {
+    return [filterPriority !== 'all', filterEmployeeId !== 'all', filterDepartment !== 'all', pendingOnly].filter(Boolean)
+      .length
+  }, [filterDepartment, filterEmployeeId, filterPriority, pendingOnly])
+
+  const resetBoardFilters = () => {
+    setFilterPriority('all')
+    setFilterEmployeeId('all')
+    setFilterDepartment('all')
+    setPendingOnly(false)
+    setSearchTerm('')
+  }
+
+  const renderBoardControls = (scopeKey: string) => (
+    <>
+      <Card className="mt-4 border border-gray-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/80 shadow-sm">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search tasks by title or description..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="h-9 px-3 bg-background/80 text-xs">
+                Active filters: {activeFilterCount}
+              </Badge>
+              <Button variant="outline" size="sm" onClick={resetBoardFilters} disabled={!activeFilterCount && !searchTerm}>
+                Clear
+              </Button>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+            <select
+              value={filterPriority}
+              onChange={(e) => setFilterPriority(e.target.value)}
+              className="px-3 py-2.5 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Priority: All</option>
+              <option value="CRITICAL">Priority: Critical</option>
+              <option value="HIGH">Priority: High</option>
+              <option value="MEDIUM">Priority: Medium</option>
+              <option value="LOW">Priority: Low</option>
+            </select>
+            <select
+              value={filterEmployeeId}
+              onChange={(e) => setFilterEmployeeId(e.target.value)}
+              className="px-3 py-2.5 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Employee: All</option>
+              {employees.map((emp) => (
+                <option key={`${scopeKey}-emp-${emp.id}`} value={emp.id}>
+                  {emp.name} ({emp.employeeId})
+                </option>
+              ))}
+            </select>
+            <select
+              value={filterDepartment}
+              onChange={(e) => setFilterDepartment(e.target.value)}
+              className="px-3 py-2.5 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Department: All</option>
+              {departments.map((dept) => (
+                <option key={`${scopeKey}-dept-${dept}`} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+            <label className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm text-gray-800 dark:text-gray-200">
+              <input type="checkbox" checked={pendingOnly} onChange={(e) => setPendingOnly(e.target.checked)} />
+              Pending only
+            </label>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-4 mb-4">
+        <Card className="border border-border/60"><CardContent className="p-3"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-semibold">{boardSummary.total}</p></CardContent></Card>
+        <Card className="border border-amber-200/70 dark:border-amber-900/70"><CardContent className="p-3"><p className="text-xs text-muted-foreground">Pending</p><p className="text-xl font-semibold">{boardSummary.pending}</p></CardContent></Card>
+        <Card className="border border-blue-200/70 dark:border-blue-900/70"><CardContent className="p-3"><p className="text-xs text-muted-foreground">In Progress</p><p className="text-xl font-semibold">{boardSummary.inProgress}</p></CardContent></Card>
+        <Card className="border border-rose-200/70 dark:border-rose-900/70"><CardContent className="p-3"><p className="text-xs text-muted-foreground">Review/Blocked</p><p className="text-xl font-semibold">{boardSummary.blocked}</p></CardContent></Card>
+        <Card className="border border-green-200/70 dark:border-green-900/70"><CardContent className="p-3"><p className="text-xs text-muted-foreground">Done</p><p className="text-xl font-semibold">{boardSummary.done}</p></CardContent></Card>
+      </div>
+    </>
   )
 
   // Employee View - No AppLayout
@@ -615,30 +762,7 @@ function TaskBoardContent() {
               </div>
             </div>
 
-          {/* Search and Filters */}
-          <div className="mt-4 flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search tasks..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <select
-              value={filterPriority}
-              onChange={(e) => setFilterPriority(e.target.value)}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Priorities</option>
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
+          {renderBoardControls('employee')}
         </div>
 
         {/* Kanban Board */}
@@ -1080,13 +1204,24 @@ function TaskBoardContent() {
         {/* Header */}
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                Task Board
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400">
-                Manage and track all tasks in a Kanban board view
-              </p>
+            <div className="flex items-center gap-4 flex-wrap min-w-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleBackToShell()}
+                className="flex items-center gap-2 shrink-0"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Back to Dashboard</span>
+              </Button>
+              <div className="min-w-0">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                  Task Board
+                </h1>
+                <p className="text-gray-600 dark:text-gray-400">
+                  Manage and track all tasks in a Kanban board view
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={handleFilter}>
@@ -1100,30 +1235,7 @@ function TaskBoardContent() {
             </div>
           </div>
 
-          {/* Search and Filters */}
-          <div className="mt-4 flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search tasks..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <select
-              value={filterPriority}
-              onChange={(e) => setFilterPriority(e.target.value)}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Priorities</option>
-              <option value="CRITICAL">Critical</option>
-              <option value="HIGH">High</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
+          {renderBoardControls('admin')}
         </div>
 
         {/* Kanban Board */}
@@ -1581,6 +1693,20 @@ function TaskBoardContent() {
 }
 
 export default function TaskBoardPage() {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  if (!mounted) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+      </div>
+    )
+  }
+
   return (
     <Suspense fallback={
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">

@@ -25,12 +25,13 @@ interface InventoryItem {
 export default function ViewInventoryItem() {
   const router = useRouter()
   const params = useParams()
+  const itemId = params?.id != null ? String(params.id) : ''
   const [item, setItem] = useState<InventoryItem | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     fetchItem()
-  }, [params.id])
+  }, [itemId])
 
   const fetchItem = async () => {
     try {
@@ -38,7 +39,7 @@ export default function ViewInventoryItem() {
       
       // Try to get from API
       try {
-        const data = await apiRequest<InventoryItem>(`/items/${params.id}`)
+        const data = await apiRequest<InventoryItem>(`/items/${itemId}`)
         setItem(data)
       } catch (error) {
         // Try to get from sessionStorage

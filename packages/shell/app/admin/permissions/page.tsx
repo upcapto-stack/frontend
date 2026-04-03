@@ -151,7 +151,7 @@ export default function AdminPermissionManagement() {
 
   const handleBell = () => {
     // Handle bell notification click
-    toast.info('Notifications feature coming soon')
+    toast('Notifications feature coming soon')
   }
 
   const handleSavePermissions = async () => {
@@ -293,26 +293,26 @@ export default function AdminPermissionManagement() {
   }
 
   const handleAddRole = () => {
-    toast.info('Add role functionality - Coming soon')
+    toast('Add role functionality - Coming soon')
   }
 
   const handleEditRole = (role: Role) => {
-    toast.info(`Edit role functionality for ${role.name} - Coming soon`)
+    toast(`Edit role functionality for ${role.name} - Coming soon`)
   }
 
   const handleDeleteRole = async (role: Role) => {
     if (!confirm(`Are you sure you want to delete the role "${role.name}"?`)) {
       return
     }
-    toast.info(`Delete role functionality for ${role.name} - Coming soon`)
+    toast(`Delete role functionality for ${role.name} - Coming soon`)
   }
 
   const handleAssignPermission = () => {
-    toast.info('Assign permission dialog - Coming soon')
+    toast('Assign permission dialog - Coming soon')
   }
 
   const handleDownload = () => {
-    toast.info('Export functionality - Coming soon')
+    toast('Export functionality - Coming soon')
   }
 
   const handleSave = () => {
@@ -793,10 +793,10 @@ export default function AdminPermissionManagement() {
                             </div>
                           </div>
                           <div className="flex space-x-2">
-                            <Button size="sm" variant="ghost" onClick={() => toast.info('Edit permission - Coming soon')}>
+                            <Button size="sm" variant="ghost" onClick={() => toast('Edit permission - Coming soon')}>
                               <Edit className="h-4 w-4" />
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => toast.info('Delete permission - Coming soon')}>
+                            <Button size="sm" variant="ghost" onClick={() => toast('Delete permission - Coming soon')}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>

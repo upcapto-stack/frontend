@@ -112,7 +112,7 @@ export default function SmartBreadcrumbs() {
   
   // Generate breadcrumb items from pathname
   const generateBreadcrumbs = (): BreadcrumbItem[] => {
-    const segments = pathname.split('/').filter(Boolean)
+    const segments = (pathname ?? '').split('/').filter(Boolean)
     const breadcrumbs: BreadcrumbItem[] = []
     
     // Always start with home
@@ -120,7 +120,7 @@ export default function SmartBreadcrumbs() {
       label: 'Home',
       href: '/',
       icon: Home,
-      isActive: pathname === '/'
+      isActive: (pathname ?? '') === '/'
     })
     
     // Build breadcrumbs from segments

@@ -12,12 +12,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Clock, MapPin, UserCheck, UserX, Loader2, AlertTriangle, CheckCircle } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
+import { attendanceClockInUxHint } from '@etelios/shared/utils'
 
 interface Employee {
   id: string
   employeeId: string
   fullName: string
   department: string
+  workMode?: string | null
+  attendancePolicy?: string | null
   workLocation?: {
     storeName?: string
     storeId?: string
@@ -47,13 +50,42 @@ export default function MarkAttendancePage() {
       try {
         setLoading(true)
         const { apiUtils } = await import('@etelios/shared')
-        const response = await apiUtils.get('/api/hr/employees', {
+        const response = (await apiUtils.get('/api/hr/employees', {
           params: { limit: 100, status: 'ACTIVE' }
-        })
-        const result = { success: true, data: response.data }
+        })) as { data: unknown }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success && result.data) {
-          setEmployees(Array.isArray(result.data) ? result.data : [])
+          const raw = result.data as Record<string, unknown> | unknown[]
+          const list: unknown[] = Array.isArray(raw)
+            ? raw
+            : Array.isArray((raw as { employees?: unknown[] }).employees)
+              ? (raw as { employees: unknown[] }).employees
+              : []
+          setEmployees(
+            list.map((row) => {
+              const e = row as Record<string, unknown>
+              const wl = (e.workLocation ?? e.work_location) as Record<string, unknown> | undefined
+              return {
+                id: String(e.id ?? e._id ?? ''),
+                employeeId: String(e.employeeId ?? e.employee_id ?? e.code ?? ''),
+                fullName: String(
+                  e.fullName ??
+                    e.full_name ??
+                    `${e.firstName ?? e.first_name ?? ''} ${e.lastName ?? e.last_name ?? ''}`.trim()
+                ),
+                department: String(e.department ?? ''),
+                workMode: (e.workMode ?? e.work_mode) as string | null | undefined,
+                attendancePolicy: (e.attendancePolicy ?? e.attendance_policy) as string | null | undefined,
+                workLocation: wl
+                  ? {
+                      storeName: wl.storeName != null ? String(wl.storeName) : undefined,
+                      storeId: wl.storeId != null ? String(wl.storeId) : undefined
+                    }
+                  : undefined
+              }
+            })
+          )
         }
       } catch (error) {
         console.error('Error fetching employees:', error)
@@ -193,8 +225,8 @@ export default function MarkAttendancePage() {
       }
 
       const { apiUtils } = await import('@etelios/shared')
-      const response = await apiUtils.post('/api/attendance', requestBody)
-      const result = { success: true, data: response.data }
+      const response = (await apiUtils.post('/api/attendance', requestBody)) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setSuccessMessage('Attendance marked successfully!')
@@ -338,6 +370,13 @@ export default function MarkAttendancePage() {
                             </span>
                           </div>
                         )}
+                        <div className="sm:col-span-2 text-xs text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-600 pt-2 mt-1">
+                          {attendanceClockInUxHint({
+                            workMode: selectedEmployeeData.workMode,
+                            attendancePolicy: selectedEmployeeData.attendancePolicy,
+                            storeId: selectedEmployeeData.workLocation?.storeId
+                          })}
+                        </div>
                       </div>
                     </div>
                   </div>

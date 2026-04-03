@@ -839,11 +839,11 @@ export default function WidgetRenderer({ user, widgets, role = 'employee' }: Wid
                           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                         </div>
                       }>
-                        <WidgetComponent 
-                          user={user} 
-                          onStateChange={widget.id === 'checkin' ? handleWidgetStateChange : undefined}
-                          widgetId={widget.id}
-                        />
+                        {React.createElement(WidgetComponent as React.ComponentType<Record<string, unknown>>, {
+                          user,
+                          onStateChange: widget.id === 'checkin' ? handleWidgetStateChange : undefined,
+                          widgetId: widget.id,
+                        })}
                       </React.Suspense>
                     </WidgetErrorBoundary>
                   </CardContent>

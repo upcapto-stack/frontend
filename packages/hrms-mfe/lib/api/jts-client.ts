@@ -21,6 +21,8 @@ import type {
   JtsSubtask,
 } from '@etelios/shared/lib/jts'
 import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { getHrmsAppBasePath } from '@etelios/shared/lib/auth/hrmsAppBasePath'
+import { refreshAccessTokenSingleFlight } from '@etelios/shared/lib/auth/refreshManager'
 import { resolveTenantSafe } from '@etelios/shared/lib/tenant-resolver'
 import { appendTaskListFilters, resolveJtsBaseUrl } from '@etelios/shared/lib/jts'
 import {
@@ -42,7 +44,7 @@ import {
   normalizeTaskQuality,
   unwrapJtsData,
 } from './jts-response'
-import { formatJtsApiErrorMessage } from './jts-error'
+import { formatJtsApiErrorMessage, parseJtsApiErrorBody } from './jts-error'
 
 const isProd = process.env.NODE_ENV === 'production'
 
@@ -61,16 +63,14 @@ function getJtsBaseUrl(): string {
   const explicit = (process.env.NEXT_PUBLIC_JTS_API_URL || '').trim()
 
   if (typeof window !== 'undefined' && useHrmsJtsProxy()) {
-    const bp = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '')
-    return `${bp}/api`
+    return `${getHrmsAppBasePath()}/api`
   }
 
   const direct = resolveJtsBaseUrl(explicit || null)
   if (direct) return direct
 
   if (typeof window !== 'undefined') {
-    const bp = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '')
-    return `${bp}/api`
+    return `${getHrmsAppBasePath()}/api`
   }
 
   const internal =
@@ -82,8 +82,7 @@ function getJtsBaseUrl(): string {
 }
 
 function getProxyBaseUrl(): string {
-  const bp = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '')
-  return `${bp}/api`
+  return `${getHrmsAppBasePath()}/api`
 }
 
 function isLikelyNetworkFetchError(err: unknown): boolean {
@@ -102,13 +101,29 @@ function getAuthToken(): string | null {
   return getAccessToken()
 }
 
+/** JWT sometimes has role as Mongo ObjectId (profile ref); JTS needs string roles — omit bad Authorization so /api/jts proxy uses HttpOnly cookie. */
+function jwtRoleLooksLikeMongoObjectId(token: string): boolean {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return false
+    const json = atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))
+    const p = JSON.parse(json) as { role?: string; userRole?: string }
+    const r = p.role ?? p.userRole
+    return typeof r === 'string' && /^[a-f0-9]{24}$/i.test(r.trim())
+  } catch {
+    return false
+  }
+}
+
 function buildHeaders(extra?: HeadersInit): HeadersInit {
   const token = getAuthToken()
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   }
   if (token) {
-    headers.Authorization = `Bearer ${token}`
+    if (!jwtRoleLooksLikeMongoObjectId(token)) {
+      headers.Authorization = `Bearer ${token}`
+    }
     const tenant = resolveTenantSafe(token)
     if (tenant?.tenantId) {
       headers['X-Tenant-Id'] = tenant.tenantId
@@ -121,8 +136,36 @@ function safeErrorMessage(status: number, raw: unknown): string {
   return formatJtsApiErrorMessage(status, raw, isProd)
 }
 
+function shouldRetryJtsAfterRefresh(status: number, raw: unknown): boolean {
+  if (status === 401) return true
+  const parsed = parseJtsApiErrorBody(raw)
+  const msg = (parsed?.message || '').toLowerCase()
+  const code = (parsed?.code || '').toLowerCase()
+  if (msg.includes('token expired') || msg.includes('jwt expired') || msg.includes('expired token')) {
+    return true
+  }
+  if (code.includes('expired') || code === 'token_expired' || code === 'jwt_expired') return true
+  if (status === 403 && (msg.includes('expired') || msg.includes('token'))) return true
+  if (status === 400 && msg.includes('expired')) return true
+  return false
+}
+
+/**
+ * Refresh via shared single-flight (same URL as TenantContext: getHrmsAppBasePath + /api/auth/refresh).
+ * Updates tokenManager + Zustand — avoids drift between JTS retries and tenant polling.
+ */
+async function refreshAccessTokenIfNeeded(): Promise<boolean> {
+  if (typeof window === 'undefined') return false
+  const result = await refreshAccessTokenSingleFlight()
+  return result.ok === true
+}
+
 /** Raw JSON or null for 204 / empty body. */
-async function fetchJson(endpoint: string, options: RequestInit = {}): Promise<unknown> {
+async function fetchJson(
+  endpoint: string,
+  options: RequestInit = {},
+  allowAuthRetry = true
+): Promise<unknown> {
   const base = getJtsBaseUrl()
   const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
   const url = `${base}${path}`
@@ -155,6 +198,16 @@ async function fetchJson(endpoint: string, options: RequestInit = {}): Promise<u
 
   if (!response.ok) {
     const errBody = await response.json().catch(() => null)
+    if (
+      allowAuthRetry &&
+      typeof window !== 'undefined' &&
+      shouldRetryJtsAfterRefresh(response.status, errBody)
+    ) {
+      const refreshed = await refreshAccessTokenIfNeeded()
+      if (refreshed) {
+        return fetchJson(endpoint, options, false)
+      }
+    }
     throw new Error(safeErrorMessage(response.status, errBody))
   }
 
@@ -216,6 +269,16 @@ async function tryFetchJson(paths: string[], options: RequestInit = {}): Promise
   throw new Error('Request failed')
 }
 
+/** Quickstart lists `/api/jts/catalog/...`; proxy may mount under `/api/v1/jts/catalog/...`. */
+function catalogPathVariants(rest: string): string[] {
+  const r = rest.startsWith('/') ? rest : `/${rest}`
+  return [`/api/jts/catalog${r}`, `/api/v1/jts/catalog${r}`]
+}
+
+async function fetchCatalogJson(rest: string, options: RequestInit = {}): Promise<unknown> {
+  return tryFetchJson(catalogPathVariants(rest), options)
+}
+
 function mapAnalyticsParams(params?: Record<string, string>): Record<string, string> {
   if (!params) return {}
   const mapped: Record<string, string> = {}
@@ -261,6 +324,14 @@ function normalizeTaskSummary(body: unknown): {
   }
 }
 
+export type SLAAlertsQuery = {
+  employeeId?: string
+  teamId?: string
+  scope?: 'tenant'
+  /** Default 50, max 200 (JTS quickstart). */
+  limit?: number
+}
+
 export const jtsClient = {
   async getTasks(filters?: TaskFilters): Promise<TaskListResponse> {
     const params = new URLSearchParams()
@@ -292,8 +363,9 @@ export const jtsClient = {
     [key: string]: unknown
   }): Promise<Task> {
     const raw = await tryFetchJson([
-      '/jts/tasks/self',
+      '/jts/tasks/self-tasks',
       '/jts/self-tasks',
+      '/jts/tasks/self',
     ], {
       method: 'POST',
       body: JSON.stringify(body),
@@ -398,17 +470,35 @@ export const jtsClient = {
   ): Promise<TaskApproval[]> {
     // Backend v1 ignores approvalType in pending list; keep optional arg for call-site compatibility.
     void options
-    const q = encodeURIComponent(approverId)
+    const q = encodeURIComponent(String(approverId || '').trim())
     const raw = await fetchJson(`/jts/approvals/pending?approverId=${q}`)
     return normalizeApprovalList(raw)
   },
 
+  /** Optional: many JTS deployments omit this route — prefer getPendingApprovals(JWT userId). */
   async getPendingApprovalsMe(): Promise<TaskApproval[]> {
     const raw = await tryFetchJson([
       '/jts/approvals/pending/me',
       '/jts/approvals/pending',
     ])
     return normalizeApprovalList(raw)
+  },
+
+  /**
+   * Admin/HR oversight: all pending approvals in tenant. Backend must accept one of these
+   * shapes (JWT role / query). Falls back through variants; returns [] if none succeed.
+   */
+  async getPendingApprovalsTenant(): Promise<TaskApproval[]> {
+    try {
+      const raw = await tryFetchJson([
+        '/jts/approvals/pending?scope=tenant',
+        '/jts/approvals/pending?all=true',
+        '/jts/approvals/pending',
+      ])
+      return normalizeApprovalList(raw)
+    } catch {
+      return []
+    }
   },
 
   async patchApproval(
@@ -438,14 +528,33 @@ export const jtsClient = {
     return normalizeSLA(raw)
   },
 
-  async getSLAAlerts(employeeId?: string, teamId?: string): Promise<Task[]> {
+  /**
+   * SLA risk feed (near-due / overdue). Pass `{ scope: 'tenant' }` for company-wide (admin/HR; backend must allow).
+   * String arg is treated as `employeeId` for backward compatibility.
+   */
+  async getSLAAlerts(
+    employeeIdOrQuery?: string | SLAAlertsQuery,
+    teamIdLegacy?: string
+  ): Promise<Task[]> {
     const params = new URLSearchParams()
-    if (employeeId) params.append('employeeId', employeeId)
-    if (teamId) params.append('teamId', teamId)
+    let limitNum: number | undefined
+    if (typeof employeeIdOrQuery === 'string' || employeeIdOrQuery === undefined) {
+      if (employeeIdOrQuery) params.append('employeeId', employeeIdOrQuery)
+      if (teamIdLegacy) params.append('teamId', teamIdLegacy)
+      limitNum = 50
+    } else if (employeeIdOrQuery && typeof employeeIdOrQuery === 'object') {
+      const q = employeeIdOrQuery
+      if (q.employeeId) params.append('employeeId', q.employeeId)
+      if (q.teamId) params.append('teamId', q.teamId)
+      if (q.scope) params.append('scope', q.scope)
+      limitNum = q.limit
+    }
+    const lim = Math.min(200, Math.max(1, limitNum ?? 50))
+    params.set('limit', String(lim))
     const qs = params.toString()
     const raw = await tryFetchJson([
-      `/jts/sla/alerts${qs ? `?${qs}` : ''}`,
-      `/jts/tasks/sla/alerts${qs ? `?${qs}` : ''}`,
+      `/jts/tasks/sla/alerts?${qs}`,
+      `/jts/sla/alerts?${qs}`,
     ])
     if (Array.isArray(raw)) return raw as Task[]
     const u = unwrapJtsData<Task[] | TaskListResponse>(raw)
@@ -454,6 +563,27 @@ export const jtsClient = {
       return (u as TaskListResponse).data
     }
     return []
+  },
+
+  /** Leadership / tenant SLA snapshot when backend exposes it. */
+  async getSlaExecutiveSummary(): Promise<unknown | null> {
+    for (const p of ['/jts/tasks/sla/executive-summary', '/jts/sla/executive-summary']) {
+      const v = await fetchJsonOptional(p)
+      if (v != null) return v
+    }
+    return null
+  },
+
+  async acknowledgeSlaBreachEvent(logId: string, body?: Record<string, unknown>): Promise<unknown> {
+    const id = encodeURIComponent(String(logId).trim())
+    if (!id) throw new Error('breach log id required')
+    return tryFetchJson(
+      [
+        `/jts/tasks/sla/breach-events/${id}/acknowledge`,
+        `/jts/sla/breach-events/${id}/acknowledge`,
+      ],
+      { method: 'PATCH', body: JSON.stringify(body ?? {}) }
+    )
   },
 
   async getWorkdayTasks(workdayId: string): Promise<Task[]> {
@@ -503,8 +633,11 @@ export const jtsClient = {
     return fetchJson(`/jts/analytics${qs}`)
   },
 
-  async getReviews(): Promise<unknown> {
-    return fetchJson('/jts/reviews')
+  async getReviews(filters?: Record<string, string | number | boolean>): Promise<unknown> {
+    const params = new URLSearchParams()
+    appendDefinedParams(params, filters)
+    const qs = params.toString()
+    return fetchJson(`/jts/reviews${qs ? `?${qs}` : ''}`)
   },
 
   async getSelfTasksMy(filters?: Record<string, string | number | boolean>): Promise<TaskListResponse> {
@@ -821,75 +954,75 @@ export const jtsClient = {
 
   // -------- Catalog/Admin domain --------
   async getCatalogTenants(): Promise<unknown> {
-    return fetchJson('/api/v1/jts/catalog/tenants')
+    return fetchCatalogJson('/tenants')
   },
   async getCatalogTenantCurrent(): Promise<unknown> {
-    return fetchJson('/api/v1/jts/catalog/tenant/current')
+    return fetchCatalogJson('/tenant/current')
   },
   async createCatalogTenant(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/catalog/tenants', {
+    return fetchCatalogJson('/tenants', {
       method: 'POST',
       body: JSON.stringify(body),
     })
   },
   async patchCatalogTenant(id: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/catalog/tenants/${encodeURIComponent(id)}`, {
+    return fetchCatalogJson(`/tenants/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   },
   async getCatalogOrgNodes(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/jts/catalog/org-nodes${qs}`)
+    return fetchCatalogJson(`/org-nodes${qs}`)
   },
   async createCatalogOrgNode(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/catalog/org-nodes', {
+    return fetchCatalogJson('/org-nodes', {
       method: 'POST',
       body: JSON.stringify(body),
     })
   },
   async patchCatalogOrgNode(id: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/catalog/org-nodes/${encodeURIComponent(id)}`, {
+    return fetchCatalogJson(`/org-nodes/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   },
   async deleteCatalogOrgNode(id: string): Promise<void> {
-    await fetchJson(`/api/v1/jts/catalog/org-nodes/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await fetchCatalogJson(`/org-nodes/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
   async getCatalogEmployees(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/jts/catalog/employees${qs}`)
+    return fetchCatalogJson(`/employees${qs}`)
   },
   async createCatalogEmployee(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/catalog/employees', { method: 'POST', body: JSON.stringify(body) })
+    return fetchCatalogJson('/employees', { method: 'POST', body: JSON.stringify(body) })
   },
   async bindCatalogEmployeeFromJwt(body?: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/catalog/employees/bind-from-jwt', {
+    return fetchCatalogJson('/employees/bind-from-jwt', {
       method: 'POST',
       body: JSON.stringify(body ?? {}),
     })
   },
   async alignCatalogEmployeeAuthCode(id: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}/align-auth-code`, {
+    return fetchCatalogJson(`/employees/${encodeURIComponent(id)}/align-auth-code`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   },
   async linkCatalogEmployeeAuthUser(id: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}/auth-user-link`, {
+    return fetchCatalogJson(`/employees/${encodeURIComponent(id)}/auth-user-link`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   },
   async patchCatalogEmployee(id: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}`, {
+    return fetchCatalogJson(`/employees/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   },
   async deleteCatalogEmployee(id: string): Promise<void> {
-    await fetchJson(`/api/v1/jts/catalog/employees/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await fetchCatalogJson(`/employees/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
   // -------- Recurrence rules --------

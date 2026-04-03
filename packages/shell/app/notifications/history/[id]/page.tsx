@@ -73,7 +73,7 @@ import {
   Music,
   Play,
   Pause,
-  Stop,
+  CircleStop as Stop,
   SkipBack,
   SkipForward,
   Repeat,
@@ -88,7 +88,7 @@ import {
 export default function NotificationDetail() {
   const router = useRouter()
   const params = useParams()
-  const notificationId = params.id
+  const notificationId = params?.id
   const [notification, setNotification] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -340,7 +340,7 @@ HR Team`,
                   <div className="space-y-4">
                     <div className="flex items-center space-x-4">
                       <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
-                        {notification?.recipient.name.split(' ').map(n => n[0]).join('')}
+                        {notification?.recipient.name.split(' ').map((n: string) => n[0]).join('')}
                       </div>
                       <div>
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{notification?.recipient.name}</h3>

@@ -117,13 +117,19 @@ export function resolveTenantFromToken(
 
   // Extract user info
   const userId = payload.sub || payload.userId || payload.id
-  const userEmail = payload.email
+  const userEmailRaw =
+    payload.email ||
+    payload.preferred_username ||
+    payload.username ||
+    payload.upn ||
+    payload.unique_name
+  const userEmail = typeof userEmailRaw === 'string' ? userEmailRaw : ''
   const userRole = payload.role
 
-  if (!userId || !userEmail) {
+  if (!userId) {
     throw new TenantResolverError(
       TenantResolutionError.INVALID_PAYLOAD,
-      'Token missing required claims (userId, email)'
+      'Token missing required user id claim'
     )
   }
 
@@ -139,6 +145,13 @@ export function resolveTenantFromToken(
     payload.organization_id ||
     payload.companyId ||
     payload.company_id
+
+  if (!userEmail && !isSuperAdmin && !tenantId) {
+    throw new TenantResolverError(
+      TenantResolutionError.INVALID_PAYLOAD,
+      'Token missing email (or tenant) claims needed to resolve context'
+    )
+  }
 
   // CRITICAL: Non-super-admin MUST have tenantId
   if (!isSuperAdmin && !tenantId) {

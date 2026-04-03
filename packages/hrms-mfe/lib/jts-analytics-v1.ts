@@ -48,29 +48,48 @@ const num = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v : Num
 
 function normalizeDeptRow(r: unknown): JtsAnalyticsDeptRow | null {
   if (!isRecord(r)) return null
-  const name = typeof r.name === 'string' ? r.name : ''
+  const name =
+    (typeof r.name === 'string' && r.name) ||
+    (typeof r.department === 'string' && r.department) ||
+    (typeof r.departmentName === 'string' && r.departmentName) ||
+    (typeof r.dept === 'string' && r.dept) ||
+    (typeof r.team === 'string' && r.team) ||
+    ''
   if (!name) return null
   return {
     name,
-    avgRating: num(r.avgRating ?? r.avg_rating),
-    tasksCompleted: num(r.tasksCompleted ?? r.tasks_completed),
-    tasksPending: num(r.tasksPending ?? r.tasks_pending),
-    onTime: num(r.onTime ?? r.on_time),
+    avgRating: num(r.avgRating ?? r.avg_rating ?? r.averageRating ?? r.rating ?? r.score),
+    tasksCompleted: num(
+      r.tasksCompleted ?? r.tasks_completed ?? r.completedTasks ?? r.completed_tasks ?? r.completed
+    ),
+    tasksPending: num(
+      r.tasksPending ?? r.tasks_pending ?? r.pendingTasks ?? r.pending_tasks ?? r.pending ?? r.open
+    ),
+    onTime: num(r.onTime ?? r.on_time ?? r.onTimeCompletion ?? r.on_time_completion ?? r.on_time_pct),
   }
 }
 
 function normalizeStatusRow(r: unknown): JtsAnalyticsStatusRow | null {
   if (!isRecord(r)) return null
-  const status = typeof r.status === 'string' ? r.status : ''
+  const status =
+    (typeof r.status === 'string' && r.status) ||
+    (typeof r.state === 'string' && r.state) ||
+    (typeof r.name === 'string' && r.name) ||
+    (typeof r.label === 'string' && r.label) ||
+    ''
   if (!status) return null
-  return { status, count: num(r.count ?? r.total) }
+  return { status, count: num(r.count ?? r.total ?? r.value) }
 }
 
 function normalizeMonthlyPoint(r: unknown): JtsMonthlyPerformancePoint | null {
   if (!isRecord(r)) return null
-  const date = typeof r.date === 'string' ? r.date : ''
+  const date =
+    (typeof r.date === 'string' && r.date) ||
+    (typeof r.month === 'string' && r.month) ||
+    (typeof r.period === 'string' && r.period) ||
+    ''
   if (!date) return null
-  return { date, score: num(r.score) }
+  return { date, score: num(r.score ?? r.value ?? r.avgRating ?? r.avg_rating ?? r.rating) }
 }
 
 /** Accepts raw API response or `{ data: { ... } }`. */
@@ -84,11 +103,19 @@ export function normalizeJtsAnalyticsV1(raw: unknown): JtsAnalyticsV1 {
   const overall = (root.overall as Record<string, unknown>) ?? root
   const tr = root.trends && typeof root.trends === 'object' ? (root.trends as Record<string, unknown>) : {}
 
-  const ratings = Array.isArray(tr.ratings) ? (tr.ratings as number[]).map((x) => num(x)) : []
+  const ratings = Array.isArray(tr.ratings)
+    ? (tr.ratings as number[]).map((x) => num(x))
+    : Array.isArray(tr.ratingTrend)
+      ? (tr.ratingTrend as unknown[]).map((x) => (isRecord(x) ? num(x.value ?? x.score ?? x.avgRating) : num(x)))
+      : Array.isArray(tr.avgRatings)
+        ? (tr.avgRatings as unknown[]).map((x) => num(x))
+        : []
   const tasksCompleted = Array.isArray(tr.tasksCompleted)
     ? (tr.tasksCompleted as number[]).map((x) => num(x))
     : Array.isArray(tr.tasks_completed)
       ? (tr.tasks_completed as number[]).map((x) => num(x))
+      : Array.isArray(tr.completedTasksTrend)
+        ? (tr.completedTasksTrend as unknown[]).map((x) => (isRecord(x) ? num(x.value ?? x.count ?? x.completed) : num(x)))
       : []
   const onTimeCompletion = Array.isArray(tr.onTimeCompletion)
     ? (tr.onTimeCompletion as number[]).map((x) => num(x))
@@ -101,12 +128,14 @@ export function normalizeJtsAnalyticsV1(raw: unknown): JtsAnalyticsV1 {
     ? (monthlyRaw as unknown[]).map(normalizeMonthlyPoint).filter(Boolean) as JtsMonthlyPerformancePoint[]
     : []
 
-  const byDeptRaw = root.byDepartment ?? root.by_department
+  const byDeptRaw =
+    root.byDepartment ?? root.by_department ?? root.departmentPerformance ?? root.department_breakdown
   const byDepartment = Array.isArray(byDeptRaw)
     ? (byDeptRaw as unknown[]).map(normalizeDeptRow).filter(Boolean) as JtsAnalyticsDeptRow[]
     : []
 
-  const byStatusRaw = root.byStatus ?? root.by_status
+  const byStatusRaw =
+    root.byStatus ?? root.by_status ?? root.statusBreakdown ?? root.taskStatus ?? root.task_status
   const byStatus = Array.isArray(byStatusRaw)
     ? (byStatusRaw as unknown[]).map(normalizeStatusRow).filter(Boolean) as JtsAnalyticsStatusRow[]
     : []
@@ -120,7 +149,13 @@ export function normalizeJtsAnalyticsV1(raw: unknown): JtsAnalyticsV1 {
       totalReviews: num(overall.totalReviews ?? overall.total_reviews),
       completedTasks: num(overall.completedTasks ?? overall.completed_tasks ?? overall.completed),
       pendingTasks: num(overall.pendingTasks ?? overall.pending_tasks ?? overall.pending),
-      onTimeCompletion: num(overall.onTimeCompletion ?? overall.on_time_pct ?? overall.onTime),
+      onTimeCompletion: num(
+        overall.onTimeCompletion ??
+          overall.on_time_pct ??
+          overall.onTime ??
+          overall.onTimeRate ??
+          overall.on_time_completion
+      ),
     },
     byDepartment,
     byStatus,

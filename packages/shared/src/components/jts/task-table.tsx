@@ -23,12 +23,17 @@ export interface TaskRow {
   taskCode?: string
   isBlocked?: boolean
   escalationLevel?: number
+  /** Optional: show with `showAssigneeReviewer` on review-queue / oversight */
+  assigneeLabel?: string
+  reviewerLabel?: string
 }
 
 export interface TaskTableProps {
   data: TaskRow[]
   isLoading?: boolean
   onRowClick?: (id: string) => void
+  /** Extra columns: who owns the work vs who must review (JTS review queue) */
+  showAssigneeReviewer?: boolean
 }
 
 /**
@@ -38,10 +43,10 @@ const PriorityBadge: React.FC<{ priority: TaskRow['priority'] }> = ({
   priority,
 }) => {
   const colors = {
-    CRITICAL: 'bg-red-100 text-red-800',
-    HIGH: 'bg-orange-100 text-orange-800',
-    MEDIUM: 'bg-yellow-100 text-yellow-800',
-    LOW: 'bg-gray-100 text-gray-800',
+    CRITICAL: 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200',
+    HIGH: 'bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200',
+    MEDIUM: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200',
+    LOW: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-100',
   }
 
   return (
@@ -81,26 +86,26 @@ function formatRelativeTime(dateString: string): string {
  */
 const TableSkeleton: React.FC<{ rows?: number }> = ({ rows = 5 }) => {
   return (
-    <div className="overflow-hidden rounded-xl border bg-white">
+    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
       <table className="w-full table-fixed border-collapse text-sm">
-        <thead className="bg-gray-50">
+        <thead className="bg-gray-50 dark:bg-gray-800/60">
           <tr>
             {[1, 2, 3, 4].map((i) => (
               <th
                 key={i}
-                className="px-4 py-2 text-left text-xs font-semibold text-gray-600"
+                className="px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300"
               >
-                <div className="h-4 w-24 bg-gray-200 rounded animate-pulse" />
+                <div className="h-4 w-24 rounded bg-gray-200 dark:bg-gray-700 animate-pulse" />
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {Array.from({ length: rows }).map((_, i) => (
-            <tr key={i} className="border-t">
+            <tr key={i} className="border-t border-gray-200 dark:border-gray-800">
               {[1, 2, 3, 4].map((j) => (
                 <td key={j} className="px-4 py-3">
-                  <div className="h-4 w-full bg-gray-100 rounded animate-pulse" />
+                  <div className="h-4 w-full rounded bg-gray-100 dark:bg-gray-800 animate-pulse" />
                 </td>
               ))}
             </tr>
@@ -123,7 +128,7 @@ const defaultColumns: ColumnDef<TaskRow>[] = [
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <PriorityBadge priority={row.original.priority} />
-            <span className="font-medium">{row.original.title}</span>
+            <span className="font-medium text-gray-900 dark:text-gray-100">{row.original.title}</span>
             {row.original.isBlocked && (
               <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                 Blocked
@@ -135,7 +140,7 @@ const defaultColumns: ColumnDef<TaskRow>[] = [
               </Badge>
             )}
           </div>
-          <div className="text-xs text-gray-500">
+          <div className="text-xs text-gray-500 dark:text-gray-300">
             {row.original.taskCode ?? `ID: ${row.original.id.slice(0, 8)}…`}
           </div>
         </div>
@@ -157,7 +162,7 @@ const defaultColumns: ColumnDef<TaskRow>[] = [
         !Number.isNaN(new Date(due).getTime()) &&
         new Date(due).getTime() < Date.now()
       return (
-        <span className={cn('text-sm', overdue && 'font-medium text-red-600')}>
+        <span className={cn('text-sm text-gray-700 dark:text-gray-200', overdue && 'font-medium text-red-600 dark:text-red-300')}>
           {formatRelativeTime(due)}
         </span>
       )
@@ -169,6 +174,33 @@ const defaultColumns: ColumnDef<TaskRow>[] = [
     cell: ({ row }) => <SLAChip status={row.original.slaStatus} />,
   },
 ]
+
+const assigneeReviewerColumns: ColumnDef<TaskRow>[] = [
+  {
+    id: 'assignee',
+    header: 'Assignee',
+    cell: ({ row }) => (
+      <span className="block max-w-[160px] truncate text-sm text-gray-700 dark:text-gray-200" title={row.original.assigneeLabel}>
+        {row.original.assigneeLabel?.trim() ? row.original.assigneeLabel : '—'}
+      </span>
+    ),
+  },
+  {
+    id: 'reviewer',
+    header: 'Reviewer',
+    cell: ({ row }) => (
+      <span className="block max-w-[160px] truncate text-sm text-gray-700 dark:text-gray-200" title={row.original.reviewerLabel}>
+        {row.original.reviewerLabel?.trim() ? row.original.reviewerLabel : '—'}
+      </span>
+    ),
+  },
+]
+
+function buildTaskTableColumns(showAssigneeReviewer: boolean): ColumnDef<TaskRow>[] {
+  if (!showAssigneeReviewer) return defaultColumns
+  const [taskCol, ...rest] = defaultColumns
+  return [taskCol, ...assigneeReviewerColumns, ...rest]
+}
 
 /**
  * TaskTable component using TanStack Table
@@ -186,10 +218,13 @@ export const TaskTable: React.FC<TaskTableProps> = ({
   data,
   isLoading,
   onRowClick,
+  showAssigneeReviewer = false,
 }) => {
+  const columns = React.useMemo(() => buildTaskTableColumns(showAssigneeReviewer), [showAssigneeReviewer])
+
   const table = useReactTable({
     data,
-    columns: defaultColumns,
+    columns,
     getCoreRowModel: getCoreRowModel(),
   })
 
@@ -198,15 +233,15 @@ export const TaskTable: React.FC<TaskTableProps> = ({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-white">
+    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
       <table className="w-full table-fixed border-collapse text-sm">
-        <thead className="bg-gray-50">
+        <thead className="bg-gray-50 dark:bg-gray-800/60">
           {table.getHeaderGroups().map((headerGroup) => (
             <tr key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
                 <th
                   key={header.id}
-                  className="px-4 py-2 text-left text-xs font-semibold text-gray-600"
+                  className="px-4 py-2 text-left text-xs font-semibold text-gray-600 dark:text-gray-300"
                 >
                   {flexRender(
                     header.column.columnDef.header,
@@ -221,8 +256,8 @@ export const TaskTable: React.FC<TaskTableProps> = ({
           {table.getRowModel().rows.length === 0 ? (
             <tr>
               <td
-                colSpan={defaultColumns.length}
-                className="px-4 py-6 text-center text-gray-500"
+                colSpan={columns.length}
+                className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
               >
                 No tasks found.
               </td>
@@ -232,12 +267,12 @@ export const TaskTable: React.FC<TaskTableProps> = ({
               <tr
                 key={row.id}
                 className={cn(
-                  'border-t hover:bg-gray-50 cursor-pointer transition-colors'
+                  'cursor-pointer border-t border-gray-200 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/40'
                 )}
                 onClick={() => onRowClick?.(row.original.id)}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-3 align-top">
+                  <td key={cell.id} className="px-4 py-3 align-top text-gray-900 dark:text-gray-100">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}

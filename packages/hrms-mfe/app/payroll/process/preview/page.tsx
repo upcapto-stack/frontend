@@ -66,7 +66,7 @@ interface Employee {
 }
 
 function PayrollProcessPreviewContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const [expandedSteps, setExpandedSteps] = useState<number[]>([])
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [processing, setProcessing] = useState(false)
@@ -197,7 +197,7 @@ function PayrollProcessPreviewContent() {
           // Try fetching all employees first, then filter
           const { apiClient } = await import('@etelios/shared/lib/api-client')
           const response = await apiClient.get('/api/hr/employees')
-          const result = { success: true, data: response.data }
+          const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
           const data = result
           
           if (data.success && Array.isArray(result.data)) {
@@ -679,7 +679,7 @@ function PayrollProcessPreviewContent() {
               month: parseInt(month.toString()),
               year: parseInt(year.toString())
             })
-            const result = { success: true, data: response.data }
+            const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
             const data = result
             if (!data.success) {
               throw new Error(result.error || `Failed to process ${employeeCode}`)
@@ -697,7 +697,7 @@ function PayrollProcessPreviewContent() {
           month: parseInt(month.toString()),
           year: parseInt(year.toString())
         })
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         const data = result
 
         if (!data.success) {

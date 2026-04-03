@@ -67,10 +67,11 @@ export function getDeviceType(): 'mobile' | 'tablet' | 'desktop' {
 export function isTouchDevice(): boolean {
   if (!isClient) return false
   
+  const msTouch = (navigator as unknown as { msMaxTouchPoints?: number }).msMaxTouchPoints
   return (
     'ontouchstart' in window ||
     navigator.maxTouchPoints > 0 ||
-    (navigator as unknown as { msMaxTouchPoints?: number }).msMaxTouchPoints > 0
+    (typeof msTouch === 'number' && msTouch > 0)
   )
 }
 

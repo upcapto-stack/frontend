@@ -33,7 +33,6 @@ import {
   ThumbsUp,
   Share2,
   Tag,
-  CheckCircleCircle,
   CheckCircle,
   ArrowLeft
 } from 'lucide-react'

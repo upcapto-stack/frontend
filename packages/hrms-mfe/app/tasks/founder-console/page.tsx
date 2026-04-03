@@ -9,30 +9,69 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { jtsClient } from '@/lib/api/jts-client'
-import type { Task } from '@/lib/types/task.types'
+import { formatSlaExecutiveSummaryRows } from '@/lib/jts-sla-alerts-map'
+import type { Task, TaskFilters } from '@/lib/types/task.types'
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react'
 import { formatDueAt } from '@/lib/jts-formatters'
 import { getWorkflowRisks } from '@/lib/jts-lifecycle'
 
+type TaskWithSla = Task & { slaStatus?: string }
+
+function slaRiskLabels(task: Task): string[] {
+  const labels: string[] = []
+  const t = task as TaskWithSla
+  const s = String(t.slaStatus || '').trim().toUpperCase()
+  if (s && s !== 'OK' && s !== 'ON_TRACK' && s !== 'HEALTHY') {
+    labels.push(s.replace(/_/g, ' '))
+  }
+  if (task.dueAt && !['COMPLETED', 'CANCELLED', 'ARCHIVED'].includes(task.status)) {
+    const diffMs = new Date(task.dueAt).getTime() - Date.now()
+    if (diffMs < 0) labels.push('Overdue')
+  }
+  return labels
+}
+
+function founderConsoleAlertBadges(task: Task): string[] {
+  return Array.from(new Set([...slaRiskLabels(task), ...getWorkflowRisks(task)]))
+}
+
+function dedupeTasksById(tasks: Task[]): Task[] {
+  const seen = new Set<string>()
+  return tasks.filter((t) => {
+    if (!t?.id || seen.has(t.id)) return false
+    seen.add(t.id)
+    return true
+  })
+}
+
 export default function FounderConsolePage() {
   const [alerts, setAlerts] = useState<Task[]>([])
   const [critical, setCritical] = useState<Task[]>([])
+  const [execSummary, setExecSummary] = useState<unknown | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const run = async () => {
       setLoading(true)
       try {
-        const taskRes = await jtsClient
-          .getTasks({ priority: 'CRITICAL', limit: 200 } as any)
-          .catch(() => ({ data: [] as Task[] }))
+        const filters: TaskFilters = { priority: 'CRITICAL', limit: 200 }
+        const [slaTasks, taskRes, exec] = await Promise.all([
+          jtsClient.getSLAAlerts({ limit: 50 }).catch(() => [] as Task[]),
+          jtsClient.getTasks(filters).catch(() => ({ data: [] as Task[] })),
+          jtsClient.getSlaExecutiveSummary().catch(() => null),
+        ])
+        setExecSummary(exec)
         const criticalList = taskRes.data ?? []
-        // SLA alert endpoint is not available in current backend contract.
-        // Derive alert list from tasks that show SLA/workflow risk markers.
-        const derivedAlerts = criticalList.filter((t) =>
-          getWorkflowRisks(t).some((r) => /sla|breach|overdue/i.test(r))
-        )
-        setAlerts(derivedAlerts)
+        const fromApi = Array.isArray(slaTasks) ? slaTasks : []
+        let alertTasks =
+          fromApi.length > 0
+            ? fromApi
+            : criticalList.filter(
+                (t) =>
+                  slaRiskLabels(t).length > 0 ||
+                  getWorkflowRisks(t).some((r) => /escalation|blocked/i.test(r))
+              )
+        setAlerts(dedupeTasksById(alertTasks))
         setCritical(criticalList)
       } finally {
         setLoading(false)
@@ -51,8 +90,9 @@ export default function FounderConsolePage() {
               Founder / escalation console
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              SLA breach alerts and critical-priority tasks. Data from <code className="text-xs">getSLAAlerts</code> and{' '}
-              <code className="text-xs">getTasks</code> filtered by critical priority.
+              SLA breach and at-risk tasks from <code className="text-xs">getSLAAlerts</code> (limit 50; fallback from
+              critical <code className="text-xs">getTasks</code> when the alerts list is empty), optional{' '}
+              <code className="text-xs">getSlaExecutiveSummary</code>, plus all critical-priority tasks.
             </p>
           </div>
           <Button variant="outline" size="sm" asChild>
@@ -74,21 +114,27 @@ export default function FounderConsolePage() {
                 <CardTitle className="text-base">Risk snapshot</CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                <div className="rounded border p-3">
+                <div className="rounded border border-border p-3 dark:bg-muted/30">
                   <p className="text-muted-foreground">SLA Alerts</p>
-                  <p className="text-xl font-semibold">{alerts.length}</p>
+                  <p className="text-xl font-semibold text-foreground">{alerts.length}</p>
                 </div>
-                <div className="rounded border p-3">
+                <div className="rounded border border-border p-3 dark:bg-muted/30">
                   <p className="text-muted-foreground">Critical</p>
-                  <p className="text-xl font-semibold">{critical.length}</p>
+                  <p className="text-xl font-semibold text-foreground">{critical.length}</p>
                 </div>
-                <div className="rounded border p-3">
+                {formatSlaExecutiveSummaryRows(execSummary).map((row) => (
+                  <div key={row.label} className="rounded border border-border p-3 dark:bg-muted/30">
+                    <p className="text-muted-foreground">{row.label}</p>
+                    <p className="text-xl font-semibold text-foreground">{row.value}</p>
+                  </div>
+                ))}
+                <div className="rounded border border-border p-3 dark:bg-muted/30">
                   <p className="text-muted-foreground">Escalated</p>
-                  <p className="text-xl font-semibold">{critical.filter((t) => (t.escalationLevel || 0) > 0).length}</p>
+                  <p className="text-xl font-semibold text-foreground">{critical.filter((t) => (t.escalationLevel || 0) > 0).length}</p>
                 </div>
-                <div className="rounded border p-3">
+                <div className="rounded border border-border p-3 dark:bg-muted/30">
                   <p className="text-muted-foreground">Blocked</p>
-                  <p className="text-xl font-semibold">{critical.filter((t) => t.isBlocked || t.status === 'BLOCKED').length}</p>
+                  <p className="text-xl font-semibold text-foreground">{critical.filter((t) => t.isBlocked || t.status === 'BLOCKED').length}</p>
                 </div>
               </CardContent>
             </Card>
@@ -99,18 +145,18 @@ export default function FounderConsolePage() {
               </CardHeader>
               <CardContent className="space-y-2">
                 {alerts.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No SLA alerts returned.</p>
+                  <p className="text-sm text-muted-foreground">No SLA or escalation alerts right now.</p>
                 ) : (
                   alerts.map((t) => (
                     <Link
                       key={t.id}
                       href={`/tasks/${t.id}`}
-                      className="block rounded-md border p-3 text-sm hover:bg-muted/50"
+                      className="block rounded-md border border-border p-3 text-sm hover:bg-muted/50 dark:hover:bg-muted/40"
                     >
-                      <span className="font-medium">{t.title}</span>
+                      <span className="font-medium text-foreground">{t.title}</span>
                       <span className="text-muted-foreground block text-xs mt-1">Due {formatDueAt(t.dueAt)}</span>
                       <div className="flex gap-1 flex-wrap mt-2">
-                        {getWorkflowRisks(t).map((r) => (
+                        {founderConsoleAlertBadges(t).map((r) => (
                           <Badge key={r} variant="outline" className="text-[10px]">
                             {r}
                           </Badge>
@@ -133,9 +179,9 @@ export default function FounderConsolePage() {
                     <Link
                       key={t.id}
                       href={`/tasks/${t.id}`}
-                      className="block rounded-md border p-3 text-sm hover:bg-muted/50"
+                      className="block rounded-md border border-border p-3 text-sm hover:bg-muted/50 dark:hover:bg-muted/40"
                     >
-                      <span className="font-medium">{t.title}</span>
+                      <span className="font-medium text-foreground">{t.title}</span>
                       <div className="flex gap-2 mt-1">
                         <Badge variant="destructive" className="text-xs">
                           {t.status}

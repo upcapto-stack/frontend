@@ -60,8 +60,8 @@ export default function StoreEditPage() {
       setLoading(true)
       try {
         const { apiUtils } = await import('@etelios/shared')
-        const response = await apiUtils.get(`/api/hr/stores/${storeId}`)
-        const store = response.data
+        const response = (await apiUtils.get(`/api/hr/stores/${storeId}`)) as { data: unknown }
+        const store = response.data as Record<string, any>
 
         if (store) {
           setFormData({
@@ -271,13 +271,8 @@ export default function StoreEditPage() {
       const { apiUtils } = await import('@etelios/shared')
       
       // Prepare payload - exclude coordinates if not extracted from Google Maps
-      const payload = { ...formData }
-      
-      // Only include coordinates if they were actually extracted (not default 0,0)
-      if (formData.coordinates.latitude === 0 && formData.coordinates.longitude === 0) {
-        delete payload.coordinates
-      }
-      
+      let payload = { ...formData }
+
       // Format phone number to +91-XXXXXXXXXX before sending
       if (payload.contact.phone) {
         const digitsOnly = payload.contact.phone.replace(/\D/g, '')
@@ -286,10 +281,18 @@ export default function StoreEditPage() {
           : digitsOnly
         payload.contact.phone = `+91-${cleanDigits}`
       }
-      
-      console.log('📤 [Edit Store] Sending payload:', JSON.stringify(payload, null, 2))
-      
-      await apiUtils.put(`/api/hr/stores/${storeId}`, payload)
+
+      const body =
+        formData.coordinates.latitude === 0 && formData.coordinates.longitude === 0
+          ? (() => {
+              const { coordinates: _omit, ...rest } = payload
+              return rest
+            })()
+          : payload
+
+      console.log('📤 [Edit Store] Sending payload:', JSON.stringify(body, null, 2))
+
+      await apiUtils.put(`/api/hr/stores/${storeId}`, body)
       alert('Store updated successfully!')
       router.push(`/stores/${storeId}`)
     } catch (error: any) {

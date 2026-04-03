@@ -1,5 +1,14 @@
 // API Client for Inventory Microservice
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
+import axios, {
+  AxiosInstance,
+  AxiosRequestConfig,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from 'axios'
+
+function toInternalConfig(config?: AxiosRequestConfig): InternalAxiosRequestConfig {
+  return { ...config, headers: config?.headers ?? {} } as InternalAxiosRequestConfig
+}
 
 // API Configuration
 // Note: Base URL should NOT include /api as it's added by endpoints
@@ -27,8 +36,7 @@ apiClient.interceptors.request.use(
     
     // Add request timestamp
     config.metadata = { startTime: new Date() }
-    
-    } ${config.url}`)
+    console.debug(`📤 ${config.method?.toUpperCase()} ${config.url}`)
     return config
   },
   (error) => {
@@ -40,8 +48,8 @@ apiClient.interceptors.request.use(
 // Response interceptor
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => {
-    const duration = new Date().getTime() - response.config.metadata?.startTime?.getTime()
-    } ${response.config.url} (${duration}ms)`)
+    const duration = new Date().getTime() - (response.config.metadata?.startTime?.getTime() ?? 0)
+    console.debug(`✅ ${response.config.method?.toUpperCase()} ${response.config.url} (${duration}ms)`)
     return response
   },
   (error) => {
@@ -128,7 +136,7 @@ export const mockApi = {
           status: 200,
           statusText: 'OK',
           headers: {},
-          config: config || {},
+          config: toInternalConfig(config),
         })
       }, 1000) // Simulate network delay
     })
@@ -142,7 +150,7 @@ export const mockApi = {
           status: 201,
           statusText: 'Created',
           headers: {},
-          config: config || {},
+          config: toInternalConfig(config),
         })
       }, 1000)
     })
@@ -156,7 +164,7 @@ export const mockApi = {
           status: 200,
           statusText: 'OK',
           headers: {},
-          config: config || {},
+          config: toInternalConfig(config),
         })
       }, 1000)
     })
@@ -170,7 +178,7 @@ export const mockApi = {
           status: 204,
           statusText: 'No Content',
           headers: {},
-          config: config || {},
+          config: toInternalConfig(config),
         })
       }, 1000)
     })

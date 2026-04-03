@@ -256,6 +256,7 @@ export default function CategoriesManagement() {
       const category: Category = {
         id: Date.now().toString(),
         ...newCategory,
+        status: newCategory.status === 'inactive' ? 'inactive' : 'active',
         level: newCategory.parentId ? 2 : 1,
         path: newCategory.parentId ? `/${newCategory.name}` : `/${newCategory.name}`,
         itemCount: 0,

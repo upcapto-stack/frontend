@@ -6,6 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 
 export default function CreateIncentiveClaimPage() {

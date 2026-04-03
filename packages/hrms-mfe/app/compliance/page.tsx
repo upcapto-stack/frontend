@@ -73,7 +73,7 @@ export default function CompliancePage() {
         
         // Fetch stats
         const statsResponse = await apiClient.get('/api/compliance/stats')
-        const statsResult = { success: true, data: statsResponse.data }
+        const statsResult = { success: true, data: statsResponse.data } as import('@/lib/api-utils').ApiResponse
         if (statsResult.success && statsResult.data) {
           setStats(statsResult.data)
         }
@@ -82,7 +82,7 @@ export default function CompliancePage() {
         const assignmentsResponse = await apiClient.get('/api/compliance/assignments', {
           params: { status: 'PENDING' }
         })
-        const assignmentsResult = { success: true, data: assignmentsResponse.data }
+        const assignmentsResult = { success: true, data: assignmentsResponse.data } as import('@/lib/api-utils').ApiResponse
         if (assignmentsResult.success && assignmentsResult.data) {
           const assignments = Array.isArray(assignmentsResult.data) ? assignmentsResult.data : []
           const today = new Date()

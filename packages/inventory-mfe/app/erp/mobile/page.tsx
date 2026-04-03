@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Link, Menu, X, Search, Filter, Download, RefreshCw, AlertTriangle, CheckCircle, TrendingUp, BarChart3, Settings, Sync, Database, FileText, Users, Package, Store, Calendar, Clock, ArrowRight, Plus, Eye, Edit, Trash2 } from 'lucide-react'
+import { Link, Menu, X, Search, Filter, Download, RefreshCw, AlertTriangle, CheckCircle, TrendingUp, BarChart3, Settings, Database, FileText, Users, Package, Store, Calendar, Clock, ArrowRight, Plus, Eye, Edit, Trash2 } from 'lucide-react'
 
 interface MobileERPCard {
   id: string

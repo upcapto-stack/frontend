@@ -62,7 +62,7 @@ export default function EmployeeBenefitsEnrollmentPage() {
         // Fetch enrollment stats and benefits
         const { apiClient } = await import('@etelios/shared/lib/api-client')
         const enrollmentResponse = await apiClient.get('/api/benefits/enrollment')
-        const enrollmentResult = { success: true, data: enrollmentResponse.data }
+        const enrollmentResult = { success: true, data: enrollmentResponse.data } as import('@/lib/api-utils').ApiResponse
         
         if (enrollmentResult.success && enrollmentResult.data) {
           setEnrollmentData(enrollmentResult.data || {
@@ -78,7 +78,7 @@ export default function EmployeeBenefitsEnrollmentPage() {
         const benefitsResponse = await apiClient.get('/api/benefits', {
           params: { status: 'Active', limit: 100 }
         })
-        const benefitsResult = { success: true, data: benefitsResponse.data }
+        const benefitsResult = { success: true, data: benefitsResponse.data } as import('@/lib/api-utils').ApiResponse
         
         if (benefitsResult.success && benefitsResult.data) {
           setAvailableBenefits(Array.isArray(benefitsResult.data) ? benefitsResult.data : [])
@@ -112,7 +112,7 @@ export default function EmployeeBenefitsEnrollmentPage() {
         const response = await apiClient.get('/api/hr/employees', {
           params: Object.fromEntries(params)
         })
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success && result.data) {
           setEmployees(Array.isArray(result.data) ? result.data : [])
@@ -170,7 +170,7 @@ export default function EmployeeBenefitsEnrollmentPage() {
         employeeId: getEmployeeId(),
         benefits: selectedBenefits
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setSuccessMessage(`Employee successfully enrolled in ${selectedBenefits.length} benefit(s)`)
@@ -180,14 +180,16 @@ export default function EmployeeBenefitsEnrollmentPage() {
         
         // Refresh enrollment data
         const enrollmentResponse = await apiClient.get('/api/benefits/enrollment')
-        const enrollmentResult = { success: true, data: enrollmentResponse.data }
+        const enrollmentResult = { success: true, data: enrollmentResponse.data } as import('@/lib/api-utils').ApiResponse
         if (enrollmentResult.success && enrollmentResult.data) {
           setEnrollmentData(enrollmentResult.data || enrollmentData)
         }
 
         setTimeout(() => setSuccessMessage(''), 5000)
       } else {
-        setErrorMessage(data.message || 'Failed to enroll employee')
+        setErrorMessage(
+          (response.data as { message?: string } | undefined)?.message || 'Failed to enroll employee'
+        )
         setTimeout(() => setErrorMessage(''), 5000)
       }
     } catch (error) {

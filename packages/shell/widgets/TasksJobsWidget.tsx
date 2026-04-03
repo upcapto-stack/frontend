@@ -18,7 +18,7 @@ import {
   Target,
   Search,
   Calendar,
-  User,
+  User as UserIcon,
   Filter
 } from 'lucide-react'
 import { useWorkforceSocket } from '@/hooks/useWorkforceSocket'
@@ -384,7 +384,7 @@ export default function TasksJobsWidget({ user }: TasksJobsWidgetProps) {
                     </Badge>
                     {task.assignedBy && (
                       <Badge variant="outline" className="text-[8px] sm:text-[9px] md:text-[10px] px-1 sm:px-1.5 md:px-2 py-0 flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
-                        <User className="h-2 w-2 sm:h-2.5 sm:w-2.5 md:h-3 md:w-3" />
+                        <UserIcon className="h-2 w-2 sm:h-2.5 sm:w-2.5 md:h-3 md:w-3" />
                         <span className="truncate max-w-[60px] sm:max-w-none">{task.assignedBy}</span>
                       </Badge>
                     )}

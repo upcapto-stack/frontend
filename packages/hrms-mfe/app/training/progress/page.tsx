@@ -48,7 +48,7 @@ export default function TrainingProgressPage() {
         
         // Fetch progress statistics
         const statsResponse = await apiClient.get('/api/training/progress/stats')
-        const statsResult = { success: true, data: statsResponse.data }
+        const statsResult = { success: true, data: statsResponse.data } as import('@/lib/api-utils').ApiResponse
         
         if (statsResult.success && statsResult.data) {
           setProgressStats(statsResult.data)
@@ -67,11 +67,28 @@ export default function TrainingProgressPage() {
         const recordsResponse = await apiClient.get('/api/training/progress', {
           params: Object.fromEntries(params)
         })
-        const recordsResult = { success: true, data: recordsResponse.data }
+        const recordsResult = { success: true, data: recordsResponse.data } as import('@/lib/api-utils').ApiResponse
         
         if (recordsResult.success && recordsResult.data) {
           setProgressRecords(recordsResult.data)
-          setPagination(recordsResult.pagination || pagination)
+          if (recordsResult.pagination && typeof recordsResult.pagination === 'object') {
+            const p = recordsResult.pagination as {
+              page?: number
+              limit?: number
+              totalRecords?: number
+              totalPages?: number
+              hasNext?: boolean
+              hasPrev?: boolean
+            }
+            setPagination((prev) => ({
+              page: p.page ?? prev.page,
+              limit: p.limit ?? prev.limit,
+              totalRecords: p.totalRecords ?? 0,
+              totalPages: p.totalPages ?? 0,
+              hasNext: p.hasNext ?? false,
+              hasPrev: p.hasPrev ?? false
+            }))
+          }
         }
       } catch (error) {
         console.error('Error fetching progress data:', error)

@@ -28,6 +28,7 @@ import {
   resolveEmployeeBackendId
 } from '@/lib/services/onboarding-api'
 import { toDeptValue } from '@/lib/dept-utils'
+import { WORK_MODE_LABELS, ATTENDANCE_POLICY_LABELS } from '@etelios/shared/utils'
 
 export default function OnboardingStep5Page() {
   const router = useRouter()
@@ -925,6 +926,22 @@ export default function OnboardingStep5Page() {
                     <div>
                       <Label className="text-sm text-gray-600 dark:text-gray-400">Store</Label>
                       <p className="text-gray-900 dark:text-gray-100 font-medium">{onboardingData.workDetails?.selected_store?.name || 'Not set'}</p>
+                    </div>
+                    <div>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Work mode</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">
+                        {WORK_MODE_LABELS[
+                          (String(onboardingData.workDetails?.workMode || 'STORE_BOUND').toUpperCase() as keyof typeof WORK_MODE_LABELS)
+                        ] || String(onboardingData.workDetails?.workMode || 'STORE_BOUND')}
+                      </p>
+                    </div>
+                    <div>
+                      <Label className="text-sm text-gray-600 dark:text-gray-400">Attendance policy</Label>
+                      <p className="text-gray-900 dark:text-gray-100 font-medium">
+                        {ATTENDANCE_POLICY_LABELS[
+                          (String(onboardingData.workDetails?.attendancePolicy || 'STRICT_GEOFENCE').toUpperCase() as keyof typeof ATTENDANCE_POLICY_LABELS)
+                        ] || String(onboardingData.workDetails?.attendancePolicy || 'STRICT_GEOFENCE')}
+                      </p>
                     </div>
                     <div>
                       <Label className="text-sm text-gray-600 dark:text-gray-400">Joining Date</Label>

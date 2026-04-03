@@ -42,6 +42,8 @@ interface Tenant {
   id: string
   name: string
   domain: string
+  /** Legacy field from some APIs; prefer `domain` for routing */
+  subdomain?: string
   status: 'active' | 'inactive' | 'suspended'
   plan: 'basic' | 'premium' | 'enterprise'
   users: number

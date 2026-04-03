@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ReactElement } from 'react'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { safeFetch, getErrorMessage } from '@/lib/api-utils'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { HierarchyService, OrganizationCacheService } from '@etelios/shared/services/organization'
-import type { Department, Employee, OrgNode, OrgHierarchy } from '@etelios/shared/services/organization'
+import type { Department, Employee, OrgNode } from '@etelios/shared/services/organization'
 import { 
   Users, 
   Search, 
@@ -35,7 +35,6 @@ import {
 export default function OrganizationChartPage() {
   const [employees, setEmployees] = useState<Employee[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
-  const [hierarchy, setHierarchy] = useState<OrgHierarchy | null>(null)
   const [orgTree, setOrgTree] = useState<OrgNode[]>([])
   const [viewMode, setViewMode] = useState<'employees' | 'departments' | 'combined'>('combined')
   const [loading, setLoading] = useState(true)
@@ -131,15 +130,22 @@ export default function OrganizationChartPage() {
         )
       }
       
-      if (!parent && emp.reportingManager) {
-        parent = Array.from(employeeMap.values()).find(
-          e => e.name === emp.reportingManager || e.employee?.fullName === emp.reportingManager
-        )
+      if (!parent && (emp.reportingManagerName || emp.reportingManager)) {
+        const rmLabel =
+          emp.reportingManagerName ||
+          emp.reportingManager?.name ||
+          emp.reportingManager?.fullName ||
+          ''
+        if (rmLabel) {
+          parent = Array.from(employeeMap.values()).find(
+            e => e.name === rmLabel || e.employee?.fullName === rmLabel || e.employee?.name === rmLabel
+          )
+        }
       }
 
       if (parent) {
         parent.children.push(node)
-        parent.directReports++
+        parent.directReports = (parent.directReports ?? 0) + 1
         node.level = parent.level + 1
       } else {
         // No manager found, this is a root node
@@ -231,7 +237,7 @@ export default function OrganizationChartPage() {
     URL.revokeObjectURL(url)
   }
 
-  const renderNode = (node: OrgNode): JSX.Element => {
+  const renderNode = (node: OrgNode): ReactElement => {
     const hasChildren = node.children.length > 0
     const isSelected = selectedEmployee?.id === node.id
     const isDepartment = node.type === 'department'
@@ -389,11 +395,16 @@ export default function OrganizationChartPage() {
           <div className="mt-6 relative">
             {/* Horizontal Line above children */}
             {node.children.filter(child => {
-              const matchesSearch = !searchTerm || 
-                child.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                child.designation.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                child.department.toLowerCase().includes(searchTerm.toLowerCase())
-              const matchesDepartment = selectedDepartment === 'All' || child.department === selectedDepartment
+              const childName = child.employee?.name || child.department?.name || child.name || ''
+              const childDesignation = child.employee?.designation || ''
+              const childDepartment = child.employee?.department?.name || child.department?.name || ''
+              const matchesSearch =
+                !searchTerm ||
+                childName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                childDesignation.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                childDepartment.toLowerCase().includes(searchTerm.toLowerCase())
+              const matchesDepartment =
+                selectedDepartment === 'All' || childDepartment === selectedDepartment
               return matchesSearch && matchesDepartment
             }).length > 1 && (
               <div className="absolute top-0 left-0 right-0 h-px bg-gray-300 dark:bg-gray-600" 
@@ -573,12 +584,12 @@ export default function OrganizationChartPage() {
         {/* View Mode Tabs */}
         <Card className="bg-white dark:bg-gray-800">
           <CardContent className="p-3 sm:p-4">
-            <Tabs value={viewMode} onValueChange={(value) => {
-              setViewMode(value as 'employees' | 'departments' | 'combined')
-              if (hierarchy) {
-                updateTreeFromHierarchy(hierarchy)
-              }
-            }}>
+            <Tabs
+              value={viewMode}
+              onValueChange={(value) => {
+                setViewMode(value as 'employees' | 'departments' | 'combined')
+              }}
+            >
               <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 gap-2 h-auto bg-gray-100 dark:bg-gray-700 p-1">
                 <TabsTrigger 
                   value="employees"

@@ -111,7 +111,7 @@ export default function HRSettingsPage() {
       const response = await apiClient.get('/api/hr/stores', {
         params: { limit: 200, page: 1 }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const branchesData = Array.isArray(result.data) ? result.data : (result.data.stores || result.data.branches || [])
         setBranches(branchesData.map((b: any) => ({
@@ -130,7 +130,7 @@ export default function HRSettingsPage() {
   const fetchWorkforceSettings = async () => {
     try {
       const response = await apiClient.get('/api/roster/settings')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const settingsData = Array.isArray(result.data) ? result.data : []
         const settingsMap: Record<string, any> = {}
@@ -191,7 +191,7 @@ export default function HRSettingsPage() {
       const branchSettings = getBranchWorkforceSettings(branchId)
       
       const response = await apiClient.post('/api/roster/settings', branchSettings)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setWorkforceSettings(prev => ({ ...prev, [branchId]: branchSettings }))
@@ -315,7 +315,7 @@ export default function HRSettingsPage() {
           const response = await apiClient.get('/api/settings', {
             params: { category }
           })
-          const result = { success: true, data: response.data }
+          const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
           
           if (result.success && result.data) {
             // Parse backend response - handle both direct data and nested data structure
@@ -420,7 +420,7 @@ export default function HRSettingsPage() {
                 enableCompOff: attendanceSettings.enableCompOff
               }
             })
-          const attendanceResult = { success: true, data: attendanceResponse.data }
+          const attendanceResult = { success: true, data: attendanceResponse.data } as import('@/lib/api-utils').ApiResponse
           
           if (attendanceResult.success) {
             setSettingsMessage({ 
@@ -1227,7 +1227,7 @@ export default function HRSettingsPage() {
                                   onCheckedChange={(checked) => {
                                     const workingDays = checked
                                       ? [...currentSettings.businessHours.workingDays, day]
-                                      : currentSettings.businessHours.workingDays.filter(d => d !== day)
+                                      : currentSettings.businessHours.workingDays.filter((d: string) => d !== day)
                                     updateWorkforceSettings(selectedBranchId, {
                                       businessHours: {
                                         ...currentSettings.businessHours,

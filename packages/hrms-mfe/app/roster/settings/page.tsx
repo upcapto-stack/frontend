@@ -76,7 +76,7 @@ export default function RosterSettingsPage() {
       const response = await apiClient.get('/api/hr/stores', {
         params: { limit: 200, page: 1 }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const storesData = Array.isArray(result.data) ? result.data : (result.data.stores || [])
         setStores(storesData.map((s: any) => ({
@@ -98,7 +98,7 @@ export default function RosterSettingsPage() {
   const fetchAllSettings = async () => {
     try {
       const response = await apiClient.get('/api/roster/settings')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const settingsData = Array.isArray(result.data) ? result.data : []
         const settingsMap: Record<string, RosterSettings> = {}
@@ -151,7 +151,7 @@ export default function RosterSettingsPage() {
       const storeSettings = getStoreSettings(storeId)
       
       const response = await apiClient.post('/api/roster/settings', storeSettings)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setSettings(prev => ({ ...prev, [storeId]: storeSettings }))

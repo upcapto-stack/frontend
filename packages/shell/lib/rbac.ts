@@ -9,8 +9,13 @@ export interface User {
   name: string;
   role: UserRole;
   tenantId?: string;
+  employeeId?: string;
+  employee_id?: string;
   department?: string;
   managerId?: string;
+  companyId?: string;
+  companyName?: string;
+  storeName?: string;
   permissions: Permission[];
   customPermissions?: CustomPermission[];
   approvalLimits?: ApprovalLimit[];
@@ -18,6 +23,7 @@ export interface User {
 
 export type UserRole = 
   | 'super-admin'      // Level 7 - God Mode
+  | 'admin'            // Legacy / dev alias (treated like tenant-admin for routing)
   | 'tenant-admin'     // Level 6 - Company Admin
   | 'hr-head'          // Level 5 - HR Department Head
   | 'finance-head'     // Level 5 - Finance Department Head
@@ -78,7 +84,8 @@ export type Module =
   | 'communication'
   | 'analytics'
   | 'reports'
-  | 'settings';
+  | 'settings'
+  | '*';
 
 export type Action = 
   | 'create'
@@ -90,11 +97,13 @@ export type Action =
   | 'import'
   | 'manage'
   | 'view_audit'
-  | 'delegate';
+  | 'delegate'
+  | '*';
 
 // Role hierarchy levels
 export const ROLE_LEVELS: Record<UserRole, number> = {
   'super-admin': 7,
+  'admin': 6,
   'tenant-admin': 6,
   'hr-head': 5,
   'finance-head': 5,
@@ -115,6 +124,20 @@ export const ROLE_LEVELS: Record<UserRole, number> = {
 
 // Base permissions for each role
 export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
+  'admin': [
+    { module: 'dashboard', resource: '*', actions: ['read'] },
+    { module: 'hrms', resource: '*', actions: ['*'] },
+    { module: 'crm', resource: '*', actions: ['*'] },
+    { module: 'inventory', resource: '*', actions: ['*'] },
+    { module: 'financial', resource: '*', actions: ['*'] },
+    { module: 'sales', resource: '*', actions: ['*'] },
+    { module: 'admin', resource: 'users', actions: ['create', 'read', 'update', 'delete'] },
+    { module: 'admin', resource: 'roles', actions: ['create', 'read', 'update', 'delete'] },
+    { module: 'admin', resource: 'permissions', actions: ['read', 'update'] },
+    { module: 'analytics', resource: '*', actions: ['read'] },
+    { module: 'reports', resource: '*', actions: ['read', 'export'] },
+    { module: 'settings', resource: '*', actions: ['read', 'update'] },
+  ],
   'super-admin': [
     { module: 'dashboard', resource: '*', actions: ['*'] },
     { module: 'hrms', resource: '*', actions: ['*'] },
@@ -268,6 +291,12 @@ export const DEFAULT_APPROVAL_LIMITS: Record<UserRole, ApprovalLimit[]> = {
     { type: 'budget', maxAmount: 999999999, currency: 'INR' },
   ],
   'tenant-admin': [
+    { type: 'leave', maxDays: 30 },
+    { type: 'expense', maxAmount: 100000, currency: 'INR' },
+    { type: 'purchase_order', maxAmount: 500000, currency: 'INR' },
+    { type: 'budget', maxAmount: 1000000, currency: 'INR' },
+  ],
+  'admin': [
     { type: 'leave', maxDays: 30 },
     { type: 'expense', maxAmount: 100000, currency: 'INR' },
     { type: 'purchase_order', maxAmount: 500000, currency: 'INR' },

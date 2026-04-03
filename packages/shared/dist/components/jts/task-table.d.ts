@@ -12,11 +12,16 @@ export interface TaskRow {
     taskCode?: string;
     isBlocked?: boolean;
     escalationLevel?: number;
+    /** Optional: show with `showAssigneeReviewer` on review-queue / oversight */
+    assigneeLabel?: string;
+    reviewerLabel?: string;
 }
 export interface TaskTableProps {
     data: TaskRow[];
     isLoading?: boolean;
     onRowClick?: (id: string) => void;
+    /** Extra columns: who owns the work vs who must review (JTS review queue) */
+    showAssigneeReviewer?: boolean;
 }
 /**
  * TaskTable component using TanStack Table

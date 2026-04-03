@@ -113,7 +113,7 @@ export default function WorkdayConfigPage() {
     setLoading(true)
     try {
       const response = await apiClient.get('/api/workday/config')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         setConfig(result.data)
       }
@@ -128,7 +128,7 @@ export default function WorkdayConfigPage() {
     setSaving(true)
     try {
       const response = await apiClient.post('/api/workday/config', config)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success) {
         alert('Configuration saved successfully!')

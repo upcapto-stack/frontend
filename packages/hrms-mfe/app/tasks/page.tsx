@@ -24,6 +24,7 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 import { jtsQueryKeys } from '@/lib/jts-query-keys'
 import { getWorkflowRisks } from '@/lib/jts-lifecycle'
 import { JtsHubNav } from '@/components/jts/JtsHubNav'
+import type { TaskFilters, TaskPriority, TaskStatus } from '@/lib/types/task.types'
 
 function TaskSummaryCards({
   summary,
@@ -92,29 +93,53 @@ function normalizeTaskStatus(raw: unknown): TaskRow['status'] {
   return (ALLOWED_TASK_STATUS.has(s) ? s : 'PENDING') as TaskRow['status']
 }
   
-// Fetch tasks from API
-const fetchTasks = async (filters: any) => {
+// Fetch tasks from API (assigned-to-me vs self-task approval queue)
+const fetchTasks = async (filters: {
+  searchTerm: string
+  statusFilter: string
+  priorityFilter: string
+  taskListScope: 'my' | 'self' | 'assigned_by_me'
+  assignerId?: string | null
+}) => {
   try {
     const { jtsClient } = await import('@/lib/api/jts-client')
-    const taskFilters = {
-      status: filters.statusFilter !== 'all' ? filters.statusFilter : undefined,
-      priority: filters.priorityFilter !== 'all' ? filters.priorityFilter : undefined,
-      search: filters.searchTerm || undefined,
-    }
+    const statusForApi =
+      filters.statusFilter !== 'all' && !['due-today', 'overdue'].includes(filters.statusFilter)
+        ? filters.statusFilter
+        : undefined
+    const listParams: Record<string, string | number | boolean> = {}
+    if (statusForApi) listParams.status = statusForApi
+    if (filters.priorityFilter !== 'all') listParams.priority = filters.priorityFilter
+    if (filters.searchTerm?.trim()) listParams.search = filters.searchTerm.trim()
 
-    // Prefer backend-owned "my tasks" scope to avoid client-side employee id mapping drift.
+    const taskFilters: TaskFilters = {}
+    if (statusForApi) taskFilters.status = statusForApi as TaskStatus
+    if (filters.priorityFilter !== 'all') {
+      taskFilters.priority = filters.priorityFilter as TaskPriority
+    }
+    if (filters.searchTerm?.trim()) taskFilters.search = filters.searchTerm.trim()
+
     let response: any
-    try {
-      response = await jtsClient.getTasksMy(taskFilters)
-    } catch {
-      // Fallback to generic list if tenant backend does not expose /tasks/my yet.
-      const assigneeId = getCurrentEmployeeId()
-      const strictAssigneeId =
-        assigneeId && /^EMP[-_A-Z0-9]+$/i.test(String(assigneeId).trim()) ? assigneeId : undefined
+    if (filters.taskListScope === 'self') {
+      response = await jtsClient.getSelfTasksMy(listParams)
+    } else if (filters.taskListScope === 'assigned_by_me' && filters.assignerId) {
       response = await jtsClient.getTasks({
         ...taskFilters,
-        employeeId: strictAssigneeId,
+        assignerId: filters.assignerId,
       })
+    } else {
+      // Prefer backend-owned "my tasks" scope to avoid client-side employee id mapping drift.
+      try {
+        response = await jtsClient.getTasksMy(listParams)
+      } catch {
+        const assigneeId = getCurrentEmployeeId()
+        const strictAssigneeId =
+          assigneeId && /^EMP[-_A-Z0-9]+$/i.test(String(assigneeId).trim()) ? assigneeId : undefined
+        response = await jtsClient.getTasks({
+          ...taskFilters,
+          ...(strictAssigneeId ? { employeeId: strictAssigneeId } : {}),
+        })
+      }
     }
     const tasks = response.data || response.tasks || []
     
@@ -149,9 +174,10 @@ const fetchTasks = async (filters: any) => {
 
 function MyTasksPageContent() {
   const router = useRouter()
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
+  const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [priorityFilter, setPriorityFilter] = useState<string>('all')
@@ -161,13 +187,27 @@ function MyTasksPageContent() {
   const [dueTo, setDueTo] = useState('')
   const [layout, setLayout] = useState<'table' | 'cards'>('table')
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
+  const scopeParam = searchParams?.get('scope')
+  const [taskListScope, setTaskListScope] = useState<'my' | 'self' | 'assigned_by_me'>(() =>
+    scopeParam === 'self' ? 'self' : scopeParam === 'assigned_by_me' ? 'assigned_by_me' : 'my'
+  )
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  useEffect(() => {
+    const s = searchParams?.get('scope')
+    if (s === 'self') setTaskListScope('self')
+    if (s === 'assigned_by_me') setTaskListScope('assigned_by_me')
+    if (s === 'my') setTaskListScope('my')
+  }, [searchParams])
+
+  /** Minimal chrome (no AppLayout): employee + manager tiers; HR/admin keep full shell. */
+  const navTier = userRole ? getNavTier(userRole) : null
+  const useMinimalTaskShell =
+    viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'
 
   useEffect(() => {
     const role = getUserRole()
     setUserRole(role)
+    setMounted(true)
   }, [])
 
   const employeeId = getCurrentEmployeeId()
@@ -176,8 +216,20 @@ function MyTasksPageContent() {
 
   // React Query for tasks
   const { data: tasks = [], isLoading } = useQuery({
-    queryKey: jtsQueryKeys.tasks({ searchTerm, statusFilter, priorityFilter, me: employeeId }),
-    queryFn: () => fetchTasks({ searchTerm, statusFilter, priorityFilter }),
+    queryKey:
+      taskListScope === 'self'
+        ? jtsQueryKeys.mySelfTasks({ searchTerm, statusFilter, priorityFilter })
+        : taskListScope === 'assigned_by_me'
+          ? jtsQueryKeys.tasks({
+              searchTerm,
+              statusFilter,
+              priorityFilter,
+              assignerId: employeeId,
+              scope: 'assigned_by_me',
+            })
+        : jtsQueryKeys.tasks({ searchTerm, statusFilter, priorityFilter, me: employeeId, scope: 'my' }),
+    queryFn: () =>
+      fetchTasks({ searchTerm, statusFilter, priorityFilter, taskListScope, assignerId: employeeId }),
     staleTime: 10 * 1000,
   })
 
@@ -235,7 +287,20 @@ function MyTasksPageContent() {
     if (searchTerm && !task.title.toLowerCase().includes(searchTerm.toLowerCase())) {
       return false
     }
-    if (statusFilter !== 'all' && task.status !== statusFilter) {
+    if (statusFilter === 'due-today') {
+      const t = new Date(task.dueAt).getTime()
+      if (Number.isNaN(t)) return false
+      const start = new Date()
+      start.setHours(0, 0, 0, 0)
+      const end = new Date()
+      end.setHours(23, 59, 59, 999)
+      if (t < start.getTime() || t > end.getTime()) return false
+    } else if (statusFilter === 'overdue') {
+      const done = new Set(['COMPLETED', 'DONE', 'CANCELLED', 'ARCHIVED'])
+      if (done.has(task.status)) return false
+      const t = new Date(task.dueAt).getTime()
+      if (Number.isNaN(t) || t >= Date.now()) return false
+    } else if (statusFilter !== 'all' && task.status !== statusFilter) {
       return false
     }
     if (priorityFilter !== 'all' && task.priority !== priorityFilter) {
@@ -253,9 +318,19 @@ function MyTasksPageContent() {
     }
     return true
   })
+
+  if (!mounted) {
+    return (
+      <div
+        className="min-h-screen bg-gray-50 dark:bg-gray-900"
+        aria-busy
+        aria-label="Loading"
+      />
+    )
+  }
   
   // Employee View - No AppLayout
-  if (isEmployee) {
+  if (useMinimalTaskShell) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
@@ -266,7 +341,7 @@ function MyTasksPageContent() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  onClick={() => handleBackToShell('hrms_referrer')}
+                  onClick={() => handleBackToShell()}
                   className="flex items-center space-x-2"
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -277,12 +352,16 @@ function MyTasksPageContent() {
                     My Tasks
                   </h1>
                   <p className="text-sm md:text-base text-gray-700 dark:text-gray-400">
-                    Manage and track your assigned tasks
+                    {taskListScope === 'self'
+                      ? 'Self tasks you created (approval workflow)'
+                      : taskListScope === 'assigned_by_me'
+                        ? 'All tasks assigned by you across tenant users'
+                        : 'Manage and track your assigned tasks'}
                   </p>
                 </div>
               </div>
               <Button size="sm" asChild>
-                <a href="/tasks/create">
+                <a href="/tasks/self?view=employee">
                   <Plus className="h-4 w-4 mr-2" />
                   Create Self-Task
                 </a>
@@ -309,6 +388,31 @@ function MyTasksPageContent() {
                   className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-etelios-primary"
             />
           </div>
+
+              {/* Assigned vs self-task list (API scope) */}
+              <div className="flex flex-wrap gap-2 items-center">
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 w-full sm:w-auto">
+                  List
+                </span>
+                {[
+                  { value: 'my' as const, label: 'Assigned to me' },
+                  { value: 'assigned_by_me' as const, label: 'Assigned by me (all users)' },
+                  { value: 'self' as const, label: 'Self tasks' },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setTaskListScope(opt.value)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
+                      taskListScope === opt.value
+                        ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
+                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
 
               {/* Quick Status Chips */}
               <div className="flex flex-wrap gap-2">
@@ -440,12 +544,16 @@ function MyTasksPageContent() {
           <TaskTable
             data={filteredTasks}
             isLoading={isLoading}
-            onRowClick={(id) => router.push(`/tasks/${id}${isEmployee ? '?view=employee' : ''}`)}
+            onRowClick={(id) => router.push(`/tasks/${id}${useMinimalTaskShell ? '?view=employee' : ''}`)}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredTasks.map((task) => (
-              <Card key={task.id} variant="interactive" onClick={() => router.push(`/tasks/${task.id}${isEmployee ? '?view=employee' : ''}`)}>
+              <Card
+                key={task.id}
+                className="cursor-pointer transition-shadow hover:shadow-md"
+                onClick={() => router.push(`/tasks/${task.id}${useMinimalTaskShell ? '?view=employee' : ''}`)}
+              >
                 <CardContent className="p-4">
                   <div className="space-y-3">
                     <h3 className="text-base font-semibold text-gray-900 dark:text-white line-clamp-2">
@@ -474,7 +582,7 @@ function MyTasksPageContent() {
               <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <p className="text-gray-600 dark:text-gray-400 mb-2">No tasks found</p>
               <Button variant="outline" size="sm" asChild>
-                <a href="/tasks/create">
+                <a href="/tasks/self?view=employee">
                   <Plus className="h-4 w-4 mr-2" />
                   Create Self-Task
                 </a>
@@ -499,11 +607,15 @@ function MyTasksPageContent() {
                 My Tasks
               </h1>
               <p className="text-sm md:text-base text-gray-700 dark:text-gray-400">
-                Manage and track your assigned tasks
+                {taskListScope === 'self'
+                  ? 'Self tasks you created (approval workflow)'
+                  : taskListScope === 'assigned_by_me'
+                    ? 'All tasks assigned by you across tenant users'
+                    : 'Manage and track your assigned tasks'}
               </p>
             </div>
               <Button size="sm" asChild>
-              <a href="/tasks/create">
+              <a href="/tasks/self">
                   <Plus className="h-4 w-4 mr-2" />
                 Create Self-Task
               </a>
@@ -531,6 +643,30 @@ function MyTasksPageContent() {
             />
           </div>
 
+              <div className="flex flex-wrap gap-2 items-center">
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 w-full sm:w-auto">
+                  List
+                </span>
+                {[
+                  { value: 'my' as const, label: 'Assigned to me' },
+                  { value: 'assigned_by_me' as const, label: 'Assigned by me (all users)' },
+                  { value: 'self' as const, label: 'Self tasks' },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setTaskListScope(opt.value)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors ${
+                      taskListScope === opt.value
+                        ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900'
+                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
               {/* Quick Status Chips */}
               <div className="flex flex-wrap gap-2">
                 {[
@@ -661,12 +797,16 @@ function MyTasksPageContent() {
           <TaskTable
             data={filteredTasks}
             isLoading={isLoading}
-            onRowClick={(id) => router.push(`/tasks/${id}${isEmployee ? '?view=employee' : ''}`)}
+            onRowClick={(id) => router.push(`/tasks/${id}${useMinimalTaskShell ? '?view=employee' : ''}`)}
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredTasks.map((task) => (
-              <Card key={task.id} variant="interactive" onClick={() => router.push(`/tasks/${task.id}${isEmployee ? '?view=employee' : ''}`)}>
+              <Card
+                key={task.id}
+                className="cursor-pointer transition-shadow hover:shadow-md"
+                onClick={() => router.push(`/tasks/${task.id}${useMinimalTaskShell ? '?view=employee' : ''}`)}
+              >
                 <CardContent className="p-4">
                   <div className="space-y-3">
                     <h3 className="text-base font-semibold text-gray-900 dark:text-white line-clamp-2">
@@ -695,7 +835,7 @@ function MyTasksPageContent() {
               <Target className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <p className="text-gray-600 dark:text-gray-400 mb-2">No tasks found</p>
               <Button variant="outline" size="sm" asChild>
-                <a href="/tasks/create">
+                <a href="/tasks/self">
                   <Plus className="h-4 w-4 mr-2" />
                   Create Self-Task
                 </a>

@@ -41,8 +41,9 @@ export default function HRMSDashboard() {
   
   // State to track if token is available (declared early so token detection can set it)
   const [tokenAvailable, setTokenAvailable] = useState(false)
-  // Prevent duplicate dashboard fetch when tokenAvailable/isAuthReady flip during init (100ms/500ms/1000ms timeouts)
-  const hasFetchedDashboardRef = useRef(false)
+  /** Dedupe by access token so late shell/BroadcastChannel handoff triggers a new fetch (prod iframe race). */
+  const dashboardFetchedForTokenRef = useRef<string | null>(null)
+  const authToken = useAuthStore((s) => s.token)
 
   // CRITICAL: Token detection and synchronization
   // Priority: URL params > localStorage > Zustand store > Redirect to login
@@ -96,7 +97,8 @@ export default function HRMSDashboard() {
                 email: 'loading@example.com',
                 name: 'Loading...',
                 role: 'employee',
-                permissions: []
+                permissions: [] as string[],
+                tenantId: '',
               }
               setAuth(minimalUser, tokenFromCode, refreshTokenFromCode || '')
               console.log('✅ [HRMS] Zustand store updated with token (minimal user)')
@@ -110,7 +112,11 @@ export default function HRMSDashboard() {
 
             // CRITICAL (production): persist token for middleware by setting HttpOnly cookie on HRMS origin
             try {
-              await fetch('/api/auth/sync-token', {
+              const basePath =
+                (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_BASE_PATH) ||
+                (typeof window !== 'undefined' && window.location.pathname.startsWith('/hrms') ? '/hrms' : '')
+              const syncTokenUrl = `${basePath || ''}/api/auth/sync-token`
+              await fetch(syncTokenUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
@@ -170,7 +176,8 @@ export default function HRMSDashboard() {
           email: 'loading@example.com',
           name: 'Loading...',
           role: 'employee',
-          permissions: []
+          permissions: [] as string[],
+          tenantId: '',
         }
         setAuth(minimalUser, tokenFromUrl, refreshToken)
       }
@@ -277,6 +284,7 @@ export default function HRMSDashboard() {
           }
         }
       }
+      setTokenAvailable(true)
     })
     
     // PRIORITY 6: No tokens found - wait for token transfer, then redirect to Shell login
@@ -380,7 +388,11 @@ export default function HRMSDashboard() {
       // CRITICAL: set HttpOnly cookie for middleware, then remove URL params to avoid token leakage
       ;(async () => {
         try {
-          await fetch('/api/auth/sync-token', {
+          const basePath =
+            (typeof process !== 'undefined' && process.env.NEXT_PUBLIC_BASE_PATH) ||
+            (typeof window !== 'undefined' && window.location.pathname.startsWith('/hrms') ? '/hrms' : '')
+          const syncTokenUrl = `${basePath || ''}/api/auth/sync-token`
+          await fetch(syncTokenUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
@@ -626,18 +638,29 @@ export default function HRMSDashboard() {
     }
   }, [isAuthReady]) // Re-check when auth is ready
 
-  // Fetch HR dashboard data from backend API (once per mount to avoid burst of requests)
+  // When Zustand token updates (e.g. after shell postMessage), ensure dashboard can load
+  useEffect(() => {
+    if (authToken && authToken.length > 20 && !authToken.includes('mock') && !authToken.startsWith('mock-')) {
+      setTokenAvailable(true)
+    }
+  }, [authToken])
+
+  // Fetch HR dashboard data from backend API — refetch when access token identity changes (late shell handoff)
   useEffect(() => {
     // CRITICAL: Wait for BOTH auth ready AND token available
     if (!isAuthReady || !tokenAvailable) {
       console.log('⏳ Waiting for auth ready:', isAuthReady, 'token available:', tokenAvailable)
       return
     }
-    // Avoid duplicate fetch when multiple useEffects set tokenAvailable at 100ms/500ms/1000ms
-    if (hasFetchedDashboardRef.current) {
+
+    const finalToken = getAccessToken() || useAuthStore.getState().token
+    if (!finalToken || finalToken.length <= 20 || finalToken.includes('mock') || finalToken.startsWith('mock-')) {
       return
     }
-    hasFetchedDashboardRef.current = true
+    if (dashboardFetchedForTokenRef.current === finalToken) {
+      return
+    }
+    dashboardFetchedForTokenRef.current = finalToken
 
     const fetchDashboardData = async () => {
       try {
@@ -826,7 +849,7 @@ export default function HRMSDashboard() {
     }
 
     fetchDashboardData()
-  }, [isAuthReady, tokenAvailable]) // Wait for auth readiness AND token availability
+  }, [isAuthReady, tokenAvailable, authToken]) // authToken: prod shell may deliver token after first paint
 
   if (isLoading) {
     return (

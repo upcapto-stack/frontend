@@ -258,7 +258,7 @@ export default function CreatePurchaseOrderPage() {
         }))
       }
 
-      await procurementApi.createPurchaseOrder(purchaseOrderData)
+      await procurementApi.createPurchaseOrder(purchaseOrderData as unknown as Parameters<typeof procurementApi.createPurchaseOrder>[0])
       router.push('/procurement/purchase-orders')
     } catch (error) {
       console.error('Error creating purchase order:', error)
@@ -300,7 +300,7 @@ export default function CreatePurchaseOrderPage() {
         }))
       }
 
-      await procurementApi.createPurchaseOrder(purchaseOrderData)
+      await procurementApi.createPurchaseOrder(purchaseOrderData as unknown as Parameters<typeof procurementApi.createPurchaseOrder>[0])
       router.push('/procurement/purchase-orders')
     } catch (error) {
       console.error('Error creating purchase order:', error)

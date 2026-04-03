@@ -11,7 +11,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 export default function GenerateStatutoryExportPage() {
   const router = useRouter()
   const params = useParams()
-  const exportType = params.type as string
+  const exportType = (params?.type ?? '') as string
   const [loading, setLoading] = useState(false)
   const [period, setPeriod] = useState('')
 

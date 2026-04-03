@@ -43,7 +43,7 @@ interface TDSNavigationItem {
 
 const TDSLayout = ({ children }: { children: React.ReactNode }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
 
   const navigationItems: TDSNavigationItem[] = [
     {

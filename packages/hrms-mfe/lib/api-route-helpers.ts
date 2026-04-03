@@ -70,6 +70,54 @@ export function getAuthHeader(request: NextRequest): string | null {
   }
 }
 
+const MONGO_OBJECT_ID_RE = /^[a-f0-9]{24}$/i
+
+function decodeJwtPayloadRecord(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const json = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')
+    return JSON.parse(json) as Record<string, unknown>
+  } catch {
+    return null
+  }
+}
+
+function jwtRoleLooksLikeMongoObjectId(role: unknown): boolean {
+  return typeof role === 'string' && MONGO_OBJECT_ID_RE.test(role.trim())
+}
+
+/**
+ * Bearer token to forward to backend (JTS, HR, etc.).
+ * When the browser sends Authorization from stale localStorage whose JWT has `role` as a MongoDB
+ * ObjectId (profile ref) but HttpOnly `access_token` cookie has a string role (e.g. manager),
+ * prefer the cookie — fixes INSUFFICIENT_ROLE / wrong `current` on upstream.
+ */
+export function resolveAuthorizationForUpstream(request: NextRequest): string | null {
+  const rawHeader =
+    request.headers.get('authorization') ||
+    request.headers.get('Authorization') ||
+    ''
+  const headerToken = rawHeader.replace(/^Bearer\s+/i, '').trim()
+  const cookieToken = request.cookies.get('access_token')?.value?.trim() || ''
+
+  if (!headerToken && !cookieToken) return null
+
+  if (headerToken && cookieToken && headerToken !== cookieToken) {
+    const hp = decodeJwtPayloadRecord(headerToken)
+    const cp = decodeJwtPayloadRecord(cookieToken)
+    const hr = hp?.role ?? hp?.userRole ?? hp?.user_role
+    const cr = cp?.role ?? cp?.userRole ?? cp?.user_role
+    if (jwtRoleLooksLikeMongoObjectId(hr) && !jwtRoleLooksLikeMongoObjectId(cr)) {
+      return `Bearer ${cookieToken}`
+    }
+  }
+
+  if (headerToken) return `Bearer ${headerToken}`
+  if (cookieToken) return `Bearer ${cookieToken}`
+  return null
+}
+
 /**
  * Get tenant ID from request (header or JWT payload).
  * Used by routes that need to forward tenant to backend (e.g. register, document upload).
@@ -109,18 +157,17 @@ export function validateTenantHeader(
     allowSuperAdminWithoutTenant?: boolean
   } = { requireTenant: true, allowSuperAdminWithoutTenant: false }
 ): NextResponse | null {
-  const tenantId = request.headers.get('x-tenant-id') ||
-    request.headers.get('X-Tenant-Id') ||
-    request.headers.get('X-TENANT-ID')
+  // Header first, then JWT payload (same as getTenantIdFromRequest / backend forwarding)
+  const effectiveTenantId = getTenantIdFromRequest(request)
 
-  // If tenant is required and missing
-  if (options.requireTenant && !tenantId) {
+  if (options.requireTenant && !effectiveTenantId) {
     if (!options.allowSuperAdminWithoutTenant) {
-      console.error('❌ [API Route] SECURITY: Request blocked - missing X-Tenant-Id header')
+      console.error('❌ [API Route] SECURITY: Request blocked - no tenant (header or JWT tenantId)')
       return NextResponse.json(
         {
           error: 'TENANT_REQUIRED',
-          message: 'X-Tenant-Id header is required for this endpoint'
+          message:
+            'Tenant context is required: send X-Tenant-Id header or use a Bearer token that includes tenantId.'
         },
         { status: 400 }
       )

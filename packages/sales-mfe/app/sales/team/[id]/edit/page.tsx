@@ -21,7 +21,7 @@ import {
 export default function EditTeamMemberPage() {
   const router = useRouter()
   const params = useParams()
-  const memberId = params.id as string
+  const memberId = params?.id != null ? String(params.id) : ''
 
   const [formData, setFormData] = useState({
     fullName: 'John Doe',

@@ -25,6 +25,7 @@ interface Deduction {
   isActive: boolean
   month?: number
   year?: number
+  employeeCode?: string
 }
 
 interface RealTimeDeductionsProps {

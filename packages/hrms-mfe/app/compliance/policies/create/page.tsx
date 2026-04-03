@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   Search,
@@ -136,7 +137,7 @@ export default function CreateCompliancePolicyPage() {
           mandatory: formData.mandatory,
         trainingRequired: formData.trainingRequired
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Policy created successfully')
@@ -172,7 +173,7 @@ export default function CreateCompliancePolicyPage() {
           mandatory: formData.mandatory,
         trainingRequired: formData.trainingRequired
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Policy saved as draft')

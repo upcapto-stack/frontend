@@ -89,7 +89,7 @@ export default function ProductVariantsPage() {
   }
 
   const handleInputChange = (field: string, value: any) => {
-    setFormData(prev => ({
+    setFormData((prev: Partial<ProductVariant>) => ({
       ...prev,
       [field]: value
     }))

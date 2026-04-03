@@ -51,7 +51,7 @@ interface Customer {
 export default function CustomerProfilePage() {
   const router = useRouter()
   const params = useParams()
-  const customerId = params.id as string
+  const customerId = params?.id != null ? String(params.id) : ''
   const [activeTab, setActiveTab] = useState<'overview' | 'orders' | 'prescriptions' | 'activity'>('overview')
 
   const [customer] = useState<Customer>({

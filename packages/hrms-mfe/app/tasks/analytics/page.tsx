@@ -7,22 +7,27 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Modal } from '@/components/ui/Modal'
 import { Label } from '@/components/ui/label'
-import { 
-  TrendingUp, 
-  BarChart3, 
-  Target, 
-  Users, 
+import {
+  TrendingUp,
+  BarChart3,
+  Target,
+  Users,
   Clock,
   CheckCircle,
   AlertCircle,
   Filter,
   RefreshCw,
   Award,
-  Activity
 } from 'lucide-react'
 import { emptyAnalyticsV1, normalizeJtsAnalyticsV1 } from '@/lib/jts-analytics-v1'
+import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getUserRole, getCurrentEmployeeId, getCurrentEmployeeIdStrict } from '@/lib/auth-helpers'
+
+type ManagerAnalyticsTab = 'self' | 'team'
 
 export default function JTSPerformanceAnalyticsPage() {
+  const [navTier, setNavTier] = useState<NavTier | null>(null)
+  const [managerTab, setManagerTab] = useState<ManagerAnalyticsTab>('team')
   const [timeRange, setTimeRange] = useState('6months')
   const [department, setDepartment] = useState('all')
   const [teamId, setTeamId] = useState('')
@@ -31,20 +36,33 @@ export default function JTSPerformanceAnalyticsPage() {
   const [liveError, setLiveError] = useState<string | null>(null)
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
 
+  useEffect(() => {
+    setNavTier(getNavTier(getUserRole()))
+  }, [])
+
   const loadAnalytics = useCallback(async () => {
+    if (navTier === null) return
     setAnalyticsLoading(true)
     try {
       const { jtsClient } = await import('@/lib/api/jts-client')
-      const rangeMap: Record<string, string> = {
-        '3months': '90d',
-        '6months': '180d',
-        '1year': '365d',
-      }
-      const data = await jtsClient.getAnalytics({
-        timeRange: rangeMap[timeRange] ?? timeRange,
+      const me = getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()
+      const base: Record<string, string> = {
+        timeRange,
         ...(department !== 'all' ? { department } : {}),
         ...(teamId.trim() ? { teamId: teamId.trim() } : {}),
-      })
+      }
+
+      if (navTier === 'employee' && me) {
+        base.employeeId = me
+      } else if (navTier === 'manager' && me) {
+        if (managerTab === 'self') {
+          base.employeeId = me
+        } else {
+          base.managerId = me
+        }
+      }
+
+      const data = await jtsClient.getAnalytics(base)
       setLiveAnalytics(data)
       setLiveError(null)
     } catch (e) {
@@ -53,7 +71,7 @@ export default function JTSPerformanceAnalyticsPage() {
     } finally {
       setAnalyticsLoading(false)
     }
-  }, [timeRange, department, teamId])
+  }, [timeRange, department, teamId, navTier, managerTab])
 
   useEffect(() => {
     void loadAnalytics()
@@ -64,12 +82,33 @@ export default function JTSPerformanceAnalyticsPage() {
     return normalizeJtsAnalyticsV1(liveAnalytics)
   }, [liveAnalytics])
 
+  const scopeLabel = useMemo(() => {
+    if (!navTier) return 'Loading…'
+    if (navTier === 'employee') return 'Your performance'
+    if (navTier === 'manager') {
+      return managerTab === 'self' ? 'Your performance' : 'Team performance'
+    }
+    if (navTier === 'hr') return 'Organization (HR)'
+    if (navTier === 'admin') return 'Organization'
+    return 'Organization'
+  }, [navTier, managerTab])
+
   const handleFilter = () => {
     setShowFilter(true)
   }
 
   const handleRefresh = () => {
     void loadAnalytics()
+  }
+
+  if (navTier === null) {
+    return (
+      <AppLayout>
+        <div className="max-w-7xl mx-auto flex min-h-[40vh] items-center justify-center text-muted-foreground">
+          Loading…
+        </div>
+      </AppLayout>
+    )
   }
 
   return (
@@ -79,23 +118,44 @@ export default function JTSPerformanceAnalyticsPage() {
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                Performance Analytics
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400">
-                Comprehensive performance analytics and insights for JTS
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+                  Performance analytics
+                </h1>
+                <Badge variant="secondary" className="font-normal">
+                  {scopeLabel}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Scoped by your role: employees see their own metrics; managers can switch to team; HR and admins see the
+                organization.
               </p>
+              {navTier === 'manager' && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={managerTab === 'self' ? 'default' : 'outline'}
+                    onClick={() => setManagerTab('self')}
+                  >
+                    My performance
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={managerTab === 'team' ? 'default' : 'outline'}
+                    onClick={() => setManagerTab('team')}
+                  >
+                    Team
+                  </Button>
+                </div>
+              )}
               {analyticsLoading && (
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">Loading analytics…</p>
               )}
               {liveError && (
                 <p className="text-sm text-amber-600 dark:text-amber-400 mt-2">
                   {liveError} — charts show zeros until the API responds.
-                </p>
-              )}
-              {!liveError && liveAnalytics != null && (
-                <p className="text-sm text-green-600 dark:text-green-400 mt-2">
-                  Loaded tenant analytics from JTS
                 </p>
               )}
             </div>
@@ -148,7 +208,9 @@ export default function JTSPerformanceAnalyticsPage() {
                     {analytics.overall.totalReviews}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Across all departments
+                    {navTier === 'employee' || (navTier === 'manager' && managerTab === 'self')
+                      ? 'Your scope'
+                      : 'Rollup for current filters'}
                   </p>
                 </div>
                 <BarChart3 className="h-8 w-8 text-blue-500" />

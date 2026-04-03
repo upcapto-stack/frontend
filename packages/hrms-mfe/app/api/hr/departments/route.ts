@@ -326,18 +326,19 @@ export async function POST(request: NextRequest) {
       }
     }
     
-    // All endpoints failed
-    console.error(`❌ All backend endpoints failed. Last error:`, lastError?.message)
+    // All endpoints failed (lastError typed explicitly — TS can infer `never` after exhaustive loop analysis)
+    const lastErr = lastError as Error | null
+    console.error(`❌ All backend endpoints failed. Last error:`, lastErr?.message)
     console.error(`   Last response status: ${lastResponseStatus}`)
     console.error(`   Last response data:`, lastResponseData)
     
     return NextResponse.json({
       success: false,
       error: 'Failed to create department',
-      message: lastError?.message || `Backend returned ${lastResponseStatus || 'unknown error'}`,
+      message: lastErr?.message || `Backend returned ${lastResponseStatus || 'unknown error'}`,
       _debug: {
         triedEndpoints: possibleEndpoints,
-        lastError: lastError?.message,
+        lastError: lastErr?.message,
         lastResponseStatus,
         lastResponseData
       }

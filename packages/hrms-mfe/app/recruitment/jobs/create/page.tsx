@@ -22,10 +22,38 @@ import {
   CheckCircle
 } from 'lucide-react'
 
+interface JobFormState {
+  jobTitle: string
+  department: string
+  jobType: string
+  location: string
+  store: string
+  experience: string
+  salaryRange: { min: string; max: string }
+  postedBy: string
+  postedDate: string
+  jobSummary: string
+  keyResponsibilities: string[]
+  requiredQualifications: string[]
+  preferredQualifications: string[]
+  applicationDeadline: string
+  maxApplications: number
+  interviewRounds: number
+  hiringManager: string
+  autoScreening: boolean
+  publicPosting: boolean
+}
+
+type JobFormErrors = Partial<
+  Pick<JobFormState, 'jobTitle' | 'department' | 'location' | 'jobSummary' | 'applicationDeadline'>
+>
+
+type JobArrayField = 'keyResponsibilities' | 'requiredQualifications' | 'preferredQualifications'
+
 export default function CreateJobPostingPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<JobFormState>({
     // Basic Information
     jobTitle: '',
     department: '',
@@ -95,7 +123,7 @@ export default function CreateJobPostingPage() {
     'Ms. Lisa Wang'
   ])
 
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState<JobFormErrors>({})
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -104,14 +132,18 @@ export default function CreateJobPostingPage() {
     return () => clearTimeout(timer)
   }, [])
 
-  const handleInputChange = (field, value) => {
+  const handleInputChange = <K extends keyof JobFormState>(field: K, value: JobFormState[K]) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }))
   }
 
-  const handleNestedInputChange = (parent, field, value) => {
+  const handleNestedInputChange = (
+    parent: 'salaryRange',
+    field: keyof JobFormState['salaryRange'],
+    value: string
+  ) => {
     setFormData(prev => ({
       ...prev,
       [parent]: {
@@ -121,21 +153,21 @@ export default function CreateJobPostingPage() {
     }))
   }
 
-  const handleArrayChange = (field, index, value) => {
+  const handleArrayChange = (field: JobArrayField, index: number, value: string) => {
     setFormData(prev => ({
       ...prev,
-      [field]: prev[field].map((item, i) => i === index ? value : item)
+      [field]: prev[field].map((item, i) => (i === index ? value : item))
     }))
   }
 
-  const addArrayItem = (field) => {
+  const addArrayItem = (field: JobArrayField) => {
     setFormData(prev => ({
       ...prev,
       [field]: [...prev[field], '']
     }))
   }
 
-  const removeArrayItem = (field, index) => {
+  const removeArrayItem = (field: JobArrayField, index: number) => {
     setFormData(prev => ({
       ...prev,
       [field]: prev[field].filter((_, i) => i !== index)
@@ -143,20 +175,20 @@ export default function CreateJobPostingPage() {
   }
 
   const validateForm = () => {
-    const newErrors = {}
-    
+    const newErrors: JobFormErrors = {}
+
     if (!formData.jobTitle) newErrors.jobTitle = 'Job title is required'
     if (!formData.department) newErrors.department = 'Department is required'
     if (!formData.location) newErrors.location = 'Location is required'
     if (!formData.jobSummary) newErrors.jobSummary = 'Job summary is required'
     if (!formData.applicationDeadline) newErrors.applicationDeadline = 'Application deadline is required'
-    
+
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
 
-  const handleSave = async (type) => {
-    if (type === 'draft' || validateForm()) {
+  const handleSave = async (type: 'draft' | 'publish' | 'preview') => {
+    if (type === 'draft' || type === 'preview' || validateForm()) {
       setIsSaving(true)
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 2000))
@@ -164,6 +196,8 @@ export default function CreateJobPostingPage() {
       
       if (type === 'draft') {
         alert('Job posting saved as draft')
+      } else if (type === 'preview') {
+        alert('Preview mode (no publish)')
       } else {
         alert('Job posting published successfully')
       }

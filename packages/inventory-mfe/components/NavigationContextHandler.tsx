@@ -98,7 +98,12 @@ export function NavigationContextHandler() {
     // Process legacy token params (backwards compatibility)
     // This handles tokens passed directly in URL (before SDK migration)
     if (tokenParam || codeParam) {
-      handleLegacyTokenParams(tokenParam, codeParam, refreshTokenParam, userParam)
+      handleLegacyTokenParams(
+        tokenParam ?? null,
+        codeParam ?? null,
+        refreshTokenParam ?? null,
+        userParam ?? null
+      )
     }
 
     // Clean URL using history.replaceState (NO new history entry!)

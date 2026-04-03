@@ -5,6 +5,8 @@
 
 import { apiClient } from '@etelios/shared'
 import { PAYROLL_API_URL, HR_SERVICE_URL, ATTENDANCE_SERVICE_URL, FINANCIAL_SERVICE_URL } from '../api-config'
+import type { ApiResponse } from '../api-utils'
+import { safeFetch } from '../api-utils'
 import { getAuthHeaders } from '../api-auth'
 import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 

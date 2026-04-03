@@ -18,13 +18,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
+import { getHrmsAppBasePath } from '@etelios/shared/lib/auth/hrmsAppBasePath'
 
 // Dynamic imports to ensure client-side only
 let NavigationContextManager: any = null
 let NAV_PARAMS: any = null
 
 export function NavigationContextHandler() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const router = useRouter()
   const hasProcessed = useRef(false)
   const hasProcessedLegacy = useRef(false)
@@ -233,8 +234,8 @@ function isTokenExpired(token: string): boolean {
 
 /** Call HRMS refresh API and store new tokens + sync auth store. */
 async function refreshAndStoreTokens(refreshToken: string, userB64: string | null): Promise<void> {
-  const base = typeof window !== 'undefined' && (window as Window & { __BASE_PATH__?: string }).__BASE_PATH__
-  const url = `${typeof window !== 'undefined' ? window.location.origin : ''}${base || ''}/api/auth/refresh`
+  const base = getHrmsAppBasePath()
+  const url = `${typeof window !== 'undefined' ? window.location.origin : ''}${base}/api/auth/refresh`
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

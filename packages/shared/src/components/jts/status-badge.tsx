@@ -15,6 +15,8 @@ export type TaskStatus =
   | 'PENDING_REVIEW'
   | 'COMPLETED'
   | 'REJECTED'
+  | 'CANCELLED'
+  | 'ARCHIVED'
 
 export interface StatusBadgeProps {
   status: TaskStatus
@@ -25,7 +27,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   status,
   size = 'sm',
 }) => {
-  const { bg, text } = getStatusColors(status)
+  const { bg, text, darkBg, darkText } = getStatusColors(status)
   const label = status.replace(/_/g, ' ')
 
   return (
@@ -34,7 +36,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         'inline-flex items-center rounded-full font-medium',
         size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
         bg,
-        text
+        text,
+        darkBg,
+        darkText
       )}
     >
       {label}
@@ -42,7 +46,23 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   )
 }
 
-function getStatusColors(status: TaskStatus): { bg: string; text: string } {
-  return statusColorMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' }
+function getStatusColors(status: TaskStatus): { bg: string; text: string; darkBg: string; darkText: string } {
+  const darkMap: Partial<Record<TaskStatus, { darkBg: string; darkText: string }>> = {
+    DRAFT: { darkBg: 'dark:bg-gray-700', darkText: 'dark:text-gray-100' },
+    PENDING_APPROVAL: { darkBg: 'dark:bg-amber-900/50', darkText: 'dark:text-amber-200' },
+    ASSIGNED: { darkBg: 'dark:bg-blue-900/50', darkText: 'dark:text-blue-200' },
+    ACCEPTED: { darkBg: 'dark:bg-violet-900/50', darkText: 'dark:text-violet-200' },
+    IN_PROGRESS: { darkBg: 'dark:bg-emerald-900/50', darkText: 'dark:text-emerald-200' },
+    ON_HOLD: { darkBg: 'dark:bg-amber-900/50', darkText: 'dark:text-amber-200' },
+    BLOCKED: { darkBg: 'dark:bg-rose-900/50', darkText: 'dark:text-rose-200' },
+    PENDING_REVIEW: { darkBg: 'dark:bg-sky-900/50', darkText: 'dark:text-sky-200' },
+    COMPLETED: { darkBg: 'dark:bg-emerald-900/50', darkText: 'dark:text-emerald-200' },
+    REJECTED: { darkBg: 'dark:bg-red-900/50', darkText: 'dark:text-red-200' },
+    CANCELLED: { darkBg: 'dark:bg-gray-800', darkText: 'dark:text-gray-200' },
+    ARCHIVED: { darkBg: 'dark:bg-slate-800', darkText: 'dark:text-slate-200' },
+  }
+  const base = statusColorMap[status] || { bg: 'bg-gray-100', text: 'text-gray-700' }
+  const dark = darkMap[status] || { darkBg: 'dark:bg-gray-700', darkText: 'dark:text-gray-100' }
+  return { ...base, ...dark }
 }
 

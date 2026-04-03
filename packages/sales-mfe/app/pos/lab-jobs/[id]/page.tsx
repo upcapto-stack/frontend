@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,13 +20,13 @@ import {
 interface StatusStep {
   label: string
   status: 'completed' | 'current' | 'pending'
-  icon: JSX.Element
+  icon: React.ReactElement
 }
 
 export default function LabJobDetailsPage() {
   const router = useRouter()
   const params = useParams()
-  const jobId = params.id as string
+  const jobId = params?.id != null ? String(params.id) : ''
 
   const [nextStatus, setNextStatus] = useState('')
   const [qcNotes, setQcNotes] = useState('')

@@ -23,6 +23,11 @@ import { calculateBreakdownFromCTC, getMonthlyBreakdownFromCTC, formatSalaryDisp
 import { toDeptValue } from '@/lib/dept-utils'
 import type { Department, Employee } from '@etelios/shared/services/organization'
 import { DatePicker } from '@etelios/shared/components/ui'
+import {
+  WORK_MODE_LABELS,
+  ATTENDANCE_POLICY_LABELS,
+  resolveAttendanceDefaultsFromStoreId,
+} from '@etelios/shared/utils'
 
 // Parse address string like "area, city, state, 492001" to { city, state, pincode }
 function parseAddressToLocation(address: string | undefined): { city: string; state: string; pincode: string } {
@@ -106,7 +111,9 @@ export default function OnboardingStep2Page() {
       max_sales: number
       incentive_percentage: number
       active: boolean
-    }>
+    }>,
+    workMode: 'STORE_BOUND' as 'STORE_BOUND' | 'BACKOFFICE' | 'ROAMING',
+    attendancePolicy: 'STRICT_GEOFENCE' as 'STRICT_GEOFENCE' | 'NO_GEOFENCE' | 'FLEXI_SHIFT'
   })
   const [isSaving, setIsSaving] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
@@ -305,7 +312,7 @@ export default function OnboardingStep2Page() {
 
         // Fallback: Match by department name, code, or ID
         const fallbackManagers = employees.filter(emp => {
-          const isActive = emp.status === 'ACTIVE' || emp.status === 'active' || !emp.status
+          const isActive = emp.status === 'ACTIVE' || !emp.status
           const matchesDepartment =
             emp.departmentId === department.id ||
             emp.departmentId === department.name ||
@@ -333,7 +340,7 @@ export default function OnboardingStep2Page() {
       // Fallback: filter by department name (when department object not found)
       console.warn('⚠️ Department object not found, using fallback matching by name')
       const managers = employees.filter(emp => {
-        const isActive = emp.status === 'ACTIVE' || emp.status === 'active' || !emp.status
+        const isActive = emp.status === 'ACTIVE' || !emp.status
         const matchesDepartment =
           emp.departmentId === deptStr ||
           (emp.department && toDeptValue(emp.department) === deptStr) ||
@@ -401,7 +408,20 @@ export default function OnboardingStep2Page() {
           const { department: _dept, role_family: _rf, ...workRest } = work
           const departmentStr = toDeptValue(_dept as string | { id?: string; _id?: string; name?: string; code?: string } | null | undefined) || ''
           const roleFamilyStr = toDeptValue(_rf as string | { id?: string; name?: string; code?: string } | null | undefined) || ''
-          setFormData(prev => ({ ...prev, ...workRest, department: departmentStr, role_family: roleFamilyStr }))
+          const wmU = String(work.workMode ?? '').toUpperCase()
+          const wm: 'STORE_BOUND' | 'BACKOFFICE' | 'ROAMING' =
+            wmU === 'STORE_BOUND' || wmU === 'BACKOFFICE' || wmU === 'ROAMING' ? (wmU as typeof wm) : 'STORE_BOUND'
+          const apU = String(work.attendancePolicy ?? '').toUpperCase()
+          const ap: 'STRICT_GEOFENCE' | 'NO_GEOFENCE' | 'FLEXI_SHIFT' =
+            apU === 'STRICT_GEOFENCE' || apU === 'NO_GEOFENCE' || apU === 'FLEXI_SHIFT' ? (apU as typeof ap) : 'STRICT_GEOFENCE'
+          setFormData(prev => ({
+            ...prev,
+            ...workRest,
+            department: departmentStr,
+            role_family: roleFamilyStr,
+            workMode: wm as typeof prev.workMode,
+            attendancePolicy: ap as typeof prev.attendancePolicy
+          }))
         }
       } catch (e) {
         console.error('Error loading saved data:', e)
@@ -503,9 +523,12 @@ export default function OnboardingStep2Page() {
     // Handle special cases: Backoffice and Office — auto-fill work location as per type
     if (value === 'backoffice' || value === 'office') {
       const defaults = value === 'backoffice' ? DEFAULT_BACKOFFICE_LOCATION : DEFAULT_OFFICE_LOCATION
+      const { workMode, attendancePolicy } = resolveAttendanceDefaultsFromStoreId(value)
       setFormData(prev => ({
         ...prev,
         store_id: value,
+        workMode,
+        attendancePolicy,
         selected_store: {
           id: value,
           name: value === 'backoffice' ? 'Backoffice' : 'Office',
@@ -523,9 +546,12 @@ export default function OnboardingStep2Page() {
 
     // Handle "None" option (no store)
     if (value === 'none') {
+      const { workMode, attendancePolicy } = resolveAttendanceDefaultsFromStoreId('')
       setFormData(prev => ({
         ...prev,
         store_id: '',
+        workMode,
+        attendancePolicy,
         selected_store: null,
         work_location_city: '',
         work_location_state: '',
@@ -560,9 +586,12 @@ export default function OnboardingStep2Page() {
       }
 
       const addressStr = store.address || [city, state, pincode].filter(Boolean).join(', ')
+      const { workMode, attendancePolicy } = resolveAttendanceDefaultsFromStoreId(valueStr)
       setFormData(prev => ({
         ...prev,
         store_id: valueStr,
+        workMode,
+        attendancePolicy,
         selected_store: {
           id: store.id,
           name: store.name,
@@ -1086,6 +1115,44 @@ export default function OnboardingStep2Page() {
                       />
                       {errors.work_location_pincode && <p className="text-sm text-red-500 dark:text-red-400">{errors.work_location_pincode}</p>}
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700 mt-4">
+                    <div className="space-y-2">
+                      <Label className="text-gray-900 dark:text-gray-100">Work mode</Label>
+                      <Select
+                        value={formData.workMode}
+                        onValueChange={(v) => handleInputChange('workMode', v)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select work mode" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="STORE_BOUND">{WORK_MODE_LABELS.STORE_BOUND}</SelectItem>
+                          <SelectItem value="BACKOFFICE">{WORK_MODE_LABELS.BACKOFFICE}</SelectItem>
+                          <SelectItem value="ROAMING">{WORK_MODE_LABELS.ROAMING}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-gray-900 dark:text-gray-100">Attendance policy</Label>
+                      <Select
+                        value={formData.attendancePolicy}
+                        onValueChange={(v) => handleInputChange('attendancePolicy', v)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select policy" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="STRICT_GEOFENCE">{ATTENDANCE_POLICY_LABELS.STRICT_GEOFENCE}</SelectItem>
+                          <SelectItem value="NO_GEOFENCE">{ATTENDANCE_POLICY_LABELS.NO_GEOFENCE}</SelectItem>
+                          <SelectItem value="FLEXI_SHIFT">{ATTENDANCE_POLICY_LABELS.FLEXI_SHIFT}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 md:col-span-2">
+                      Choosing Backoffice or Office above auto-sets backoffice + no geofence (HR defaults). A real store defaults to store-bound + strict geofence. For management-style flexibility, prefer BACKOFFICE or ROAMING with NO_GEOFENCE — FLEXI_SHIFT alone does not disable store binding in attendance rules.
+                    </p>
                   </div>
                 </div>
 

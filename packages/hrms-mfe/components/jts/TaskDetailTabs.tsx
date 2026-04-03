@@ -26,6 +26,7 @@ import {
 import { JtsEmptyState, JtsErrorState } from './jts-states'
 import { jtsToast } from '@/lib/jts-notify'
 import { canCompleteTask, canSubmitForReview } from '@/lib/jts-lifecycle'
+import type { TaskViewerPerspective } from '@/lib/jts-task-viewer'
 
 function formatPayloadSnippet(payload: Record<string, unknown> | undefined): string | null {
   if (!payload || Object.keys(payload).length === 0) return null
@@ -36,14 +37,22 @@ function formatPayloadSnippet(payload: Record<string, unknown> | undefined): str
   }
 }
 
+function makeStableListKey(prefix: string, idx: number, ...parts: Array<unknown>): string {
+  const normalized = parts
+    .map((p) => (p == null ? '' : String(p).trim()))
+    .filter(Boolean)
+    .join('|')
+  return `${prefix}:${normalized || 'item'}:${idx}`
+}
+
 function TimelineAuditBlock({ events }: { events: JtsTimelineEvent[] }) {
   if (events.length === 0) return null
   return (
     <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
       <p className="text-sm font-medium mb-3 text-gray-900 dark:text-white">Audit timeline</p>
       <div className="space-y-3 max-h-64 overflow-y-auto">
-        {events.map((ev) => (
-          <div key={ev.id} className="text-sm border-l-2 border-amber-400/60 pl-3">
+        {events.map((ev, idx) => (
+          <div key={makeStableListKey('timeline', idx, ev.id, ev.type, ev.at, ev.actorEmployeeId)} className="text-sm border-l-2 border-amber-400/60 pl-3">
             <span className="font-medium text-gray-900 dark:text-white">{ev.type}</span>
             <span className="text-gray-500 dark:text-gray-400 ml-2">{formatIsoShort(ev.at as string)}</span>
             {ev.actorEmployeeId && (
@@ -77,6 +86,8 @@ export type TaskDetailTabsProps = {
   onTaskUpdated: (t: Task) => void
   getSLAColor: (status: string) => string
   formatTimeRemaining: (minutes: number) => string
+  /** Submit for review, block, complete, timer controls are for the assignee. */
+  viewerPerspective: TaskViewerPerspective
 }
 
 export function TaskDetailTabs({
@@ -92,7 +103,9 @@ export function TaskDetailTabs({
   onTaskUpdated,
   getSLAColor,
   formatTimeRemaining,
+  viewerPerspective,
 }: TaskDetailTabsProps) {
+  const isAssignee = viewerPerspective === 'assignee'
   const showTimerTab = task.requiresTimer === true
   const [tab, setTab] = useState('overview')
 
@@ -298,7 +311,7 @@ export function TaskDetailTabs({
               </p>
             )}
             <div className="flex flex-wrap gap-2 pt-2">
-              {['IN_PROGRESS', 'ON_HOLD'].includes(task.status) && task.requiresReview !== false && (
+              {isAssignee && ['IN_PROGRESS', 'ON_HOLD'].includes(task.status) && task.requiresReview !== false && (
                 <Button
                   size="sm"
                   variant="secondary"
@@ -320,7 +333,7 @@ export function TaskDetailTabs({
                   Submit for review
                 </Button>
               )}
-              {!task.isBlocked && ['IN_PROGRESS', 'ACCEPTED', 'ASSIGNED'].includes(task.status) && (
+              {isAssignee && !task.isBlocked && ['IN_PROGRESS', 'ACCEPTED', 'ASSIGNED'].includes(task.status) && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -338,7 +351,7 @@ export function TaskDetailTabs({
                   Block
                 </Button>
               )}
-              {task.isBlocked && (
+              {isAssignee && task.isBlocked && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -354,7 +367,8 @@ export function TaskDetailTabs({
                   Unblock
                 </Button>
               )}
-              {!showTimerTab &&
+              {isAssignee &&
+                !showTimerTab &&
                 ['IN_PROGRESS', 'ON_HOLD', 'PENDING_REVIEW'].includes(task.status) && (
                   <Button
                     size="sm"
@@ -372,8 +386,13 @@ export function TaskDetailTabs({
                     Complete task
                   </Button>
                 )}
+              {!isAssignee && (
+                <p className="text-xs text-muted-foreground w-full">
+                  Submit for review, block, and complete actions are available to the assignee.
+                </p>
+              )}
             </div>
-            {!submitGuard.allowed && task.requiresReview !== false && (
+            {isAssignee && !submitGuard.allowed && task.requiresReview !== false && (
               <JtsErrorState message={submitGuard.reason || 'Review submission blocked by policy.'} />
             )}
           </TabsContent>
@@ -387,9 +406,9 @@ export function TaskDetailTabs({
               <JtsEmptyState title="No subtasks" hint="When the API returns checklist items, they appear here." />
             ) : (
               <ul className="space-y-2">
-                {subtasks.map((s) => (
+                {subtasks.map((s, idx) => (
                   <li
-                    key={s.id}
+                    key={makeStableListKey('subtask', idx, s.id, s.title)}
                     className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
                   >
                     <span>{s.title}</span>
@@ -411,8 +430,8 @@ export function TaskDetailTabs({
               <JtsEmptyState title="No comments yet" />
             ) : (
               <ul className="space-y-3 max-h-64 overflow-y-auto">
-                {comments.map((c) => (
-                  <li key={c.id} className="rounded-md border border-border p-3 text-sm">
+                {comments.map((c, idx) => (
+                  <li key={makeStableListKey('comment', idx, c.id, c.createdAt, c.authorEmployeeId, c.authorName, c.body)} className="rounded-md border border-border p-3 text-sm">
                     <p className="text-gray-900 dark:text-white whitespace-pre-wrap">{c.body}</p>
                     <p className="text-xs text-muted-foreground mt-1">
                       {c.authorName ?? c.authorEmployeeId} · {formatIsoShort(c.createdAt)}
@@ -442,9 +461,9 @@ export function TaskDetailTabs({
             ) : null}
             {attachments.length > 0 && (
               <ul className="space-y-2">
-                {attachments.map((a) => (
+                {attachments.map((a, idx) => (
                   <li
-                    key={a.id}
+                    key={makeStableListKey('attachment', idx, a.id, a.fileName, a.fileUrl)}
                     className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
                   >
                     <span className="truncate">{a.fileName}</span>
@@ -466,7 +485,7 @@ export function TaskDetailTabs({
                 <p className="text-xs font-medium text-muted-foreground mb-2">On task record</p>
                 <ul className="space-y-2">
                   {task.attachments.map((file, i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm border rounded-md px-3 py-2">
+                    <li key={makeStableListKey('task-attachment', i, file)} className="flex items-center gap-2 text-sm border rounded-md px-3 py-2">
                       <FileText className="h-4 w-4 shrink-0 opacity-60" />
                       <span className="truncate">{file}</span>
                     </li>
@@ -548,7 +567,7 @@ export function TaskDetailTabs({
                   </p>
                 </div>
                 <div className="flex flex-col gap-2">
-                  {timerRunning ? (
+                  {isAssignee && timerRunning ? (
                     <>
                       <Button size="sm" variant="outline" onClick={() => void onPauseTimer()}>
                         <Pause className="h-4 w-4 mr-1" />
@@ -571,18 +590,22 @@ export function TaskDetailTabs({
                         Complete
                       </Button>
                     </>
-                  ) : (
+                  ) : isAssignee ? (
                     <Button size="sm" className="bg-green-600 hover:bg-green-700" onClick={() => void onStartTimer()}>
                       <Play className="h-4 w-4 mr-1" />
                       Start
                     </Button>
+                  ) : (
+                    <p className="text-xs text-muted-foreground max-w-xs">
+                      Timer controls are available to the assignee.
+                    </p>
                   )}
                 </div>
               </div>
             </div>
             <div>
               <p className="text-sm font-medium mb-2">Session history</p>
-              {!completeGuard.allowed && (
+              {isAssignee && !completeGuard.allowed && (
                 <div className="mb-3">
                   <JtsErrorState message={completeGuard.reason || 'Completion blocked by workflow policy.'} />
                 </div>
@@ -595,8 +618,8 @@ export function TaskDetailTabs({
                 <JtsEmptyState title="No sessions recorded" hint="GET /timer/sessions returns history when available." />
               ) : (
                 <ul className="space-y-2 text-sm">
-                  {sessions.map((s) => (
-                    <li key={s.id} className="flex justify-between border rounded-md px-3 py-2">
+                  {sessions.map((s, idx) => (
+                    <li key={makeStableListKey('session', idx, s.id, s.startedAt, s.durationSeconds)} className="flex justify-between border rounded-md px-3 py-2">
                       <span>{formatIsoShort(s.startedAt)}</span>
                       <span className="text-muted-foreground">
                         {s.durationSeconds != null ? `${s.durationSeconds}s` : '—'}

@@ -20,9 +20,15 @@ import { CrossModuleLink } from '@etelios/shared/components/navigation'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { toDeptValue } from '@/lib/dept-utils'
+import {
+  ATTENDANCE_GEO_OPTIONS,
+  attachStreamToVideo,
+  openFrontCameraStream,
+  waitForVideoElement,
+} from '@/lib/attendance-camera'
 
 function AttendanceDashboardContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const isAuthReady = useAuthReady()
   const { setAuth } = useAuthStore()
@@ -160,62 +166,23 @@ function AttendanceDashboardContent() {
     })
   }
 
-  // Start camera
+  // Start camera — location runs in parallel (do not await GPS before camera; mobile fix)
   const startCamera = async () => {
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera not supported in this browser')
-      }
-
       setShowCamera(true)
       setPhoto(null)
 
-      // Get location automatically
-      await getCurrentLocation()
+      void getCurrentLocation()
 
-      await new Promise(resolve => setTimeout(resolve, 300))
-
-      if (!videoRef.current) {
-        throw new Error('Video element not found')
+      const video = await waitForVideoElement(() => videoRef.current, 6000)
+      if (!video) {
+        throw new Error('Camera preview not ready. Close and try again.')
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'user',
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        }
-      })
-
+      const stream = await openFrontCameraStream()
       streamRef.current = stream
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-
-        await new Promise((resolve, reject) => {
-          if (!videoRef.current) {
-            reject(new Error('Video element not found'))
-            return
-          }
-
-          const video = videoRef.current
-
-          const onLoadedMetadata = () => {
-            video.removeEventListener('loadedmetadata', onLoadedMetadata)
-            resolve(null)
-          }
-
-          const onError = (err: Event) => {
-            video.removeEventListener('error', onError)
-            reject(err)
-          }
-
-          video.addEventListener('loadedmetadata', onLoadedMetadata)
-          video.addEventListener('error', onError)
-
-          video.play().catch(reject)
-        })
-      }
+      await attachStreamToVideo(stream, video)
     } catch (error: any) {
       console.error('Error accessing camera:', error)
       setShowCamera(false)
@@ -447,7 +414,7 @@ function AttendanceDashboardContent() {
     setCheckoutNotes('Clock out from office')
     setCurrentLocation(null)
     setLocationError(null)
-    await getCurrentLocation()
+    void getCurrentLocation()
     await startCamera()
   }
 
@@ -1010,6 +977,7 @@ function AttendanceDashboardContent() {
                       <video
                         ref={videoRef}
                         autoPlay
+                        muted
                         playsInline
                         className="w-full h-auto max-h-[400px]"
                       />
@@ -1099,7 +1067,7 @@ function AttendanceDashboardContent() {
                   <div className="space-y-2">
                     {showCamera && (
                       <div className="relative bg-black rounded-lg overflow-hidden">
-                        <video ref={videoRef} autoPlay playsInline className="w-full h-auto max-h-[320px]" />
+                        <video ref={videoRef} autoPlay muted playsInline className="w-full h-auto max-h-[320px]" />
                         <div className="absolute bottom-3 left-0 right-0 flex justify-center">
                           <Button onClick={capturePhotoForCheckOut} disabled={capturingPhoto} className="bg-white text-black hover:bg-gray-200">
                             <Camera className="h-4 w-4 mr-2" />

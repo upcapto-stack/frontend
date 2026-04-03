@@ -170,7 +170,10 @@ export default function EmployeePerformanceDashboard() {
             {
               id: 'sales-target',
               title: 'Monthly Sales Target',
-              status: revenue >= revenueTarget ? 'completed' : 'in-progress',
+              status: (revenue >= revenueTarget ? 'completed' : 'in-progress') as
+                | 'completed'
+                | 'in-progress'
+                | 'pending',
               progress: Math.min(100, (revenue / revenueTarget) * 100),
               target: `₹${revenueTarget.toLocaleString('en-IN')}`,
               achieved: `₹${revenue.toLocaleString('en-IN')}`
@@ -178,7 +181,7 @@ export default function EmployeePerformanceDashboard() {
             {
               id: 'customer-satisfaction',
               title: 'Customer Satisfaction',
-              status: rating >= 4.5 ? 'completed' : 'in-progress',
+              status: (rating >= 4.5 ? 'completed' : 'in-progress') as 'completed' | 'in-progress' | 'pending',
               progress: (rating / 5) * 100,
               target: '4.5/5.0',
               achieved: `${rating.toFixed(1)}/5.0`
@@ -186,7 +189,7 @@ export default function EmployeePerformanceDashboard() {
             {
               id: 'skill-development',
               title: 'Skill Development',
-              status: 'in-progress',
+              status: 'in-progress' as const,
               progress: 60,
               target: 'Complete 2 training courses',
               achieved: '1/2 courses completed'

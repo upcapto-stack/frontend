@@ -27,7 +27,7 @@ interface FinanceLayoutProps {
 }
 
 const FinanceLayout: React.FC<FinanceLayoutProps> = ({ children }) => {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
 
   const navigationItems = [
     {

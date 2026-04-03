@@ -1,5 +1,3 @@
-import { X, X as XIcon } from 'lucide-react'
-
 /**
  * GLOBAL ETELIOS THEME - LOCKED FOR ALL TENANTS
  * This theme is used for login, registration, and all public-facing pages
@@ -81,15 +79,14 @@ export const GLOBAL_ETELIOS_THEME = {
 } as const;
 
 // Function to check if a page should use global Etelios theme
-export function isGlobalThemePage(pathname: string): boolean {
-  return GLOBAL_ETELIOS_THEME.protectedPages.some(page => 
-    pathname.startsWith(page)
-  );
+export function isGlobalThemePage(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  return GLOBAL_ETELIOS_THEME.protectedPages.some((page) => pathname.startsWith(page))
 }
 
 // Tenant customization is NOT allowed for these pages
-export function canTenantCustomize(pathname: string): boolean {
-  return !isGlobalThemePage(pathname);
+export function canTenantCustomize(pathname: string | null | undefined): boolean {
+  return !isGlobalThemePage(pathname)
 }
 
 

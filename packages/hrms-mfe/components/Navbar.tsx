@@ -27,6 +27,30 @@ import { clearAuthToken } from '@/lib/api-auth'
 import { getDisplayName } from '@/lib/auth-helpers'
 import { useAuthStore } from '@etelios/shared'
 import { clearTokens } from '@etelios/shared/lib/auth/tokenManager'
+import { jtsClient } from '@/lib/api/jts-client'
+
+function parseNotificationFeed(raw: unknown): { id: string; title: string; subtitle: string; read: boolean }[] {
+  const mapOne = (o: Record<string, unknown>, fallbackId: string | number) => ({
+    id: String(o.id ?? o._id ?? fallbackId),
+    title: String(o.title ?? o.subject ?? o.message ?? o.body ?? 'Notification'),
+    subtitle: String(o.createdAt ?? o.sentAt ?? o.updatedAt ?? ''),
+    read: Boolean(o.read ?? o.isRead ?? o.readAt),
+  })
+  if (!raw) return []
+  if (Array.isArray(raw)) {
+    return raw.map((item, i) =>
+      mapOne((item && typeof item === 'object' ? item : {}) as Record<string, unknown>, i)
+    )
+  }
+  const r = raw as Record<string, unknown>
+  const arr = r.data ?? r.notifications ?? r.items
+  if (Array.isArray(arr)) {
+    return arr.map((item, i) =>
+      mapOne((item && typeof item === 'object' ? item : {}) as Record<string, unknown>, i)
+    )
+  }
+  return []
+}
 
 interface NavbarProps {
   onMenuToggle: () => void
@@ -42,6 +66,10 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
   const [showBackButton, setShowBackButton] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [notificationItems, setNotificationItems] = useState<
+    { id: string; title: string; subtitle: string; read: boolean }[]
+  >([])
+  const [notificationsLoaded, setNotificationsLoaded] = useState(false)
 
   useLayoutEffect(() => setMounted(true), [])
 
@@ -83,6 +111,26 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
       }
     }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const raw = await jtsClient.getMyNotifications({ limit: '15' })
+        if (cancelled) return
+        setNotificationItems(parseNotificationFeed(raw))
+      } catch {
+        if (!cancelled) setNotificationItems([])
+      } finally {
+        if (!cancelled) setNotificationsLoaded(true)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const unreadNotificationCount = notificationItems.filter((n) => !n.read).length
 
   const navigationItems = [
     { name: 'Dashboard', href: '/', icon: Home },
@@ -195,34 +243,66 @@ export default function Navbar({ onMenuToggle, isSidebarOpen }: NavbarProps) {
             {/* Notifications */}
             <div className="relative">
               <button
+                type="button"
                 onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
                 className="p-2 rounded-md text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 relative"
+                aria-label="Notifications"
               >
                 <Bell className="h-5 w-5" />
-                <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                  3
-                </span>
+                {unreadNotificationCount > 0 ? (
+                  <span className="absolute -top-1 -right-1 min-w-[1rem] h-4 px-0.5 bg-red-500 text-white text-[10px] leading-4 rounded-full flex items-center justify-center">
+                    {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+                  </span>
+                ) : null}
               </button>
 
-              {/* Notifications dropdown */}
+              {/* Notifications dropdown — includes JTS /api/v1/notifications/me when available */}
               {isNotificationsOpen && (
                 <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-[70]">
-                  <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                  <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Notifications</h3>
+                    <Link
+                      href="/sla/alerts"
+                      className="text-xs text-primary hover:underline shrink-0"
+                      onClick={() => setIsNotificationsOpen(false)}
+                    >
+                      SLA alerts
+                    </Link>
                   </div>
                   <div className="max-h-64 overflow-y-auto">
-                    <div className="p-4 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                      <p className="text-sm text-gray-900 dark:text-white">New employee joined</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">2 minutes ago</p>
-                    </div>
-                    <div className="p-4 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
-                      <p className="text-sm text-gray-900 dark:text-white">Leave request pending</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">1 hour ago</p>
-                    </div>
-                    <div className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
-                      <p className="text-sm text-gray-900 dark:text-white">Payroll processed</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">3 hours ago</p>
-                    </div>
+                    {!notificationsLoaded ? (
+                      <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+                    ) : notificationItems.length === 0 ? (
+                      <div className="p-4 text-sm text-muted-foreground space-y-2">
+                        <p>No inbox items yet. SLA due-soon / overdue emails and in-app toasts are sent by the JTS job when tasks breach.</p>
+                        <Link href="/sla/alerts" className="text-primary text-xs hover:underline inline-block" onClick={() => setIsNotificationsOpen(false)}>
+                          Open SLA alerts
+                        </Link>
+                      </div>
+                    ) : (
+                      notificationItems.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`p-4 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 ${
+                            !n.read ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''
+                          }`}
+                        >
+                          <p className="text-sm text-gray-900 dark:text-white font-medium">{n.title}</p>
+                          {n.subtitle ? (
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                              {(() => {
+                                try {
+                                  const d = new Date(n.subtitle)
+                                  return Number.isNaN(d.getTime()) ? n.subtitle : d.toLocaleString()
+                                } catch {
+                                  return n.subtitle
+                                }
+                              })()}
+                            </p>
+                          ) : null}
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               )}

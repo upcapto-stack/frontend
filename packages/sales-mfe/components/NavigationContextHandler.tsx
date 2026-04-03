@@ -15,14 +15,14 @@
 
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 
 // Dynamic imports to ensure client-side only
 let NavigationContextManager: any = null
 let NAV_PARAMS: any = null
 
-export function NavigationContextHandler() {
+export function NavigationContextHandler(): ReactNode {
   const searchParams = useSearchParams()
   const router = useRouter()
   const hasProcessed = useRef(false)
@@ -98,7 +98,12 @@ export function NavigationContextHandler() {
     // Process legacy token params (backwards compatibility)
     // This handles tokens passed directly in URL (before SDK migration)
     if (tokenParam || codeParam) {
-      handleLegacyTokenParams(tokenParam, codeParam, refreshTokenParam, userParam)
+      handleLegacyTokenParams(
+        tokenParam ?? null,
+        codeParam ?? null,
+        refreshTokenParam ?? null,
+        userParam ?? null
+      )
     }
 
     // Clean URL using history.replaceState (NO new history entry!)

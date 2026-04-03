@@ -350,6 +350,3 @@ class AssetsAPI {
 
 // Export singleton instance
 export const assetsAPI = new AssetsAPI()
-
-// Export types for use in components
-export type { Asset, AssetAssignment, MaintenanceRecord, AssetReport }

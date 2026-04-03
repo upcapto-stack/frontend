@@ -51,13 +51,17 @@ interface NavItem {
 }
 
 export default function TenantDashboardSidebar({ isOpen, onClose, isDarkMode = false }: SidebarProps) {
-  const pathname = usePathname()
+  const pathname = usePathname() ?? ''
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(['overview', 'management'])
   )
   const [searchQuery, setSearchQuery] = useState('')
 
-  const navigationSections = [
+  const navigationSections: Array<{
+    title: string
+    icon: React.ComponentType<{ className?: string }>
+    items: NavItem[]
+  }> = [
     {
       title: 'Overview',
       icon: Home,

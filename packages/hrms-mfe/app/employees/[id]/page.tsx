@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2, CreditCard, Briefcase, Home } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
 import { toDeptValue } from '@/lib/dept-utils'
+import { WORK_MODE_LABELS, ATTENDANCE_POLICY_LABELS } from '@etelios/shared/utils'
 
 export default function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -27,7 +28,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         setError(null)
         
         const apiUrl = `/api/hr/employees/${resolvedParams.id}`
-        const response = await apiUtils.get(apiUrl)
+        const response = (await apiUtils.get(apiUrl)) as { data: unknown }
         const result = response.data
 
         if (result) {
@@ -96,6 +97,8 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
             storeCity: orNa(wl.city),
             storeState: orNa(wl.state),
             storePincode: orNa(wl.pincode),
+            workMode: orNa(apiEmployee.workMode ?? apiEmployee.work_mode),
+            attendancePolicy: orNa(apiEmployee.attendancePolicy ?? apiEmployee.attendance_policy),
 
             // Address
             currentAddress: ca,
@@ -149,7 +152,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
           }
           setEmployee(transformedEmployee)
         } else {
-          setError(result.error || 'Failed to fetch employee details')
+          setError('Failed to fetch employee details')
         }
       } catch (err) {
         console.error('Error fetching employee:', err)
@@ -491,6 +494,23 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                     <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Pincode:</span>
                     <span className="text-sm sm:text-base font-medium break-words">{employee.storePincode}</span>
                   </div>
+                  {employee.workMode && employee.workMode !== 'N/A' && (
+                    <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                      <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Work mode:</span>
+                      <span className="text-sm sm:text-base font-medium break-words">
+                        {WORK_MODE_LABELS[employee.workMode as keyof typeof WORK_MODE_LABELS] || employee.workMode}
+                      </span>
+                    </div>
+                  )}
+                  {employee.attendancePolicy && employee.attendancePolicy !== 'N/A' && (
+                    <div className="flex flex-col sm:flex-row justify-between gap-1 sm:gap-0">
+                      <span className="text-sm sm:text-base text-gray-600 dark:text-gray-400">Attendance policy:</span>
+                      <span className="text-sm sm:text-base font-medium break-words">
+                        {ATTENDANCE_POLICY_LABELS[employee.attendancePolicy as keyof typeof ATTENDANCE_POLICY_LABELS] ||
+                          employee.attendancePolicy}
+                      </span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>

@@ -13,10 +13,13 @@ function toStr(v: unknown): string {
   return String(v)
 }
 
-export function toDeptValue(
-  dept: string | { id?: string; _id?: string; name?: string; code?: string } | null | undefined
-): string {
+export function toDeptValue(dept: unknown): string {
   if (dept == null) return ''
   if (typeof dept === 'string') return dept
-  return toStr(dept.name) || toStr(dept.code) || toStr(dept.id) || toStr(dept._id) || ''
+  if (typeof dept === 'number') return String(dept)
+  if (typeof dept === 'object' && dept !== null && !Array.isArray(dept)) {
+    const o = dept as Record<string, unknown>
+    return toStr(o.name) || toStr(o.code) || toStr(o.id) || toStr(o._id) || ''
+  }
+  return String(dept)
 }

@@ -23,7 +23,7 @@ interface Backup {
 function RestorePageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const backupId = searchParams.get('backupId')
+  const backupId = searchParams?.get('backupId') ?? null
   const [loading, setLoading] = useState(true)
   const [backups, setBackups] = useState<Backup[]>([])
   const [selectedBackup, setSelectedBackup] = useState<string>('')

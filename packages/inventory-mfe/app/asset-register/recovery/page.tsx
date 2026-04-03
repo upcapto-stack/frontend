@@ -28,7 +28,20 @@ export default function RecoveryRequiredPage() {
     totalValue: '₹2.5L'
   })
 
-  const [overdueAssets, setOverdueAssets] = useState([
+  type OverdueAsset = {
+    id: string
+    name: string
+    employee: string
+    employeeId: string
+    department: string
+    issueDate: string
+    expectedReturn: string
+    overdueDays: number
+    value: string
+    status: string
+  }
+
+  const [overdueAssets, setOverdueAssets] = useState<OverdueAsset[]>([
     {
       id: 'AST004',
       name: 'Projector Epson',
@@ -79,7 +92,7 @@ export default function RecoveryRequiredPage() {
     }
   ])
 
-  const [selectedAsset, setSelectedAsset] = useState(null)
+  const [selectedAsset, setSelectedAsset] = useState<OverdueAsset | null>(null)
   const [recoveryDetails, setRecoveryDetails] = useState({
     type: 'Asset Return',
     amount: '',
@@ -98,7 +111,7 @@ export default function RecoveryRequiredPage() {
     message: 'Dear employee, your assigned asset is overdue and requires immediate attention...'
   })
 
-  const handleInitiateRecovery = (asset) => {
+  const handleInitiateRecovery = (asset: OverdueAsset) => {
     setSelectedAsset(asset)
     setRecoveryDetails({
       ...recoveryDetails,

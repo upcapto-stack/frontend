@@ -128,6 +128,7 @@ export default function ProductVariants() {
       const variant: ProductVariant = {
         id: Date.now().toString(),
         ...newVariant,
+        status: newVariant.status === 'inactive' ? 'inactive' : 'active',
         costPrice: newVariant.price * 0.85, // Assuming 15% margin
         createdAt: new Date().toISOString().split('T')[0]
       };

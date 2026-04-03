@@ -17,8 +17,8 @@ export async function POST(request: NextRequest) {
   if (validationError) return validationError
   
   // Declare variables outside try block so they're accessible in catch block
-  let HR_API_URL: string
-  let backendUrl: string
+  let HR_API_URL = ''
+  let backendUrl = ''
   
   try {
     const body = await request.json()
@@ -171,8 +171,8 @@ export async function GET(request: NextRequest) {
   if (validationError) return validationError
   
   // Declare variables outside try block so they're accessible in catch block
-  let HR_API_URL: string
-  let url: string
+  let HR_API_URL = ''
+  let url = ''
   
   try {
     const { searchParams } = new URL(request.url)

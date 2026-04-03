@@ -69,6 +69,8 @@ export async function GET(request: NextRequest) {
 // POST /api/payroll/approvals - Approve or reject payroll
 export async function POST(request: NextRequest) {
   try {
+    const BACKEND_API_URL = getBackendApiUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const body = await request.json()
     const { employeeCode, month, year, action, remarks, approvedBy } = body
 

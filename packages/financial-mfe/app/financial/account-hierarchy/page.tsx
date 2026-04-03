@@ -111,11 +111,27 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
+interface HierarchyAccount {
+  id: string
+  code: string
+  name: string
+  type: string
+  level?: number
+  balance?: number
+  isExpanded?: boolean
+  isDraggable?: boolean
+  isLeaf?: boolean
+  children?: HierarchyAccount[]
+  gstApplicable?: boolean
+  isCashAccount?: boolean
+  isBankAccount?: boolean
+}
+
 export default function AccountHierarchy() {
   const [activeTab, setActiveTab] = useState('tree')
   const [expandedNodes, setExpandedNodes] = useState(new Set(['1000', '2000', '3000', '4000', '5000']))
-  const [selectedAccount, setSelectedAccount] = useState(null)
-  const [draggedAccount, setDraggedAccount] = useState(null)
+  const [selectedAccount, setSelectedAccount] = useState<HierarchyAccount | null>(null)
+  const [draggedAccount, setDraggedAccount] = useState<HierarchyAccount | null>(null)
   const [showAddAccount, setShowAddAccount] = useState(false)
   const [showEditAccount, setShowEditAccount] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)

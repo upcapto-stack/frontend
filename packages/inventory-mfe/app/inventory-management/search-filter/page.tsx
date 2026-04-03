@@ -38,7 +38,15 @@ export default function AdvancedSearchFilter() {
   })
   const [sortBy, setSortBy] = useState('name')
   const [sortOrder, setSortOrder] = useState('asc')
-  const [savedSearches, setSavedSearches] = useState([])
+
+  type SavedSearch = {
+    name: string
+    filters: typeof filters
+    searchTerm: string
+    sortBy: string
+    sortOrder: string
+  }
+  const [savedSearches, setSavedSearches] = useState<SavedSearch[]>([])
 
   // Mock data for search results
   const searchResults = [

@@ -34,6 +34,8 @@ interface AttendanceRecord {
   checkIn: string | null
   checkOut: string | null
   status: 'Present' | 'Absent' | 'Late' | 'On Leave' | 'Half Day'
+  /** When true, employee has an open session (backend flag) */
+  isClockedIn?: boolean
   location?: { lat: number; lng: number }
   workingHours?: number
   breaks?: BreakRecord[]
@@ -52,6 +54,7 @@ function normalizeAttendanceRecord(raw: any): AttendanceRecord | null {
     checkIn: toDisplayTime(raw.checkIn ?? raw.check_in) || null,
     checkOut: toDisplayTime(raw.checkOut ?? raw.check_out) || null,
     status: raw.status ?? 'Absent',
+    isClockedIn: raw.isClockedIn ?? raw.is_clocked_in,
     location: raw.location,
     workingHours: raw.workingHours ?? raw.working_hours,
     totalBreakTime: raw.totalBreakTime ?? raw.total_break_time,
@@ -95,7 +98,11 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
   const [attendanceHistory, setAttendanceHistory] = useState<AttendanceRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [checkingIn, setCheckingIn] = useState(false)
-  const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null)
+  const [currentLocation, setCurrentLocation] = useState<{
+    lat: number
+    lng: number
+    accuracy?: number
+  } | null>(null)
   const [locationError, setLocationError] = useState<string | null>(null)
   const [photo, setPhoto] = useState<string | null>(null)
   const [showCamera, setShowCamera] = useState(false)
@@ -128,7 +135,8 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
           (position) => {
             const loc = {
               lat: position.coords.latitude,
-              lng: position.coords.longitude
+              lng: position.coords.longitude,
+              accuracy: position.coords.accuracy,
             }
             setCurrentLocation(loc)
             resolve(loc)
@@ -236,7 +244,7 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
         const historyResults = await Promise.all(historyPromises)
         const history = historyResults
           .filter(r => r.success && r.data && r.data[0])
-          .map(r => normalizeAttendanceRecord(r.data[0]))
+          .map((r) => normalizeAttendanceRecord(r.data?.[0]))
           .filter((record): record is AttendanceRecord => !!record && (!!record.checkIn || record.status !== 'Absent')) // Only show records with check-in or non-absent status
           .reverse()
         setAttendanceHistory(history)

@@ -31,7 +31,7 @@ export default function EditEmployee({ params }: { params: Promise<{ id: string 
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   // Mock employee data
   const mockEmployee = {

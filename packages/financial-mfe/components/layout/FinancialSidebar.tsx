@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -40,19 +40,23 @@ interface SidebarProps {
 interface NavItem {
   name: string
   href: string
-  icon: React.ComponentType<{ className?: string }>
+  icon: ComponentType<{ className?: string }>
   badge?: string
   children?: NavItem[]
 }
 
 export default function FinancialSidebar({ isOpen, onClose, isDarkMode = false }: SidebarProps) {
-  const pathname = usePathname()
+  const pathname = usePathname() ?? ''
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(['dashboard', 'core-financial', 'accounting'])
   )
   const [searchQuery, setSearchQuery] = useState('')
 
-  const navigationSections = [
+  const navigationSections: Array<{
+    title: string
+    icon: ComponentType<{ className?: string }>
+    items: NavItem[]
+  }> = [
     {
       title: 'Dashboard',
       icon: Home,

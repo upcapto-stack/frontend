@@ -175,13 +175,13 @@ export default function RecruitmentAnalyticsPage() {
     return () => clearTimeout(timer)
   }, [])
 
-  const getTrendIcon = (current, previous) => {
+  const getTrendIcon = (current: number, previous: number) => {
     if (current > previous) return <ArrowUp className="w-4 h-4 text-green-500" />
     if (current < previous) return <ArrowDown className="w-4 h-4 text-red-500" />
     return <Minus className="w-4 h-4 text-slate-500" />
   }
 
-  const getTrendColor = (current, previous) => {
+  const getTrendColor = (current: number, previous: number) => {
     if (current > previous) return 'text-green-600'
     if (current < previous) return 'text-red-600'
     return 'text-slate-600'

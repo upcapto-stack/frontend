@@ -216,7 +216,7 @@ async function loadRemoteModule(
 export function loadMicroFrontend(mfeName: keyof typeof MFE_CONFIG) {
   const config = MFE_CONFIG[mfeName]
   
-  return lazy(async () => {
+  return lazy(async (): Promise<{ default: React.ComponentType<Record<string, unknown>> }> => {
     try {
       // Check if Module Federation is available before attempting to load
       // @ts-expect-error - Dynamic import
@@ -251,7 +251,7 @@ export function loadMicroFrontend(mfeName: keyof typeof MFE_CONFIG) {
       }
       
       const Component = await loadRemoteModule(config.scope, config.module)
-      return { default: Component }
+      return { default: Component as React.ComponentType<Record<string, unknown>> }
     } catch (error) {
       console.error(`Failed to load ${mfeName} micro-frontend:`, error)
       // Return a fallback component instead of throwing

@@ -10,9 +10,18 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ArrowLeft, Upload, DollarSign } from 'lucide-react'
 
+type ExpenseSubmitForm = {
+  date: string
+  category: string
+  amount: string
+  description: string
+  vendor: string
+  receipt: File | null
+}
+
 export default function ExpenseSubmitPage() {
   const router = useRouter()
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ExpenseSubmitForm>({
     date: '',
     category: '',
     amount: '',

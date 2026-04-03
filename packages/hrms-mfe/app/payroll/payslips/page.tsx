@@ -55,7 +55,7 @@ interface Employee {
 }
 
 function PayslipGenerationContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)

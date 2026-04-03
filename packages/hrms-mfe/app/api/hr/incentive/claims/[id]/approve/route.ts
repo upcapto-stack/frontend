@@ -8,6 +8,7 @@ export async function POST(
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
     const { id } = await params
     const body = await request.json().catch(() => ({})) // Optional body for rejection reason
 

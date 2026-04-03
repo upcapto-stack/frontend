@@ -90,7 +90,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const body = await request.json()
     const { employeeCode, month, year, type, amount, description, category, effectiveDate } = body
 
@@ -174,7 +176,9 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const body = await request.json()
     const { id, ...updateData } = body
 
@@ -250,7 +254,9 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
+    const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
+    const PAYROLL_API_URL = `${BACKEND_API_URL}/payroll`
     const { searchParams } = new URL(request.url)
     const id = searchParams.get('id')
 

@@ -135,13 +135,28 @@ export async function POST(request: NextRequest) {
   }
 }
 
+type MockReportRow = {
+  employeeId: string
+  employeeName: string
+  department: string
+  store: string
+  date: string
+  checkIn?: string
+  checkOut?: string
+  totalHours?: number
+  status: string
+  overtime?: number
+  location?: string
+}
+
+const MOCK_ATTENDANCE_REPORT_ROWS: MockReportRow[] = []
+
 // Helper function to generate attendance report
 async function generateAttendanceReport(params: any) {
   const { reportType, dateFrom, dateTo, department, store, employeeId } = params
 
-  // Mock report data - In real implementation, this would query the database
-    // Apply filters
-  let filteredData = [...mockReportData]
+  // Placeholder until backend report query is wired; filters still apply to empty list.
+  let filteredData = [...MOCK_ATTENDANCE_REPORT_ROWS]
 
   if (department && department !== 'All Departments') {
     filteredData = filteredData.filter(record => record.department === department)
@@ -165,7 +180,10 @@ async function generateAttendanceReport(params: any) {
     presentCount: filteredData.filter(r => r.status === 'Present').length,
     absentCount: filteredData.filter(r => r.status === 'Absent').length,
     lateCount: filteredData.filter(r => r.status === 'Late').length,
-    averageHours: filteredData.reduce((sum, r) => sum + (r.totalHours || 0), 0) / filteredData.length,
+    averageHours:
+      filteredData.length > 0
+        ? filteredData.reduce((sum, r) => sum + (r.totalHours || 0), 0) / filteredData.length
+        : 0,
     totalOvertime: filteredData.reduce((sum, r) => sum + (r.overtime || 0), 0)
   }
 

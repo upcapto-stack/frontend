@@ -29,7 +29,7 @@ import {
 export default function AttendanceDetailPage() {
   const router = useRouter()
   const params = useParams()
-  const attendanceId = params.id
+  const attendanceId = params?.id
   const [isLoading, setIsLoading] = useState(true)
   const [notification, setNotification] = useState({ type: '', message: '' })
   const [attendance, setAttendance] = useState<Record<string, any> | null>(null)

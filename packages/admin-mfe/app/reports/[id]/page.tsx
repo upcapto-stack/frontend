@@ -74,7 +74,8 @@ export default function ReportView({ params }: { params: Promise<{ id: string }>
     }
   }
 
-  const report = reportData[params.id as keyof typeof reportData] || {
+  const report =
+    reportData[id as unknown as keyof typeof reportData] || {
     title: 'Report Not Found',
     module: 'Unknown',
     description: 'The requested report could not be found',

@@ -329,11 +329,11 @@ export default function InvoicesPage() {
 
     const totalAmount = itemsTotal + totalTax
 
-    const updatedFormData: Invoice = {
+    const updatedFormData = {
       ...formData,
       amount: itemsTotal,
       tax: totalTax,
-      total: totalAmount
+      total: totalAmount,
     }
 
     if (showEditModal && selectedInvoice) {
@@ -345,9 +345,9 @@ export default function InvoicesPage() {
       setShowEditModal(false)
     } else {
       const newInvoice: Invoice = {
+        ...updatedFormData,
         id: Date.now().toString(),
         invoiceNumber: `INV-${String(invoices.length + 1).padStart(3, '0')}`,
-        ...updatedFormData
       }
       setInvoices([...invoices, newInvoice])
       setShowAddModal(false)

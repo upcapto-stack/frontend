@@ -23,8 +23,17 @@ import {
   Trash2
 } from 'lucide-react'
 
+type TransferRow = {
+  id: string
+  employeeName: string
+  employeeId: string
+  fromStore: string
+  toStore: string
+  status: string
+}
+
 export default function TransferManagementPage() {
-  const [transfers, setTransfers] = useState([])
+  const [transfers, setTransfers] = useState<TransferRow[]>([])
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')

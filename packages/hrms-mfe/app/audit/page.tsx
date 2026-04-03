@@ -57,7 +57,7 @@ export default function AuditPage() {
     try {
       setLoading(true)
       const response = await apiClient.get('/api/hr/audit-logs')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const logsData = Array.isArray(result.data) ? result.data : []
@@ -73,7 +73,7 @@ export default function AuditPage() {
   const verifyConsistency = async () => {
     try {
       const response = await apiClient.get('/api/hr/audit/verify-consistency')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         setConsistencyStatus(result.data)

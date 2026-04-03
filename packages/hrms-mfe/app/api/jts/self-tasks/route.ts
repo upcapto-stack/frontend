@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
 
 // POST /api/jts/self-tasks - Create self task (requires approval)
 export async function POST(request: NextRequest) {
@@ -39,6 +40,7 @@ export async function POST(request: NextRequest) {
 
     let response: Response | null = null
     let lastError: Error | null = null
+    const authHeader = resolveAuthorizationForUpstream(request)
 
     for (const backendUrl of possibleEndpoints) {
       try {
@@ -48,9 +50,7 @@ export async function POST(request: NextRequest) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            }),
+            ...(authHeader && { Authorization: authHeader }),
             ...(request.headers.get('x-tenant-id') && {
               'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
             })

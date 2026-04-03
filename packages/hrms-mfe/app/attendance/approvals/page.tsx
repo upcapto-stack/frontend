@@ -38,14 +38,18 @@ export default function LeaveApprovalsPage() {
         if (selectedEmployee && selectedEmployee !== 'All Employees') params.append('employeeId', selectedEmployee)
         if (selectedDate) params.append('dateFrom', selectedDate)
 
-        const response = await apiUtils.get('/api/attendance/leave', {
+        const response = (await apiUtils.get('/api/attendance/leave', {
           params: Object.fromEntries(params)
-        })
+        })) as { data: unknown }
         const result = response.data
-        
+
         if (result) {
-          const requestsData = Array.isArray(result) ? result : (result.data || [])
-          setLeaveRequests(requestsData)
+          const requestsData = Array.isArray(result)
+            ? result
+            : (typeof result === 'object' && result !== null && 'data' in result
+                ? (result as { data?: unknown }).data
+                : [])
+          setLeaveRequests(Array.isArray(requestsData) ? requestsData : [])
         }
       } catch (error) {
         console.error('Error fetching leave requests:', error)
@@ -81,20 +85,20 @@ export default function LeaveApprovalsPage() {
 
   const handleApproveRequest = async (requestId: string) => {
     try {
-      const response = await apiUtils.post('/api/attendance/leave/approve', {
+      const response = (await apiUtils.post('/api/attendance/leave/approve', {
         requestId,
         action: 'approve',
         hrComments
-      })
+      })) as { data?: { success?: boolean; error?: string; message?: string } }
       const result = response.data
       
-      if (result) {
+      if (result && result.success !== false) {
         alert('Leave request approved successfully!')
         setHrComments('')
         setSelectedRequest(null)
         window.location.reload()
       } else {
-        alert(result.error || result.message || 'Error approving leave request')
+        alert(result?.error || result?.message || 'Error approving leave request')
       }
     } catch (error) {
       console.error('Error approving request:', error)
@@ -104,14 +108,14 @@ export default function LeaveApprovalsPage() {
 
   const handleRejectRequest = async (requestId: string) => {
     try {
-      const response = await apiUtils.post('/api/attendance/leave/approve', {
+      const response = (await apiUtils.post('/api/attendance/leave/approve', {
         requestId,
         action: 'reject',
         hrComments
-      })
+      })) as { data: { success?: boolean; error?: string; message?: string } }
       const result = response.data
       
-      if (result.success) {
+      if (result?.success) {
         alert('Leave request rejected successfully!')
         setHrComments('')
         setSelectedRequest(null)

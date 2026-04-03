@@ -12,7 +12,7 @@ import { ArrowLeft, Loader2, DollarSign, Download } from 'lucide-react'
 export default function FnFDetailPage() {
   const router = useRouter()
   const params = useParams()
-  const caseId = params.id as string
+  const caseId = (params?.id ?? '') as string
   const [loading, setLoading] = useState(true)
   const [fnfCase, setFnFCase] = useState<any>(null)
 
@@ -26,7 +26,7 @@ export default function FnFDetailPage() {
     try {
       setLoading(true)
       const response = await apiClient.get(`/api/hr/fnf/${caseId}`)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         setFnFCase(result.data)

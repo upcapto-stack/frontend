@@ -39,7 +39,7 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 
 function PayrollDashboardContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)

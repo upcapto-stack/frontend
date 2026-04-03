@@ -71,12 +71,12 @@ export default function BenefitsAnalyticsPage() {
         
         const { apiClient } = await import('@etelios/shared/lib/api-client')
         const response = await apiClient.get('/api/benefits/analytics')
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success && result.data) {
           setAnalyticsData(result.data)
         } else {
-          console.error('API returned unsuccessful response:', data)
+          console.error('API returned unsuccessful response:', result)
         }
       } catch (error) {
         console.error('Error fetching benefits analytics:', error)

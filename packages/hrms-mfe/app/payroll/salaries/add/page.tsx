@@ -114,7 +114,7 @@ export default function AddSalaryPage() {
             incentives: parseFloat(formData.incentives) || 0
         }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Salary added successfully!' })

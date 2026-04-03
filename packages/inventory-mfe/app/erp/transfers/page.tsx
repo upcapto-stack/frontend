@@ -1,7 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { InventoryApiService, StockTransfer, TRANSFER_TYPES } from '../../../lib/api/inventory-service'
+import {
+  InventoryApiService,
+  StockTransfer,
+  StockTransferLineItem,
+  TRANSFER_TYPES,
+} from '../../../lib/api/inventory-service'
 
 export default function StockTransferPage() {
   const [formData, setFormData] = useState<Partial<StockTransfer>>({
@@ -68,7 +73,7 @@ export default function StockTransferPage() {
   const handleInputChange = (field: string, value: any) => {
     if (field.startsWith('courier_details.')) {
       const courierField = field.split('.')[1]
-      setFormData(prev => ({
+      setFormData((prev: Partial<StockTransfer>) => ({
         ...prev,
         courier_details: {
           ...prev.courier_details,
@@ -76,7 +81,7 @@ export default function StockTransferPage() {
         }
       }))
     } else {
-      setFormData(prev => ({
+      setFormData((prev: Partial<StockTransfer>) => ({
         ...prev,
         [field]: value
       }))
@@ -103,7 +108,7 @@ export default function StockTransferPage() {
       return
     }
 
-    setFormData(prev => ({
+    setFormData((prev: Partial<StockTransfer>) => ({
       ...prev,
       items: [...(prev.items || []), { ...newItem }]
     }))
@@ -122,9 +127,9 @@ export default function StockTransferPage() {
   }
 
   const removeItem = (index: number) => {
-    setFormData(prev => ({
+    setFormData((prev: Partial<StockTransfer>) => ({
       ...prev,
-      items: prev.items?.filter((_, i) => i !== index) || []
+      items: prev.items?.filter((_line: StockTransferLineItem, i: number) => i !== index) || []
     }))
   }
 
@@ -329,7 +334,7 @@ export default function StockTransferPage() {
           {formData.items && formData.items.length > 0 && (
             <div className="space-y-2">
               <h3 className="font-medium text-gray-900 dark:text-white">Items to Transfer</h3>
-              {(formData.items || []).map((item, index) => (
+              {(formData.items || []).map((item: StockTransferLineItem, index: number) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                   <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>

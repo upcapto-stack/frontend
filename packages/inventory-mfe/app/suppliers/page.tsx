@@ -187,6 +187,7 @@ export default function SuppliersManagement() {
       const supplier: Supplier = {
         id: Date.now().toString(),
         ...newSupplier,
+        status: newSupplier.status === 'inactive' ? 'inactive' : 'active',
         rating: 0,
         totalOrders: 0,
         totalValue: 0,

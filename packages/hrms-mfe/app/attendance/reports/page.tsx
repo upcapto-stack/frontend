@@ -71,10 +71,10 @@ export default function AttendanceReportsPage() {
         employeeId: selectedEmployee
       })
 
-      const response = await apiUtils.get('/api/attendance/reports', {
+      const response = (await apiUtils.get('/api/attendance/reports', {
         params: Object.fromEntries(new URLSearchParams(params))
-      })
-      const result = { success: true, data: response.data }
+      })) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         setReportData(result.data)
@@ -125,7 +125,7 @@ export default function AttendanceReportsPage() {
     if (!email) return
 
     try {
-      const response = await apiUtils.post('/api/attendance/reports', {
+      const response = (await apiUtils.post('/api/attendance/reports', {
         email,
         reportType,
         dateFrom,
@@ -133,8 +133,8 @@ export default function AttendanceReportsPage() {
         department: selectedDepartment,
         store: selectedStore,
         employeeId: selectedEmployee
-      })
-      const result = { success: true, data: response.data }
+      })) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success) {
         alert('Report emailed successfully!')

@@ -103,7 +103,7 @@ export default function TransferManagementPage() {
         const response = await apiClient.get('/api/hr/employees', {
           params: { limit: 200, page: 1, status: 'ACTIVE' }
         })
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         if (result.success && result.data) {
           const empList = Array.isArray(result.data) ? result.data : (result.data.employees || [])
           setEmployees(empList)
@@ -123,7 +123,7 @@ export default function TransferManagementPage() {
         const response = await apiClient.get('/api/hr/stores', {
           params: { limit: 200, page: 1 }
         })
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         if (result.success && result.data) {
           const storeList = Array.isArray(result.data) ? result.data : []
           setStores(storeList)
@@ -154,7 +154,7 @@ export default function TransferManagementPage() {
       const response = await apiClient.get('/api/transfers', {
         params: Object.fromEntries(queryParams)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const transferList = Array.isArray(result.data) ? result.data : (result.data.transfers || [])
@@ -220,7 +220,7 @@ export default function TransferManagementPage() {
         effectiveDate: formData.effectiveDate,
         reason: formData.reason
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer request submitted successfully!' })
@@ -248,7 +248,7 @@ export default function TransferManagementPage() {
   const handleApprove = async (transferId: string) => {
     try {
       const response = await apiClient.post(`/api/transfers/${transferId}/approve`, {})
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer approved successfully!' })
@@ -273,7 +273,7 @@ export default function TransferManagementPage() {
 
     try {
       const response = await apiClient.post(`/api/transfers/${transferId}/reject`, { rejectionReason })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer rejected successfully!' })
@@ -296,7 +296,7 @@ export default function TransferManagementPage() {
 
     try {
       const response = await apiClient.post(`/api/transfers/${transferId}/cancel`, {})
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Transfer cancelled successfully!' })

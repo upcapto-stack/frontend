@@ -100,7 +100,7 @@ export default function BulkAttendancePage() {
     }
 
     try {
-      const response = await apiUtils.post('/api/attendance/bulk', {
+      const response = (await apiUtils.post('/api/attendance/bulk', {
         employeeIds: selectedEmployees,
         date: selectedDate,
         status: attendanceStatus,
@@ -111,8 +111,8 @@ export default function BulkAttendancePage() {
         overtimeHours: parseFloat(overtimeHours) || 0,
         overtimeReason,
         hrComments
-      })
-      const result = { success: true, data: response.data }
+      })) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert(`Successfully marked attendance for ${selectedEmployees.length} employees`)

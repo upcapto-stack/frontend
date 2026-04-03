@@ -238,7 +238,7 @@ export default function TimeTrackingPage() {
 
   const handleStartTimer = async (entryId?: string) => {
     try {
-      const entryData = entryId 
+      const entryData = entryId
         ? timeEntries.find(e => e.id === entryId)
         : {
             projectName: newEntry.projectName,
@@ -247,6 +247,8 @@ export default function TimeTrackingPage() {
             billable: newEntry.billable,
             hourlyRate: newEntry.hourlyRate
           }
+
+      if (!entryData) return
 
       const response = await fetch('/api/hr/time-tracking/start', {
         method: 'POST',

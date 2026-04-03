@@ -42,7 +42,7 @@ export function LeaveTab({ environment }: LeaveTabProps) {
       const response = await apiClient.get('/api/attendance/leave', {
         params: { dateFrom, dateTo, status: 'APPROVED' }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success && result.data) {
         const leaveData = Array.isArray(result.data) ? result.data : result.data.leaves || []

@@ -62,7 +62,7 @@ export default function SubmitIncentiveClaimPage() {
           const uploadResponse = await apiClient.post('/api/documents/upload', formDataUpload, {
             headers: { 'Content-Type': 'multipart/form-data' }
           })
-          const uploadResult = { success: true, data: uploadResponse.data }
+          const uploadResult = { success: true, data: uploadResponse.data } as import('@/lib/api-utils').ApiResponse
           
           if (uploadResult.success && uploadResult.data?.url) {
             documentUrls.push(uploadResult.data.url)
@@ -81,7 +81,7 @@ export default function SubmitIncentiveClaimPage() {
         remarks: formData.remarks,
         status: 'pending'
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Incentive claim submitted successfully! It will be reviewed by HR.')

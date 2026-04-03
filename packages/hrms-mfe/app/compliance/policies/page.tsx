@@ -114,7 +114,7 @@ export default function CompliancePoliciesPage() {
         const response = await apiClient.get('/api/compliance/policies', {
           params: Object.fromEntries(queryParams)
         })
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         if (result.success && result.data) {
           const policiesData = Array.isArray(result.data) ? result.data : []
           setPolicies(policiesData)
@@ -147,12 +147,12 @@ export default function CompliancePoliciesPage() {
 
     try {
       const response = await apiClient.delete(`/api/compliance/policies/${policyId}`)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         // Refresh policies list
         const policiesResponse = await apiClient.get('/api/compliance/policies')
-        const policiesResult = { success: true, data: policiesResponse.data }
+        const policiesResult = { success: true, data: policiesResponse.data } as import('@/lib/api-utils').ApiResponse
         if (policiesResult.success && policiesResult.data) {
           setPolicies(Array.isArray(policiesResult.data) ? policiesResult.data : [])
         }
@@ -190,7 +190,7 @@ export default function CompliancePoliciesPage() {
 
       // Refresh policies list
       const response = await apiClient.get('/api/compliance/policies')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         setPolicies(Array.isArray(result.data) ? result.data : [])
         setSelectedPolicies([])
@@ -420,7 +420,7 @@ export default function CompliancePoliciesPage() {
                       const response = await apiClient.get('/api/compliance/policies', {
                         params: Object.fromEntries(queryParams)
                       })
-                      const result = { success: true, data: response.data }
+                      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
                       if (result.success && result.data) {
                         setPolicies(Array.isArray(result.data) ? result.data : [])
                       }
@@ -443,7 +443,7 @@ export default function CompliancePoliciesPage() {
                 onClick={async () => {
                   setIsLoading(true)
                   const response = await apiClient.get('/api/compliance/policies')
-                  const result = { success: true, data: response.data }
+                  const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
                   if (result.success && result.data) {
                     setPolicies(Array.isArray(result.data) ? result.data : [])
                   }

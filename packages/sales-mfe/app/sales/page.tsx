@@ -121,6 +121,7 @@ const getShellUrl = (): string => {
 
 export default function SalesDashboard() {
   const router = useRouter()
+  const dashboardUrl = getShellUrl()
   const [selectedDate, setSelectedDate] = useState('Today')
   
   const [salesData] = useState<SalesData>({
@@ -419,7 +420,7 @@ export default function SalesDashboard() {
                         tickFormatter={(value) => formatCurrencyShort(value)}
                       />
                       <Tooltip 
-                        formatter={(value: number) => formatCurrency(value)}
+                        formatter={(value: number | undefined) => formatCurrency(value ?? 0)}
                         contentStyle={{ 
                           backgroundColor: '#fff', 
                           border: '1px solid #e5e7eb', 

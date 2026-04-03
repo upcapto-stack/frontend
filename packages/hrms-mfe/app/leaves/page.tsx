@@ -55,7 +55,7 @@ interface LeaveRequest {
 
 function LeavesPageContent() {
   const router = useRouter()
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
@@ -124,7 +124,7 @@ function LeavesPageContent() {
       })
       const body = response.data as { success?: boolean; data?: unknown[]; pagination?: { totalPages?: number } }
       const list = Array.isArray(body?.data) ? body.data : []
-      setLeaves(list)
+      setLeaves(list as LeaveRequest[])
       setTotalPages(body?.pagination?.totalPages ?? 1)
       setLeaveFetchError(null)
     } catch (error: unknown) {
@@ -215,7 +215,7 @@ function LeavesPageContent() {
         requestId: leaveId,
         action: 'approve'
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success) {
         await fetchLeaves()
@@ -235,7 +235,7 @@ function LeavesPageContent() {
         requestId: leaveId,
         action: 'reject'
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success) {
         await fetchLeaves()

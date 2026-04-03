@@ -193,10 +193,7 @@ export function logWebVitals(metric: any): void {
 
 // Bundle size analyzer
 export function analyzeBundleSize(): void {
-  if (process.env.NODE_ENV === 'development') {
-    import('webpack-bundle-analyzer').then(({ BundleAnalyzerPlugin }) => {
-      })
-  }
+  // Hook for local bundle analysis; add webpack-bundle-analyzer to the package if you use this in dev.
 }
 
 export default {

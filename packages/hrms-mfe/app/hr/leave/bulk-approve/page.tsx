@@ -90,12 +90,13 @@ export default function BulkApprovalPage() {
         comments: comment.trim() || undefined,
         ...(action === 'reject' && { reason: comment.trim() })
       })
-      const ok = res?.success ?? (res?.data && !res?.error)
+      const body = res.data as { success?: boolean; error?: string; message?: string; data?: unknown }
+      const ok = body?.success ?? (body?.data != null && !body?.error)
       if (ok) {
         setSubmitMessage({ type: 'success', text: 'Bulk action completed successfully.' })
         await fetchPending()
       } else {
-        setSubmitMessage({ type: 'error', text: (res?.message ?? res?.error) ?? 'Bulk action failed.' })
+        setSubmitMessage({ type: 'error', text: (body?.message ?? body?.error) ?? 'Bulk action failed.' })
       }
     } catch (e: unknown) {
       setSubmitMessage({ type: 'error', text: e instanceof Error ? e.message : 'Request failed.' })

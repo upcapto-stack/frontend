@@ -155,11 +155,16 @@ export async function POST(request: NextRequest) {
             r?.passwordTemporary
           )
           if (mustChangePasswordFromBackend) {
-            (authResponse.user as Record<string, unknown>).mustChangePassword = true
-            (authResponse.user as Record<string, unknown>).passwordTemporary = (authResponse.user as Record<string, unknown>).passwordTemporary ?? true
+            (authResponse.user as Record<string, unknown>).mustChangePassword = true;
+            (authResponse.user as Record<string, unknown>).passwordTemporary =
+              (authResponse.user as Record<string, unknown>).passwordTemporary ?? true
           }
           
           console.log('✅ Authentication successful, setting cookie')
+
+          const resultUser = (result?.data as Record<string, unknown> | undefined)?.user as
+            | Record<string, unknown>
+            | undefined
           
           // CRITICAL: Return JSON with redirect URL instead of HTTP redirect
           // This allows client to read the redirect URL and navigate
@@ -265,8 +270,10 @@ export async function POST(request: NextRequest) {
               name: authResponse.user.name || (authResponse.user as Record<string, unknown>).fullName,
               mustChangePassword: mustChangePasswordFromBackend || (authResponse.user as Record<string, unknown>).mustChangePassword,
               passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend,
-              tenantId: (authResponse.user as Record<string, unknown>).tenantId ?? (result?.data as Record<string, unknown>)?.user?.tenantId,
-              employeeId: (authResponse.user as Record<string, unknown>).employeeId ?? (authResponse.user as Record<string, unknown>).employee_id ?? (result?.data as Record<string, unknown>)?.user?.employeeId ?? (result?.data as Record<string, unknown>)?.user?.employee_id,
+              tenantId: (u.tenantId ?? resultUser?.tenantId) as string | undefined,
+              employeeId: (u.employeeId ?? u.employee_id ?? resultUser?.employeeId ?? resultUser?.employee_id) as
+                | string
+                | undefined,
             },
             data: {
               user: {
@@ -276,8 +283,10 @@ export async function POST(request: NextRequest) {
                 name: authResponse.user.name || (authResponse.user as Record<string, unknown>).fullName,
                 mustChangePassword: mustChangePasswordFromBackend || (authResponse.user as Record<string, unknown>).mustChangePassword,
                 passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend,
-                tenantId: (authResponse.user as Record<string, unknown>).tenantId ?? (result?.data as Record<string, unknown>)?.user?.tenantId,
-                employeeId: (authResponse.user as Record<string, unknown>).employeeId ?? (authResponse.user as Record<string, unknown>).employee_id ?? (result?.data as Record<string, unknown>)?.user?.employeeId ?? (result?.data as Record<string, unknown>)?.user?.employee_id,
+                tenantId: (u.tenantId ?? resultUser?.tenantId) as string | undefined,
+                employeeId: (u.employeeId ?? u.employee_id ?? resultUser?.employeeId ?? resultUser?.employee_id) as
+                  | string
+                  | undefined,
               },
               accessToken: authResponse.accessToken,
               refreshToken: authResponse.refreshToken,

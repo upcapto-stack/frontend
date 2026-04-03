@@ -49,6 +49,7 @@ import {
   MapPin,
   Phone,
   Mail,
+  Calculator,
   Edit,
   Trash2,
   UserCheck,

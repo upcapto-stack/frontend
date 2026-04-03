@@ -79,7 +79,7 @@ import {
   Music,
   Play,
   Pause,
-  Stop,
+  CircleStop as Stop,
   SkipBack,
   SkipForward,
   Repeat,
@@ -95,9 +95,18 @@ export default function NotificationScheduling() {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [scheduledNotifications, setScheduledNotifications] = useState<any[]>([])
-  const [newSchedule, setNewSchedule] = useState({
+  const [newSchedule, setNewSchedule] = useState<{
+    type: string
+    recipients: string[]
+    subject: string
+    message: string
+    scheduleType: string
+    scheduleDate: string
+    scheduleTime: string
+    timeZone: string
+  }>({
     type: 'email',
-    recipients: [],
+    recipients: [] as string[],
     subject: '',
     message: '',
     scheduleType: 'once',

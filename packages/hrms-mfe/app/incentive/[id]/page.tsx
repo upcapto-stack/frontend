@@ -12,7 +12,7 @@ import { ArrowLeft, Loader2, CheckCircle, XCircle } from 'lucide-react'
 export default function IncentiveClaimDetailPage() {
   const router = useRouter()
   const params = useParams()
-  const claimId = params.id as string
+  const claimId = (params?.id ?? '') as string
   const [loading, setLoading] = useState(true)
   const [claim, setClaim] = useState<any>(null)
 

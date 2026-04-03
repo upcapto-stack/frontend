@@ -79,7 +79,7 @@ export default function PayrollApprovalsPage() {
       const response = await apiClient.get('/api/payroll/approvals', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success) {
@@ -125,7 +125,7 @@ export default function PayrollApprovalsPage() {
       const response = await apiClient.post('/api/payroll/approvals', {
         employeeCode: approval.employeeCode
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success) {
@@ -164,7 +164,7 @@ export default function PayrollApprovalsPage() {
       const response = await apiClient.post('/api/payroll/approvals', {
         employeeCode: approval.employeeCode
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success) {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Tenant, User, Module, BillingInfo, TenantSettings } from '../types/roles'
-import { Settings, User, Users, Info, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Info as InfoIcon } from 'lucide-react'
+import { Settings, Users, Info, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Info as InfoIcon } from 'lucide-react'
 
 
 interface TenantManagementState {

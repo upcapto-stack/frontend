@@ -170,7 +170,9 @@ export default function TenantBrandingPage({ params }: TenantBrandingPageProps) 
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveTab(tab.id as string)}
+                    onClick={() =>
+                      setActiveTab(tab.id as 'colors' | 'logo' | 'typography' | 'layout' | 'custom')
+                    }
                     className={`flex items-center space-x-2 whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm ${
                       activeTab === tab.id
                         ? 'border-blue-500 text-blue-400 dark:text-blue-400'

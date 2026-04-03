@@ -28,9 +28,10 @@ import {
   ArrowLeft
 } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
+import { apiClient } from '@etelios/shared'
 
 function PayrollReportsContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const urlMonth = searchParams.get('month')
   const urlYear = searchParams.get('year')
 
@@ -90,7 +91,7 @@ function PayrollReportsContent() {
       const response = await apiClient.get('/api/payroll/reports', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
         
         if (result.success && result.data) {
@@ -140,7 +141,7 @@ function PayrollReportsContent() {
       const response = await apiClient.get('/api/payroll/reports', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
       
       if (result.success) {
@@ -286,7 +287,7 @@ function PayrollReportsContent() {
       const response = await apiClient.post('/api/payroll/reports', {
         reportType: 'payroll-summary'
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
       if (result.success) {
         setMessage({ type: 'success', text: result.message || 'Report sent successfully!' })
@@ -323,7 +324,7 @@ function PayrollReportsContent() {
       const response = await apiClient.get('/api/payroll/reports', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
       
       if (result.success) {
@@ -839,10 +840,25 @@ function PayrollReportsContent() {
                     </tr>
                   </thead>
                   <tbody>
-                    {payrollSummaryData.departmentBreakdown.map((dept, index) => (
+                    {payrollSummaryData.departmentBreakdown.map(
+                      (
+                        dept: {
+                          department: unknown
+                          employees: number
+                          netPay: number
+                          employerCost: number
+                        },
+                        index: number
+                      ) => (
                       <tr key={index} className="border-b border-gray-200 dark:border-gray-700">
                         <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
-                          {toDeptValue(dept.department)}
+                          {toDeptValue(
+                            dept.department as
+                              | string
+                              | { id?: string; _id?: string; name?: string; code?: string }
+                              | null
+                              | undefined
+                          )}
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
                           {dept.employees}

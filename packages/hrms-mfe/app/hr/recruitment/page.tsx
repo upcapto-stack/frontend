@@ -33,10 +33,18 @@ import {
   Star
 } from 'lucide-react'
 
+type RecruitmentJob = {
+  id: string | number
+  status?: string
+  applications?: number
+  hired?: number
+  [key: string]: unknown
+}
+
 export default function RecruitmentManagementPage() {
-  const [jobs, setJobs] = useState([])
-  const [candidates, setCandidates] = useState([])
-  const [interviews, setInterviews] = useState([])
+  const [jobs, setJobs] = useState<RecruitmentJob[]>([])
+  const [candidates, setCandidates] = useState<Record<string, unknown>[]>([])
+  const [interviews, setInterviews] = useState<Record<string, unknown>[]>([])
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
@@ -126,8 +134,8 @@ export default function RecruitmentManagementPage() {
 
   const totalJobs = jobs.length
   const activeJobs = jobs.filter(j => j.status === 'ACTIVE').length
-  const totalApplications = jobs.reduce((sum, job) => sum + job.applications, 0)
-  const totalHired = jobs.reduce((sum, job) => sum + job.hired, 0)
+  const totalApplications = jobs.reduce((sum, job) => sum + (job.applications ?? 0), 0)
+  const totalHired = jobs.reduce((sum, job) => sum + (job.hired ?? 0), 0)
 
   return (
     <AppLayout>

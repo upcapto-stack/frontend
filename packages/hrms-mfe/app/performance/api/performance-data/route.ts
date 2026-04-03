@@ -164,19 +164,20 @@ export async function GET(request: NextRequest) {
     const employeeId = searchParams.get('employeeId')
     const period = searchParams.get('period') || 'current'
 
-    let data = performanceData
+    type Dataset = typeof performanceData
+    let data: Dataset = performanceData
 
     // Filter by type
     if (type !== 'all') {
-      data = { [type]: performanceData[type as keyof typeof performanceData] }
+      data = { [type]: performanceData[type as keyof typeof performanceData] } as Dataset
     }
 
     // Filter by employee
     if (employeeId) {
       if (type === 'daily') {
-        data = { daily: performanceData.daily.filter(item => item.employeeId === employeeId) }
+        data = { daily: performanceData.daily.filter(item => item.employeeId === employeeId) } as Dataset
       } else if (type === 'monthly') {
-        data = { monthly: performanceData.monthly.filter(item => item.employeeId === employeeId) }
+        data = { monthly: performanceData.monthly.filter(item => item.employeeId === employeeId) } as Dataset
       } else if (type === 'all') {
         // Return all data filtered by employee
         data = {

@@ -106,16 +106,17 @@ export default function ProfitLoss() {
   // Calculate totals
   const totalRevenue = plData.revenue.reduce((sum, item) => sum + item.amount, 0)
   const totalExpenses = plData.expenses.reduce((sum, item) => sum + item.amount, 0)
-  const grossProfit = totalRevenue - plData.expenses.find(e => e.code === '5001')?.amount || 0
+  const cogsAmount = plData.expenses.find(e => e.code === '5001')?.amount ?? 0
+  const grossProfit = totalRevenue - cogsAmount
   const totalOtherIncome = plData.otherIncome.reduce((sum, item) => sum + item.amount, 0)
-  const netProfitBeforeTax = grossProfit + totalOtherIncome - (totalExpenses - plData.expenses.find(e => e.code === '5001')?.amount || 0)
+  const netProfitBeforeTax = grossProfit + totalOtherIncome - (totalExpenses - cogsAmount)
   const totalTaxExpense = plData.taxExpense.reduce((sum, item) => sum + item.amount, 0)
   const netProfitAfterTax = netProfitBeforeTax - totalTaxExpense
 
   // Key metrics
   const grossProfitMargin = (grossProfit / totalRevenue) * 100
   const netProfitMargin = (netProfitAfterTax / totalRevenue) * 100
-  const operatingMargin = ((grossProfit - (totalExpenses - plData.expenses.find(e => e.code === '5001')?.amount || 0)) / totalRevenue) * 100
+  const operatingMargin = ((grossProfit - (totalExpenses - cogsAmount)) / totalRevenue) * 100
 
   // Helper functions
   const formatCurrency = (amount: number) => {

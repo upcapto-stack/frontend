@@ -13,7 +13,14 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ArrowLeft, FileText, Download, Mail, Edit, Trash2, Eye, Plus, Users, Calendar, CheckCircle, Clock, XCircle, AlertCircle, Loader2 } from 'lucide-react'
 import Link from 'next/link'
-import { apiClient, getErrorMessage } from '@etelios/shared'
+import { apiClient } from '@etelios/shared'
+
+function getErrorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message
+  if (err && typeof err === 'object' && 'message' in err) return String((err as { message: unknown }).message)
+  return String(err)
+}
+import { safeFetch } from '@/lib/api-utils'
 import { toDeptValue } from '@/lib/dept-utils'
 
 interface Letter {
@@ -103,7 +110,7 @@ export default function HRLettersPage() {
         const response = await apiClient.get<Employee[]>('/api/hr/employees', {
           params: { limit: 100 }
         })
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         if (result.success && result.data) {
           const empData = Array.isArray(result.data) ? result.data : (result.data as any)?.data || []
           setEmployees(empData)
@@ -152,7 +159,7 @@ export default function HRLettersPage() {
         date: formData.date,
         additionalInfo: formData.additionalInfo
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         // Reset form and close dialog
@@ -167,7 +174,7 @@ export default function HRLettersPage() {
         
         // Refresh letters list
         const lettersResponse = await apiClient.get<Letter[]>('/api/letters')
-        const lettersResult = { success: true, data: lettersResponse.data }
+        const lettersResult = { success: true, data: lettersResponse.data } as import('@/lib/api-utils').ApiResponse
         if (lettersResult.success && lettersResult.data) {
           setLetters(Array.isArray(lettersResult.data) ? lettersResult.data : [])
         }
@@ -209,7 +216,7 @@ export default function HRLettersPage() {
   const handleDownload = async (letterId: string) => {
     try {
       const response = await apiClient.get(`/api/letters/${letterId}/preview`)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         // In a real app, this would download the PDF
         // For now, we'll just open the preview

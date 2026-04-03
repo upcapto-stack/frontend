@@ -1,4 +1,17 @@
 import { ArrowLeft, ArrowRight, Key, Tablet, Home, Check, Key as KeyIcon, Tablet as TabletIcon, Home as HomeIcon, Check as CheckIcon } from 'lucide-react'
+import {
+  BREAKPOINTS,
+  getCurrentBreakpoint,
+  isMobile,
+  isTablet,
+  isDesktop,
+  getDeviceType,
+  isTouchDevice,
+  getOrientation,
+  getResponsiveValue,
+  getViewportSize,
+  getSafeAreaInsets,
+} from './responsive'
 
 /**
  * Accessibility (A11y) Utilities

@@ -36,7 +36,7 @@ async function handleRequest(request: NextRequest, method: 'GET' | 'POST') {
       credentials: 'include',
       signal: AbortSignal.timeout(30000),
     }
-    if (method !== 'GET' && method !== 'HEAD') {
+    if (method === 'POST') {
       try {
         const body = await request.text()
         if (body) init.body = body

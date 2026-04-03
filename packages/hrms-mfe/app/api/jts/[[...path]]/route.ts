@@ -6,6 +6,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
 
 export const runtime = 'nodejs'
 
@@ -15,11 +16,7 @@ function forwardHeaders(req: NextRequest): Record<string, string> {
   const h: Record<string, string> = {
     'Content-Type': req.headers.get('content-type') || 'application/json',
   }
-  const auth =
-    req.headers.get('authorization') ||
-    (req.cookies.get('access_token')?.value
-      ? `Bearer ${req.cookies.get('access_token')?.value}`
-      : null)
+  const auth = resolveAuthorizationForUpstream(req)
   if (auth) h.Authorization = auth
   const tid = req.headers.get('x-tenant-id') || req.headers.get('X-Tenant-Id')
   if (tid) h['X-Tenant-Id'] = tid

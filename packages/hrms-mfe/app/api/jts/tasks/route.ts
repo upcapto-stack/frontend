@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
 
 // GET /api/jts/tasks - Get all tasks
 export async function GET(request: NextRequest) {
@@ -15,11 +16,7 @@ export async function GET(request: NextRequest) {
     if (!params.has('page')) params.set('page', '1')
     if (!params.has('limit')) params.set('limit', '25')
 
-    const authHeader =
-      request.headers.get('authorization') ||
-      (request.cookies.get('access_token')?.value
-        ? `Bearer ${request.cookies.get('access_token')?.value}`
-        : '')
+    const authHeader = resolveAuthorizationForUpstream(request) || ''
 
     // Try to fetch from backend API
     const possibleEndpoints = [
@@ -177,11 +174,7 @@ export async function GET(request: NextRequest) {
 // POST /api/jts/tasks - Create task
 export async function POST(request: NextRequest) {
   try {
-    const authHeader =
-      request.headers.get('authorization') ||
-      (request.cookies.get('access_token')?.value
-        ? `Bearer ${request.cookies.get('access_token')?.value}`
-        : '')
+    const authHeader = resolveAuthorizationForUpstream(request) || ''
 
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()

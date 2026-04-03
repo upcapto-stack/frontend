@@ -33,7 +33,7 @@ export const JTS_SHELL_NAV_LEAVES: JtsShellNavLeaf[] = [
   { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, path: '/tasks/reviews', minTier: 'employee' },
   { id: 'jts-review-queue', label: 'Review Queue', icon: ClipboardCheck, path: '/tasks/review-queue', minTier: 'manager' },
   { id: 'jts-approvals', label: 'Task Approvals', icon: CheckCircle, path: '/tasks/approvals', minTier: 'manager' },
-  { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, path: '/sla/alerts', minTier: 'manager' },
+  { id: 'jts-sla-alerts', label: 'SLA Alerts', icon: AlertTriangle, path: '/sla/alerts', minTier: 'employee' },
   { id: 'jts-analytics', label: 'Performance Analytics', icon: BarChart3, path: '/tasks/analytics', minTier: 'manager' },
   { id: 'jts-workforce', label: 'Unified Workforce', icon: Activity, path: '/workforce/workday', minTier: 'manager' },
   { id: 'jts-sla-config', label: 'SLA Configuration', icon: Settings, path: '/sla/config', minTier: 'hr' },

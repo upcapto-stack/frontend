@@ -6,6 +6,7 @@ import { usePlatformMetrics } from '@/hooks/useApi'
 
 export default function SuperAdminDashboard() {
   const [authChecked, setAuthChecked] = useState(false)
+  const [loading, setLoading] = useState(true)
   const { data: platformMetrics, loading: metricsLoading, error: metricsError } = usePlatformMetrics()
 
   // Authentication check

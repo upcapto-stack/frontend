@@ -26,6 +26,7 @@
     "./lib/cross-module-navigation": "./src/lib/cross-module-navigation.ts",
     "./lib/token-transfer": "./src/lib/token-transfer.ts",
     "./lib/auth/tokenManager": "./src/lib/auth/tokenManager.ts",
+    "./lib/auth/hrmsAppBasePath": "./src/lib/auth/hrmsAppBasePath.ts",
     "./lib/auth/refreshManager": "./src/lib/auth/refreshManager.ts",
     "./lib/auth-redirect": "./src/lib/auth-redirect.ts",
     "./lib/secure-token-transfer": "./src/lib/secure-token-transfer.ts",

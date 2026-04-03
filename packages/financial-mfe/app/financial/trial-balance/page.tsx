@@ -260,8 +260,8 @@ export default function TrialBalance() {
             `).join('')}
             <tr class="total">
                 <td colspan="3"><strong>TOTAL</strong></td>
-                <td class="debit"><strong>${formatCurrency(totalDebits)}</strong></td>
-                <td class="credit"><strong>${formatCurrency(totalCredits)}</strong></td>
+                <td class="debit"><strong>${formatCurrency(totalDebit)}</strong></td>
+                <td class="credit"><strong>${formatCurrency(totalCredit)}</strong></td>
             </tr>
         </tbody>
     </table>
@@ -730,7 +730,7 @@ export default function TrialBalance() {
                   <Checkbox 
                     id="includeZeroBalances" 
                     checked={includeZeroBalances}
-                    onCheckedChange={setIncludeZeroBalances}
+                    onCheckedChange={(v) => setIncludeZeroBalances(v === true)}
                   />
                   <Label htmlFor="includeZeroBalances">Include Zero Balances</Label>
                 </div>
@@ -738,7 +738,7 @@ export default function TrialBalance() {
                   <Checkbox 
                     id="includeInactiveAccounts" 
                     checked={includeInactiveAccounts}
-                    onCheckedChange={setIncludeInactiveAccounts}
+                    onCheckedChange={(v) => setIncludeInactiveAccounts(v === true)}
                   />
                   <Label htmlFor="includeInactiveAccounts">Include Inactive Accounts</Label>
                 </div>

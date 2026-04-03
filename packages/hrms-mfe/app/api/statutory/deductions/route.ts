@@ -7,6 +7,7 @@ export async function GET(request: NextRequest) {
     const year = searchParams.get('year')
     const period = searchParams.get('period')
 
+    const HR_API_URL = getHrApiUrl()
     const url = new URL(`${HR_API_URL}/statutory/deductions`)
       if (year) url.searchParams.append('year', year)
       if (period) url.searchParams.append('period', period)

@@ -58,10 +58,10 @@ export default function InventoryCharts() {
     valueAnalysis: {
       title: 'Value Analysis',
       data: [
-        { category: 'Electronics', value: 28500000, percentage: 63 },
-        { category: 'Furniture', value: 12800000, percentage: 28 },
-        { category: 'Stationery', value: 2100000, percentage: 5 },
-        { category: 'Office Supplies', value: 1800000, percentage: 4 }
+        { category: 'Electronics', value: 28500000, percentage: 63, color: 'bg-blue-500' },
+        { category: 'Furniture', value: 12800000, percentage: 28, color: 'bg-green-500' },
+        { category: 'Stationery', value: 2100000, percentage: 5, color: 'bg-yellow-500' },
+        { category: 'Office Supplies', value: 1800000, percentage: 4, color: 'bg-purple-500' }
       ]
     },
     locationAnalysis: {

@@ -70,6 +70,8 @@ export const statusColorMap = {
   PENDING_REVIEW: { bg: 'bg-sky-100', text: 'text-sky-800' },
   COMPLETED: { bg: 'bg-emerald-100', text: 'text-emerald-800' },
   REJECTED: { bg: 'bg-red-100', text: 'text-red-800' },
+  CANCELLED: { bg: 'bg-gray-200', text: 'text-gray-800' },
+  ARCHIVED: { bg: 'bg-slate-200', text: 'text-slate-800' },
 } as const;
 
 /**

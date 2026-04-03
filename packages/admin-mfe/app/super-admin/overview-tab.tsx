@@ -56,6 +56,13 @@ interface RecentActivity {
   details: string
 }
 
+interface SystemHealthSnapshot {
+  cpuUsage?: number
+  memoryUsage?: number
+  diskUsage?: number
+  uptime?: number
+}
+
 interface OverviewTabProps {
   platformMetrics: PlatformMetrics | null
   systemAlerts: SystemAlert[]
@@ -68,6 +75,7 @@ interface OverviewTabProps {
   setTimeRange: (range: string) => void
   loading?: boolean
   error?: string | null
+  systemHealth?: SystemHealthSnapshot | null
 }
 
 export default function OverviewTab({
@@ -440,11 +448,10 @@ export default function OverviewTab({
               <span className="text-xs">Add Tenant</span>
             </Button>
             <Button 
-              className="h-20 flex-col space-y-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700"
+              className="h-20 flex-col space-y-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 opacity-50 cursor-not-allowed"
               // REMOVED: User management - Platform Admin cannot manage tenant users
               onClick={() => {}}
               disabled
-              className="opacity-50 cursor-not-allowed"
             >
               <Users className="h-6 w-6" />
               <span className="text-xs">Manage Users</span>

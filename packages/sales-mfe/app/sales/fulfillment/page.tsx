@@ -253,7 +253,8 @@ export default function OrderFulfillmentManagement() {
     readyOrders: orders.filter(o => o.status === 'ready').length,
     inProgressOrders: orders.filter(o => o.status === 'in_progress').length,
     shippedOrders: orders.filter(o => o.status === 'shipped').length,
-    deliveredOrders: orders.filter(o => o.status === 'delivered').length
+    deliveredOrders: orders.filter(o => o.status === 'delivered').length,
+    pendingOrders: orders.filter(o => o.status === 'ready' || o.status === 'in_progress').length,
   }
 
   return (

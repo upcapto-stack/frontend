@@ -25,7 +25,7 @@ import {
 export default function EditDepartmentPage() {
   const router = useRouter()
   const params = useParams()
-  const deptId = params.id as string
+  const deptId = (params?.id ?? '') as string
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

@@ -131,7 +131,7 @@ class ApiClient {
     return this.request(`${this.adminURL}/tenants/${id}`, {}, explicitTenantId)
   }
 
-  async createTenant(data: Record<string, unknown>) {
+  async createTenant(data: object) {
     // Use Admin MFE's own API route which proxies to backend
     return this.request('/api/tenants', {
       method: 'POST',

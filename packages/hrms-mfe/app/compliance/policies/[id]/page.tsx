@@ -19,7 +19,7 @@ import {
   ArrowLeft,
   Loader2
 } from 'lucide-react'
-import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { toDeptValue } from '@/lib/dept-utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -39,7 +39,7 @@ export default function PolicyDetailPage() {
       try {
         setIsLoading(true)
         const response = await apiClient.get(`/api/compliance/policies/${policyId}`)
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success && result.data) {
           setPolicy(result.data)
@@ -69,7 +69,7 @@ export default function PolicyDetailPage() {
     try {
       setIsDeleting(true)
       const response = await apiClient.delete(`/api/compliance/policies/${policyId}`)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Policy deleted successfully')

@@ -50,7 +50,7 @@ export default function AttendanceManagementPage() {
           return
         }
         const response = await apiClient.get('/api/attendance')
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
         if (result.success && result.data) {
           setAttendance(Array.isArray(result.data) ? result.data : [])

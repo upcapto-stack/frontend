@@ -3,6 +3,8 @@
  * This file ensures all components work properly with both themes
  */
 
+type ThemeComponentKey = 'sidebar' | 'navbar' | 'table' | 'select' | 'form' | 'button' | 'card'
+
 export const themeConfig = {
   // Color schemes for both light and dark modes
   colors: {
@@ -190,7 +192,7 @@ export const themeConfig = {
   },
 
   // Utility functions for theme-aware classes
-  getThemeClasses: (component: keyof typeof themeConfig.components, isDark: boolean) => {
+  getThemeClasses: (component: ThemeComponentKey, isDark: boolean) => {
     const theme = isDark ? 'dark' : 'light'
     return themeConfig.components[component][theme]
   },

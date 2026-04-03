@@ -18,7 +18,7 @@ import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/share
  * <TokenHandler />
  */
 export function TokenHandler() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const router = useRouter()
   const { setAuth } = useAuth()
   

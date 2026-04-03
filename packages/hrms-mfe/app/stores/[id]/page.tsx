@@ -21,7 +21,7 @@ export default function StoreViewPage() {
       setLoading(true)
       try {
         const { apiUtils } = await import('@etelios/shared')
-        const response = await apiUtils.get(`/api/hr/stores/${storeId}`)
+        const response = (await apiUtils.get(`/api/hr/stores/${storeId}`)) as { data: unknown }
         setStore(response.data)
       } catch (error) {
         console.error('Error loading store:', error)

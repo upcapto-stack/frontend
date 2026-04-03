@@ -53,7 +53,7 @@ export default function EditPolicyPage() {
       try {
         setIsLoading(true)
         const response = await apiClient.get(`/api/compliance/policies/${policyId}`)
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success && result.data) {
           const policy = result.data
@@ -121,7 +121,7 @@ export default function EditPolicyPage() {
         mandatory: formData.mandatory,
         trainingRequired: formData.trainingRequired
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Policy updated successfully')

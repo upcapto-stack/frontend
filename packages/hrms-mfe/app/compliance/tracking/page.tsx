@@ -102,7 +102,7 @@ export default function ComplianceTrackingPage() {
         
         // Fetch stats
         const statsResponse = await apiClient.get('/api/compliance/stats')
-        const statsResult = { success: true, data: statsResponse.data }
+        const statsResult = { success: true, data: statsResponse.data } as import('@/lib/api-utils').ApiResponse
         if (statsResult.success && statsResult.data) {
           setStats(statsResult.data)
         }
@@ -115,7 +115,7 @@ export default function ComplianceTrackingPage() {
         const assignmentsResponse = await apiClient.get('/api/compliance/assignments', {
           params: Object.fromEntries(queryParams)
         })
-        const assignmentsResult = { success: true, data: assignmentsResponse.data }
+        const assignmentsResult = { success: true, data: assignmentsResponse.data } as import('@/lib/api-utils').ApiResponse
         if (assignmentsResult.success && assignmentsResult.data) {
           const assignments = Array.isArray(assignmentsResult.data) ? assignmentsResult.data : []
           setTrackingData(assignments)

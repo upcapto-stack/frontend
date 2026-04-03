@@ -148,6 +148,12 @@ export const SLAIndicator: React.FC<SLAIndicatorProps> = ({
  */
 export const SLAChip: React.FC<SLAChipProps> = ({ status, size = 'sm' }) => {
   const { light, lightText } = slaColorMap[status]
+  const darkColors: Record<SLAStatus, string> = {
+    OK: 'dark:bg-emerald-900/50 dark:text-emerald-200',
+    PRE_SLA: 'dark:bg-amber-900/50 dark:text-amber-200',
+    BREACH: 'dark:bg-red-900/50 dark:text-red-200',
+    EXTRA_DELAY: 'dark:bg-red-900/70 dark:text-red-100',
+  }
 
   return (
     <span
@@ -155,7 +161,8 @@ export const SLAChip: React.FC<SLAChipProps> = ({ status, size = 'sm' }) => {
         'inline-flex items-center rounded-full font-medium',
         size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm',
         light,
-        lightText
+        lightText,
+        darkColors[status]
       )}
     >
       {status === 'OK' && '✓ OK'}

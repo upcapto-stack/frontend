@@ -130,7 +130,10 @@ export async function trainingApiRequest<T>(
     return await response.json();
   } catch (error: unknown) {
     // Only log non-network errors to avoid spam
-    if (!error?.message?.includes('Failed to fetch') && error?.name !== 'TypeError') {
+    const noise =
+      (error instanceof Error && error.message.includes('Failed to fetch')) ||
+      (error instanceof Error && error.name === 'TypeError')
+    if (!noise) {
       console.error(`Error in trainingApiRequest for ${endpoint}:`, error);
     }
     

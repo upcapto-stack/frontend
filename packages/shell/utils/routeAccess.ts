@@ -409,6 +409,25 @@ export function canAccessRoute(role: string | null | undefined, path: string): b
       routePath = path
     }
   }
+
+  // Normalize query/hash and module base-path prefixes for ALB/custom-domain routes.
+  // Example: /hrms/attendance -> /attendance (so role map stays environment-agnostic).
+  try {
+    routePath = routePath.split('?')[0].split('#')[0]
+    const modulePrefixes = ['/hrms', '/crm', '/sales', '/inventory', '/financial']
+    for (const prefix of modulePrefixes) {
+      if (routePath === prefix) {
+        routePath = '/'
+        break
+      }
+      if (routePath.startsWith(prefix + '/')) {
+        routePath = routePath.slice(prefix.length) || '/'
+        break
+      }
+    }
+  } catch {
+    // keep original routePath on normalization failure
+  }
   
   // Check if path matches any allowed route
   const hasAccess = allowedRoutes.some(route => {
@@ -435,30 +454,24 @@ export function filterMenuItems<T extends { path?: string; items?: T[] }>(
   role: string | null | undefined
 ): T[] {
   if (!role) return []
-  
-  return items.filter(item => {
-    // If item has sub-items, filter them first
+
+  return items.filter((item) => {
     if (item.items && item.items.length > 0) {
       const filteredSubItems = filterMenuItems(item.items, role)
-      // Keep parent if it has accessible children OR if it has a path that's accessible
       if (filteredSubItems.length > 0) {
-        // Update the item with filtered children
         item.items = filteredSubItems
         return true
       }
-      // If no accessible children, check if parent path is accessible
       if (item.path) {
         return canAccessRoute(role, item.path)
       }
       return false
     }
-    
-    // If item has a path, check if it's accessible
+
     if (item.path) {
       return canAccessRoute(role, item.path)
     }
-    
-    // If item has no path and no children, include it (might be a header/label)
+
     return true
   })
 }

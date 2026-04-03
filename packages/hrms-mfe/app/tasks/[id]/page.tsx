@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { use, useState, useEffect, Suspense } from 'react'
+import { use, useState, useEffect, useMemo, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -13,7 +13,12 @@ import { StatusBadge, SLAChip } from '@etelios/shared/components/jts'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task, SLAStatus } from '@/lib/types/task.types'
 import type { JtsTimelineEvent } from '@etelios/shared/lib/jts'
-import { handleBackToShell } from '@/lib/navigation-helpers'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import {
+  getCurrentUserEmployeeKeys,
+  resolveTaskViewerPerspective,
+  taskViewerPerspectiveHint,
+} from '@/lib/jts-task-viewer'
 import { TaskDetailTabs } from '@/components/jts/TaskDetailTabs'
 import { WorkflowHintsCard } from '@/components/jts/WorkflowHintsCard'
 import { TaskLifecycleActions } from '@/components/jts/TaskLifecycleActions'
@@ -36,10 +41,13 @@ function normalizeSlaChipStatus(raw: unknown): 'OK' | 'PRE_SLA' | 'BREACH' | 'EX
   return 'OK'
 }
 
+/** Static /tasks/* hub routes — if App Router resolves them as [id], recover with a one-time reload. */
+const TASKS_HUB_ROUTE_SLUGS = new Set(['founder-console'])
+
 function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [task, setTask] = useState<Task | null>(null)
@@ -54,13 +62,29 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const [completeModalOpen, setCompleteModalOpen] = useState(false)
   const [completing, setCompleting] = useState(false)
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const meKeys = useMemo(() => getCurrentUserEmployeeKeys(), [id, userRole])
+  const viewerPerspective = useMemo(
+    () => (task ? resolveTaskViewerPerspective(task, meKeys) : null),
+    [task, meKeys]
+  )
+  const navTier = getNavTier(userRole)
+  /** Minimal chrome (no AppLayout): only the real assignee in an “employee” nav context. `?view=employee` alone must not force this for managers. */
+  const useMinimalShell =
+    viewerPerspective === 'assignee' && (viewParam === 'employee' || navTier === 'employee')
+  const uiPerspective = viewerPerspective ?? 'other'
 
   useEffect(() => {
     const role = getUserRole()
     setUserRole(role)
   }, [])
+
+  useEffect(() => {
+    if (!TASKS_HUB_ROUTE_SLUGS.has(id) || typeof window === 'undefined') return
+    const key = `jts-hub-recover:${id}`
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+    window.location.reload()
+  }, [id])
 
   useEffect(() => {
     const fetchTask = async () => {
@@ -159,7 +183,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   }
 
   if (loading) {
-    if (isEmployee) {
+    if (useMinimalShell) {
       return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
           <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
@@ -188,11 +212,11 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Task unavailable</h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">{loadError ?? 'Task not found or you do not have access.'}</p>
         <Button variant="outline" asChild>
-          <Link href={isEmployee ? '/tasks?view=employee' : '/tasks'}>Back to tasks</Link>
+          <Link href={useMinimalShell ? '/tasks?view=employee' : '/tasks'}>Back to tasks</Link>
         </Button>
       </div>
     )
-    if (isEmployee) {
+    if (useMinimalShell) {
       return <div className="min-h-screen bg-gray-50 dark:bg-gray-900">{errBody}</div>
     }
     return <AppLayout>{errBody}</AppLayout>
@@ -227,7 +251,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
       await jtsClient.completeTask(task.id)
       jtsToast.success('Task completed.')
       setCompleteModalOpen(false)
-      router.push(`/tasks${isEmployee ? '?view=employee' : ''}`)
+      router.push(`/tasks${useMinimalShell ? '?view=employee' : ''}`)
     } catch {
       jtsToast.error('Failed to complete task')
     } finally {
@@ -235,8 +259,8 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
     }
   }
   
-  // Employee View - No AppLayout
-  if (isEmployee) {
+  // Assignee-focused view (minimal chrome) — not driven by ?view=employee alone
+  if (useMinimalShell) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
@@ -316,7 +340,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                     {task.dependencyTaskIds!.map((depId) => (
                       <li key={depId}>
                         <Link
-                          href={`/tasks/${depId}${isEmployee ? '?view=employee' : ''}`}
+                          href={`/tasks/${depId}${useMinimalShell ? '?view=employee' : ''}`}
                           className="text-blue-600 dark:text-blue-400 hover:underline font-mono text-xs"
                         >
                           {depId}
@@ -336,6 +360,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                   userRole={userRole}
                   onTaskUpdated={setTask}
                   showElevatedActions={canUseElevatedLifecycleActions(mapAppRoleToJtsRole(userRole))}
+                  viewerPerspective={uiPerspective}
                 />
               </CardContent>
             </Card>
@@ -349,10 +374,13 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
               setTimerRunning={setTimerRunning}
               onStartTimer={handleStartTimer}
               onPauseTimer={handlePauseTimer}
-              onCompleteTask={() => setCompleteModalOpen(true)}
+              onCompleteTask={async () => {
+                setCompleteModalOpen(true)
+              }}
               onTaskUpdated={setTask}
               getSLAColor={getSLAColor}
               formatTimeRemaining={formatTimeRemaining}
+              viewerPerspective={uiPerspective}
             />
           </div>
           
@@ -563,6 +591,13 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
             </Link>
           </Button>
         </div>
+
+        {viewerPerspective && viewerPerspective !== 'assignee' && (
+          <div className="mb-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">Your view: </span>
+            {taskViewerPerspectiveHint(viewerPerspective)}
+          </div>
+        )}
         
         {/* Main Content - Same as employee view */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -649,6 +684,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                   userRole={userRole}
                   onTaskUpdated={setTask}
                   showElevatedActions={canUseElevatedLifecycleActions(mapAppRoleToJtsRole(userRole))}
+                  viewerPerspective={uiPerspective}
                 />
               </CardContent>
             </Card>
@@ -662,10 +698,13 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
               setTimerRunning={setTimerRunning}
               onStartTimer={handleStartTimer}
               onPauseTimer={handlePauseTimer}
-              onCompleteTask={() => setCompleteModalOpen(true)}
+              onCompleteTask={async () => {
+                setCompleteModalOpen(true)
+              }}
               onTaskUpdated={setTask}
               getSLAColor={getSLAColor}
               formatTimeRemaining={formatTimeRemaining}
+              viewerPerspective={uiPerspective}
             />
           </div>
           

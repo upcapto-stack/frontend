@@ -28,6 +28,7 @@ import {
   Clock,
   TrendingUp,
   TrendingDown,
+  X,
   DollarSign,
   Hash,
   Tag,

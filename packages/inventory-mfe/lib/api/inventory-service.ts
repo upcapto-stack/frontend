@@ -1,5 +1,9 @@
 // Inventory Service for Product Master Management
 
+import type { Asset } from './assets'
+
+export type { Asset }
+
 // Constants
 export const GENDER_OPTIONS = ['MEN', 'WOMEN', 'UNISEX', 'KIDS_MALE', 'KIDS_FEMALE', 'KIDS_UNISEX'] as const
 
@@ -87,6 +91,60 @@ export const validationRules = {
   }
 }
 
+/** Asset issue / assignment payload (HR asset flows) */
+export interface AssetIssue {
+  asset_id?: string
+  employee_id?: string
+  employee_name?: string
+  employee_code?: string
+  designation?: string
+  store_department?: string
+  joining_date?: string
+  reporting_manager?: string
+  condition_at_issue?: string
+  uniform_size?: string
+  id_card_number?: string
+  imei_number?: string
+  serial_number_custom?: string
+  tool_specification?: string
+}
+
+export interface StockTransferLineItem {
+  product_variant_id: string
+  quantity: number
+  unit_cost: number
+  reason: string
+}
+
+export interface StockTransfer {
+  transfer_type: string
+  from_store_id: string
+  to_store_id: string
+  items: StockTransferLineItem[]
+  expected_delivery_date?: string
+  courier_details?: {
+    courier_name?: string
+    tracking_number?: string
+    courier_contact?: string
+  }
+  notes?: string
+}
+
+export interface ProductVariant {
+  product_master_id?: string
+  color_id?: string
+  variant_name?: string
+  sub_sku?: string
+  sub_product_code?: string
+  purchase_price?: number
+  b2b_price?: number
+  mrp?: number
+  barcode?: string
+  qr_code?: string
+  primary_image_index?: number
+  is_active?: boolean
+}
+
 // Inventory API Service Class
 export class InventoryApiService {
   private baseUrl: string
@@ -164,5 +222,56 @@ export class InventoryApiService {
       console.error('Error creating product:', error)
       throw error
     }
+  }
+
+  /** List assets (stub — wire to API when backend exists) */
+  static async getAssets(_params?: { status?: string }): Promise<{ data?: { assets: Asset[] } }> {
+    return { data: { assets: [] } }
+  }
+
+  static async acknowledgeAsset(
+    _assetId: string,
+    _payload: { employee_signature: string; hr_admin_signature: string }
+  ): Promise<void> {
+    console.warn('[InventoryApiService] acknowledgeAsset: stub')
+  }
+
+  static async issueAsset(_assetId: string, _payload: AssetIssue): Promise<void> {
+    console.warn('[InventoryApiService] issueAsset: stub')
+  }
+
+  static async getStores(): Promise<{ data: Array<{ id: string; name: string; [k: string]: unknown }> }> {
+    return { data: [] }
+  }
+
+  static async getProducts(): Promise<{
+    data?: { products: Array<{ id: string; name?: string; [k: string]: unknown }> }
+  }> {
+    return { data: { products: [] } }
+  }
+
+  static async getColors(): Promise<{ data: Array<{ id: string; name: string; [k: string]: unknown }> }> {
+    return { data: [] }
+  }
+
+  static async createStockTransfer(_transfer: StockTransfer): Promise<void> {
+    console.warn('[InventoryApiService] createStockTransfer: stub')
+  }
+
+  static async createProductVariant(_productMasterId: string, _formData: FormData): Promise<void> {
+    console.warn('[InventoryApiService] createProductVariant: stub')
+  }
+
+  static async generateAgingReport(
+    _storeId: string,
+    _options: {
+      report_date: string
+      include_slow_moving: boolean
+      include_dead_stock: boolean
+      include_transfer_recommendations: boolean
+      aging_threshold_days: number
+    }
+  ): Promise<{ data: unknown }> {
+    return { data: null }
   }
 }

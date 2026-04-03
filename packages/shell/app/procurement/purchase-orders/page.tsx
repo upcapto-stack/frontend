@@ -673,11 +673,7 @@ export default function PurchaseOrdersPage() {
               </div>
             ) : (
               <>
-                <DataGrid
-                  data={filteredOrders}
-                  columns={columns}
-                  loading={loading}
-                />
+                <DataGrid data={filteredOrders} columns={columns} />
                 {/* Pagination */}
                 {pagination.totalPages > 1 && (
                   <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">

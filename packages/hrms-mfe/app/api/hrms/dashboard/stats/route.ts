@@ -113,9 +113,11 @@ export async function GET(request: NextRequest) {
           }).length
           
           // Calculate average salary
-          const salaries = employeesList.map((emp: any) => emp.salary || emp.basic_salary || 0).filter(s => s > 0)
+          const salaries = employeesList
+            .map((emp: any) => emp.salary || emp.basic_salary || 0)
+            .filter((s: number) => s > 0)
           if (salaries.length > 0) {
-            stats.avgSalary = Math.round(salaries.reduce((a, b) => a + b, 0) / salaries.length)
+            stats.avgSalary = Math.round(salaries.reduce((a: number, b: number) => a + b, 0) / salaries.length)
           }
           
           console.log(`✅ Employees: ${stats.totalEmployees} total, ${stats.activeEmployees} active, ${stats.newHires} new hires`)
@@ -207,12 +209,12 @@ export async function GET(request: NextRequest) {
           
           if (reviewsList.length > 0) {
             // Calculate average performance score from reviews
-            const ratings = reviewsList.map((review: any) => 
-              review.rating || review.score || review.performance_score || 0
-            ).filter(r => r > 0)
+            const ratings = reviewsList
+              .map((review: any) => review.rating || review.score || review.performance_score || 0)
+              .filter((r: number) => r > 0)
             
             if (ratings.length > 0) {
-              const avgRating = ratings.reduce((a, b) => a + b, 0) / ratings.length
+              const avgRating = ratings.reduce((a: number, b: number) => a + b, 0) / ratings.length
               stats.performanceScore = Math.round(avgRating * 10) / 10 // Round to 1 decimal
               console.log(`✅ Performance Score: ${stats.performanceScore} (from ${ratings.length} reviews)`)
             }
@@ -238,12 +240,12 @@ export async function GET(request: NextRequest) {
             const employeesList = Array.isArray(employeesData.data) ? employeesData.data : []
             
             // Check if employees have performance ratings
-            const performanceRatings = employeesList.map((emp: any) => 
-              emp.performance_rating || emp.performanceRating || emp.rating || 0
-            ).filter(r => r > 0)
+            const performanceRatings = employeesList
+              .map((emp: any) => emp.performance_rating || emp.performanceRating || emp.rating || 0)
+              .filter((r: number) => r > 0)
             
             if (performanceRatings.length > 0) {
-              const avgRating = performanceRatings.reduce((a, b) => a + b, 0) / performanceRatings.length
+              const avgRating = performanceRatings.reduce((a: number, b: number) => a + b, 0) / performanceRatings.length
               stats.performanceScore = Math.round(avgRating * 10) / 10
               console.log(`✅ Performance Score: ${stats.performanceScore} (from ${performanceRatings.length} employee ratings)`)
             } else {

@@ -74,7 +74,7 @@ export default function WorkdaySupervisionPage() {
       const response = await apiClient.get('/api/hr/stores', {
         params: { limit: 200, page: 1 }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         setStores(Array.isArray(result.data) ? result.data : [])
       }
@@ -91,7 +91,7 @@ export default function WorkdaySupervisionPage() {
       const response = await apiClient.get('/api/attendance', {
         params: { date: selectedDate }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const attendanceRecords = Array.isArray(result.data) ? result.data : []
@@ -105,7 +105,7 @@ export default function WorkdaySupervisionPage() {
             const rosterResponse = await apiClient.get('/api/roster', {
               params: { date: selectedDate, employeeId }
             })
-            const rosterResult = { success: true, data: rosterResponse.data }
+            const rosterResult = { success: true, data: rosterResponse.data } as import('@/lib/api-utils').ApiResponse
             const roster = rosterResult.success && rosterResult.data?.roster?.length > 0
               ? rosterResult.data.roster[0]
               : null
@@ -114,7 +114,7 @@ export default function WorkdaySupervisionPage() {
             const timeResponse = await apiClient.get('/api/hr/time-tracking', {
               params: { employeeId, date: selectedDate }
             })
-            const timeResult = { success: true, data: timeResponse.data }
+            const timeResult = { success: true, data: timeResponse.data } as import('@/lib/api-utils').ApiResponse
             const timeEntries = timeResult.success && timeResult.data
               ? (Array.isArray(timeResult.data) ? timeResult.data : timeResult.data.data || [])
               : []

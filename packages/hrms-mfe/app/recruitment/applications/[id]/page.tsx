@@ -33,14 +33,46 @@ import {
   X
 } from 'lucide-react'
 
+interface CandidateProfile {
+  id: number
+  name: string
+  email: string
+  phone: string
+  dob: string
+  gender: string
+  address: string
+  linkedin: string
+  portfolio: string
+  appliedFor: string
+  appliedDate: string
+  expectedSalary: number
+  noticePeriod: string
+  availability: string
+  applicationSource: string
+  currentStatus: string
+  nextAction: string
+  assignedTo: string
+  education: Array<{ degree: string; institution: string; year: string; percentage: string }>
+  experience: Array<{
+    position: string
+    company: string
+    duration: string
+    description: string
+    achievements: string[]
+  }>
+  documents: Array<{ name: string; size: string; type: string }>
+  skills: Array<{ name: string; rating: number }>
+  assessments: Array<{ test: string; status: string; score: string; date: string }>
+}
+
 export default function CandidateProfilePage() {
   const params = useParams()
   const [isLoading, setIsLoading] = useState(true)
-  const [candidate, setCandidate] = useState(null)
+  const [candidate, setCandidate] = useState<CandidateProfile | null>(null)
   const [activeTab, setActiveTab] = useState('personal')
   const [isEditing, setIsEditing] = useState(false)
 
-  const [candidateData, setCandidateData] = useState({
+  const [candidateData, setCandidateData] = useState<CandidateProfile>({
     id: 1,
     name: 'Dr. Priya Sharma',
     email: 'priya.sharma@email.com',

@@ -86,6 +86,7 @@ export async function PUT(
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_LETTER_API_URL = `${BACKEND_API_URL}/hr-letter`
     const { id } = await params
     const body = await request.json()
 

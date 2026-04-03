@@ -37,6 +37,8 @@ export function transformWorkDetails(frontendData: any): any {
       state: frontendData.work_location_state,
       pincode: frontendData.work_location_pincode
     } : undefined),
+    workMode: frontendData.workMode ?? frontendData.work_mode,
+    attendancePolicy: frontendData.attendancePolicy ?? frontendData.attendance_policy,
     currentAddress: frontendData.currentAddress || frontendData.current_address
   }
 }

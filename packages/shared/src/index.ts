@@ -8,6 +8,7 @@ export { useGlobalTheme, useLazyLoad, useOptimizedFetch } from './hooks';
 export { useAuthReady } from './hooks/useAuthReady';
 export { useAuthReadyClient } from './hooks/useAuthReadyClient';
 export { useAuth } from './hooks/useAuth';
+export type { AuthState } from './hooks/useAuth';
 export { useAuthClient } from './hooks/useAuthClient';
 
 // Export all services

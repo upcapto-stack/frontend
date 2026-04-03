@@ -97,7 +97,7 @@ import {
   Music,
   Play,
   Pause,
-  Stop,
+  CircleStop as Stop,
   SkipBack,
   SkipForward,
   Repeat,
@@ -111,7 +111,7 @@ import {
   Music as MusicIcon,
   Play as PlayIcon,
   Pause as PauseIcon,
-  Stop as StopIcon,
+  CircleStop as StopIcon,
   SkipBack as SkipBackIcon,
   SkipForward as SkipForwardIcon,
   Repeat as RepeatIcon,
@@ -125,7 +125,7 @@ import {
   Music as MusicIcon2,
   Play as PlayIcon2,
   Pause as PauseIcon2,
-  Stop as StopIcon2,
+  CircleStop as StopIcon2,
   SkipBack as SkipBackIcon2,
   SkipForward as SkipForwardIcon2,
   Repeat as RepeatIcon2,
@@ -139,7 +139,7 @@ import {
   Music as MusicIcon3,
   Play as PlayIcon3,
   Pause as PauseIcon3,
-  Stop as StopIcon3,
+  CircleStop as StopIcon3,
   SkipBack as SkipBackIcon3,
   SkipForward as SkipForwardIcon3,
   Repeat as RepeatIcon3,
@@ -151,7 +151,7 @@ import {
 export default function OrderDetailView() {
   const router = useRouter()
   const params = useParams()
-  const orderId = params.id
+  const orderId = params?.id != null ? String(params.id) : ''
   const [order, setOrder] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
 

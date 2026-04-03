@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -190,27 +190,26 @@ export default function StoreManagementPage() {
     }
   }
 
-  // Fetch stores on component mount
-  useEffect(() => {
-    const fetchStores = async () => {
-      setLoading(true)
-      try {
-        const { apiUtils } = await import('@etelios/shared')
-        const response = await apiUtils.get('/api/hr/stores')
-        const result = { success: true, data: response.data }
-        
-        if (result.success && result.data) {
-          setStores(Array.isArray(result.data) ? result.data : [])
-        }
-      } catch (error) {
-        console.error('Error loading stores:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
+  const loadStores = useCallback(async () => {
+    setLoading(true)
+    try {
+      const { apiUtils } = await import('@etelios/shared')
+      const response = (await apiUtils.get('/api/hr/stores')) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
-    fetchStores()
+      if (result.success && result.data) {
+        setStores(Array.isArray(result.data) ? result.data : [])
+      }
+    } catch (error) {
+      console.error('Error loading stores:', error)
+    } finally {
+      setLoading(false)
+    }
   }, [])
+
+  useEffect(() => {
+    void loadStores()
+  }, [loadStores])
 
   // Calculate stats from real data
   const totalStores = stores.length
@@ -392,13 +391,8 @@ export default function StoreManagementPage() {
       const { apiUtils } = await import('@etelios/shared')
       
       // Prepare payload - exclude coordinates if not extracted from Google Maps
-      const payload = { ...formData }
-      
-      // Only include coordinates if they were actually extracted (not default 0,0)
-      if (formData.coordinates.latitude === 0 && formData.coordinates.longitude === 0) {
-        delete payload.coordinates
-      }
-      
+      let payload = { ...formData }
+
       // Format phone number to +91-XXXXXXXXXX before sending
       if (payload.contact.phone) {
         const digitsOnly = payload.contact.phone.replace(/\D/g, '')
@@ -407,15 +401,23 @@ export default function StoreManagementPage() {
           : digitsOnly
         payload.contact.phone = `+91-${cleanDigits}`
       }
-      
-      console.log('🚀 [Create Store] Sending payload to /api/hr/stores:', JSON.stringify(payload, null, 2))
-      
-      const response = await apiUtils.post('/api/hr/stores', payload)
-      const result = { success: true, data: response.data }
+
+      const body =
+        formData.coordinates.latitude === 0 && formData.coordinates.longitude === 0
+          ? (() => {
+              const { coordinates: _omit, ...rest } = payload
+              return rest
+            })()
+          : payload
+
+      console.log('🚀 [Create Store] Sending payload to /api/hr/stores:', JSON.stringify(body, null, 2))
+
+      const response = (await apiUtils.post('/api/hr/stores', body)) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
           // Refresh stores list
-          const refreshResponse = await apiUtils.get('/api/hr/stores')
+          const refreshResponse = (await apiUtils.get('/api/hr/stores')) as { data: unknown }
           if (refreshResponse.data) {
             setStores(Array.isArray(refreshResponse.data) ? refreshResponse.data : [])
           }
@@ -475,15 +477,15 @@ export default function StoreManagementPage() {
 
     try {
       const { apiUtils } = await import('@etelios/shared')
-      const response = await apiUtils.delete(`/api/hr/stores/${storeId}`)
-      const result = { success: true, data: response.data }
+      const response = (await apiUtils.delete(`/api/hr/stores/${storeId}`)) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         // Filter by _id (MongoDB field) or id (fallback)
         setStores(stores.filter(s => (s._id || s.id) !== storeId))
         alert('Store deleted successfully!')
         // Refresh the list to ensure sync
-        fetchStores()
+        void loadStores()
       }
     } catch (error: any) {
       console.error('Error deleting store:', error)

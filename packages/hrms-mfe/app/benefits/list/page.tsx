@@ -20,9 +20,16 @@ export default function BenefitsManagementPage() {
   const [selectedType, setSelectedType] = useState('')
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
-  const [benefits, setBenefits] = useState([])
+  const [benefits, setBenefits] = useState<Record<string, unknown>[]>([])
   const [loading, setLoading] = useState(true)
-  const [pagination, setPagination] = useState({
+  const [pagination, setPagination] = useState<{
+    page: number
+    limit: number
+    totalRecords: number
+    totalPages: number
+    hasNext: boolean
+    hasPrev: boolean
+  }>({
     page: 1,
     limit: 10,
     totalRecords: 0,
@@ -55,12 +62,27 @@ export default function BenefitsManagementPage() {
         const response = await apiClient.get('/api/benefits', {
           params: Object.fromEntries(params)
         })
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success && result.data) {
           setBenefits(Array.isArray(result.data) ? result.data : [])
-          if (result.pagination) {
-            setPagination(result.pagination)
+          if (result.pagination && typeof result.pagination === 'object') {
+            const p = result.pagination as {
+              page?: number
+              limit?: number
+              totalRecords?: number
+              totalPages?: number
+              hasNext?: boolean
+              hasPrev?: boolean
+            }
+            setPagination((prev) => ({
+              page: p.page ?? prev.page,
+              limit: p.limit ?? prev.limit,
+              totalRecords: p.totalRecords ?? 0,
+              totalPages: p.totalPages ?? 0,
+              hasNext: p.hasNext ?? false,
+              hasPrev: p.hasPrev ?? false
+            }))
           }
         }
       } catch (error) {

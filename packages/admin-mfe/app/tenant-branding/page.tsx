@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { TENANT_CUSTOMIZATION_RULES } from '@/config/tenant-theme-rules'
 import { GLOBAL_ETELIOS_THEME } from '@/config/global-theme'
 import { Upload, Settings, Lock, Settings as SettingsIcon, Upload as UploadIcon, Lock as LockIcon } from 'lucide-react'
 
@@ -51,7 +50,7 @@ export default function TenantBrandingPage() {
                 The following pages <strong>ALWAYS use Etelios branding</strong> and cannot be customized:
               </p>
               <ul className="list-disc list-inside text-purple-800 space-y-1">
-                {(GLOBAL_ETELIOS_THEME.protectedPages || []).map(page => (
+                {GLOBAL_ETELIOS_THEME.protectedPages.map((page: string) => (
                   <li key={page}>{page}</li>
                 ))}
               </ul>

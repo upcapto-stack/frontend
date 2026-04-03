@@ -69,6 +69,10 @@ export interface WorkDetails {
     incentive_percentage: number
     active: boolean
   }>
+  /** HR User: STORE_BOUND | BACKOFFICE | ROAMING */
+  workMode?: string
+  /** HR User: STRICT_GEOFENCE | NO_GEOFENCE | FLEXI_SHIFT */
+  attendancePolicy?: string
 }
 
 export interface StatutoryInfo {
@@ -178,9 +182,10 @@ export async function registerEmployee(
       pincode: addr.pincode
     }
     // Remove undefined fields
-    Object.keys(addressObject).forEach(key => {
-      if (addressObject[key as keyof typeof addressObject] === undefined) {
-        delete addressObject[key as keyof typeof addressObject]
+    const ao = addressObject
+    Object.keys(ao).forEach(key => {
+      if (ao[key as keyof typeof ao] === undefined) {
+        delete ao[key as keyof typeof ao]
       }
     })
   }
@@ -350,7 +355,7 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
   // Transform workLocation if available
   const workLocation = (data.work_location_city || data.work_location_state || transformedData.workLocation) ? {
     storeId: data.store_id || transformedData.storeId || '',
-    storeName: data.store_name || transformedData.storeName || '',
+    storeName: (data as { store_name?: string }).store_name || transformedData.storeName || '',
     city: data.work_location_city || transformedData.workLocation?.city || '',
     state: data.work_location_state || transformedData.workLocation?.state || '',
     pincode: data.work_location_pincode || transformedData.workLocation?.pincode || ''
@@ -381,7 +386,7 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
     lines: backendAddress.street ? [backendAddress.street] : [],
     city: backendAddress.city || '',
     state: backendAddress.state || '',
-    pincode: backendAddress.zip || backendAddress.pincode || ''
+    pincode: backendAddress.zip || ''
   } : undefined
   
   // CRITICAL: Backend expects 'dob' not 'dateOfBirth', and it should be a date object
@@ -435,7 +440,13 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
         return 'active'
       }
       return 'active'
-    })()
+    })(),
+    ...(data.workMode != null && String(data.workMode).trim() !== ''
+      ? { workMode: String(data.workMode).trim() }
+      : {}),
+    ...(data.attendancePolicy != null && String(data.attendancePolicy).trim() !== ''
+      ? { attendancePolicy: String(data.attendancePolicy).trim() }
+      : {})
   }
   
   // Remove undefined/null fields
@@ -497,8 +508,8 @@ export async function createEmployee(data: WorkDetails & { basic_info: BasicInfo
       success: false,
       error: error.response?.data?.error || error.response?.data?.message || error.message || 'Employee creation failed',
       message: error.response?.data?.message || error.message || 'Employee creation failed',
-      validationErrors: validationErrors
-    }
+      _debug: { validationErrors }
+    } as import('@/lib/api-utils').ApiResponse
   }
 }
 
@@ -621,16 +632,20 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
   // Fix: Check if compliance_required exists before calling toString()
   formData.append('compliance_required', (document.compliance_required ?? false).toString())
   
+  const uploadToken = typeof window !== 'undefined' ? getAccessToken() || getAuthToken() : null
+  const uploadHeaders: Record<string, string> = {}
+  if (uploadToken) {
+    uploadHeaders.Authorization = `Bearer ${uploadToken}`
+    const tenantInfo = resolveTenantSafe(uploadToken)
+    if (tenantInfo?.tenantId) {
+      uploadHeaders['X-Tenant-Id'] = tenantInfo.tenantId
+    }
+  }
+
   try {
     const response = await fetch(url, {
       method: 'POST',
-      headers: {
-        // Don't set Content-Type, let browser set it with boundary for FormData
-        // Add auth token if available
-        ...(typeof window !== 'undefined' && getAccessToken() && {
-          'Authorization': `Bearer ${getAccessToken()}`
-        })
-      },
+      headers: uploadHeaders,
       body: formData,
       credentials: 'include'
     })
@@ -896,6 +911,28 @@ export async function getDraft(): Promise<ApiResponse> {
       success: false,
       error: error.response?.data?.error || error.response?.data?.message || error.message || 'Failed to get draft',
       message: error.response?.data?.message || error.message || 'Failed to get draft'
+    }
+  }
+}
+
+/**
+ * POST HR onboarding work-details (proxy: /api/hr/onboarding/work-details → backend /hr/onboarding/work-details).
+ * Use when the HR service expects this path instead of (or in addition to) employee create.
+ */
+export async function postHrOnboardingWorkDetails(body: Record<string, unknown>): Promise<ApiResponse> {
+  const url = '/api/hr/onboarding/work-details'
+  try {
+    const response = await apiClient.post(url, body)
+    return {
+      success: true,
+      data: response.data?.data ?? response.data,
+      message: response.data?.message
+    }
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.response?.data?.error || error.response?.data?.message || error.message || 'Work details request failed',
+      message: error.response?.data?.message || error.message || 'Work details request failed'
     }
   }
 }

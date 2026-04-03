@@ -47,7 +47,7 @@ interface PerformanceData {
 }
 
 function PerformancePreviewContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const [loading, setLoading] = useState(true)
   const [performanceData, setPerformanceData] = useState<PerformanceData | null>(null)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
@@ -74,7 +74,7 @@ function PerformancePreviewContent() {
       const response = await apiClient.get('/api/payroll/salary/preview', {
         params: Object.fromEntries(params)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success && result.data) {

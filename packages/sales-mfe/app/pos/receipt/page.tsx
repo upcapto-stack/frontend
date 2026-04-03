@@ -18,14 +18,19 @@ import {
 export default function ReceiptPage() {
   const router = useRouter()
   const [invoiceData, setInvoiceData] = useState<{
-    invoiceId?: string;
-    customer?: { name?: string; email?: string; phone?: string };
-    cart?: Array<{ id?: string; name?: string; price?: number; qty?: number }>;
-    subtotal?: number;
-    discount?: number;
-    tax?: number;
-    grandTotal?: number;
-    timestamp?: string;
+    invoiceId?: string
+    invoiceNumber?: string
+    date?: string
+    customer?: { id?: string; name?: string; email?: string; phone?: string }
+    cart?: Array<{ id?: string; name?: string; price?: number; qty?: number; discount?: number }>
+    subtotal?: number
+    discount?: number
+    tax?: number
+    grandTotal?: number
+    timestamp?: string
+    paymentMethod?: string
+    amountReceived?: number
+    change?: number
   } | null>(null)
   const [isPrinting, setIsPrinting] = useState(false)
 
@@ -77,6 +82,16 @@ export default function ReceiptPage() {
       </Layout>
     )
   }
+
+  const receiptDate = invoiceData.date ?? invoiceData.timestamp ?? new Date().toISOString()
+  const cart = invoiceData.cart ?? []
+  const subtotal = invoiceData.subtotal ?? 0
+  const discount = invoiceData.discount ?? 0
+  const tax = invoiceData.tax ?? 0
+  const grandTotal = invoiceData.grandTotal ?? 0
+  const paymentMethod = invoiceData.paymentMethod ?? 'card'
+  const amountReceived = invoiceData.amountReceived ?? grandTotal
+  const change = invoiceData.change ?? 0
 
   const paymentMethodIcons: Record<string, any> = {
     cash: '💵',
@@ -171,7 +186,18 @@ export default function ReceiptPage() {
                   Invoice #: {invoiceData.invoiceNumber}
                 </p>
                 <p className="text-sm">
-                  Date: {new Date(invoiceData.date).toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}                    Time: {new Date(invoiceData.date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  Date:{' '}
+                  {new Date(receiptDate).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })}{' '}
+                  Time:{' '}
+                  {new Date(receiptDate).toLocaleTimeString('en-IN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
                 </p>
               </div>
 
@@ -191,24 +217,39 @@ export default function ReceiptPage() {
               <div className="mb-3">
                 <p className="text-sm font-semibold mb-2">ITEMS</p>
                 <div className="space-y-2">
-                  {invoiceData.cart.map((item: { id?: string; name?: string; price?: number; qty?: number }, index: number) => (
+                  {cart.map(
+                    (
+                      item: {
+                        id?: string
+                        name?: string
+                        price?: number
+                        qty?: number
+                        discount?: number
+                      },
+                      index: number
+                    ) => {
+                      const price = item.price ?? 0
+                      const qty = item.qty ?? 0
+                      const disc = item.discount ?? 0
+                      return (
                     <div key={item.id} className="text-sm">
                       <p className="font-medium">
                         {index + 1}. {item.name}
                       </p>
                       <p className="text-xs pl-4">
-                        Qty: {item.qty} × ₹{item.price.toLocaleString()}                    ₹{(item.price * item.qty).toLocaleString()}
+                        Qty: {qty} × ₹{price.toLocaleString()} ₹{(price * qty).toLocaleString()}
                       </p>
-                      {item.discount > 0 && (
+                      {disc > 0 && (
                         <p className="text-xs pl-4 text-red-600">
-                          Disc: -₹{item.discount.toLocaleString()}
+                          Disc: -₹{disc.toLocaleString()}
                         </p>
                       )}
                       <p className="text-xs pl-4 font-semibold">
-                        Net: ₹{((item.price * item.qty) - (item.discount || 0)).toLocaleString()}
+                        Net: ₹{(price * qty - disc).toLocaleString()}
                       </p>
                     </div>
-                  ))}
+                  )
+                })}
                 </div>
               </div>
 
@@ -218,26 +259,26 @@ export default function ReceiptPage() {
               <div className="space-y-1 text-sm mb-3">
                 <div className="flex justify-between">
                   <span>Subtotal:</span>
-                  <span>₹{invoiceData.subtotal.toLocaleString()}</span>
+                  <span>₹{subtotal.toLocaleString()}</span>
                 </div>
-                {invoiceData.discount > 0 && (
+                {discount > 0 && (
                   <div className="flex justify-between text-red-600">
                     <span>Discount:</span>
-                    <span>-₹{invoiceData.discount.toLocaleString()}</span>
+                    <span>-₹{discount.toLocaleString()}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span>CGST (9%):</span>
-                  <span>₹{(invoiceData.tax / 2).toFixed(0)}</span>
+                  <span>₹{(tax / 2).toFixed(0)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>SGST (9%):</span>
-                  <span>₹{(invoiceData.tax / 2).toFixed(0)}</span>
+                  <span>₹{(tax / 2).toFixed(0)}</span>
                 </div>
                 <div className="border-t border-gray-300 dark:border-gray-700 pt-2 mt-2">
                   <div className="flex justify-between font-bold">
                     <span>Grand Total:</span>
-                    <span>₹{invoiceData.grandTotal.toFixed(0)}</span>
+                    <span>₹{grandTotal.toFixed(0)}</span>
                   </div>
                 </div>
               </div>
@@ -248,11 +289,10 @@ export default function ReceiptPage() {
               <div className="mb-3">
                 <p className="text-sm font-semibold mb-2">PAYMENT DETAILS</p>
                 <p className="text-sm">
-                  {paymentMethodIcons[invoiceData.paymentMethod] || '💳'} {invoiceData.paymentMethod?.toUpperCase()}: ₹{invoiceData.amountReceived.toLocaleString()}
+                  {paymentMethodIcons[paymentMethod] ?? '💳'} {paymentMethod.toUpperCase()}: ₹
+                  {amountReceived.toLocaleString()}
                 </p>
-                {invoiceData.change > 0 && (
-                  <p className="text-sm">Change: ₹{invoiceData.change.toFixed(0)}</p>
-                )}
+                {change > 0 && <p className="text-sm">Change: ₹{change.toFixed(0)}</p>}
               </div>
 
               <div className="border-t border-b border-gray-300 dark:border-gray-700 py-2 my-3"></div>
@@ -305,7 +345,7 @@ export default function ReceiptPage() {
             <Button
               onClick={() => {
                 if (invoiceData?.customer?.phone) {
-                  const message = `Your invoice ${invoiceData.invoiceNumber} for ₹${invoiceData.grandTotal.toFixed(0)} is ready.`
+                  const message = `Your invoice ${invoiceData.invoiceNumber} for ₹${grandTotal.toFixed(0)} is ready.`
                   const whatsappUrl = `https://wa.me/${invoiceData.customer.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`
                   window.open(whatsappUrl, '_blank')
                 }

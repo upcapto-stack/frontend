@@ -43,7 +43,7 @@ export default function JournalEntryLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickStats, setQuickStats] = useState({
     totalEntries: 1247,

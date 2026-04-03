@@ -6,6 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2, Users, Building2 } from 'lucide-react'
 
 interface Employee {
@@ -52,7 +53,7 @@ export default function CreateDepartmentIncentivePage() {
       const response = await apiClient.get('/api/hr/employees', {
         params: { department: formData.department }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const empData = Array.isArray(result.data) ? result.data : []
         setEmployees(empData)
@@ -114,7 +115,7 @@ export default function CreateDepartmentIncentivePage() {
         employeeIds: selectedEmployees,
         remarks: formData.remarks
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Incentive created successfully!')

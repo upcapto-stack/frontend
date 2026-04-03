@@ -85,8 +85,8 @@ export default function AttendanceWidget({ user }: AttendanceWidgetProps) {
         }
         const historyResults = await Promise.all(historyPromises)
         const history = historyResults
-          .filter(r => r.success && r.data && r.data[0])
-          .map(r => r.data[0])
+          .filter((r) => r.success && r.data && r.data[0])
+          .map((r) => r.data![0])
           .reverse()
         setAttendanceHistory(history)
 

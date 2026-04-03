@@ -63,8 +63,8 @@ export async function POST(request: NextRequest) {
       longitude: Number(longitude),
       notes: (rest.notes as string) ?? 'Punch in from HRMS attendance',
       timestamp: (rest.timestamp as number) ?? Date.now(),
-      ...(selfie && typeof selfie === 'string' && { photo: selfie }),
-      ...(rest.accuracy != null && { accuracy: Number(rest.accuracy) }),
+      ...(typeof selfie === 'string' && selfie ? { photo: selfie } : {}),
+      ...(rest.accuracy != null ? { accuracy: Number(rest.accuracy) } : {}),
     }
 
     const headers: Record<string, string> = {

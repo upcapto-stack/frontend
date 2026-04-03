@@ -241,7 +241,7 @@ export default function MyPerformancePage() {
                             {key}
                           </span>
                           <span className="text-sm font-semibold text-gray-900 dark:text-white">
-                            {value}%
+                            {Number(value)}%
                           </span>
                         </div>
                         <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">

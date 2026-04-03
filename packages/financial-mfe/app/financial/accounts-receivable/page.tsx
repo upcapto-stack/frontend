@@ -1185,8 +1185,12 @@ export default function AccountsReceivable() {
                 </Button>
                 <Button
                   onClick={() => selectedInvoice && handleRecordPayment(selectedInvoice.id)}
-                  disabled={!paymentForm.amount || !paymentForm.paymentDate || !paymentForm.paymentMethod || 
-                           (selectedInvoice && parseFloat(paymentForm.amount) > selectedInvoice.outstandingAmount)}
+                  disabled={
+                    !paymentForm.amount ||
+                    !paymentForm.paymentDate ||
+                    !paymentForm.paymentMethod ||
+                    !!(selectedInvoice && parseFloat(paymentForm.amount) > selectedInvoice.outstandingAmount)
+                  }
                   className="bg-green-600 hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   <CheckCircle className="h-4 w-4" />

@@ -55,6 +55,14 @@ interface LeaveStats {
   avgDaysPerEmployee: number
 }
 
+function paginationTotal(pagination: unknown): number | undefined {
+  if (pagination && typeof pagination === 'object' && 'total' in pagination) {
+    const t = (pagination as { total: unknown }).total
+    return typeof t === 'number' ? t : undefined
+  }
+  return undefined
+}
+
 export default function HRLeaveDashboard() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
@@ -88,50 +96,53 @@ export default function HRLeaveDashboard() {
       const pendingResponse = await apiClient.get('/api/hr/leaves', {
         params: { status: 'Pending', limit: 100, page: 1 }
       })
-      const pendingResult = { success: true, data: pendingResponse.data }
+      const pendingResult = { success: true, data: pendingResponse.data } as import('@/lib/api-utils').ApiResponse
       const pendingLeaves = pendingResult.success && Array.isArray(pendingResult.data) ? pendingResult.data : []
-      const pendingCount = pendingResult.success && pendingResult.pagination?.total 
-        ? pendingResult.pagination.total 
-        : pendingLeaves.length
+      const pendingPagTotal = paginationTotal(pendingResult.pagination)
+      const pendingCount =
+        pendingResult.success && pendingPagTotal != null ? pendingPagTotal : pendingLeaves.length
       
       // For today's approved/rejected - use date filters with smaller limit (today's data is small)
       const approvedTodayResponse = await apiClient.get('/api/hr/leaves', {
         params: { status: 'Approved', dateFrom: todayStr, dateTo: todayStr, limit: 50, page: 1 }
       })
-      const approvedTodayResult = { success: true, data: approvedTodayResponse.data }
+      const approvedTodayResult = { success: true, data: approvedTodayResponse.data } as import('@/lib/api-utils').ApiResponse
       const approvedTodayLeaves = approvedTodayResult.success && Array.isArray(approvedTodayResult.data) ? approvedTodayResult.data : []
-      const approvedTodayCount = approvedTodayResult.success && approvedTodayResult.pagination?.total
-        ? approvedTodayResult.pagination.total
-        : approvedTodayLeaves.length
+      const approvedTodayPagTotal = paginationTotal(approvedTodayResult.pagination)
+      const approvedTodayCount =
+        approvedTodayResult.success && approvedTodayPagTotal != null
+          ? approvedTodayPagTotal
+          : approvedTodayLeaves.length
       
       const rejectedTodayResponse = await apiClient.get('/api/hr/leaves', {
         params: { status: 'Rejected', dateFrom: todayStr, dateTo: todayStr, limit: 50, page: 1 }
       })
-      const rejectedTodayResult = { success: true, data: rejectedTodayResponse.data }
+      const rejectedTodayResult = { success: true, data: rejectedTodayResponse.data } as import('@/lib/api-utils').ApiResponse
       const rejectedTodayLeaves = rejectedTodayResult.success && Array.isArray(rejectedTodayResult.data) ? rejectedTodayResult.data : []
-      const rejectedTodayCount = rejectedTodayResult.success && rejectedTodayResult.pagination?.total
-        ? rejectedTodayResult.pagination.total
-        : rejectedTodayLeaves.length
+      const rejectedTodayPagTotal = paginationTotal(rejectedTodayResult.pagination)
+      const rejectedTodayCount =
+        rejectedTodayResult.success && rejectedTodayPagTotal != null
+          ? rejectedTodayPagTotal
+          : rejectedTodayLeaves.length
       
       // For this month - use date filter with moderate limit (monthly data can be larger)
       const thisMonthResponse = await apiClient.get('/api/hr/leaves', {
         params: { dateFrom: firstDayOfMonth, dateTo: todayStr, limit: 200, page: 1 }
       })
-      const thisMonthResult = { success: true, data: thisMonthResponse.data }
+      const thisMonthResult = { success: true, data: thisMonthResponse.data } as import('@/lib/api-utils').ApiResponse
       const thisMonthLeaves = thisMonthResult.success && Array.isArray(thisMonthResult.data) ? thisMonthResult.data : []
-      const thisMonthCount = thisMonthResult.success && thisMonthResult.pagination?.total
-        ? thisMonthResult.pagination.total
-        : thisMonthLeaves.length
+      const thisMonthPagTotal = paginationTotal(thisMonthResult.pagination)
+      const thisMonthCount =
+        thisMonthResult.success && thisMonthPagTotal != null ? thisMonthPagTotal : thisMonthLeaves.length
       
       // OPTIMIZED: For total count, use pagination metadata instead of fetching all data
       // Only fetch first page to get total count from pagination
       const allLeavesResponse = await apiClient.get('/api/hr/leaves', {
         params: { limit: 1, page: 1 }
       })
-      const allLeavesResult = { success: true, data: allLeavesResponse.data }
-      const totalCount = allLeavesResult.success && allLeavesResult.pagination?.total
-        ? allLeavesResult.pagination.total
-        : 0
+      const allLeavesResult = { success: true, data: allLeavesResponse.data } as import('@/lib/api-utils').ApiResponse
+      const allLeavesPagTotal = paginationTotal(allLeavesResult.pagination)
+      const totalCount = allLeavesResult.success && allLeavesPagTotal != null ? allLeavesPagTotal : 0
       
       // OPTIMIZED: For currently on leave, fetch only approved leaves with date range filter
       // Use date range: from 30 days ago to 30 days ahead (covers most active leaves)
@@ -149,7 +160,7 @@ export default function HRLeaveDashboard() {
           page: 1
         }
       })
-      const onLeaveResult = { success: true, data: onLeaveResponse.data }
+      const onLeaveResult = { success: true, data: onLeaveResponse.data } as import('@/lib/api-utils').ApiResponse
       const onLeaveData = onLeaveResult.success && Array.isArray(onLeaveResult.data) ? onLeaveResult.data : []
       const currentlyOnLeave = onLeaveData.filter((leave: any) => {
         if (!leave.startDate || !leave.endDate) return false
@@ -159,20 +170,21 @@ export default function HRLeaveDashboard() {
       })
       
       // Calculate urgent approvals (pending for more than 1 day)
-      const urgent = pendingLeaves
-        .map((leave: any) => {
+      const urgent: UrgentApproval[] = pendingLeaves
+        .map((leave: any): UrgentApproval | null => {
           const appliedDate = leave.submittedAt || leave.appliedDate || leave.createdAt
           if (!appliedDate) return null
           const applied = new Date(appliedDate)
           const daysPending = Math.floor((today.getTime() - applied.getTime()) / (1000 * 60 * 60 * 24))
           return {
-            id: leave.id || leave._id || '',
+            id: String(leave.id || leave._id || ''),
             employee: leave.employeeName || leave.employee?.name || leave.employeeId || 'Unknown',
             employeeName: leave.employeeName || leave.employee?.name,
             leaveType: leave.leaveType || leave.type || 'Unknown',
-            dates: leave.startDate && leave.endDate 
-              ? `${new Date(leave.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })} - ${new Date(leave.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
-              : 'N/A',
+            dates:
+              leave.startDate && leave.endDate
+                ? `${new Date(leave.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })} - ${new Date(leave.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+                : 'N/A',
             days: leave.totalDays || leave.days || 0,
             totalDays: leave.totalDays || leave.days,
             appliedDate: new Date(appliedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
@@ -182,8 +194,8 @@ export default function HRLeaveDashboard() {
             endDate: leave.endDate
           }
         })
-        .filter((item: any): item is UrgentApproval => item !== null && item.daysPending > 1)
-        .sort((a: UrgentApproval, b: UrgentApproval) => b.daysPending - a.daysPending)
+        .filter((item): item is UrgentApproval => item !== null && item.daysPending > 1)
+        .sort((a, b) => b.daysPending - a.daysPending)
         .slice(0, 10) // Top 10 most urgent
       
       // OPTIMIZED: Calculate average days per employee from this month's data only

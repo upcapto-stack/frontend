@@ -220,7 +220,7 @@ export default function LeaveReportsPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.employeeName ?? row.employee_id ?? (row.department != null ? toDeptValue(row.department) : null) ?? '–')}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.leaveType ?? row.leave_type ?? '–')}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.startDate ?? row.from_date ?? '')} – {String(row.endDate ?? row.to_date ?? '')}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{row.days ?? '–'}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.days ?? '–')}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">{String(row.status ?? '–')}</td>
                       </tr>
                     ))

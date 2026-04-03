@@ -106,9 +106,9 @@ const SIDEBAR_SOURCE: NavItem[] = [
       { name: 'Task Board', href: '/tasks/board', icon: Activity, minTier: 'employee' },
       { name: 'My Workday', href: '/my-workday', icon: Briefcase, minTier: 'employee' },
       { name: 'Performance Reviews', href: '/tasks/reviews', icon: FileText, minTier: 'employee' },
-      { name: 'Review Queue', href: '/tasks/review-queue', icon: ClipboardCheck, minTier: 'manager' },
+      { name: 'Review Queue', href: '/tasks/review-queue', icon: ClipboardCheck, minTier: 'employee' },
       { name: 'Task Approvals', href: '/tasks/approvals', icon: CheckCircle, minTier: 'manager' },
-      { name: 'SLA Alerts', href: '/sla/alerts', icon: AlertTriangle, minTier: 'manager' },
+      { name: 'SLA Alerts', href: '/sla/alerts', icon: AlertTriangle, minTier: 'employee' },
       { name: 'Performance Analytics', href: '/tasks/analytics', icon: BarChart3, minTier: 'manager' },
       { name: 'Unified Workforce', href: '/workforce/workday', icon: Activity, minTier: 'manager' },
       { name: 'SLA Configuration', href: '/sla/config', icon: Settings, minTier: 'hr' },
@@ -311,10 +311,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const navTier = hydrated ? getNavTier(user?.role ?? null) : 'employee'
   // Render a deterministic placeholder nav until hydration completes.
-  const navigationItems = useMemo(
-    () => (hydrated ? filterNavForTier(SIDEBAR_SOURCE, navTier) : []),
-    [hydrated, navTier]
-  )
+  const navigationItems = useMemo((): NavItem[] => {
+    return hydrated ? filterNavForTier(SIDEBAR_SOURCE, navTier) : []
+  }, [hydrated, navTier])
 
   const toggleSection = (sectionName: string) => {
     setExpandedSections(prev =>
@@ -373,14 +372,14 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 </>
               )}
               {navigationItems.map((item) => {
-                if (item.children) {
+                if ('children' in item) {
                   const isExpanded = expandedSections.includes(item.name.toLowerCase().replace(' ', '-'))
                   return (
                     <div key={item.name}>
                       <button
                         onClick={() => toggleSection(item.name.toLowerCase().replace(' ', '-'))}
                         className={`flex items-center justify-between w-full px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                          isExpanded || item.children?.some(child => isActive(child.href))
+                          isExpanded || item.children.some((child) => isActive(child.href))
                             ? 'bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-white'
                             : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                         }`}
@@ -402,7 +401,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                       </button>
                       {isExpanded && (
                         <div className="ml-6 mt-1 space-y-0.5 border-l-2 border-gray-200 dark:border-gray-700 pl-3">
-                          {item.children.map((child) => (
+                          {item.children.map((child: NavChild) => (
                             <Link
                               key={child.href}
                               href={child.href}

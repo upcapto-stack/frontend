@@ -41,7 +41,7 @@ export default function ThemeCustomizerPage() {
     'Lato'
   ]
 
-  const applyPreset = (preset: { name: string; colors: Record<string, string> }) => {
+  const applyPreset = (preset: (typeof colorPresets)[number]) => {
     setTheme({
       ...theme,
       primaryColor: preset.primary,

@@ -53,7 +53,7 @@ export default function MyStatutoryDocumentsPage() {
     try {
       setLoading(true)
       const response = await apiClient.get('/api/hr/statutory/my-documents')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const docsData = Array.isArray(result.data) ? result.data : []
@@ -95,7 +95,7 @@ export default function MyStatutoryDocumentsPage() {
       }
     } catch (error) {
       console.error('Error fetching documents:', error)
-            setRecentActivity([])
+      setDocuments([])
     } finally {
       setLoading(false)
     }

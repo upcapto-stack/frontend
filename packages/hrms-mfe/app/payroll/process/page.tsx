@@ -649,26 +649,45 @@ export default function MonthlyPayrollProcessingPage() {
                             Performance Distribution:
                           </p>
                           <div className="space-y-1 text-sm">
-                            <div className="flex items-center gap-2">
-                              <span className="text-green-600">🟢</span>
-                              <span>Excellent: {step.details.distribution.excellent.count} ({step.details.distribution.excellent.percentage}%)</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-yellow-600">🟡</span>
-                              <span>Good: {step.details.distribution.good.count} ({step.details.distribution.good.percentage}%)</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-yellow-600">🟡</span>
-                              <span>Average: {step.details.distribution.average.count} ({step.details.distribution.average.percentage}%)</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-red-600">🔴</span>
-                              <span>Below Average: {step.details.distribution.belowAverage.count} ({step.details.distribution.belowAverage.percentage}%)</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-red-600">🔴</span>
-                              <span>Poor: {step.details.distribution.poor.count} ({step.details.distribution.poor.percentage}%)</span>
-                            </div>
+                            {(() => {
+                              const dist = step.details?.distribution
+                              if (!dist) return null
+                              return (
+                                <>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-green-600">🟢</span>
+                                    <span>
+                                      Excellent: {dist.excellent?.count ?? 0} ({dist.excellent?.percentage ?? 0}%)
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-yellow-600">🟡</span>
+                                    <span>
+                                      Good: {dist.good?.count ?? 0} ({dist.good?.percentage ?? 0}%)
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-yellow-600">🟡</span>
+                                    <span>
+                                      Average: {dist.average?.count ?? 0} ({dist.average?.percentage ?? 0}%)
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-red-600">🔴</span>
+                                    <span>
+                                      Below Average: {dist.belowAverage?.count ?? 0} (
+                                      {dist.belowAverage?.percentage ?? 0}%)
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-red-600">🔴</span>
+                                    <span>
+                                      Poor: {dist.poor?.count ?? 0} ({dist.poor?.percentage ?? 0}%)
+                                    </span>
+                                  </div>
+                                </>
+                              )
+                            })()}
                           </div>
                         </div>
                       </div>

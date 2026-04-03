@@ -10,7 +10,7 @@ import { Package, MapPin, Calendar, Users, Edit, ArrowLeft, User, Info, Edit as 
 export default function WarehouseDetailPage() {
   const router = useRouter()
   const params = useParams()
-  const id = params.id as string
+  const id = params?.id != null ? String(params.id) : ''
 
   const handleEdit = () => {
     router.push(`/inventory/warehouse/${id}/edit`)

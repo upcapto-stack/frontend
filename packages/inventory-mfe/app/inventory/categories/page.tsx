@@ -228,7 +228,7 @@ export default function CategoriesManagement() {
     setShowAddForm(true)
   }
 
-  const getChildCategories = (parentId: string) => {
+  const getChildCategories = (parentId: string | null) => {
     return categories.filter(cat => cat.parentId === parentId)
   }
 

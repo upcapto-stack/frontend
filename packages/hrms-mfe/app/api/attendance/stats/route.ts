@@ -21,23 +21,33 @@ export async function GET(request: NextRequest) {
     const employeeId = searchParams.get('employeeId')
     const days = searchParams.get('days')
 
-    // Get tenantId from headers or token (required for tenant-scoped stats)
+    // Tenant-scoped stats: must match GET /api/attendance — resolve tenant from header, then JWT (cookie OR Bearer).
+    // If tenant is missing, many backends return org-wide counts (e.g. all tenants → 172) instead of Lenstrack (51).
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
     const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    if (!tenantId && tokenFromCookie) {
+    const authFromHeader = request.headers.get('authorization')
+    const bearerToken =
+      tokenFromCookie || (authFromHeader?.startsWith('Bearer ') ? authFromHeader.slice(7) : null)
+
+    if (!tenantId && bearerToken) {
       try {
-        const parts = tokenFromCookie.split('.')
+        const parts = bearerToken.split('.')
         if (parts.length === 3) {
           const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
           const p = JSON.parse(raw)
           tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
         }
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     }
 
     // Build query params for backend (include tenantId so backend returns only this tenant's data)
     const queryParams = new URLSearchParams()
-    if (tenantId) queryParams.set('tenantId', tenantId)
+    if (tenantId) {
+      queryParams.set('tenantId', tenantId)
+      queryParams.set('tenant_id', tenantId)
+    }
     if (dateFrom) queryParams.set('dateFrom', dateFrom)
     if (dateTo) queryParams.set('dateTo', dateTo)
     if (department) queryParams.set('department', department)
@@ -55,8 +65,7 @@ export async function GET(request: NextRequest) {
       let response: Response | null = null
       let lastError: Error | null = null
 
-      const authFromHeader = request.headers.get('authorization')
-      const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
+      const authHeader = authFromHeader || (bearerToken ? `Bearer ${bearerToken}` : '')
 
       for (const backendUrl of possibleEndpoints) {
         try {

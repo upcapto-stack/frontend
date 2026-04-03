@@ -24,7 +24,7 @@ interface ExpenseLayoutProps {
 }
 
 const ExpenseLayout: React.FC<ExpenseLayoutProps> = ({ children }) => {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
 
   const navigationItems = [
     {

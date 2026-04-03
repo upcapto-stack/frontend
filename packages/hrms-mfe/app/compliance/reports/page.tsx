@@ -131,7 +131,7 @@ export default function ComplianceReportsPage() {
       try {
         setIsLoading(true)
         const statsResponse = await apiClient.get('/api/compliance/stats')
-        const statsResult = { success: true, data: statsResponse.data }
+        const statsResult = { success: true, data: statsResponse.data } as import('@/lib/api-utils').ApiResponse
         if (statsResult.success && statsResult.data) {
           setReportData(prev => ({ ...prev, ...statsResult.data }))
         }
@@ -183,7 +183,7 @@ export default function ComplianceReportsPage() {
       const response = await apiClient.get('/api/compliance/assignments', {
         params: Object.fromEntries(queryParams)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success) {
         alert(`Report generated successfully! Found ${Array.isArray(result.data) ? result.data.length : 0} records.`)
       } else {
@@ -273,7 +273,7 @@ export default function ComplianceReportsPage() {
                 onClick={async () => {
                   setIsLoading(true)
                   const statsResponse = await apiClient.get('/api/compliance/stats')
-                  const statsResult = { success: true, data: statsResponse.data }
+                  const statsResult = { success: true, data: statsResponse.data } as import('@/lib/api-utils').ApiResponse
                   if (statsResult.success && statsResult.data) {
                     setReportData(prev => ({ ...prev, ...statsResult.data }))
                   }

@@ -260,7 +260,7 @@ export default function DeductionManagementPage() {
       setLoading(true)
       const { apiClient } = await import('@etelios/shared/lib/api-client')
       const response = await apiClient.get('/api/payroll/salary/deductions')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success && result.data) {
         setDeductions(Array.isArray(result.data) ? result.data : [])
@@ -284,7 +284,7 @@ export default function DeductionManagementPage() {
       const response = await apiClient.get('/api/hr/stores', {
         params: { limit: 100 }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const storesData = Array.isArray(result.data) ? result.data : (result.data as any)?.data ?? []
@@ -309,7 +309,7 @@ export default function DeductionManagementPage() {
       const response = await apiClient.get('/api/hr/employees', {
         params: { store: storeId, limit: 100 }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success && result.data) {
         const employeesList = Array.isArray(result.data) ? result.data : []
@@ -353,7 +353,7 @@ export default function DeductionManagementPage() {
         category: formData.category,
         effectiveDate: formData.effectiveDate
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Deduction added successfully!' })
@@ -395,7 +395,7 @@ export default function DeductionManagementPage() {
       const response = await apiClient.delete('/api/payroll/salary/deductions', {
         params: { id }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Deduction deleted successfully!' })

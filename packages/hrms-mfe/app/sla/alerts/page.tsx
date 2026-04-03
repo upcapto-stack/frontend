@@ -2,7 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, useMemo, useCallback, Suspense } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,32 +20,44 @@ import {
   Filter,
   Search,
   Bell,
-  TrendingUp,
   MessageSquare,
   ArrowLeft,
   Settings
 } from 'lucide-react'
-// Import auth helpers (replaces localStorage reads)
-import { getUserRole } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId, getCurrentEmployeeIdStrict, getUserRole } from '@/lib/auth-helpers'
+import { jtsClient } from '@/lib/api/jts-client'
+import {
+  mapSlaAlertList,
+  formatSlaExecutiveSummaryRows,
+  type SlaAlertRow,
+} from '@/lib/jts-sla-alerts-map'
+import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 
 function SLAAlertsContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const [navTier, setNavTier] = useState<NavTier>('employee')
   const [searchTerm, setSearchTerm] = useState('')
   const [filterSeverity, setFilterSeverity] = useState('all')
+  const [filterSlaType, setFilterSlaType] = useState('all')
+  const [filterEmployee, setFilterEmployee] = useState('all')
+  const [filterStatus, setFilterStatus] = useState('all')
+  const [selectedAlerts, setSelectedAlerts] = useState<string[]>([])
   const [showFilter, setShowFilter] = useState(false)
   const [showDetailsModal, setShowDetailsModal] = useState<string | null>(null)
   const [showActionModal, setShowActionModal] = useState<string | null>(null)
   const [actionNote, setActionNote] = useState('')
-
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const [slaAlerts, setSlaAlerts] = useState<SlaAlertRow[]>([])
+  const [loadingAlerts, setLoadingAlerts] = useState(false)
+  const [execSummary, setExecSummary] = useState<unknown | null>(null)
+  const [acknowledgingLogId, setAcknowledgingLogId] = useState<string | null>(null)
 
   useEffect(() => {
-    const role = getUserRole()
-    setUserRole(role)
+    setNavTier(getNavTier(getUserRole()))
   }, [])
+
+  const isEmployee = viewParam === 'employee' || navTier === 'employee'
+  const isCompanyOversight = navTier === 'admin' || navTier === 'hr' || navTier === 'manager'
 
   const handleFilter = () => {
     setShowFilter(true)
@@ -72,56 +85,59 @@ function SLAAlertsContent() {
     setShowActionModal(null)
   }
 
-  const slaAlerts = [
-    {
-      id: '1',
-      taskTitle: 'Update inventory system',
-      employeeName: 'John Doe',
-      slaType: 'Task Completion',
-      severity: 'CRITICAL',
-      timeRemaining: '15 minutes',
-      breachTime: '2024-01-17T15:30:00',
-      status: 'ACTIVE',
-      assignedBy: 'Manager',
-      priority: 'HIGH'
-    },
-    {
-      id: '2',
-      taskTitle: 'Customer follow-up',
-      employeeName: 'Jane Smith',
-      slaType: 'Response Time',
-      severity: 'WARNING',
-      timeRemaining: '2 hours',
-      breachTime: '2024-01-17T18:00:00',
-      status: 'ACTIVE',
-      assignedBy: 'Manager',
-      priority: 'MEDIUM'
-    },
-    {
-      id: '3',
-      taskTitle: 'Monthly report',
-      employeeName: 'Bob Wilson',
-      slaType: 'Task Completion',
-      severity: 'BREACHED',
-      timeRemaining: 'Overdue by 1 hour',
-      breachTime: '2024-01-17T14:00:00',
-      status: 'BREACHED',
-      assignedBy: 'Manager',
-      priority: 'HIGH'
-    },
-    {
-      id: '4',
-      taskTitle: 'System backup',
-      employeeName: 'Alice M.',
-      slaType: 'Task Completion',
-      severity: 'INFO',
-      timeRemaining: '5 hours',
-      breachTime: '2024-01-17T20:00:00',
-      status: 'ACTIVE',
-      assignedBy: 'Self',
-      priority: 'LOW'
+  const loadAlerts = useCallback(async () => {
+    setLoadingAlerts(true)
+    try {
+      const dataPromise = (async () => {
+        if (isEmployee) {
+          const me = getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()
+          return me
+            ? await jtsClient.getSLAAlerts({ employeeId: me, limit: 50 })
+            : await jtsClient.getSLAAlerts({ limit: 50 })
+        }
+        if (isCompanyOversight) {
+          let d = await jtsClient.getSLAAlerts({ scope: 'tenant', limit: 50 })
+          if (!d.length) d = await jtsClient.getSLAAlerts({ limit: 50 })
+          return d
+        }
+        return jtsClient.getSLAAlerts({ limit: 50 })
+      })()
+
+      const [exec, data] = await Promise.all([
+        isCompanyOversight ? jtsClient.getSlaExecutiveSummary().catch(() => null) : Promise.resolve(null),
+        dataPromise,
+      ])
+
+      if (isCompanyOversight) setExecSummary(exec)
+      else setExecSummary(null)
+
+      const list = Array.isArray(data) ? data : []
+      setSlaAlerts(mapSlaAlertList(list as unknown[]))
+    } catch (e) {
+      console.error('Failed to load SLA alerts:', e)
+      setSlaAlerts([])
+      setExecSummary(null)
+    } finally {
+      setLoadingAlerts(false)
     }
-  ]
+  }, [isEmployee, isCompanyOversight])
+
+  useEffect(() => {
+    void loadAlerts()
+  }, [loadAlerts])
+
+  const handleAcknowledgeBreach = async (logId: string) => {
+    setAcknowledgingLogId(logId)
+    try {
+      await jtsClient.acknowledgeSlaBreachEvent(logId)
+      await loadAlerts()
+    } catch (e) {
+      console.error(e)
+      alert(e instanceof Error ? e.message : 'Could not acknowledge breach event')
+    } finally {
+      setAcknowledgingLogId(null)
+    }
+  }
 
   const selectedAlert = slaAlerts.find(a => a.id === showDetailsModal || a.id === showActionModal)
 
@@ -151,11 +167,52 @@ function SLAAlertsContent() {
     }
   }
 
+  const filteredAlerts = useMemo(() => {
+    const q = searchTerm.toLowerCase()
+    return slaAlerts.filter((alert) => {
+      const matchesSearch =
+        searchTerm === '' ||
+        alert.taskTitle.toLowerCase().includes(q) ||
+        alert.employeeName.toLowerCase().includes(q) ||
+        (alert.taskCode && alert.taskCode.toLowerCase().includes(q)) ||
+        (alert.teamLabel && alert.teamLabel.toLowerCase().includes(q))
+
+      const matchesSeverity = filterSeverity === 'all' || alert.severity === filterSeverity
+      const matchesSlaType = filterSlaType === 'all' || alert.slaType === filterSlaType
+      const matchesStatus = filterStatus === 'all' || alert.status === filterStatus
+
+      return matchesSearch && matchesSeverity && matchesSlaType && matchesStatus
+    })
+  }, [slaAlerts, searchTerm, filterSeverity, filterSlaType, filterStatus])
+
+  const handleSelectAlert = (alertId: string) => {
+    setSelectedAlerts((prev) =>
+      prev.includes(alertId) ? prev.filter((id) => id !== alertId) : [...prev, alertId]
+    )
+  }
+
+  const handleSelectAll = () => {
+    if (selectedAlerts.length === filteredAlerts.length) {
+      setSelectedAlerts([])
+    } else {
+      setSelectedAlerts(filteredAlerts.map((a) => a.id))
+    }
+  }
+
+  const handleBulkAction = (action: string) => {
+    if (selectedAlerts.length === 0) {
+      alert('Please select at least one alert')
+      return
+    }
+    alert(`${action} action applied to ${selectedAlerts.length} alert(s)`)
+    setSelectedAlerts([])
+  }
+
   const stats = {
-    critical: slaAlerts.filter(a => a.severity === 'CRITICAL').length,
-    warning: slaAlerts.filter(a => a.severity === 'WARNING').length,
-    breached: slaAlerts.filter(a => a.severity === 'BREACHED').length,
-    total: slaAlerts.length
+    critical: filteredAlerts.filter((a) => a.severity === 'CRITICAL').length,
+    warning: filteredAlerts.filter((a) => a.severity === 'WARNING').length,
+    breached: filteredAlerts.filter((a) => a.severity === 'BREACHED').length,
+    total: filteredAlerts.length,
   }
 
   // Employee View - No AppLayout
@@ -170,7 +227,7 @@ function SLAAlertsContent() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  onClick={() => handleBackToShell('hrms_referrer')}
+                  onClick={() => handleBackToShell()}
                   className="flex items-center space-x-2"
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -180,8 +237,8 @@ function SLAAlertsContent() {
                   <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
                     My SLA Alerts
                   </h1>
-                  <p className="text-gray-600 dark:text-gray-400">
-                    View SLA alerts for your tasks
+                  <p className="text-sm text-muted-foreground">
+                    Tasks approaching or past their due time.
                   </p>
                 </div>
               </div>
@@ -268,8 +325,13 @@ function SLAAlertsContent() {
         </div>
 
         {/* Alerts List */}
+        {loadingAlerts && (
+          <Card>
+            <CardContent className="p-8 text-center text-gray-600 dark:text-gray-400">Loading SLA alerts...</CardContent>
+          </Card>
+        )}
         <div className="space-y-4">
-          {slaAlerts.map((alert) => (
+          {filteredAlerts.map((alert) => (
             <Card 
               key={alert.id} 
               className={`hover:shadow-md transition-shadow ${
@@ -302,6 +364,16 @@ function SLAAlertsContent() {
                         <div>
                           <span className="font-medium">Employee:</span> {alert.employeeName}
                         </div>
+                        {alert.teamLabel && (
+                          <div>
+                            <span className="font-medium">Team:</span> {alert.teamLabel}
+                          </div>
+                        )}
+                        {alert.taskCode && (
+                          <div>
+                            <span className="font-medium">Task code:</span> {alert.taskCode}
+                          </div>
+                        )}
                         <div>
                           <span className="font-medium">Time Remaining:</span>{' '}
                           <span className={alert.severity === 'BREACHED' ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
@@ -315,10 +387,23 @@ function SLAAlertsContent() {
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
+                    <Button size="sm" variant="outline" asChild>
+                      <Link href={`/tasks/${encodeURIComponent(alert.taskId)}`}>Open task</Link>
+                    </Button>
                     <Button size="sm" variant="outline" onClick={() => handleViewDetails(alert.id)}>
                       View Details
                     </Button>
-                    {alert.severity === 'CRITICAL' && (
+                    {alert.breachLogId && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={acknowledgingLogId === alert.breachLogId}
+                        onClick={() => void handleAcknowledgeBreach(alert.breachLogId!)}
+                      >
+                        {acknowledgingLogId === alert.breachLogId ? 'Acknowledging…' : 'Acknowledge breach'}
+                      </Button>
+                    )}
+                    {(alert.severity === 'CRITICAL' || alert.severity === 'BREACHED') && (
                       <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white" onClick={() => handleTakeAction(alert.id)}>
                         Take Action
                       </Button>
@@ -330,7 +415,7 @@ function SLAAlertsContent() {
           ))}
         </div>
 
-        {slaAlerts.length === 0 && (
+        {filteredAlerts.length === 0 && (
           <Card>
             <CardContent className="p-12 text-center">
               <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-4" />
@@ -423,12 +508,38 @@ function SLAAlertsContent() {
                   <Label>Priority</Label>
                   <p className="text-gray-900 dark:text-white">{selectedAlert.priority}</p>
                 </div>
+                {selectedAlert.taskCode && (
+                  <div>
+                    <Label>Task code</Label>
+                    <p className="text-gray-900 dark:text-white">{selectedAlert.taskCode}</p>
+                  </div>
+                )}
+                {selectedAlert.teamLabel && (
+                  <div>
+                    <Label>Team</Label>
+                    <p className="text-gray-900 dark:text-white">{selectedAlert.teamLabel}</p>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" asChild>
+                  <Link href={`/tasks/${encodeURIComponent(selectedAlert.taskId)}`}>Open task</Link>
+                </Button>
+                {selectedAlert.breachLogId && (
+                  <Button
+                    variant="secondary"
+                    disabled={acknowledgingLogId === selectedAlert.breachLogId}
+                    onClick={() => void handleAcknowledgeBreach(selectedAlert.breachLogId!)}
+                  >
+                    {acknowledgingLogId === selectedAlert.breachLogId ? 'Acknowledging…' : 'Acknowledge breach'}
+                  </Button>
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button variant="outline" onClick={() => setShowDetailsModal(null)}>
                   Close
                 </Button>
-                {selectedAlert.severity === 'CRITICAL' && (
+                {(selectedAlert.severity === 'CRITICAL' || selectedAlert.severity === 'BREACHED') && (
                   <Button
                     onClick={() => {
                       setShowDetailsModal(null)
@@ -503,50 +614,6 @@ function SLAAlertsContent() {
     )
   }
 
-  // Admin/Manager View - With AppLayout
-  const [filterSlaType, setFilterSlaType] = useState('all')
-  const [filterEmployee, setFilterEmployee] = useState('all')
-  const [filterStatus, setFilterStatus] = useState('all')
-  const [selectedAlerts, setSelectedAlerts] = useState<string[]>([])
-
-  // Filter alerts based on search and filters
-  const filteredAlerts = slaAlerts.filter(alert => {
-    const matchesSearch = searchTerm === '' || 
-      alert.taskTitle.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      alert.employeeName.toLowerCase().includes(searchTerm.toLowerCase())
-    
-    const matchesSeverity = filterSeverity === 'all' || alert.severity === filterSeverity
-    const matchesSlaType = filterSlaType === 'all' || alert.slaType === filterSlaType
-    const matchesStatus = filterStatus === 'all' || alert.status === filterStatus
-    
-    return matchesSearch && matchesSeverity && matchesSlaType && matchesStatus
-  })
-
-  const handleSelectAlert = (alertId: string) => {
-    setSelectedAlerts(prev => 
-      prev.includes(alertId) 
-        ? prev.filter(id => id !== alertId)
-        : [...prev, alertId]
-    )
-  }
-
-  const handleSelectAll = () => {
-    if (selectedAlerts.length === filteredAlerts.length) {
-      setSelectedAlerts([])
-    } else {
-      setSelectedAlerts(filteredAlerts.map(a => a.id))
-    }
-  }
-
-  const handleBulkAction = (action: string) => {
-    if (selectedAlerts.length === 0) {
-      alert('Please select at least one alert')
-      return
-    }
-    alert(`${action} action applied to ${selectedAlerts.length} alert(s)`)
-    setSelectedAlerts([])
-  }
-
   return (
     <AppLayout>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -555,11 +622,9 @@ function SLAAlertsContent() {
           <div className="mb-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                  SLA Alerts Management
-                </h1>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Monitor and manage SLA alerts across the organization
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">SLA alerts</h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Near-due and overdue tasks.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -574,6 +639,22 @@ function SLAAlertsContent() {
               </div>
             </div>
           </div>
+
+          {isCompanyOversight && formatSlaExecutiveSummaryRows(execSummary).length > 0 && (
+            <Card className="mb-6 border-border">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Executive summary</CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                {formatSlaExecutiveSummaryRows(execSummary).map((row) => (
+                  <div key={row.label} className="rounded border border-border p-3">
+                    <p className="text-muted-foreground">{row.label}</p>
+                    <p className="font-semibold text-foreground">{row.value}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Search and Quick Filters */}
           <div className="mb-6 flex flex-col sm:flex-row gap-3">
@@ -712,6 +793,11 @@ function SLAAlertsContent() {
           )}
 
           {/* Alerts List */}
+          {loadingAlerts && (
+            <Card>
+              <CardContent className="p-8 text-center text-gray-600 dark:text-gray-400">Loading SLA alerts...</CardContent>
+            </Card>
+          )}
           <div className="space-y-4">
             {filteredAlerts.map((alert) => (
               <Card 
@@ -755,6 +841,16 @@ function SLAAlertsContent() {
                           <div>
                             <span className="font-medium">Employee:</span> {alert.employeeName}
                           </div>
+                          {alert.teamLabel && (
+                            <div>
+                              <span className="font-medium">Team:</span> {alert.teamLabel}
+                            </div>
+                          )}
+                          {alert.taskCode && (
+                            <div>
+                              <span className="font-medium">Task code:</span> {alert.taskCode}
+                            </div>
+                          )}
                           <div>
                             <span className="font-medium">Time Remaining:</span>{' '}
                             <span className={alert.severity === 'BREACHED' ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
@@ -774,9 +870,22 @@ function SLAAlertsContent() {
                       </div>
                     </div>
                     <div className="flex flex-col gap-2">
+                      <Button size="sm" variant="outline" asChild>
+                        <Link href={`/tasks/${encodeURIComponent(alert.taskId)}`}>Open task</Link>
+                      </Button>
                       <Button size="sm" variant="outline" onClick={() => handleViewDetails(alert.id)}>
                         View Details
                       </Button>
+                      {alert.breachLogId && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={acknowledgingLogId === alert.breachLogId}
+                          onClick={() => void handleAcknowledgeBreach(alert.breachLogId!)}
+                        >
+                          {acknowledgingLogId === alert.breachLogId ? 'Acknowledging…' : 'Acknowledge breach'}
+                        </Button>
+                      )}
                       {(alert.severity === 'CRITICAL' || alert.severity === 'BREACHED') && (
                         <Button 
                           size="sm" 
@@ -935,6 +1044,32 @@ function SLAAlertsContent() {
                       {new Date(selectedAlert.breachTime).toLocaleString()}
                     </p>
                   </div>
+                  {selectedAlert.taskCode && (
+                    <div>
+                      <Label>Task code</Label>
+                      <p className="text-gray-900 dark:text-white">{selectedAlert.taskCode}</p>
+                    </div>
+                  )}
+                  {selectedAlert.teamLabel && (
+                    <div>
+                      <Label>Team</Label>
+                      <p className="text-gray-900 dark:text-white">{selectedAlert.teamLabel}</p>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" asChild>
+                    <Link href={`/tasks/${encodeURIComponent(selectedAlert.taskId)}`}>Open task</Link>
+                  </Button>
+                  {selectedAlert.breachLogId && (
+                    <Button
+                      variant="secondary"
+                      disabled={acknowledgingLogId === selectedAlert.breachLogId}
+                      onClick={() => void handleAcknowledgeBreach(selectedAlert.breachLogId!)}
+                    >
+                      {acknowledgingLogId === selectedAlert.breachLogId ? 'Acknowledging…' : 'Acknowledge breach'}
+                    </Button>
+                  )}
                 </div>
                 <div className="flex justify-end gap-2 pt-4 border-t">
                   <Button variant="outline" onClick={() => setShowDetailsModal(null)}>

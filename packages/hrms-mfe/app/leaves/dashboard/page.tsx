@@ -91,9 +91,9 @@ export default function LeaveDashboard() {
   ])
 
   const [upcomingLeaves] = useState<UpcomingLeave[]>([
-    { id: '1', dates: '05-07 Jan (3 days)', type: 'Casual Leave', status: 'approved' },
-    { id: '2', dates: '12-12 Jan (1 day)', type: 'Sick Leave', status: 'pending' },
-    { id: '3', dates: '20-22 Jan (3 days)', type: 'Earned Leave', status: 'pending' }
+    { id: '1', dates: '05-07 Jan (3 days)', days: 3, type: 'Casual Leave', status: 'approved' },
+    { id: '2', dates: '12-12 Jan (1 day)', days: 1, type: 'Sick Leave', status: 'pending' },
+    { id: '3', dates: '20-22 Jan (3 days)', days: 3, type: 'Earned Leave', status: 'pending' }
   ])
 
   const [recentActivities] = useState<RecentActivity[]>([

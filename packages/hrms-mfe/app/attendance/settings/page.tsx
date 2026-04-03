@@ -44,12 +44,12 @@ export default function AttendanceSettingsPage() {
     try {
       setLoading(true)
       
-      const response = await apiUtils.post('/api/attendance/settings', {
+      const response = (await apiUtils.post('/api/attendance/settings', {
         workingHours,
         locationSettings,
         hrPermissions
-      })
-      const result = { success: true, data: response.data }
+      })) as { data: unknown }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       
       if (result.success) {
         alert('Settings saved successfully!')
@@ -69,8 +69,8 @@ export default function AttendanceSettingsPage() {
       try {
         setLoading(true)
         
-        const response = await apiUtils.put('/api/attendance/settings', { resetType: 'all' })
-        const result = { success: true, data: response.data }
+        const response = (await apiUtils.put('/api/attendance/settings', { resetType: 'all' })) as { data: unknown }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success) {
           alert('Settings reset to defaults!')

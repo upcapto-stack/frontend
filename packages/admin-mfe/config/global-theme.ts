@@ -1,4 +1,6 @@
 export const globalTheme = {
+  /** Routes that always use platform (Etelios) branding */
+  protectedPages: ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password'],
   colors: {
     primary: '#3b82f6',
     secondary: '#6b7280',

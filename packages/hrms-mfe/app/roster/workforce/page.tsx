@@ -62,7 +62,7 @@ export default function UnifiedWorkforcePage() {
       const employeesResponse = await apiClient.get('/api/hr/employees', {
         params: { limit: 200, page: 1 }
       })
-      const employeesResult = { success: true, data: employeesResponse.data }
+      const employeesResult = { success: true, data: employeesResponse.data } as import('@/lib/api-utils').ApiResponse
       if (!employeesResult.success) {
         throw new Error('Failed to fetch employees')
       }
@@ -73,14 +73,14 @@ export default function UnifiedWorkforcePage() {
         const storesResponse = await apiClient.get('/api/hr/stores', {
           params: { limit: 200, page: 1 }
         })
-        storesResult = { success: true, data: storesResponse.data }
+        storesResult = { success: true, data: storesResponse.data } as import('@/lib/api-utils').ApiResponse
       } catch (error) {
         // Try branches endpoint
         try {
           const branchesResponse = await apiClient.get('/api/branches', {
             params: { limit: 200, page: 1 }
           })
-          storesResult = { success: true, data: branchesResponse.data }
+          storesResult = { success: true, data: branchesResponse.data } as import('@/lib/api-utils').ApiResponse
         } catch (err) {
           throw new Error('Failed to fetch stores/branches')
         }
@@ -93,7 +93,7 @@ export default function UnifiedWorkforcePage() {
         const rosterResponse = await apiClient.get('/api/roster', {
           params: { startDate: today, endDate: today }
         })
-        rosterResult = { success: true, data: rosterResponse.data }
+        rosterResult = { success: true, data: rosterResponse.data } as import('@/lib/api-utils').ApiResponse
       } catch (error) {
         console.warn('Failed to fetch roster entries:', error)
       }
@@ -237,7 +237,7 @@ export default function UnifiedWorkforcePage() {
       const rosterResponse = await apiClient.get('/api/roster', {
         params: { employeeId, startDate: today, endDate: today }
       })
-      const rosterResult = { success: true, data: rosterResponse.data }
+      const rosterResult = { success: true, data: rosterResponse.data } as import('@/lib/api-utils').ApiResponse
 
       // Handle both array and object responses
       const rosterEntries = Array.isArray(rosterResult.data)
@@ -322,7 +322,7 @@ export default function UnifiedWorkforcePage() {
       const rosterResponse = await apiClient.get('/api/roster', {
         params: { employeeId, startDate: today, endDate: today }
       })
-      const rosterResult = { success: true, data: rosterResponse.data }
+      const rosterResult = { success: true, data: rosterResponse.data } as import('@/lib/api-utils').ApiResponse
 
       // Handle both array and object responses
       const rosterEntries = Array.isArray(rosterResult.data)

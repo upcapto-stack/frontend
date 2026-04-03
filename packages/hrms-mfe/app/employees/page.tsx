@@ -110,7 +110,8 @@ export default function EmployeeManagementPage() {
               email: 'loading@example.com',
               name: 'Loading...',
               role: 'employee',
-              permissions: []
+              permissions: [] as string[],
+              tenantId: '',
             }
             setAuth(minimalUser, tokenFromUrl, refreshToken)
             console.log('✅ [employees] Zustand store updated with token (minimal user)')
@@ -122,7 +123,8 @@ export default function EmployeeManagementPage() {
           email: 'loading@example.com',
           name: 'Loading...',
           role: 'employee',
-          permissions: []
+          permissions: [] as string[],
+          tenantId: '',
         }
         setAuth(minimalUser, tokenFromUrl, refreshToken)
         console.log('✅ [employees] Zustand store updated with token (minimal user, no userData)')
@@ -919,31 +921,33 @@ export default function EmployeeManagementPage() {
 
   return (
     <AppLayout>
-      <div className="max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
+      <div className="w-full min-w-0 max-w-full overflow-x-hidden max-w-7xl mx-auto p-3 sm:p-4 md:p-6">
         {/* Header */}
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
-            <Link href="/">
-              <Button variant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
-                <ArrowLeft className="w-4 h-4" />
-                <span className="hidden sm:inline">Back to Dashboard</span>
-                <span className="sm:hidden">Back</span>
-              </Button>
-            </Link>
-            <div className="flex items-center space-x-2 sm:space-x-3">
-              <span className="flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" aria-hidden>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 sm:h-6 sm:w-6">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </span>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-                Employee Management
-              </h1>
+        <div className="mb-4 sm:mb-6 lg:mb-8 min-w-0">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
+              <Link href="/" className="shrink-0">
+                <Button variant="outline" className="flex items-center space-x-2 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base">
+                  <ArrowLeft className="w-4 h-4" />
+                  <span className="hidden sm:inline">Back to Dashboard</span>
+                  <span className="sm:hidden">Back</span>
+                </Button>
+              </Link>
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <span className="flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400" aria-hidden>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 sm:h-6 sm:w-6">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </span>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white truncate">
+                  Employee Management
+                </h1>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 shrink-0 w-full xl:w-auto xl:justify-end">
               <Link href="/roster">
                 <Button className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95 text-sm sm:text-base px-3 sm:px-4 py-2">
                   <Calendar className="w-4 h-4 mr-1 sm:mr-2" />
@@ -973,7 +977,7 @@ export default function EmployeeManagementPage() {
         </div>
 
         {/* Quick Actions */}
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg mb-4 sm:mb-6 lg:mb-8">
+        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg mb-4 sm:mb-6 lg:mb-8 overflow-hidden">
           <CardHeader className="pb-3 sm:pb-4">
             <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
               ⚡ Quick Actions
@@ -982,9 +986,9 @@ export default function EmployeeManagementPage() {
               Frequently used actions for employee management
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-0">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-              <Link href="/employees/onboarding">
+          <CardContent className="pt-0 min-w-0 overflow-hidden">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4 min-w-0 [&>*]:min-w-0">
+              <Link href="/employees/onboarding" className="block">
                 <Button 
                   variant="outline" 
                   className="w-full h-auto flex flex-col items-center justify-center p-4 sm:p-6 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/50 dark:hover:bg-blue-900 border-blue-200 dark:border-blue-700 text-blue-600 dark:text-blue-400 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 active:scale-95"
@@ -1060,7 +1064,7 @@ export default function EmployeeManagementPage() {
         </Card>
 
         {/* Search & Filters */}
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg mb-4 sm:mb-6 lg:mb-8">
+        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg mb-4 sm:mb-6 lg:mb-8 overflow-hidden">
           <CardHeader className="pb-3 sm:pb-4">
             <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
               🔍 Search & Filters
@@ -1069,14 +1073,14 @@ export default function EmployeeManagementPage() {
               Find and filter employees by various criteria
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-0">
-            <div className="space-y-4 sm:space-y-6">
+          <CardContent className="pt-0 min-w-0 overflow-hidden">
+            <div className="space-y-4 sm:space-y-6 min-w-0">
               {/* Search */}
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="search" className="text-sm font-medium text-gray-700 dark:text-gray-300">
                   Search
                 </Label>
-                <div className="relative mt-1">
+                <div className="relative mt-1 min-w-0">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                   <Input
                     id="search"
@@ -1084,17 +1088,17 @@ export default function EmployeeManagementPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                     placeholder="Enter name, ID, email, or department..."
-                    className="pl-10 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
+                    className="w-full min-w-0 pl-10 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
               </div>
 
               {/* Filter Row 1 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0 [&>*]:min-w-0">
                 <div>
                   <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Department</Label>
                   <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                    <SelectTrigger className="mt-1 w-full min-w-0 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
                       <SelectValue placeholder="All Departments" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1109,7 +1113,7 @@ export default function EmployeeManagementPage() {
                 <div>
                   <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Store</Label>
                   <Select value={selectedStore} onValueChange={setSelectedStore}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                    <SelectTrigger className="mt-1 w-full min-w-0 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
                       <SelectValue placeholder="All Stores" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1131,7 +1135,7 @@ export default function EmployeeManagementPage() {
                 <div>
                   <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status</Label>
                   <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                    <SelectTrigger className="mt-1 w-full min-w-0 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
                       <SelectValue placeholder="All" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1146,11 +1150,11 @@ export default function EmployeeManagementPage() {
               </div>
 
               {/* Filter Row 2 */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0 [&>*]:min-w-0">
                 <div>
                   <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Role</Label>
                   <Select value={selectedRole} onValueChange={setSelectedRole}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                    <SelectTrigger className="mt-1 w-full min-w-0 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
                       <SelectValue placeholder="All Roles" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1165,7 +1169,7 @@ export default function EmployeeManagementPage() {
                 <div>
                   <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Manager</Label>
                   <Select value={selectedManager} onValueChange={setSelectedManager}>
-                    <SelectTrigger className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
+                    <SelectTrigger className="mt-1 w-full min-w-0 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300">
                       <SelectValue placeholder="All Managers" />
                     </SelectTrigger>
                     <SelectContent>

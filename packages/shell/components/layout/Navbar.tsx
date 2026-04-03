@@ -30,6 +30,7 @@ interface User {
   email: string
   role: 'SuperAdmin' | 'Admin' | 'HR' | 'Manager' | 'Employee'
   companyId?: string
+  companyName?: string
   permissions: string[]
 }
 

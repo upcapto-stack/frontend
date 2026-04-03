@@ -118,7 +118,7 @@ export default function CompanyManagement() {
   }
 
   const validateForm = () => {
-    const errors = {}
+    const errors: Record<string, string> = {}
     
     if (!newCompany.name) {
       errors.name = 'Company name is required'

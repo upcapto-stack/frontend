@@ -99,7 +99,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
                         setIsLoading(false);
                         return;
                     }
-                    if (!r.ok && r.reason === 'invalid_refresh') {
+                    if (!r.ok && 'reason' in r && r.reason === 'invalid_refresh') {
                         setError(err);
                         setTenantInfo(null);
                         setIsLoading(false);
@@ -207,7 +207,7 @@ export function TenantProvider({ children, allowSuperAdminWithoutTenant = false,
                                 resolveTenant();
                                 return;
                             }
-                            if (r.reason === 'invalid_refresh') {
+                            if (!r.ok && 'reason' in r && r.reason === 'invalid_refresh') {
                                 if (DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE) {
                                     console.warn('[TenantContext] Token refresh failed (invalid_refresh), keeping session due to temporary safeguard');
                                     return;

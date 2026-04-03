@@ -89,12 +89,16 @@ export default function DomainMappingPage() {
       key: 'domain',
       header: 'Domain',
       sortable: true,
-      render: (value: string, row: { isPrimary?: boolean }) => (
+      render: (value: unknown, row: Record<string, unknown>) => (
         <div className="flex items-center gap-3">
           <Globe className="h-5 w-5 text-blue-400" />
           <div>
-            <div className="font-semibold text-white">{value}</div>
-            {row?.isPrimary && <Badge variant="outline" className="text-xs mt-1">Primary</Badge>}
+            <div className="font-semibold text-white">{String(value ?? '')}</div>
+            {row.isPrimary === true && (
+              <Badge variant="outline" className="text-xs mt-1">
+                Primary
+              </Badge>
+            )}
           </div>
         </div>
       )
@@ -103,21 +107,23 @@ export default function DomainMappingPage() {
       key: 'type',
       header: 'Type',
       sortable: true,
-      render: (value: string) => (
-        <Badge variant="outline">{value === 'custom' ? 'Custom Domain' : 'Subdomain'}</Badge>
+      render: (value: unknown) => (
+        <Badge variant="outline">
+          {value === 'custom' ? 'Custom Domain' : 'Subdomain'}
+        </Badge>
       )
     },
     {
       key: 'ssl',
       header: 'SSL Status',
       sortable: true,
-      render: (value: string) => getSSLBadge(value)
+      render: (value: unknown) => getSSLBadge(String(value ?? ''))
     },
     {
       key: 'status',
       header: 'Status',
       sortable: true,
-      render: (value: string) => getStatusBadge(value)
+      render: (value: unknown) => getStatusBadge(String(value ?? ''))
     },
     {
       key: 'addedDate',
@@ -188,7 +194,7 @@ export default function DomainMappingPage() {
           </CardHeader>
           <CardContent>
             <DataGrid
-              data={domains}
+              data={domains as Record<string, unknown>[]}
               columns={columns}
               defaultSort={{ key: 'domain', direction: 'asc' }}
             />

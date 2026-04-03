@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { 
   Shield, 
   Search,
@@ -163,7 +164,7 @@ export default function ComplianceSettingsPage() {
       // Save settings to backend API
       const { safeFetch } = await import('@/lib/api-utils')
       const response = await apiClient.post('/api/compliance/settings', settings)
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Settings saved successfully!')

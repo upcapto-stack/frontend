@@ -40,9 +40,18 @@ const formatAddress = (address: any): string => {
   return 'N/A'
 }
 
+type StoreRow = {
+  id: string
+  name: string
+  city: string
+  state: string
+  status: string
+  [key: string]: unknown
+}
+
 // Store Management Page Component
 export default function StoreManagementPage() {
-  const [stores, setStores] = useState([])
+  const [stores, setStores] = useState<StoreRow[]>([])
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
@@ -54,7 +63,7 @@ export default function StoreManagementPage() {
         // Use the correct API endpoint
         const { apiClient } = await import('@etelios/shared/lib/api-client')
         const response = await apiClient.get('/api/hr/stores')
-        const result = { success: true, data: response.data }
+        const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         
         if (result.success && result.data) {
           setStores(Array.isArray(result.data) ? result.data : [])

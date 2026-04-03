@@ -6,6 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2, Target, Calendar, Users, TrendingUp, DollarSign, Package, CheckCircle, Award } from 'lucide-react'
 
 interface Employee {
@@ -129,7 +130,7 @@ export default function CreatePerformanceIncentivePage() {
       const response = await apiClient.get('/api/hr/employees', {
         params: { department: formData.department }
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const empData = Array.isArray(result.data) ? result.data : []
         setEmployees(empData)
@@ -311,7 +312,10 @@ export default function CreatePerformanceIncentivePage() {
       )
 
       const results = await Promise.all(promises)
-      const successCount = results.filter(r => r.success).length
+      const successCount = results.filter((r) => {
+        const body = r.data as { success?: boolean }
+        return Boolean(body?.success)
+      }).length
 
       if (successCount > 0) {
         alert(`Successfully created ${successCount} incentive(s)!`)

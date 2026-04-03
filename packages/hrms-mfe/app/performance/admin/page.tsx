@@ -96,7 +96,7 @@ export default function AdminPerformanceDashboard() {
           performanceScore?: number
           totalStores?: number
         }>('/api/hrms/dashboard/stats')
-        const statsResult = { success: true, data: statsResponse.data }
+        const statsResult = { success: true, data: statsResponse.data } as import('@/lib/api-utils').ApiResponse
 
         // Fetch performance analytics
         const analyticsResponse = await apiClient.get<{
@@ -130,7 +130,7 @@ export default function AdminPerformanceDashboard() {
         }>('/api/hr/performance/analytics', {
           params: { reviewPeriod: selectedPeriod }
         })
-        const analyticsResult = { success: true, data: analyticsResponse.data }
+        const analyticsResult = { success: true, data: analyticsResponse.data } as import('@/lib/api-utils').ApiResponse
 
         // Fetch performance reviews for active reviews count
         const reviewsResponse = await apiClient.get<{
@@ -139,7 +139,7 @@ export default function AdminPerformanceDashboard() {
         }>('/api/hr/performance/reviews', {
           params: { status: 'active', limit: 1 }
         })
-        const reviewsResult = { success: true, data: reviewsResponse.data }
+        const reviewsResult = { success: true, data: reviewsResponse.data } as import('@/lib/api-utils').ApiResponse
 
         // Fetch stores list
         const storesResponse = await apiClient.get<Array<{
@@ -149,7 +149,7 @@ export default function AdminPerformanceDashboard() {
         }>>('/api/hr/stores', {
           params: { limit: 100 }
         })
-        const storesResult = { success: true, data: storesResponse.data }
+        const storesResult = { success: true, data: storesResponse.data } as import('@/lib/api-utils').ApiResponse
 
         // Update stats
         if (statsResult.success && statsResult.data) {
@@ -178,34 +178,34 @@ export default function AdminPerformanceDashboard() {
 
           // Update store rankings
           if (analytics.storeRankings && Array.isArray(analytics.storeRankings)) {
-            setStoreRankings(analytics.storeRankings.map(store => ({
-              id: store.storeId,
-              name: store.storeName,
-              revenue: store.revenue,
-              target: store.target,
-              achievement: store.achievement,
-              rank: store.rank
+            setStoreRankings(analytics.storeRankings.map((store: Record<string, unknown>) => ({
+              id: store.storeId as string,
+              name: store.storeName as string,
+              revenue: store.revenue as number,
+              target: store.target as number,
+              achievement: store.achievement as number,
+              rank: store.rank as number
             })))
           }
 
           // Update top performers
           if (analytics.topPerformers && Array.isArray(analytics.topPerformers)) {
-            setTopPerformers(analytics.topPerformers.map(emp => ({
-              id: emp.employeeId,
-              name: emp.employeeName,
-              store: emp.store,
-              rating: emp.rating,
+            setTopPerformers(analytics.topPerformers.map((emp: Record<string, unknown>) => ({
+              id: emp.employeeId as string,
+              name: emp.employeeName as string,
+              store: emp.store as string,
+              rating: emp.rating as number,
               status: 'top' as const
             })))
           }
 
           // Update needs improvement
           if (analytics.needsImprovement && Array.isArray(analytics.needsImprovement)) {
-            setNeedsImprovement(analytics.needsImprovement.map(emp => ({
-              id: emp.employeeId,
-              name: emp.employeeName,
-              store: emp.store,
-              rating: emp.rating,
+            setNeedsImprovement(analytics.needsImprovement.map((emp: Record<string, unknown>) => ({
+              id: emp.employeeId as string,
+              name: emp.employeeName as string,
+              store: emp.store as string,
+              rating: emp.rating as number,
               status: 'needs-improvement' as const
             })))
           }

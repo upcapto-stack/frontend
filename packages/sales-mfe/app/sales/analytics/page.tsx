@@ -339,7 +339,7 @@ export default function SalesAnalyticsDashboard() {
                   tickFormatter={(value) => formatCurrency(value)}
                 />
                 <Tooltip 
-                  formatter={(value: number) => formatCurrencyFull(value)}
+                  formatter={(value: number | undefined) => formatCurrencyFull(value ?? 0)}
                   contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
                 />
                 <Legend />
@@ -404,7 +404,7 @@ export default function SalesAnalyticsDashboard() {
                     tickFormatter={(value) => formatCurrency(value)}
                   />
                   <Tooltip 
-                    formatter={(value: number) => formatCurrencyFull(value)}
+                    formatter={(value: number | undefined) => formatCurrencyFull(value ?? 0)}
                     contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
                   />
                   <Legend />
@@ -433,7 +433,7 @@ export default function SalesAnalyticsDashboard() {
                     tickFormatter={(value) => formatCurrency(value)}
                   />
                   <Tooltip 
-                    formatter={(value: number) => formatCurrencyFull(value)}
+                    formatter={(value: number | undefined) => formatCurrencyFull(value ?? 0)}
                     contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
                   />
                   <Legend />
@@ -516,7 +516,7 @@ export default function SalesAnalyticsDashboard() {
                   tickFormatter={(value) => `${value}%`}
                 />
                 <Tooltip 
-                  formatter={(value: number) => `${value}%`}
+                  formatter={(value: number | undefined) => `${value ?? 0}%`}
                   contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
                 />
                 <Legend />

@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Save, Loader2, FileText } from 'lucide-react'
 import Link from 'next/link'
 import { apiClient } from '@etelios/shared'
+import { safeFetch } from '@/lib/api-utils'
 
 interface Letter {
   id: string
@@ -87,7 +88,7 @@ export default function LetterEditPage() {
         ...letter,
         ...formData
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Letter updated successfully')

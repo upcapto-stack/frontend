@@ -150,7 +150,7 @@ export default function UnifiedRosterPage() {
   const fetchRosterSettings = useCallback(async () => {
     try {
       const response = await apiClient.get('/api/roster/settings')
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const settingsData = Array.isArray(result.data) ? result.data : []
         const settingsMap: Record<string, { minimumRequired: number; maximumAllowed: number }> = {}
@@ -177,13 +177,13 @@ export default function UnifiedRosterPage() {
         const response = await apiClient.get('/api/hr/stores', {
           params: { limit: 200, page: 1 }
         })
-        result = { success: true, data: response.data }
+        result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       } catch (error) {
         try {
           const response = await apiClient.get('/api/branches', {
             params: { limit: 200, page: 1 }
           })
-          result = { success: true, data: response.data }
+          result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
         } catch (err) {
           result = { success: false, data: null }
         }
@@ -246,7 +246,7 @@ export default function UnifiedRosterPage() {
       const response = await apiClient.get('/api/roster', {
         params: Object.fromEntries(queryParams)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const raw = result.data
         const list: RosterEntry[] = Array.isArray(raw)
@@ -318,7 +318,7 @@ export default function UnifiedRosterPage() {
       const response = await apiClient.get('/api/roster', {
         params: Object.fromEntries(queryParams)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       if (result.success && result.data) {
         const raw = result.data
         const list: RosterEntry[] = Array.isArray(raw)
@@ -351,19 +351,19 @@ export default function UnifiedRosterPage() {
       const attendanceResponse = await apiClient.get('/api/attendance/stats', {
         params: { employeeId, days: 30 }
       })
-      const attendanceResult = { success: true, data: attendanceResponse.data }
+      const attendanceResult = { success: true, data: attendanceResponse.data } as import('@/lib/api-utils').ApiResponse
       
       // Fetch performance data
       const performanceResponse = await apiClient.get('/api/performance', {
         params: { employeeId }
       })
-      const performanceResult = { success: true, data: performanceResponse.data }
+      const performanceResult = { success: true, data: performanceResponse.data } as import('@/lib/api-utils').ApiResponse
       
       // Fetch leave data
       const leavesResponse = await apiClient.get('/api/leaves', {
         params: { employeeId, months: 6 }
       })
-      const leavesResult = { success: true, data: leavesResponse.data }
+      const leavesResult = { success: true, data: leavesResponse.data } as import('@/lib/api-utils').ApiResponse
 
       const attendance = attendanceResult.success && attendanceResult.data 
         ? (attendanceResult.data.attendanceRate || attendanceResult.data.percentage || 0)
@@ -493,22 +493,26 @@ export default function UnifiedRosterPage() {
       const formData = new FormData()
       formData.append('file', file)
 
-      const result = await fetch('/api/roster/upload', {
+      const httpRes = await fetch('/api/roster/upload', {
         method: 'POST',
         body: formData
       })
 
-      const data = await result.json()
+      const data = (await httpRes.json()) as {
+        success?: boolean
+        data?: { created?: number }
+        error?: string
+      }
 
-      if (result.success) {
-        setMessage({ 
-          type: 'success', 
-          text: `Roster uploaded successfully! ${result.data.created} entries created.` 
+      if (data.success) {
+        setMessage({
+          type: 'success',
+          text: `Roster uploaded successfully! ${data.data?.created ?? 0} entries created.`
         })
         fetchRoster()
         setTimeout(() => setMessage(null), 5000)
       } else {
-        setMessage({ type: 'error', text: result.error || 'Failed to upload roster' })
+        setMessage({ type: 'error', text: data.error || 'Failed to upload roster' })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {
@@ -902,7 +906,7 @@ function DashboardScreen({
       <div className="lg:col-span-2 space-y-4 max-h-[75vh] overflow-y-auto pr-2">
         {stores.map((store) => (
           <div
-            key={store._id || store.id}
+            key={(store as { _id?: string; id: string })._id || store.id}
             className="bg-white dark:bg-slate-800 rounded-xl shadow p-4 hover:shadow-md transition border border-gray-200 dark:border-slate-700"
             onDragOver={(e) => e.preventDefault()}
             onDrop={() => onDrop(store.id)}

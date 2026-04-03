@@ -5,6 +5,7 @@ export async function GET(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
     const possibleEndpoints = [
         `${HR_API_URL}/incentive/my-claims`,
         `${BACKEND_API_URL}/hr/incentive/my-claims`

@@ -8,6 +8,7 @@ import { mapAppRoleToJtsRole } from '@/lib/jts-role-map'
 import { canUseAction, canUseElevatedLifecycleActions, isExecutionBlocked } from '@/lib/jts-lifecycle'
 import { jtsToast } from '@/lib/jts-notify'
 import { PromptActionModal } from '@/components/jts/PromptActionModal'
+import type { TaskViewerPerspective } from '@/lib/jts-task-viewer'
 
 export type TaskLifecycleActionsProps = {
   task: Task
@@ -15,6 +16,8 @@ export type TaskLifecycleActionsProps = {
   onTaskUpdated: (t: Task) => void
   /** Managers / HR / admin surfaces — reopen, cancel. */
   showElevatedActions?: boolean
+  /** Accept / reject / start work apply to the assignee only. */
+  viewerPerspective: TaskViewerPerspective
   className?: string
 }
 
@@ -23,10 +26,12 @@ export function TaskLifecycleActions({
   userRole,
   onTaskUpdated,
   showElevatedActions = false,
+  viewerPerspective,
   className = '',
 }: TaskLifecycleActionsProps) {
   const jtsRole = mapAppRoleToJtsRole(userRole)
   const blocked = isExecutionBlocked(task)
+  const isAssignee = viewerPerspective === 'assignee'
   const [rejectOpen, setRejectOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
@@ -55,7 +60,7 @@ export function TaskLifecycleActions({
 
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
-      {task.status === 'ASSIGNED' && !blocked && (
+      {isAssignee && task.status === 'ASSIGNED' && !blocked && (
         <>
           <Button
             size="sm"
@@ -82,7 +87,7 @@ export function TaskLifecycleActions({
         </>
       )}
 
-      {task.status === 'ACCEPTED' && !blocked && (
+      {isAssignee && task.status === 'ACCEPTED' && !blocked && (
         <Button
           size="sm"
           variant="secondary"

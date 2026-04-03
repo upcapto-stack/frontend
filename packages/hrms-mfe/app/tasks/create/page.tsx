@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -17,19 +17,14 @@ import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 import { resolveTenantSafe } from '@etelios/shared/lib/tenant-resolver'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { jtsToast } from '@/lib/jts-notify'
-import { handleBackToShell } from '@/lib/navigation-helpers'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 
 type EmployeeOption = {
-  /** MongoDB ObjectId — JTS `assignedToEmployeeId` / `reviewerEmployeeId` must be this, not HR codes like EMP-… */
+  /** Employee reference used in JTS payload (typically HR employee code). */
   mongoId: string
   employeeId: string
   name: string
   department: string
-}
-
-/** JTS validates employee refs as 24-char hex ObjectIds */
-function isMongoObjectId(s: string): boolean {
-  return /^[a-f0-9]{24}$/i.test(s.trim())
 }
 
 function assigneeLabelFor(emp: EmployeeOption): string {
@@ -126,11 +121,14 @@ function getCurrentUserEmployeeKeys(): string[] {
   return Array.from(keys)
 }
 
-export default function CreateTaskPage() {
+function CreateTaskPageContent() {
   const router = useRouter()
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
+  const tasksListPath = '/tasks?view=employee'
   const [userRole, setUserRole] = useState<string | null>(null)
+  /** Avoid hydration mismatch: role/tier only applied after mount (SSR has no auth store). */
+  const [mounted, setMounted] = useState(false)
   const [saving, setSaving] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -155,6 +153,10 @@ export default function CreateTaskPage() {
   const [selectedDependencyTasks, setSelectedDependencyTasks] = useState<ParentTaskOption[]>([])
   const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
   const isManager = userRole?.toLowerCase() === 'manager'
+  /** No AppLayout / sidebar: frontline + managers. HR & admin keep full chrome. */
+  const navTier = userRole ? getNavTier(userRole) : null
+  const useMinimalTaskShell =
+    viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'
 
   useEffect(() => {
     setUserRole(getUserRole())
@@ -172,6 +174,7 @@ export default function CreateTaskPage() {
     } catch {
       /* ignore */
     }
+    setMounted(true)
   }, [])
 
   useEffect(() => {
@@ -260,13 +263,9 @@ export default function CreateTaskPage() {
           .map((emp: any) => {
             const rawDocId = String(emp?._id ?? emp?.id ?? '').trim()
             const hrCode = String(emp?.employeeId || emp?.employee_id || '').trim()
-            const mongoId = isMongoObjectId(rawDocId)
-              ? rawDocId
-              : isMongoObjectId(hrCode)
-                ? hrCode
-                : ''
-            if (!mongoId) return null
-            const employeeId = hrCode || mongoId
+            const employeeId = hrCode || rawDocId
+            if (!employeeId) return null
+            const mongoId = rawDocId
             const name = String(
               emp?.fullName ||
                 `${emp?.firstName || ''} ${emp?.lastName || ''}`.trim() ||
@@ -303,7 +302,7 @@ export default function CreateTaskPage() {
         meKeys.includes(e.employeeId.toLowerCase())
     )
     if (!match) return
-    setAssigneeMongoId((prev) => (prev ? prev : match.mongoId))
+    setAssigneeMongoId((prev) => (prev ? prev : match.employeeId))
     setAssigneeQuery((prev) => (prev ? prev : assigneeLabelFor(match)))
   }, [employees])
 
@@ -379,7 +378,7 @@ export default function CreateTaskPage() {
       return
     }
 
-    setAssigneeMongoId(match.mongoId)
+    setAssigneeMongoId(match.employeeId)
     setAssigneeQuery(assigneeLabelFor(match))
     jtsToast.success('Assigned to you.')
   }
@@ -389,12 +388,12 @@ export default function CreateTaskPage() {
       jtsToast.error('Title and assignee are required.')
       return
     }
-    if (!isMongoObjectId(assigneeMongoId)) {
-      jtsToast.error('Pick assignee from suggestions — JTS needs the employee record id (24-char), not the HR code alone.')
+    if (!assigneeMongoId.trim()) {
+      jtsToast.error('Pick assignee from suggestions.')
       return
     }
-    if (reviewerMongoId && !isMongoObjectId(reviewerMongoId)) {
-      jtsToast.error('Pick reviewer from suggestions — same 24-char employee id required.')
+    if (reviewerMongoId && !reviewerMongoId.trim()) {
+      jtsToast.error('Pick reviewer from suggestions.')
       return
     }
     const selectedDeps = selectedDependencyTasks.map((t) => t.id)
@@ -421,12 +420,22 @@ export default function CreateTaskPage() {
         dependencyTaskIds: mergedDeps.length > 0 ? mergedDeps : undefined,
       })
       jtsToast.success('Task created.')
-      router.push(`/tasks/${t.id}${isEmployee ? '?view=employee' : ''}`)
+      router.push(`/tasks/${t.id}${useMinimalTaskShell ? '?view=employee' : ''}`)
     } catch (e) {
       jtsToast.error(e instanceof Error ? e.message : 'Create failed')
     } finally {
       setSaving(false)
     }
+  }
+
+  if (!mounted) {
+    return (
+      <div
+        className="min-h-screen bg-gray-50 dark:bg-gray-900"
+        aria-busy
+        aria-label="Loading"
+      />
+    )
   }
 
   const form = (
@@ -491,7 +500,7 @@ export default function CreateTaskPage() {
               setAssigneeQuery(value)
               const matchByLabel = visibleEmployees.find((emp) => assigneeLabelFor(emp) === value)
               if (matchByLabel) {
-                setAssigneeMongoId(matchByLabel.mongoId)
+                setAssigneeMongoId(matchByLabel.employeeId)
                 return
               }
               const byCode = visibleEmployees.find(
@@ -500,7 +509,7 @@ export default function CreateTaskPage() {
               const byMongo = visibleEmployees.find(
                 (emp) => emp.mongoId.toLowerCase() === value.trim().toLowerCase()
               )
-              setAssigneeMongoId(byCode?.mongoId || byMongo?.mongoId || '')
+              setAssigneeMongoId(byCode?.employeeId || byMongo?.employeeId || '')
             }}
             placeholder={loadingEmployees ? 'Loading employees...' : 'Type and select assignee'}
             className="mt-1"
@@ -527,7 +536,7 @@ export default function CreateTaskPage() {
               setReviewerQuery(value)
               const matchByLabel = visibleEmployees.find((emp) => assigneeLabelFor(emp) === value)
               if (matchByLabel) {
-                setReviewerMongoId(matchByLabel.mongoId)
+                setReviewerMongoId(matchByLabel.employeeId)
                 return
               }
               const byCode = visibleEmployees.find(
@@ -536,7 +545,7 @@ export default function CreateTaskPage() {
               const byMongo = visibleEmployees.find(
                 (emp) => emp.mongoId.toLowerCase() === value.trim().toLowerCase()
               )
-              setReviewerMongoId(byCode?.mongoId || byMongo?.mongoId || '')
+              setReviewerMongoId(byCode?.employeeId || byMongo?.employeeId || '')
             }}
             placeholder={loadingEmployees ? 'Loading employees...' : 'Type and select reviewer'}
             className="mt-1"
@@ -678,23 +687,27 @@ export default function CreateTaskPage() {
             Create
           </Button>
           <Button variant="outline" asChild>
-            <Link href={isEmployee ? '/tasks?view=employee' : '/tasks'}>Cancel</Link>
+            <Link href={useMinimalTaskShell ? '/tasks?view=employee' : '/tasks'}>Cancel</Link>
           </Button>
         </div>
       </CardContent>
     </Card>
   )
 
-  if (isEmployee) {
+  if (useMinimalTaskShell) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 md:p-6">
-        <div className="max-w-2xl mx-auto space-y-6">
-          <div className="flex items-center gap-4">
-            <Button variant="outline" size="sm" onClick={() => handleBackToShell()}>
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-          </div>
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => router.push(tasksListPath)}
+            className="flex items-center gap-2 w-fit"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
           {form}
         </div>
       </div>
@@ -713,5 +726,19 @@ export default function CreateTaskPage() {
         {form}
       </div>
     </AppLayout>
+  )
+}
+
+export default function CreateTaskPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center text-gray-600 dark:text-gray-400">
+          Loading…
+        </div>
+      }
+    >
+      <CreateTaskPageContent />
+    </Suspense>
   )
 }

@@ -57,19 +57,30 @@ export default function AttendanceListPage() {
           params.append('endDate', today.toISOString().split('T')[0])
         }
 
-        const response = await apiUtils.get('/api/attendance', {
+        const response = (await apiUtils.get('/api/attendance', {
           params: Object.fromEntries(params)
-        })
+        })) as { data: unknown }
         const result = response.data
-        
-        if (result) {
-          const raw = Array.isArray(result) ? result : (result.data || [])
+
+        if (result && typeof result === 'object') {
+          const envelope = result as { data?: unknown; pagination?: unknown }
+          const raw = Array.isArray(result) ? result : (envelope.data || [])
           // Normalize id: backend may send _id (e.g. MongoDB); list and view links need a single id
           const recordsData = Array.isArray(raw)
             ? raw.map((r: any) => ({ ...r, id: r?.id ?? r?._id }))
             : []
           setAttendanceRecords(recordsData)
-          setPagination(result.pagination || (result as any).pagination || pagination)
+          const pag = envelope.pagination as Record<string, number | boolean> | undefined
+          if (pag && typeof pag === 'object') {
+            setPagination((prev) => ({
+              page: Number(pag.page ?? prev.page),
+              limit: Number(pag.limit ?? prev.limit),
+              totalRecords: Number(pag.totalRecords ?? pag.total ?? 0),
+              totalPages: Number(pag.totalPages ?? 0),
+              hasNext: Boolean(pag.hasNext),
+              hasPrev: Boolean(pag.hasPrev)
+            }))
+          }
         }
       } catch (error) {
         console.error('Error fetching attendance records:', error)
@@ -128,10 +139,10 @@ export default function AttendanceListPage() {
       return
     }
     try {
-      const response = await apiUtils.post('/api/attendance/bulk', {
+      const response = (await apiUtils.post('/api/attendance/bulk', {
         action: 'approve',
         employeeIds: selectedRecords
-      })
+      })) as { data: { success?: boolean; error?: string; message?: string; data?: { successful?: number } } }
       const result = response.data
       if (result.success) {
         alert(`Bulk approved ${result.data?.successful || selectedRecords.length} records`)
@@ -153,10 +164,10 @@ export default function AttendanceListPage() {
       return
     }
     try {
-      const response = await apiUtils.post('/api/attendance/bulk', {
+      const response = (await apiUtils.post('/api/attendance/bulk', {
         action: 'reject',
         employeeIds: selectedRecords
-      })
+      })) as { data: { success?: boolean; error?: string; message?: string; data?: { successful?: number } } }
       const result = response.data
       if (result.success) {
         alert(`Bulk rejected ${result.data?.successful || selectedRecords.length} records`)

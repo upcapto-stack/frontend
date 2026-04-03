@@ -107,7 +107,7 @@ function useRosterState(initial: RosterEntry[] = []): [RosterEntry[], (value: un
 }
 
 function RosterManagementContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const [userRole, setUserRole] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -363,22 +363,30 @@ function RosterManagementContent() {
       const formData = new FormData()
       formData.append('file', file)
 
-      const result = await fetch('/api/roster/upload', {
+      const response = await fetch('/api/roster/upload', {
         method: 'POST',
         body: formData
       })
 
-      const data = await result.json()
+      const data = await response.json().catch(() => null)
+      if (!data || typeof data !== 'object') {
+        setMessage({ type: 'error', text: 'Invalid upload response from server' })
+        setTimeout(() => setMessage(null), 5000)
+        return
+      }
 
-      if (result.success) {
+      if (response.ok && data.success) {
+        const created = Number(data?.data?.created ?? 0)
         setMessage({ 
           type: 'success', 
-          text: `Roster uploaded successfully! ${result.data.created} entries created. Notifications sent to employees.` 
+          text: `Roster uploaded successfully! ${created} entries created. Notifications sent to employees.` 
         })
         fetchRoster()
         setTimeout(() => setMessage(null), 5000)
       } else {
-        setMessage({ type: 'error', text: result.error || 'Failed to upload roster' })
+        const msg =
+          String(data?.error || data?.message || `Failed to upload roster (${response.status})`)
+        setMessage({ type: 'error', text: msg })
         setTimeout(() => setMessage(null), 5000)
       }
     } catch (error) {

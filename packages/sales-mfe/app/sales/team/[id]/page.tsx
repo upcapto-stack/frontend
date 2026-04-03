@@ -43,7 +43,7 @@ interface TeamMember {
 export default function TeamMemberViewPage() {
   const router = useRouter()
   const params = useParams()
-  const memberId = params.id as string
+  const memberId = params?.id != null ? String(params.id) : ''
   const [activeTab, setActiveTab] = useState<'overview' | 'performance' | 'activity'>('overview')
 
   const [member] = useState<TeamMember>({

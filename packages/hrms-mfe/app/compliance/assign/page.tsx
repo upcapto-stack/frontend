@@ -99,7 +99,7 @@ export default function ComplianceAssignmentPage() {
         
         // Fetch policies
         const policiesResponse = await apiClient.get('/api/compliance/policies')
-        const policiesResult = { success: true, data: policiesResponse.data }
+        const policiesResult = { success: true, data: policiesResponse.data } as import('@/lib/api-utils').ApiResponse
         if (policiesResult.success && policiesResult.data) {
           setPolicies(Array.isArray(policiesResult.data) ? policiesResult.data : [])
         }
@@ -108,7 +108,7 @@ export default function ComplianceAssignmentPage() {
         const employeesResponse = await apiClient.get('/api/hr/employees', {
           params: { limit: 100 }
         })
-        const employeesResult = { success: true, data: employeesResponse.data }
+        const employeesResult = { success: true, data: employeesResponse.data } as import('@/lib/api-utils').ApiResponse
         if (employeesResult.success && employeesResult.data) {
           const empData = Array.isArray(employeesResult.data) ? employeesResult.data : (employeesResult.data as any)?.data || []
           setEmployees(empData)

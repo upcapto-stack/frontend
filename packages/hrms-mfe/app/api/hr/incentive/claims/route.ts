@@ -5,6 +5,7 @@ export async function GET(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
     const possibleEndpoints = [
         `${HR_API_URL}/incentive/claims`,
         `${BACKEND_API_URL}/hr/incentive/claims`
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest) {
   try {
     // Get API URL at runtime (environment variables available at runtime)
     const BACKEND_API_URL = getBackendApiUrl()
+    const HR_API_URL = getHrApiUrl()
     const body = await request.json()
 
     const possibleEndpoints = [

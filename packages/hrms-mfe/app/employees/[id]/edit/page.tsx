@@ -14,6 +14,11 @@ import { ArrowLeft, Save, X, Search, FileText, Download } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
 import { calculateBreakdownFromCTC, getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
 import { toDeptValue } from '@/lib/dept-utils'
+import {
+  WORK_MODE_LABELS,
+  ATTENDANCE_POLICY_LABELS,
+  resolveAttendanceDefaultsFromStoreId,
+} from '@etelios/shared/utils'
 
 // Complete employee state matching backend API spec
 interface EmployeeState {
@@ -65,6 +70,8 @@ interface EmployeeState {
     state: string
     pincode: string
   }
+  workMode: string
+  attendancePolicy: string
   
   // Address
   currentAddress: {
@@ -105,6 +112,8 @@ interface EmployeeState {
     to_date: string
     form_16_available: boolean
   }
+
+  documents: Array<Record<string, unknown>>
 }
 
 export default function EmployeeEditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -164,6 +173,8 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
       state: '',
       pincode: ''
     },
+    workMode: 'STORE_BOUND',
+    attendancePolicy: 'STRICT_GEOFENCE',
     currentAddress: {
       lines: ['', ''],
       city: '',
@@ -203,8 +214,8 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
       try {
         // Fetch stores (if API exists, otherwise use mock data)
         try {
-          const storesResponse = await apiUtils.get('/api/stores')
-          setStores(storesResponse.data || [])
+          const storesResponse = (await apiUtils.get('/api/stores')) as { data?: unknown }
+          setStores((Array.isArray(storesResponse.data) ? storesResponse.data : []) as any[])
         } catch (err) {
           console.log('Stores API not available, using mock data')
           // Mock stores if API doesn't exist
@@ -232,8 +243,14 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         }
 
         // Fetch employees for manager selection
-        const employeesResponse = await apiUtils.get('/api/hr/employees')
-        const employeesList = employeesResponse.data?.employees || employeesResponse.data || []
+        const employeesResponse = (await apiUtils.get('/api/hr/employees')) as {
+          data?: { employees?: unknown } | unknown[] | Record<string, unknown>
+        }
+        const erData = employeesResponse.data
+        const employeesList =
+          erData && typeof erData === 'object' && !Array.isArray(erData) && 'employees' in erData
+            ? (erData as { employees: unknown }).employees
+            : erData || []
         setManagers(Array.isArray(employeesList) ? employeesList.filter((emp: any) => emp.id !== resolvedParams.id) : [])
       } catch (err) {
         console.error('Error fetching dropdown data:', err)
@@ -250,7 +267,9 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
         setLoading(true)
         setError(null)
         
-        const response = await apiUtils.get(`/api/hr/employees/${resolvedParams.id}`) as Record<string, unknown>
+        const response = (await apiUtils.get(`/api/hr/employees/${resolvedParams.id}`)) as Record<string, unknown> & {
+          data?: unknown
+        }
         // Unwrap: API returns { success, data: employee } or direct employee
         const result = (response?.data != null && typeof response.data === 'object' && !Array.isArray(response.data))
           ? (response.data as Record<string, any>)
@@ -332,6 +351,16 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
               state: String(wl.state ?? ''),
               pincode: String(wl.pincode ?? '')
             },
+            workMode: (() => {
+              const w = String(apiEmployee.workMode ?? apiEmployee.work_mode ?? '').toUpperCase()
+              if (w === 'STORE_BOUND' || w === 'BACKOFFICE' || w === 'ROAMING') return w
+              return 'STORE_BOUND'
+            })(),
+            attendancePolicy: (() => {
+              const p = String(apiEmployee.attendancePolicy ?? apiEmployee.attendance_policy ?? '').toUpperCase()
+              if (p === 'STRICT_GEOFENCE' || p === 'NO_GEOFENCE' || p === 'FLEXI_SHIFT') return p
+              return 'STRICT_GEOFENCE'
+            })(),
 
             currentAddress: {
               lines: Array.isArray(ca.lines) ? ca.lines.map((x: any) => String(x ?? '')) : [String(ca.address_line_1 ?? ca.line1 ?? ca.line_1 ?? ''), String(ca.address_line_2 ?? ca.line2 ?? ca.line_2 ?? '')],
@@ -447,10 +476,33 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
   }
 
   const handleStoreChange = (storeId: string) => {
-    const store = stores.find(s => s.id === storeId)
-    if (store) {
+    if (storeId === 'backoffice' || storeId === 'office') {
+      const defaults =
+        storeId === 'backoffice'
+          ? { city: 'Backoffice', state: 'Head Office', pincode: '' }
+          : { city: 'Corporate Office', state: 'Head Office', pincode: '' }
+      const { workMode, attendancePolicy } = resolveAttendanceDefaultsFromStoreId(storeId)
       setEmployee(prev => ({
         ...prev,
+        workMode,
+        attendancePolicy,
+        workLocation: {
+          storeId,
+          storeName: storeId === 'backoffice' ? 'Backoffice' : 'Office',
+          city: defaults.city,
+          state: defaults.state,
+          pincode: defaults.pincode
+        }
+      }))
+      return
+    }
+    const store = stores.find(s => s.id === storeId)
+    if (store) {
+      const { workMode, attendancePolicy } = resolveAttendanceDefaultsFromStoreId(store.id)
+      setEmployee(prev => ({
+        ...prev,
+        workMode,
+        attendancePolicy,
         workLocation: {
           storeId: store.id,
           storeName: store.name,
@@ -603,6 +655,8 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
           state: employee.workLocation.state,
           pincode: employee.workLocation.pincode
         },
+        workMode: employee.workMode,
+        attendancePolicy: employee.attendancePolicy,
         
         // Address (structured with array)
         currentAddress: {
@@ -646,7 +700,7 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
       
       console.log('Sending update data:', updateData)
       
-      const response = await apiUtils.put(`/api/hr/employees/${resolvedParams.id}`, updateData)
+      const response = (await apiUtils.put(`/api/hr/employees/${resolvedParams.id}`, updateData)) as { data?: unknown }
       const result = response.data
       
       if (result) {
@@ -1136,6 +1190,8 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="backoffice">Backoffice (HQ)</SelectItem>
+                      <SelectItem value="office">Office (Corporate)</SelectItem>
                       {stores.map((store) => (
                         <SelectItem key={store.id} value={store.id}>
                           {store.name} - {store.city}
@@ -1175,6 +1231,51 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     className="mt-1 h-10 sm:h-12 text-sm sm:text-base bg-white dark:bg-gray-800 border-2 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 border-gray-300 dark:border-gray-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-md hover:shadow-lg transition-all duration-300"
                   />
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700/20 shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
+                Attendance &amp; work mode
+              </CardTitle>
+              <CardDescription className="text-sm text-gray-600 dark:text-gray-300">
+                Controls how clock-in, geofence, and roster rules apply (HR / attendance services).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Work mode</Label>
+                <Select
+                  value={employee.workMode}
+                  onValueChange={(v) => handleInputChange('workMode', v)}
+                >
+                  <SelectTrigger className="h-10 sm:h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="STORE_BOUND">{WORK_MODE_LABELS.STORE_BOUND}</SelectItem>
+                    <SelectItem value="BACKOFFICE">{WORK_MODE_LABELS.BACKOFFICE}</SelectItem>
+                    <SelectItem value="ROAMING">{WORK_MODE_LABELS.ROAMING}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">Attendance policy</Label>
+                <Select
+                  value={employee.attendancePolicy}
+                  onValueChange={(v) => handleInputChange('attendancePolicy', v)}
+                >
+                  <SelectTrigger className="h-10 sm:h-12">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="STRICT_GEOFENCE">{ATTENDANCE_POLICY_LABELS.STRICT_GEOFENCE}</SelectItem>
+                    <SelectItem value="NO_GEOFENCE">{ATTENDANCE_POLICY_LABELS.NO_GEOFENCE}</SelectItem>
+                    <SelectItem value="FLEXI_SHIFT">{ATTENDANCE_POLICY_LABELS.FLEXI_SHIFT}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>

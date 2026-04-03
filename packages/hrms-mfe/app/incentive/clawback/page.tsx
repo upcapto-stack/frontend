@@ -6,6 +6,7 @@ import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { safeFetch } from '@/lib/api-utils'
+import { apiClient } from '@etelios/shared'
 import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react'
 
 export default function ClawbackPage() {
@@ -33,7 +34,7 @@ export default function ClawbackPage() {
         applicationType: formData.applicationType,
         remarks: formData.remarks
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
 
       if (result.success) {
         alert('Claw-back applied successfully')

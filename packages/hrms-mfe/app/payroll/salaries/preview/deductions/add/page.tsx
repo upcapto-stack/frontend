@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 
 function AddDeductionContent() {
-  const searchParams = useSearchParams()
+  const searchParams = useSearchParams() ?? new URLSearchParams()
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
@@ -69,7 +69,7 @@ function AddDeductionContent() {
         type: formData.type,
         amount: parseFloat(formData.amount)
       })
-      const result = { success: true, data: response.data }
+      const result = { success: true, data: response.data } as import('@/lib/api-utils').ApiResponse
       const data = result
 
       if (result.success) {

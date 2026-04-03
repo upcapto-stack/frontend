@@ -266,11 +266,11 @@ export default function MobileJournalEntries() {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="font-medium text-sm">{entry.entryNumber}</span>
-                  <Badge className={getTypeColor(entry.type)} size="sm">
+                  <Badge className={`${getTypeColor(entry.type)} text-xs`}>
                     {entry.type}
                   </Badge>
                   {entry.priority && (
-                    <Badge className={getPriorityColor(entry.priority)} size="sm">
+                    <Badge className={`${getPriorityColor(entry.priority)} text-xs`}>
                       {entry.priority}
                     </Badge>
                   )}
@@ -280,7 +280,7 @@ export default function MobileJournalEntries() {
               </div>
               <div className="text-right">
                 <div className="font-medium text-sm">{formatCurrency(entry.amount)}</div>
-                <Badge className={getStatusColor(entry.status)} size="sm">
+                <Badge className={`${getStatusColor(entry.status)} text-xs`}>
                   {entry.status}
                 </Badge>
               </div>
@@ -372,11 +372,11 @@ export default function MobileJournalEntries() {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="font-medium">{entry.entryNumber}</span>
-                  <Badge className={getTypeColor(entry.type)} size="sm">
+                  <Badge className={`${getTypeColor(entry.type)} text-xs`}>
                     {entry.type}
                   </Badge>
                   {entry.priority && (
-                    <Badge className={getPriorityColor(entry.priority)} size="sm">
+                    <Badge className={`${getPriorityColor(entry.priority)} text-xs`}>
                       {entry.priority}
                     </Badge>
                   )}
@@ -386,7 +386,7 @@ export default function MobileJournalEntries() {
               </div>
               <div className="text-right">
                 <div className="font-medium text-sm mb-1">{formatCurrency(entry.amount)}</div>
-                <Badge className={getStatusColor(entry.status)} size="sm">
+                <Badge className={`${getStatusColor(entry.status)} text-xs`}>
                   {entry.status}
                 </Badge>
               </div>
@@ -455,7 +455,7 @@ export default function MobileJournalEntries() {
                 <div className="flex items-center gap-2 mb-1">
                   <span className="font-medium text-sm">{entry.entryNumber}</span>
                   {entry.priority && (
-                    <Badge className={getPriorityColor(entry.priority)} size="sm">
+                    <Badge className={`${getPriorityColor(entry.priority)} text-xs`}>
                       {entry.priority}
                     </Badge>
                   )}
