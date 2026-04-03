@@ -4,6 +4,7 @@
  */
 
 import { HRMS_API_URL, API_BASE_URL, API_TIMEOUT, USE_MOCK_API } from './api-config'
+import { getHrmsAppBasePath } from '@etelios/shared/lib/auth/hrmsAppBasePath'
 
 export interface ApiResponse<T = any> {
   success: boolean
@@ -127,8 +128,12 @@ function normalizeApiUrl(url: string): string {
     return path.startsWith('/api/') ? path : `/api${path}`
   }
   
-  // Already starts with /api/ - use as-is (prevent double prefix)
+  // Same-origin Next API routes: under basePath (/hrms) they must be /hrms/api/...
   if (url.startsWith('/api/')) {
+    if (typeof window !== 'undefined') {
+      const bp = getHrmsAppBasePath()
+      if (bp && !url.startsWith(`${bp}/`)) return `${bp}${url}`
+    }
     return url
   }
   

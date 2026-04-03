@@ -8,6 +8,7 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
 import { useAuthStore } from '../stores/authStore'
 import { resolveTenantSafe } from './tenant-resolver'
 import { getAccessToken } from './auth/tokenManager'
+import { getHrmsAppBasePath } from './auth/hrmsAppBasePath'
 import { refreshAccessTokenSingleFlight, logoutTriggered } from './auth/refreshManager'
 
 // API Configuration
@@ -105,11 +106,12 @@ apiClient.interceptors.request.use(
       config.baseURL = ''
     }
 
-    // When MFE is served under a base path (e.g. /hrms), prepend it so API routes are hit (e.g. /hrms/api/hr/stores)
-    if (typeof window !== 'undefined' && config.url?.startsWith('/')) {
-      const basePath = (window as Window & { __BASE_PATH__?: string }).__BASE_PATH__
-      if (basePath) {
-        config.url = basePath + config.url
+    // MFE under basePath (e.g. /hrms): Next.js API routes live at /hrms/api/..., not /api/...
+    // Use getHrmsAppBasePath() so NEXT_PUBLIC_BASE_PATH works even before __BASE_PATH__ is set on window.
+    if (typeof window !== 'undefined' && config.url?.startsWith('/api')) {
+      const bp = getHrmsAppBasePath()
+      if (bp && !config.url.startsWith(`${bp}/`)) {
+        config.url = `${bp}${config.url}`
       }
     }
 
