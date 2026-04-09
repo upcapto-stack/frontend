@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
+import { getTenantIdFromRequest, resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
 
 // Force dynamic rendering (uses request.headers)
 export const dynamic = 'force-dynamic'
@@ -34,13 +35,14 @@ export async function GET(request: NextRequest) {
     // Try to fetch from real backend API
     try {
         const backendUrl = `${HRMS_API_URL}/attendance/reports?${queryParams.toString()}`
+        const authHeader = resolveAuthorizationForUpstream(request)
+        const tenantId = getTenantIdFromRequest(request)
         const response = await fetch(backendUrl, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
+            ...(authHeader ? { Authorization: authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
           credentials: 'include'
         })

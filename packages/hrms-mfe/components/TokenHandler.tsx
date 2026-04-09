@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useAuth, useAuthStore } from '@etelios/shared'
+import { refreshEffectivePermissionsFromBackend, useAuth, useAuthStore } from '@etelios/shared'
 import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
 /**
@@ -71,6 +71,7 @@ export function TokenHandler() {
     // Update Zustand store
     if (user && user.email) {
       setAuth(user, tokenFromUrl, refreshToken || '')
+      void refreshEffectivePermissionsFromBackend()
       console.log('✅ [TokenHandler] Zustand store updated')
     }
     

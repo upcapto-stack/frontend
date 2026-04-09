@@ -2,13 +2,14 @@
 
 import { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { effectivePermissionSet, hasAnyPermission, hasWildcard } from '@etelios/shared'
 import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { Button } from '@etelios/shared/components/ui'
 import { Shield, Lock, ArrowLeft } from 'lucide-react'
 
 interface ProtectedComponentProps {
   children: ReactNode
-  requiredPermissions: string[]
+  requiredPermissions?: string[]
   userRole?: string
   userPermissions?: string[]
   fallback?: ReactNode
@@ -17,7 +18,7 @@ interface ProtectedComponentProps {
 
 export default function ProtectedComponent({
   children,
-  requiredPermissions,
+  requiredPermissions = [],
   userRole,
   userPermissions = [],
   fallback,
@@ -25,17 +26,11 @@ export default function ProtectedComponent({
 }: ProtectedComponentProps) {
   const router = useRouter()
 
-  // Check if user has required permissions
-  const hasPermission = (permissions: string[], role?: string, userPerms?: string[]) => {
-    // SuperAdmin has all permissions
-    if (role === 'SuperAdmin') return true
-    
-    // Check if user has any of the required permissions
-    return permissions.some(permission => userPerms?.includes(permission))
-  }
-
-  // Check if user has permission
-  const isAuthorized = hasPermission(requiredPermissions, userRole, userPermissions)
+  const synth = { permissions: userPermissions || [] }
+  const isAuthorized =
+    !requiredPermissions?.length ||
+    hasWildcard(effectivePermissionSet(synth)) ||
+    hasAnyPermission(synth, requiredPermissions)
 
   if (!isAuthorized) {
     if (fallback) {
@@ -80,7 +75,7 @@ export default function ProtectedComponent({
           
           <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Required permissions: {requiredPermissions.join(', ')}
+              Required permissions: {requiredPermissions?.join(', ') ?? 'None'}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               Your role: {userRole || 'Unknown'}
@@ -94,11 +89,12 @@ export default function ProtectedComponent({
   return <>{children}</>
 }
 
-// Hook for checking permissions
-export function usePermissions() {
-  const checkPermission = (permissions: string[], role?: string, userPerms?: string[]) => {
-    if (role === 'SuperAdmin') return true
-    return permissions.some(permission => userPerms?.includes(permission))
+/** Local helper; use @etelios/shared `usePermissions` for app-wide effective permissions. */
+export function useProtectedComponentGate() {
+  const checkPermission = (permissions: string[], _role?: string, userPerms?: string[]) => {
+    const u = { permissions: userPerms || [] }
+    if (hasWildcard(effectivePermissionSet(u))) return true
+    return hasAnyPermission(u, permissions)
   }
 
   const parseStoredUser = (): { permissions?: string[]; role?: string } | null => {
@@ -129,6 +125,6 @@ export function usePermissions() {
     getUserPermissions,
     getUserRole,
     hasPermission: (permissions: string[]) =>
-      checkPermission(permissions, getUserRole() ?? undefined, getUserPermissions())
+      checkPermission(permissions, getUserRole() ?? undefined, getUserPermissions()),
   }
 }

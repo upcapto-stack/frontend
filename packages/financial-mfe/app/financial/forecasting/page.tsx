@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
@@ -387,12 +388,11 @@ export default function FinancialForecasting() {
       const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_FINANCE_API_URL || ''
       const FINANCE_API_URL = process.env.NEXT_PUBLIC_FINANCE_API_URL || `${API_BASE_URL}/api/finance`
       
-      const response = await fetch(`${FINANCE_API_URL}/forecasting`, {
+      const response = await fetchWithBrowserAuth(`${FINANCE_API_URL}/forecasting`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
-        credentials: 'include'
       })
 
       if (response.ok) {

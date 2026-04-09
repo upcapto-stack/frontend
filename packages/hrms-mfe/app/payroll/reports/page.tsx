@@ -28,6 +28,7 @@ import {
   ArrowLeft
 } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { apiClient } from '@etelios/shared'
 
 function PayrollReportsContent() {
@@ -181,7 +182,10 @@ function PayrollReportsContent() {
         format: 'csv'
       })
       
-      const response = await fetch(`/api/payroll/reports?${params}`)
+      const response = await fetch(`/api/payroll/reports?${params}`, {
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      })
       if (response.ok) {
         const blob = await response.blob()
         const url = window.URL.createObjectURL(blob)
@@ -214,7 +218,10 @@ function PayrollReportsContent() {
         format: 'pdf'
       })
       
-      const response = await fetch(`/api/payroll/reports?${params}`)
+      const response = await fetch(`/api/payroll/reports?${params}`, {
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      })
       if (response.ok) {
         const blob = await response.blob()
         const url = window.URL.createObjectURL(blob)
@@ -251,7 +258,10 @@ function PayrollReportsContent() {
         format: 'excel'
       })
       
-      const response = await fetch(`/api/payroll/reports?${params}`)
+      const response = await fetch(`/api/payroll/reports?${params}`, {
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      })
       if (response.ok) {
         const blob = await response.blob()
         const url = window.URL.createObjectURL(blob)

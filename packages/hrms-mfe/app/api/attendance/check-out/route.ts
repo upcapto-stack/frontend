@@ -1,10 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
-// API Configuration
+import { getTenantIdFromRequest, resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
+
+function base64ImageToBuffer(data: string): Buffer | null {
+  const base64 = data.includes(',') ? data.split(',')[1]! : data
+  try {
+    return Buffer.from(base64.replace(/\s/g, ''), 'base64')
+  } catch {
+    return null
+  }
+}
+
+function buildCheckOutUpstreamInit(
+  backendBody: Record<string, unknown>,
+  authHeader: string | null,
+  tenantId: string | null
+): { headers: Record<string, string>; body: BodyInit } {
+  const base: Record<string, string> = {
+    Accept: 'application/json',
+    ...(authHeader ? { Authorization: authHeader } : {}),
+    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+  }
+  const selfieRaw = typeof backendBody.selfie === 'string' ? backendBody.selfie.trim() : ''
+  const buf = selfieRaw ? base64ImageToBuffer(selfieRaw) : null
+
+  if (buf && buf.length > 0) {
+    const form = new FormData()
+    for (const [k, v] of Object.entries(backendBody)) {
+      if (k === 'selfie' || v === undefined || v === null) continue
+      if (typeof v === 'object' && !Array.isArray(v)) {
+        form.append(k, JSON.stringify(v))
+      } else {
+        form.append(k, String(v))
+      }
+    }
+    form.append('selfie', new Blob([new Uint8Array(buf)], { type: 'image/jpeg' }), 'selfie.jpg')
+    return { headers: base, body: form }
+  }
+
+  return {
+    headers: { ...base, 'Content-Type': 'application/json' },
+    body: JSON.stringify(backendBody),
+  }
+}
 
 // POST /api/attendance/check-out - Clock out (proxies to backend clock-out)
-// Backend expects: latitude, longitude, notes, optional selfie (multipart).
+// Backend expects: latitude, longitude, notes, optional selfie (multipart field `selfie`).
 // Frontend sends: employeeId, latitude, longitude, notes; we forward and add employee_id for backend.
 export async function POST(request: NextRequest) {
   try {
@@ -44,16 +86,20 @@ export async function POST(request: NextRequest) {
     let response: Response | null = null
     let lastError: Error | null = null
 
+    const authHeader = resolveAuthorizationForUpstream(request)
+    const tenantId = getTenantIdFromRequest(request)
+
     for (const backendUrl of possibleEndpoints) {
       try {
+        const { headers: upHeaders, body: upBody } = buildCheckOutUpstreamInit(
+          backendBody,
+          authHeader,
+          tenantId
+        )
         response = await fetch(backendUrl, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && { 'Authorization': request.headers.get('authorization') || '' }),
-            ...(request.headers.get('x-tenant-id') && { 'X-Tenant-Id': request.headers.get('x-tenant-id') || '' })
-          },
-          body: JSON.stringify(backendBody),
+          headers: upHeaders,
+          body: upBody,
           credentials: 'include',
           signal: AbortSignal.timeout(15000)
         })

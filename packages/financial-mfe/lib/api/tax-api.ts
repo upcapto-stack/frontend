@@ -1,6 +1,8 @@
 // Tax Management API Services
 // Comprehensive API layer for GST rates, HSN codes, and state management
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+
 export interface GSTRate {
   id: string;
   rateName: string;
@@ -134,7 +136,7 @@ class TaxAPIService {
       },
     };
 
-    const response = await fetch(url, { ...defaultOptions, ...options });
+    const response = await fetchWithBrowserAuth(url, { ...defaultOptions, ...options });
     
     if (!response.ok) {
       throw new Error(`API call failed: ${response.status} ${response.statusText}`);
@@ -384,7 +386,7 @@ class TaxAPIService {
   }
 
   async downloadTaxReport(id: string, format: 'pdf' | 'excel' | 'csv' = 'pdf'): Promise<Blob> {
-    const response = await fetch(`${this.baseURL}/tax-reports/${id}/download?format=${format}`);
+    const response = await fetchWithBrowserAuth(`${this.baseURL}/tax-reports/${id}/download?format=${format}`);
     
     if (!response.ok) {
       throw new Error(`Download failed: ${response.status} ${response.statusText}`);

@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, BarChart3, Download, Mail, Calendar, Users, TrendingUp, PieChart, FileText, Filter, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { apiClient } from '@etelios/shared'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 interface Report {
   id: string
@@ -196,7 +197,10 @@ export default function HRReportsPage() {
         format: 'csv'
       })
 
-      const response = await fetch(`/api/reports?${params.toString()}`)
+      const response = await fetch(`/api/reports?${params.toString()}`, {
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      })
       
       if (response.ok) {
         const blob = await response.blob()

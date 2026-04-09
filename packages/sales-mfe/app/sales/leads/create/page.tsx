@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../../../components/layout/AdminLayout'
@@ -121,7 +122,7 @@ export default function CreateLeadPage() {
         lastContact: new Date().toISOString().split('T')[0]
       }
       
-      const response = await fetch('/api/leads', {
+      const response = await fetchWithBrowserAuth('/api/leads', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

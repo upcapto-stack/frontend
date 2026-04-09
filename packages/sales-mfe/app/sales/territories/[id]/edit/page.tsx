@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import AdminLayout from '../../../../../components/layout/AdminLayout'
@@ -58,7 +59,7 @@ export default function EditTerritoryPage() {
   useEffect(() => {
     const fetchTerritory = async () => {
       try {
-        const response = await fetch(`/api/territories/${territoryId}`)
+        const response = await fetchWithBrowserAuth(`/api/territories/${territoryId}`)
         const result = await response.json()
         
         if (result.success && result.data) {
@@ -118,7 +119,7 @@ export default function EditTerritoryPage() {
     
     setIsLoading(true)
     try {
-      const response = await fetch(`/api/territories/${territoryId}`, {
+      const response = await fetchWithBrowserAuth(`/api/territories/${territoryId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

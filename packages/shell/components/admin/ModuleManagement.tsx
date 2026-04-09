@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { useAuth } from '../../hooks/useAuth'
 import { Module, ModuleCategory } from '../../types/roles'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card'
@@ -122,12 +123,14 @@ export default function ModuleManagement() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           tenantId: currentUser.tenantId,
           moduleId: module.id,
-          module
-        })
+          module,
+        }),
       })
 
       if (response.ok) {
@@ -158,7 +161,9 @@ export default function ModuleManagement() {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-        }
+          ...getBrowserApiHeaders(),
+        },
+        credentials: 'include',
       })
 
       if (response.ok) {

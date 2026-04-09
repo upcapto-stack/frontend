@@ -37,6 +37,49 @@ function getEmployeeIdFromToken(token: string): string | null {
   }
 }
 
+/** Base64 / data-URL → Buffer for multipart field `selfie` (multer upload.single('selfie')). */
+function base64ImageToBuffer(data: string): Buffer | null {
+  const base64 = data.includes(',') ? data.split(',')[1]! : data
+  try {
+    return Buffer.from(base64.replace(/\s/g, ''), 'base64')
+  } catch {
+    return null
+  }
+}
+
+function buildClockInUpstreamRequest(
+  jsonBody: Record<string, unknown>,
+  authHeader: string,
+  tenantId: string | null
+): { headers: Record<string, string>; body: BodyInit } {
+  const baseAuth: Record<string, string> = {
+    Accept: 'application/json',
+    ...(authHeader ? { Authorization: authHeader } : {}),
+    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+  }
+
+  const selfieRaw = typeof jsonBody.selfie === 'string' ? jsonBody.selfie.trim() : ''
+  const buf = selfieRaw ? base64ImageToBuffer(selfieRaw) : null
+
+  if (buf && buf.length > 0) {
+    const form = new FormData()
+    form.append('latitude', String(jsonBody.latitude))
+    form.append('longitude', String(jsonBody.longitude))
+    form.append('notes', String(jsonBody.notes ?? ''))
+    form.append('timestamp', String(jsonBody.timestamp ?? Date.now()))
+    if (jsonBody.accuracy != null) form.append('accuracy', String(jsonBody.accuracy))
+    if (jsonBody.employeeId != null) form.append('employeeId', String(jsonBody.employeeId))
+    if (jsonBody.employee_id != null) form.append('employee_id', String(jsonBody.employee_id))
+    form.append('selfie', new Blob([new Uint8Array(buf)], { type: 'image/jpeg' }), 'selfie.jpg')
+    return { headers: baseAuth, body: form }
+  }
+
+  return {
+    headers: { ...baseAuth, 'Content-Type': 'application/json' },
+    body: JSON.stringify(jsonBody),
+  }
+}
+
 /**
  * POST /api/attendance/clock-in
  * Shell proxy: forwards to backend. Tries multiple paths (some backends use /api/hr/attendance/clock-in or check-in).
@@ -53,6 +96,7 @@ export async function POST(request: NextRequest) {
       notes,
       timestamp,
       photo,
+      selfie: selfieInBody,
       accuracy,
       employeeId: bodyEmployeeId,
     } = body
@@ -74,39 +118,32 @@ export async function POST(request: NextRequest) {
 
     // Auth and tenant — forward from browser; derive tenant from JWT if missing
     const authFromHeader = request.headers.get('authorization')
-    const token =
+    const tokenFromCookie =
       request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    if (!authFromHeader && !token) {
+    if (!authFromHeader && !tokenFromCookie) {
       return NextResponse.json(
         { success: false, error: 'Unauthorized', message: 'Login required to clock in.' },
         { status: 401 }
       )
     }
-    const authHeader = authFromHeader || (token ? `Bearer ${token}` : '')
+    const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
     let tenantId =
       request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
-    if (!tenantId && token) tenantId = getTenantFromToken(token)
-    const authHeaders: Record<string, string> = {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...(authHeader ? { Authorization: authHeader } : {}),
-      ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
-    }
-
-    // JSON body — match exactly what the working clock-in script sends.
-    // NO employeeId — backend derives user from JWT.
+    const jwtForTenant =
+      authFromHeader?.replace(/^Bearer\s+/i, '').trim() || tokenFromCookie || ''
+    if (!tenantId && jwtForTenant) tenantId = getTenantFromToken(jwtForTenant)
+    // JSON body — backend derives user from JWT (do not send employeeId to primary clock-in).
     const jsonBody: Record<string, unknown> = {
       latitude: Number(latitude),
       longitude: Number(longitude),
       notes: notes != null ? String(notes).slice(0, 1000) : 'Punch in from dashboard',
       timestamp: timestamp != null ? Number(timestamp) : Date.now(),
     }
-    // Optional fields
     if (accuracy != null) jsonBody.accuracy = Number(accuracy)
-    // Photo as base64 string (already compressed client-side) — only if backend accepts it
-    if (photo && typeof photo === 'string') {
-      jsonBody.selfie = photo
-    }
+    const selfieStr =
+      (typeof photo === 'string' && photo.trim() ? photo : '') ||
+      (typeof selfieInBody === 'string' && selfieInBody.trim() ? selfieInBody : '')
+    if (selfieStr) jsonBody.selfie = selfieStr
 
     // Try multiple backend path variants (404 = route not found on backend)
     const baseApi = BACKEND_API_URL.startsWith('http') ? BACKEND_API_URL : API_BASE_URL ? `${API_BASE_URL}/api` : ''
@@ -146,10 +183,15 @@ export async function POST(request: NextRequest) {
 
     for (const backendUrl of endpoints) {
       try {
+        const { headers: upstreamHeaders, body: upstreamBody } = buildClockInUpstreamRequest(
+          jsonBody,
+          authHeader,
+          tenantId
+        )
         const res = await fetch(backendUrl, {
           method: 'POST',
-          headers: authHeaders,
-          body: JSON.stringify(jsonBody),
+          headers: upstreamHeaders,
+          body: upstreamBody,
           credentials: 'include',
           signal: AbortSignal.timeout(CLOCK_IN_TIMEOUT_MS),
           cache: 'no-store',
@@ -216,10 +258,11 @@ export async function POST(request: NextRequest) {
           employeeId: employeeIdForHrms,
           selfie: (jsonBody as any).selfie ?? undefined,
         }
+        const hrmsInit = buildClockInUpstreamRequest(hrmsBody, authHeader, tenantId)
         const hrmsRes = await fetch(hrmsCheckInUrl, {
           method: 'POST',
-          headers: authHeaders,
-          body: JSON.stringify(hrmsBody),
+          headers: hrmsInit.headers,
+          body: hrmsInit.body,
           credentials: 'include',
           signal: AbortSignal.timeout(CLOCK_IN_TIMEOUT_MS),
           cache: 'no-store',

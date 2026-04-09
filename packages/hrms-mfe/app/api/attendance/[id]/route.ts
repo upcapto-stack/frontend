@@ -3,6 +3,53 @@ import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-h
 
 export const dynamic = 'force-dynamic'
 
+/** True when backend says the path/method is missing (try next URL), not "this id does not exist". */
+function isBackendRouteNotFoundError(errData: Record<string, unknown> | null | undefined): boolean {
+  const msg = String(errData?.message ?? errData?.error ?? errData?.hint ?? '').toLowerCase()
+  if (msg.includes('route not found')) return true
+  if (msg.includes('endpoint does not exist')) return true
+  if (msg.includes('requested endpoint')) return true
+  if (Array.isArray(errData?.availableEndpoints)) return true
+  return false
+}
+
+function flattenAttendanceListPayload(body: unknown): any[] {
+  if (body == null) return []
+  if (Array.isArray(body)) return body
+  if (typeof body === 'object') {
+    const o = body as Record<string, unknown>
+    const inner = o.data ?? o.records ?? o.attendance ?? o.items ?? o.list ?? o.results
+    return Array.isArray(inner) ? inner : []
+  }
+  return []
+}
+
+function resolveProxyAuth(request: NextRequest): { authHeader: string; tenantId: string | null } {
+  let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
+  const tokenFromCookie =
+    request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
+  const authFromHeader =
+    request.headers.get('authorization') || request.headers.get('Authorization')
+  const bearerFromHeader = authFromHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null
+  const token = bearerFromHeader || tokenFromCookie
+  if (!tenantId && token) {
+    try {
+      const parts = token.split('.')
+      if (parts.length === 3) {
+        const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+        const p = JSON.parse(raw) as Record<string, unknown>
+        tenantId =
+          (p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id) as string | null
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  const authHeader =
+    authFromHeader && bearerFromHeader ? authFromHeader.trim() : token ? `Bearer ${token}` : ''
+  return { authHeader, tenantId }
+}
+
 /**
  * GET /api/attendance/[id] - Fetch single attendance record from backend
  */
@@ -22,13 +69,16 @@ export async function GET(
     const API_BASE_URL = getApiBaseUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const HR_API_URL = getHrApiUrl()
+    const { authHeader, tenantId } = resolveProxyAuth(request)
+    const encId = encodeURIComponent(id)
 
+    // Attendance service first (same as list GET). HR often has no GET /hr/attendance/:id → "Route not found".
     const possibleEndpoints = [
-      `${HR_API_URL}/attendance/${id}`,
-      `${BACKEND_API_URL}/hr/attendance/${id}`,
-      `${BACKEND_API_URL}/attendance/${id}`,
-      `${API_BASE_URL}/api/hr/attendance/${id}`,
-      `${API_BASE_URL}/api/attendance/${id}`,
+      `${BACKEND_API_URL}/attendance/${encId}`,
+      `${API_BASE_URL}/api/attendance/${encId}`,
+      `${HR_API_URL}/attendance/${encId}`,
+      `${BACKEND_API_URL}/hr/attendance/${encId}`,
+      `${API_BASE_URL}/api/hr/attendance/${encId}`,
     ].filter(Boolean)
 
     for (const url of possibleEndpoints) {
@@ -37,12 +87,8 @@ export async function GET(
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              Authorization: request.headers.get('authorization') || '',
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || '',
-            }),
+            ...(authHeader ? { Authorization: authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
           credentials: 'include',
           signal: AbortSignal.timeout(15000),
@@ -59,13 +105,28 @@ export async function GET(
           })
         }
 
-        if (res.status === 404) {
-          const errData = await res.json().catch(() => ({}))
+        const errData = (await res.json().catch(() => ({}))) as Record<string, unknown>
+
+        if (res.status === 401 || res.status === 403) {
           return NextResponse.json(
             {
               success: false,
-              error: errData?.error ?? 'Not found',
-              message: errData?.message ?? 'Record not found',
+              error: String(errData?.error ?? (res.status === 401 ? 'Unauthorized' : 'Forbidden')),
+              message: String(errData?.message ?? errData?.hint ?? 'Access denied'),
+            },
+            { status: res.status }
+          )
+        }
+
+        if (res.status === 404) {
+          if (isBackendRouteNotFoundError(errData)) {
+            continue
+          }
+          return NextResponse.json(
+            {
+              success: false,
+              error: String(errData?.error ?? 'Not found'),
+              message: String(errData?.message ?? 'Record not found'),
             },
             { status: 404 }
           )
@@ -73,6 +134,44 @@ export async function GET(
       } catch {
         continue
       }
+    }
+
+    // Fallback: backend may not implement GET .../attendance/:id — find row in list by attendance _id / id (not employee code)
+    try {
+      const qs = new URLSearchParams({ page: '1', limit: '500' })
+      const listUrls = [
+        `${BACKEND_API_URL}/attendance?${qs.toString()}`,
+        `${API_BASE_URL}/api/attendance?${qs.toString()}`,
+      ].filter(Boolean)
+      for (const listUrl of listUrls) {
+        const listRes = await fetch(listUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authHeader ? { Authorization: authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(15000),
+          cache: 'no-store',
+        })
+        if (!listRes.ok) continue
+        const listBody = await listRes.json().catch(() => null)
+        const rows = flattenAttendanceListPayload(listBody?.data ?? listBody)
+        const found = rows.find(
+          (r: any) =>
+            String(r?._id ?? r?.id ?? '') === String(id) || String(r?.attendanceId ?? '') === String(id)
+        )
+        if (found) {
+          return NextResponse.json({
+            success: true,
+            data: found,
+            message: 'Attendance retrieved (from list)',
+          })
+        }
+      }
+    } catch {
+      /* ignore */
     }
 
     return NextResponse.json(
@@ -121,17 +220,16 @@ export async function PUT(
     const API_BASE_URL = getApiBaseUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const HR_API_URL = getHrApiUrl()
+    const { authHeader, tenantId } = resolveProxyAuth(request)
+    const encId = encodeURIComponent(id)
 
     const possibleEndpoints = [
-      `${BACKEND_API_URL}/attendance/${id}`,
-      `${HR_API_URL}/attendance/${id}`,
-      `${BACKEND_API_URL}/hr/attendance/${id}`,
-      `${API_BASE_URL}/api/attendance/${id}`,
-      `${API_BASE_URL}/api/hr/attendance/${id}`,
+      `${BACKEND_API_URL}/attendance/${encId}`,
+      `${API_BASE_URL}/api/attendance/${encId}`,
+      `${HR_API_URL}/attendance/${encId}`,
+      `${BACKEND_API_URL}/hr/attendance/${encId}`,
+      `${API_BASE_URL}/api/hr/attendance/${encId}`,
     ].filter(Boolean)
-
-    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
-    const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id')
 
     for (const url of possibleEndpoints) {
       try {
@@ -157,13 +255,21 @@ export async function PUT(
           })
         }
 
+        const errData = (await res.json().catch(() => ({}))) as Record<string, unknown>
+
+        if (res.status === 404 && isBackendRouteNotFoundError(errData)) {
+          continue
+        }
+
         if (res.status === 400 || res.status === 403 || res.status === 404) {
-          const errData = await res.json().catch(() => ({}))
           return NextResponse.json(
             {
               success: false,
-              error: errData?.error ?? 'Bad request',
-              message: errData?.message ?? (res.status === 403 ? 'You do not have permission to edit this attendance' : 'Update failed'),
+              error: String(errData?.error ?? 'Bad request'),
+              message: String(
+                errData?.message ??
+                  (res.status === 403 ? 'You do not have permission to edit this attendance' : 'Update failed')
+              ),
             },
             { status: res.status }
           )
@@ -205,13 +311,15 @@ export async function DELETE(
     const API_BASE_URL = getApiBaseUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const HR_API_URL = getHrApiUrl()
+    const { authHeader, tenantId } = resolveProxyAuth(request)
+    const encId = encodeURIComponent(id)
 
     const possibleEndpoints = [
-      `${HR_API_URL}/attendance/${id}`,
-      `${BACKEND_API_URL}/hr/attendance/${id}`,
-      `${BACKEND_API_URL}/attendance/${id}`,
-      `${API_BASE_URL}/api/hr/attendance/${id}`,
-      `${API_BASE_URL}/api/attendance/${id}`,
+      `${BACKEND_API_URL}/attendance/${encId}`,
+      `${API_BASE_URL}/api/attendance/${encId}`,
+      `${HR_API_URL}/attendance/${encId}`,
+      `${BACKEND_API_URL}/hr/attendance/${encId}`,
+      `${API_BASE_URL}/api/hr/attendance/${encId}`,
     ].filter(Boolean)
 
     for (const url of possibleEndpoints) {
@@ -219,12 +327,8 @@ export async function DELETE(
         const res = await fetch(url, {
           method: 'DELETE',
           headers: {
-            ...(request.headers.get('authorization') && {
-              Authorization: request.headers.get('authorization') || '',
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || '',
-            }),
+            ...(authHeader ? { Authorization: authHeader } : {}),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
           credentials: 'include',
           signal: AbortSignal.timeout(15000),
@@ -239,8 +343,16 @@ export async function DELETE(
           })
         }
         if (res.status === 404) {
+          const errData = (await res.json().catch(() => ({}))) as Record<string, unknown>
+          if (isBackendRouteNotFoundError(errData)) {
+            continue
+          }
           return NextResponse.json(
-            { success: false, error: 'Not found', message: 'Record not found' },
+            {
+              success: false,
+              error: String(errData?.error ?? 'Not found'),
+              message: String(errData?.message ?? 'Record not found'),
+            },
             { status: 404 }
           )
         }

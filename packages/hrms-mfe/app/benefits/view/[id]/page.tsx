@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { ArrowLeft, Gift, Edit, DollarSign, Users, Building, Calendar, Loader2 } from 'lucide-react'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 export default function ViewBenefitPage() {
   const params = useParams()
@@ -20,7 +21,10 @@ export default function ViewBenefitPage() {
     const fetchBenefit = async () => {
       try {
         setLoading(true)
-        const response = await fetch(`/api/benefits?id=${benefitId}`)
+        const response = await fetch(`/api/benefits?id=${benefitId}`, {
+          headers: getAuthHeaders(),
+          credentials: 'include',
+        })
         const data = await response.json()
         
         if (data.success && data.data) {

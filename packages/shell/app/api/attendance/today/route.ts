@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
+import { shellJsonUpstreamHeaders } from '@/lib/shell-upstream-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -104,27 +105,7 @@ export async function GET(request: NextRequest) {
       `${API_BASE_URL}/api/attendance?${params.toString()}`
     ]
 
-    // Auth: prefer Authorization header, fall back to access_token cookie
-    const authFromHeader = request.headers.get('authorization')
-    const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
-    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
-    if (!tenantId && tokenFromCookie) {
-      try {
-        const parts = tokenFromCookie.split('.')
-        if (parts.length === 3) {
-          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
-          const p = JSON.parse(raw)
-          tenantId = p?.tenantId ?? p?.tenant_id ?? p?.organizationId ?? p?.organization_id ?? null
-        }
-      } catch { /* ignore */ }
-    }
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      ...(authHeader ? { Authorization: authHeader } : {}),
-      ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
-    }
+    const headers = shellJsonUpstreamHeaders(request)
 
     let response: Response | null = null
     let lastError: Error | null = null

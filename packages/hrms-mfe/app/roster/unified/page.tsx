@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -495,7 +496,9 @@ export default function UnifiedRosterPage() {
 
       const httpRes = await fetch('/api/roster/upload', {
         method: 'POST',
-        body: formData
+        headers: getAuthHeaders(),
+        credentials: 'include',
+        body: formData,
       })
 
       const data = (await httpRes.json()) as {

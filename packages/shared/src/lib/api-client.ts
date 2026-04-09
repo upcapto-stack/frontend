@@ -268,10 +268,18 @@ apiClient.interceptors.response.use(
       const refreshResult = await refreshAccessTokenSingleFlight()
 
       if (refreshResult.ok && refreshResult.accessToken) {
+        const newToken = refreshResult.accessToken
+        const refreshedStore = useAuthStore.getState()
+        let tenantId = refreshedStore.user?.tenantId
+        if (!tenantId) {
+          const tenantInfo = resolveTenantSafe(newToken)
+          if (tenantInfo?.tenantId) tenantId = tenantInfo.tenantId
+        }
         originalRequest.headers = {
           ...originalRequest.headers,
-          Authorization: `Bearer ${refreshResult.accessToken}`,
-        }
+          Authorization: `Bearer ${newToken}`,
+          ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+        } as any
         return apiClient(originalRequest)
       }
 
@@ -322,18 +330,29 @@ apiClient.interceptors.response.use(
           console.error(`❌ Bad Request [${endpoint}]:`, message)
           break
         case 403: {
+          const req = responseData?.required ?? responseData?.requiredPermissions
+          const reqHint =
+            req != null
+              ? ` required=${typeof req === 'string' ? req : JSON.stringify(req).slice(0, 200)}`
+              : ''
+          const permHint =
+            ' If an admin changed your permissions, sign out and sign in again to refresh your token.'
           const isPermissionDenied = /required permission|access denied|permission|forbidden/i.test(String(message))
           if (isPermissionDenied) {
             // GET to optional read endpoints (e.g. time-tracking): log at debug so UI can show empty data without noisy console
             const method = (originalRequest?.method || '').toLowerCase()
             const isOptionalRead = method === 'get' && /\/api\/hr\/time-tracking|\/time-tracking\b/.test(String(endpoint))
             if (isOptionalRead) {
-              console.debug(`Permission denied (optional read) [${endpoint}]:`, message)
+              console.debug(`Permission denied (optional read) [${endpoint}]:`, message, reqHint)
             } else {
-              console.warn(`⚠️ Permission denied [${endpoint}]:`, message, '(User may not have this permission – UI will show empty/restricted data)')
+              console.warn(
+                `⚠️ Permission denied [${endpoint}]:`,
+                message + reqHint + permHint,
+                '(User may not have this permission – UI will show empty/restricted data)'
+              )
             }
           } else {
-            console.error(`❌ Forbidden [${endpoint}]:`, message)
+            console.error(`❌ Forbidden [${endpoint}]:`, message + reqHint)
           }
           break
         }

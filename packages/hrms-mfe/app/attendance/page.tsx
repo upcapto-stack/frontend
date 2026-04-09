@@ -299,8 +299,106 @@ function AttendanceDashboardContent() {
     return Array.isArray(raw) ? raw : []
   }
 
+  /** Distinct employees marked present (or checked in) in today's list — aligns cards with the table when stats API is off. */
+  const countPresentFromAttendanceList = (records: any[]): number => {
+    if (!Array.isArray(records) || records.length === 0) return 0
+    const seen = new Set<string>()
+    let n = 0
+    for (const r of records) {
+      const empKey = String(
+        r?.employeeId ?? r?.employee_id ?? r?.employeeCode ?? r?.employee_code ?? r?._id ?? ''
+      )
+      const st = String(r?.status ?? r?.attendanceStatus ?? r?.attendance_status ?? '')
+        .toLowerCase()
+        .replace(/\s+/g, '_')
+      const absentLike = st === 'absent' || st === 'on_leave' || st === 'on-leave' || st === 'holiday'
+      const presentLike =
+        st === 'present' ||
+        st === 'half_day' ||
+        st === 'half-day' ||
+        st === 'late' ||
+        st === 'work_from_home' ||
+        st === 'wfh'
+      const cin = r?.checkIn ?? r?.check_in ?? r?.check_in_time ?? r?.checkInTime
+      const hasCheckIn = cin != null && (typeof cin === 'object' ? Object.keys(cin).length > 0 : String(cin).length > 0)
+      const isPresent = !absentLike && (presentLike || hasCheckIn)
+      if (!isPresent) continue
+      const key = empKey || `anon:${n}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      n++
+    }
+    return n
+  }
+
+  /** Tenant employee headcount from GET /api/hr/employees. `requestedLimit` must match the request's limit. */
+  const extractHrEmployeeTotal = (empRes: any, requestedLimit: number): number => {
+    if (!empRes || typeof empRes !== 'object') return 0
+    if (empRes.success === false) return 0
+    const data = empRes.data
+    const list = Array.isArray(data) ? data : []
+    const pag =
+      empRes.pagination ??
+      empRes.meta?.pagination ??
+      (data && typeof data === 'object' && !Array.isArray(data) ? data.pagination : undefined)
+    const meta = empRes.meta ?? (data && typeof data === 'object' && !Array.isArray(data) ? data.meta : undefined)
+
+    const lim =
+      Number(pag?.limit ?? pag?.pageSize ?? requestedLimit) ||
+      (Number.isFinite(requestedLimit) && requestedLimit > 0 ? requestedLimit : 0)
+
+    const hasNextPage = (() => {
+      if (!pag || typeof pag !== 'object') return false
+      if (pag.hasNext === true || pag.has_next === true || pag.hasMore === true || pag.has_more === true) return true
+      if (pag.hasNext === false || pag.has_next === false) return false
+      const p = Number(pag.page ?? pag.currentPage ?? 1)
+      const totalPages = Number(pag.pages ?? pag.totalPages ?? 0)
+      return totalPages > 0 && p < totalPages
+    })()
+
+    const fromUnambiguousPag = Number(
+      pag?.totalRecords ??
+        pag?.totalCount ??
+        pag?.total_items ??
+        pag?.totalItems ??
+        pag?.totalEmployees ??
+        0
+    )
+
+    const fromMeta = Number(
+      meta?.totalRecords ?? meta?.totalCount ?? meta?.total_records ?? 0
+    )
+
+    let fromNested = 0
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      fromNested = Number(data.totalRecords ?? data.totalEmployees ?? data.totalCount ?? 0)
+    }
+
+    let v = fromUnambiguousPag || fromMeta || fromNested
+
+    // `pagination.total` only when it cannot be "current page" (e.g. total=51, page=1).
+    if (!v && pag && pag.total != null) {
+      const pt = Number(pag.total)
+      const pPage = Number(pag.page ?? pag.currentPage ?? 1)
+      if (Number.isFinite(pt) && Number.isFinite(pPage) && pt > pPage) v = pt
+    }
+
+    const pages = Number(pag?.pages ?? pag?.totalPages ?? 0)
+    if (v > 0 && lim > 0 && v === lim && pages > 1) {
+      v = 0
+    }
+
+    // No further pages: row count on this response is the full tenant count (fixes bogus 1 / 50 from broken totals).
+    if (list.length > 0 && !hasNextPage) {
+      v = Math.max(v || 0, list.length)
+    }
+
+    return Number.isFinite(v) && v > 0 ? v : 0
+  }
+
   // Fetch attendance data from backend (wait for token/code to be processed so employeeId is available)
   useEffect(() => {
+    if (!isAuthReady) return
     if (isEmployee && !tokenAvailable && !employeeId) return
     const fetchAttendanceData = async () => {
       try {
@@ -355,23 +453,63 @@ function AttendanceDashboardContent() {
             setEmployeeStats(prev => ({ ...prev }))
           }
         } else if (!isEmployee) {
-          // Admin/Manager view: Fetch all employees data
+          // Admin/Manager: stats API often returns org-wide totals (e.g. 172) while /api/hr/employees is tenant-scoped (e.g. 51).
+          let hrEmployeeTotal = 0
+          try {
+            // One page with a high limit: real count often only reliable from row list or totalRecords; limit=1/50 both broke APIs.
+            const empHeadLimit = 200
+            const empRes = await apiUtils.get<any>('/api/hr/employees', {
+              params: { page: 1, limit: empHeadLimit },
+            })
+            hrEmployeeTotal = extractHrEmployeeTotal(empRes, empHeadLimit)
+          } catch (_) {
+            /* use stats-only totals */
+          }
+
+          let merged: Record<string, any> = {
+            totalEmployees: 0,
+            presentToday: 0,
+            absentToday: 0,
+            lateArrivals: 0,
+            onLeave: 0,
+            pendingApprovals: 0,
+            overtime: 0,
+            earlyDeparture: 0
+          }
           try {
             const statsResponse = await apiUtils.get<any>('/api/attendance/stats')
             const statsResult = (statsResponse as any)?.data ?? statsResponse
-            const overall = statsResult?.overall ?? statsResult?.data?.overall ?? statsResult?.data ?? statsResult
+            const overall =
+              statsResult?.overall ?? statsResult?.data?.overall ?? statsResult?.data ?? statsResult
             if (overall && typeof overall === 'object') {
-              setAttendanceStats(prev => ({ ...prev, ...overall }))
+              merged = { ...merged, ...overall }
             }
           } catch (_) {
-            // keep previous stats
+            /* keep merged as defaults */
           }
 
           const attendanceResponse = await apiUtils.get<any>('/api/attendance', {
-            params: { page: 1, limit: 25, date: today }
+            params: { page: 1, limit: 25, date: selectedDate }
           })
           const list = getAttendanceList((attendanceResponse as any)?.data ?? attendanceResponse)
           setTodayAttendance(list)
+
+          const presentFromList = countPresentFromAttendanceList(list)
+          const onLeave = Number(merged.onLeave ?? 0)
+          const presentToday = Math.max(Number(merged.presentToday ?? 0), presentFromList)
+          const totalEmployees =
+            hrEmployeeTotal > 0 ? hrEmployeeTotal : Number(merged.totalEmployees ?? 0)
+          const absentToday =
+            totalEmployees > 0
+              ? Math.max(0, totalEmployees - presentToday - onLeave)
+              : Number(merged.absentToday ?? 0)
+
+          setAttendanceStats({
+            ...merged,
+            totalEmployees,
+            presentToday,
+            absentToday
+          })
         } else {
           setMyTodayAttendance(null)
           setAttendanceHistory([])
@@ -388,7 +526,7 @@ function AttendanceDashboardContent() {
     }
 
     fetchAttendanceData()
-  }, [selectedDate, selectedMonth, isEmployee, employeeId, tokenAvailable])
+  }, [selectedDate, selectedMonth, isEmployee, employeeId, tokenAvailable, isAuthReady])
 
   // Open check-in modal
   const openCheckInModal = async () => {
@@ -1207,7 +1345,10 @@ function AttendanceDashboardContent() {
             <CardContent>
               <div className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">{attendanceStats.presentToday}</div>
               <p className="text-xs text-gray-600 dark:text-gray-400">
-                {((attendanceStats.presentToday / attendanceStats.totalEmployees) * 100).toFixed(1)}% attendance rate
+                {attendanceStats.totalEmployees > 0
+                  ? ((attendanceStats.presentToday / attendanceStats.totalEmployees) * 100).toFixed(1)
+                  : '0.0'}
+                % attendance rate
               </p>
             </CardContent>
           </Card>

@@ -6,6 +6,17 @@ const API_BASE_URL = getBackendApiBaseUrl()
 const BACKEND_API_URL = getBackendApiUrl()
 const AUTH_API_URL = `${BACKEND_API_URL}/auth`
 
+/** Backend may return role as string or { name } — normalize for redirect checks */
+function roleStringForRedirect(role: unknown): string {
+  if (role == null) return ''
+  if (typeof role === 'string') return role.toLowerCase().trim()
+  if (typeof role === 'object' && role !== null && 'name' in role) {
+    const n = (role as { name?: unknown }).name
+    if (n != null) return String(n).toLowerCase().trim()
+  }
+  return String(role).toLowerCase().trim()
+}
+
 // Login backend URL (from env): NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL
 // Hit URL: <BACKEND_API_URL>/auth/login e.g. <base>/api/auth/login
 
@@ -172,23 +183,31 @@ export async function POST(request: NextRequest) {
           
           // Determine redirect path based on role
           let redirectPath = '/dashboard'
-          const userRole = authResponse.user?.role?.toLowerCase()
+          const userRole = roleStringForRedirect(authResponse.user?.role)
           
           // Debug: Log role for troubleshooting
           console.log('🔍 User role from backend:', userRole)
           console.log('🔍 Full user object:', JSON.stringify(authResponse.user, null, 2))
           
           // All admin roles (admin, tenant-admin, super-admin) redirect to /tenant-admin
-          if (userRole === 'admin' || 
-              userRole === 'Admin' || 
-              userRole === 'ADMIN' ||
-              userRole === 'tenant-admin' || 
-              userRole === 'tenant_admin' || 
-              userRole === 'Tenant-Admin' || 
-              userRole === 'TenantAdmin' ||
-              userRole === 'super-admin' || 
+          // userRole is already .toLowerCase() — include compact / backend variants (e.g. tenantadmin, administrator)
+          if (userRole === 'admin' ||
+              userRole === 'administrator' ||
+              userRole === 'sysadmin' ||
+              userRole === 'system-admin' ||
+              userRole === 'system_admin' ||
+              userRole === 'tenant-admin' ||
+              userRole === 'tenant_admin' ||
+              userRole === 'tenantadmin' ||
+              userRole === 'super-admin' ||
               userRole === 'super_admin' ||
-              userRole === 'superadmin') {
+              userRole === 'superadmin' ||
+              (typeof userRole === 'string' &&
+                userRole.includes('tenant') &&
+                userRole.includes('admin')) ||
+              (typeof userRole === 'string' &&
+                userRole.includes('super') &&
+                userRole.includes('admin'))) {
             // All admin types redirect to /tenant-admin (Shell internal route)
             redirectPath = '/tenant-admin'
             console.log('✅ Admin role detected (', userRole, '), redirecting to:', redirectPath)

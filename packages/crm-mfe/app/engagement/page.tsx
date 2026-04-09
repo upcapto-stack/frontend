@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
@@ -83,11 +84,10 @@ export default function CustomerEngagement() {
   // Fetch engagement statistics from API
   const fetchEngagementStats = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/engagement/stats`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/stats`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
       
@@ -104,11 +104,10 @@ export default function CustomerEngagement() {
   // Fetch message templates from API
   const fetchTemplates = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/engagement/templates`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/templates`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
       
@@ -124,11 +123,10 @@ export default function CustomerEngagement() {
   // Fetch contacts from API
   const fetchContacts = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/engagement/contacts`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/contacts`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
       
@@ -145,11 +143,10 @@ export default function CustomerEngagement() {
   const sendMessage = async () => {
     try {
       setLoading(true)
-      const response = await fetch(`${API_BASE_URL}/api/engagement/send-message`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/send-message`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
         body: JSON.stringify({
           type: messageType,
@@ -175,11 +172,10 @@ export default function CustomerEngagement() {
   // Use template
   const handleUseTemplate = async (templateId: string) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/engagement/templates/${templateId}/use`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/templates/${templateId}/use`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
 

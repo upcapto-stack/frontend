@@ -125,8 +125,18 @@ function buildHeaders(extra?: HeadersInit): HeadersInit {
       headers.Authorization = `Bearer ${token}`
     }
     const tenant = resolveTenantSafe(token)
-    if (tenant?.tenantId) {
-      headers['X-Tenant-Id'] = tenant.tenantId
+    let tenantId = tenant?.tenantId
+    if (!tenantId && typeof window !== 'undefined') {
+      try {
+        const { useAuthStore } = require('@etelios/shared/stores')
+        const u = useAuthStore.getState().user
+        if (u?.tenantId?.trim()) tenantId = u.tenantId.trim()
+      } catch {
+        /* ignore */
+      }
+    }
+    if (tenantId) {
+      headers['X-Tenant-Id'] = tenantId
     }
   }
   return { ...headers, ...(extra as Record<string, string>) }
@@ -349,6 +359,15 @@ export const jtsClient = {
   },
 
   async createTask(data: CreateTaskDto): Promise<Task> {
+    // JTS resolves the authenticated user to a catalog employee; ensure a row exists (idempotent).
+    try {
+      await fetchCatalogJson('/employees/bind-from-jwt', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      })
+    } catch {
+      /* already bound or catalog unreachable — create may still succeed */
+    }
     const raw = await fetchJson('/jts/tasks', {
       method: 'POST',
       body: JSON.stringify(data),

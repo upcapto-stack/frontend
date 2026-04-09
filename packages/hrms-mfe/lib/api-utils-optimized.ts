@@ -3,6 +3,7 @@
  */
 
 import { HRMS_API_URL, API_BASE_URL, API_TIMEOUT, API_TIMEOUT_GET, API_TIMEOUT_POST, API_TIMEOUT_HEALTH, USE_MOCK_API } from './api-config'
+import { getAuthHeaders } from './api-auth'
 
 export interface ApiResponse<T = any> {
   success: boolean
@@ -73,13 +74,15 @@ export async function optimizedFetch<T = any>(
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), timeout)
 
+      const isFormData = options?.body instanceof FormData
       const response = await fetch(fullUrl, {
         ...options,
         signal: controller.signal,
         headers: {
-          'Content-Type': 'application/json',
-          ...options?.headers
-        }
+          ...(typeof window !== 'undefined' ? getAuthHeaders() : {}),
+          ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+          ...(options?.headers as Record<string, string>),
+        },
       })
 
       clearTimeout(timeoutId)

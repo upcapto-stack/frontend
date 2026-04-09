@@ -2,6 +2,7 @@
 
 import { ReactNode, useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { effectivePermissionSet, hasAnyPermission, hasWildcard } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Shield, Lock, ArrowLeft } from 'lucide-react'
 
@@ -24,28 +25,16 @@ export default function ProtectedComponent({
 }: ProtectedComponentProps) {
   const router = useRouter()
 
-  // Check if user has required permissions
-  const hasPermission = (permissions: string[], role?: string, userPerms?: string[]) => {
-    // If no permissions required, allow access
-    if (!permissions || permissions.length === 0) return true
-    
-    // SuperAdmin has all permissions
-    if (role === 'SuperAdmin') return true
-    
-    // Check if user has any of the required permissions
-    return permissions.some(permission => userPerms?.includes(permission))
-  }
-
-  // Track mount state to avoid SSR/CSR markup mismatch for full-screen fallbacks
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  // Check if user has permission - default to true if no permissions required
-  const isAuthorized = !requiredPermissions || requiredPermissions.length === 0
-    ? true
-    : hasPermission(requiredPermissions, userRole, userPermissions)
+  const synth = { permissions: userPermissions || [] }
+  const isAuthorized =
+    !requiredPermissions?.length ||
+    hasWildcard(effectivePermissionSet(synth)) ||
+    hasAnyPermission(synth, requiredPermissions)
 
   if (!isAuthorized) {
     if (fallback) {
@@ -107,11 +96,11 @@ export default function ProtectedComponent({
   return <>{children}</>
 }
 
-// Hook for checking permissions
-export function usePermissions() {
-  const checkPermission = (permissions: string[], role?: string, userPerms?: string[]) => {
-    if (role === 'SuperAdmin') return true
-    return permissions.some(permission => userPerms?.includes(permission))
+export function useProtectedComponentGate() {
+  const checkPermission = (permissions: string[], _role?: string, userPerms?: string[]) => {
+    const u = { permissions: userPerms || [] }
+    if (hasWildcard(effectivePermissionSet(u))) return true
+    return hasAnyPermission(u, permissions)
   }
 
   const getUserPermissions = () => {

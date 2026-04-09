@@ -1,5 +1,6 @@
 // Inventory Service for Product Master Management
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import type { Asset } from './assets'
 
 export type { Asset }
@@ -156,7 +157,7 @@ export class InventoryApiService {
   // Get Product Types
   static async getProductTypes(): Promise<{ data: Array<{ id: string; name: string }> }> {
     try {
-      const response = await fetch('/api/inventory/product-types')
+      const response = await fetchWithBrowserAuth('/api/inventory/product-types')
       if (!response.ok) throw new Error('Failed to fetch product types')
       const data = await response.json()
       return { data: Array.isArray(data) ? data : [] }
@@ -170,7 +171,7 @@ export class InventoryApiService {
   // Get Brands
   static async getBrands(): Promise<{ data: Array<{ id: string; name: string }> }> {
     try {
-      const response = await fetch('/api/inventory/brands')
+      const response = await fetchWithBrowserAuth('/api/inventory/brands')
       if (!response.ok) throw new Error('Failed to fetch brands')
       const data = await response.json()
       return { data: Array.isArray(data) ? data : [] }
@@ -183,7 +184,7 @@ export class InventoryApiService {
   // Get Shapes
   static async getShapes(): Promise<{ data: Array<{ id: string; name: string }> }> {
     try {
-      const response = await fetch('/api/inventory/shapes')
+      const response = await fetchWithBrowserAuth('/api/inventory/shapes')
       if (!response.ok) throw new Error('Failed to fetch shapes')
       const data = await response.json()
       return { data: Array.isArray(data) ? data : [] }
@@ -196,7 +197,7 @@ export class InventoryApiService {
   // Get Materials
   static async getMaterials(): Promise<{ data: Array<{ id: string; name: string }> }> {
     try {
-      const response = await fetch('/api/inventory/materials')
+      const response = await fetchWithBrowserAuth('/api/inventory/materials')
       if (!response.ok) throw new Error('Failed to fetch materials')
       const data = await response.json()
       return { data: Array.isArray(data) ? data : [] }
@@ -209,7 +210,7 @@ export class InventoryApiService {
   // Create Product
   static async createProduct(formData: FormData): Promise<ProductMaster> {
     try {
-      const response = await fetch('/api/inventory/product-masters', {
+      const response = await fetchWithBrowserAuth('/api/inventory/product-masters', {
         method: 'POST',
         body: formData
       })

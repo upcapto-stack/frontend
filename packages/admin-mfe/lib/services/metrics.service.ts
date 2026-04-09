@@ -5,6 +5,7 @@
  * All operations are READ-ONLY.
  */
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { apiClient } from '../api'
 
 export interface PlatformMetrics {
@@ -29,18 +30,6 @@ export interface SystemHealth {
 }
 
 class MetricsService {
-  private getAuthHeader(): string {
-    let token: string | null = null
-    if (typeof window !== 'undefined') {
-      try {
-        const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
-        token = getAccessToken()
-      } catch {
-        token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
-      }
-    }
-    return token ? `Bearer ${token}` : ''
-  }
   /**
    * Get platform-wide metrics
    * READ-ONLY operation
@@ -81,10 +70,8 @@ class MetricsService {
   async getSystemAlerts(): Promise<any[]> {
     try {
       // Use API client to fetch alerts
-      const response = await fetch('/api/system/alerts', {
-        headers: {
-          'Authorization': this.getAuthHeader()
-        }
+      const response = await fetchWithBrowserAuth('/api/system/alerts', {
+        headers: { 'Content-Type': 'application/json' },
       })
       if (response.ok) {
         const data = await response.json()
@@ -104,10 +91,8 @@ class MetricsService {
   async getRecentActivities(limit: number = 10): Promise<any[]> {
     try {
       // Use API client to fetch activities
-      const response = await fetch('/api/activities', {
-        headers: {
-          'Authorization': this.getAuthHeader()
-        }
+      const response = await fetchWithBrowserAuth('/api/activities', {
+        headers: { 'Content-Type': 'application/json' },
       })
       if (response.ok) {
         const data = await response.json()

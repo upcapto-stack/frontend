@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { 
@@ -135,7 +136,10 @@ export default function RealTimeDeductions({
       params.append('month', (now.getMonth() + 1).toString())
       params.append('year', now.getFullYear().toString())
 
-      const response = await fetch(`/api/payroll/salary/deductions?${params}`)
+      const response = await fetch(`/api/payroll/salary/deductions?${params}`, {
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      })
       const data = await response.json()
 
       if (data.success) {

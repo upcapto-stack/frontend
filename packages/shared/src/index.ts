@@ -7,6 +7,7 @@ export * from './components';
 export { useGlobalTheme, useLazyLoad, useOptimizedFetch } from './hooks';
 export { useAuthReady } from './hooks/useAuthReady';
 export { useAuthReadyClient } from './hooks/useAuthReadyClient';
+export { usePermissions } from './hooks/usePermissions';
 export { useAuth } from './hooks/useAuth';
 export type { AuthState } from './hooks/useAuth';
 export { useAuthClient } from './hooks/useAuthClient';
@@ -44,8 +45,10 @@ export {
 export type { ModuleType } from './lib/cross-module-navigation';
 export * from './config/routes';
 
-// Export RBAC
+// Export RBAC & backend permission codes
+export * from './lib/permissions';
 export * from './lib/rbac';
+export { refreshEffectivePermissionsFromBackend } from './lib/permission-sync';
 export { PermissionWrapper } from './components/auth/PermissionWrapper';
 
 // Export API utilities

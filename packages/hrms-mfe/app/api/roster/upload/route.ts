@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { safeFetch } from '@/lib/api-utils'
+import { forwardAuthHeadersFromRequest, internalHrmsApiUrl } from '@/lib/forward-auth-from-request'
 
 // POST /api/roster/upload - Upload roster from Excel/CSV
 export async function POST(request: NextRequest) {
@@ -51,15 +51,22 @@ export async function POST(request: NextRequest) {
 
     // Try to bulk create via backend API
     try {
-      const result = await safeFetch('/api/hr/roster/bulk', {
+      const bulkUrl = internalHrmsApiUrl(request, '/api/hr/roster/bulk')
+      const bulkRes = await fetch(bulkUrl, {
         method: 'POST',
-        body: JSON.stringify({ entries: rosterEntries })
+        headers: forwardAuthHeadersFromRequest(request),
+        body: JSON.stringify({ entries: rosterEntries }),
       })
+      const bulkJson = await bulkRes.json().catch(() => ({}))
+      const result = {
+        success: bulkRes.ok && (bulkJson as { success?: boolean }).success !== false,
+        data: (bulkJson as { data?: unknown }).data ?? bulkJson,
+      }
 
       if (result.success) {
         // Send notifications to all affected employees
         for (const entry of rosterEntries) {
-          await sendRosterNotification(entry)
+          await sendRosterNotification(entry, request)
         }
 
         return NextResponse.json({
@@ -96,11 +103,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Helper function to send roster notifications
-async function sendRosterNotification(roster: any) {
+async function sendRosterNotification(roster: any, request: NextRequest) {
   try {
-    await safeFetch('/api/notifications/send', {
+    const url = internalHrmsApiUrl(request, '/api/notifications/send')
+    const headers = forwardAuthHeadersFromRequest(request)
+    await fetch(url, {
       method: 'POST',
+      headers,
       body: JSON.stringify({
         type: 'roster_assignment',
         recipientId: roster.employeeId,
@@ -108,7 +117,7 @@ async function sendRosterNotification(roster: any) {
         message: `Your roster has been updated. Store: ${roster.storeName || roster.storeId}, Shift: ${roster.shift} (${roster.shiftStart} - ${roster.shiftEnd}), Date: ${roster.date}`,
         channels: ['email', 'sms', 'push'],
         priority: 'high'
-      })
+      }),
     })
   } catch (error) {
     console.error('Error sending notification:', error)

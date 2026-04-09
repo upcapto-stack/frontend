@@ -16,6 +16,7 @@ import {
   Shield,
   User,
 } from 'lucide-react'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 
 type AnyRecord = Record<string, unknown>
 
@@ -57,7 +58,10 @@ export default function UserProfilePage() {
       setLoading(true)
       setError(null)
       try {
-        const res = await fetch('/api/auth/me', { credentials: 'include' })
+        const res = await fetch('/api/auth/me', {
+          credentials: 'include',
+          headers: { ...getBrowserApiHeaders() },
+        })
         const body = (await res.json().catch(() => ({}))) as AnyRecord
         if (!res.ok) {
           throw new Error(pickString(body.message, body.error) || 'Failed to load profile')

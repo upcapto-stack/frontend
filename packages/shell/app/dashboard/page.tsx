@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
 import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady, useAuthStore, toDisplayTime } from '@etelios/shared'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
 import { Button } from '@etelios/shared/components/ui'
 import { Badge } from '@etelios/shared/components/ui'
@@ -431,7 +432,10 @@ export default function DashboardPage() {
       if (hasEmpId) setEmployeeIdHydrated(true)
     }
     let cancelled = false
-    fetch('/api/auth/me', { credentials: 'include' })
+    fetch('/api/auth/me', {
+      credentials: 'include',
+      headers: { ...getBrowserApiHeaders() },
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((res: any) => {
         if (cancelled || !res) return

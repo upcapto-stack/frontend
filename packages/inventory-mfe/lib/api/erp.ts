@@ -1,4 +1,6 @@
 // ERP API Integration Service
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+
 export interface ERPSystem {
   id: string
   name: string
@@ -115,7 +117,7 @@ export class ERPApiService {
   // ERP System Management
   async getERPSystems(): Promise<ERPSystem[]> {
     try {
-      const response = await fetch(`${this.baseUrl}/systems`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/systems`)
       if (!response.ok) throw new Error('Failed to fetch ERP systems')
       return await response.json()
     } catch (error) {
@@ -126,7 +128,7 @@ export class ERPApiService {
 
   async getERPSystem(id: string): Promise<ERPSystem> {
     try {
-      const response = await fetch(`${this.baseUrl}/systems/${id}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/systems/${id}`)
       if (!response.ok) throw new Error('Failed to fetch ERP system')
       return await response.json()
     } catch (error) {
@@ -137,7 +139,7 @@ export class ERPApiService {
 
   async createERPSystem(system: Omit<ERPSystem, 'id'>): Promise<ERPSystem> {
     try {
-      const response = await fetch(`${this.baseUrl}/systems`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/systems`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(system)
@@ -152,7 +154,7 @@ export class ERPApiService {
 
   async updateERPSystem(id: string, system: Partial<ERPSystem>): Promise<ERPSystem> {
     try {
-      const response = await fetch(`${this.baseUrl}/systems/${id}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/systems/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(system)
@@ -167,7 +169,7 @@ export class ERPApiService {
 
   async deleteERPSystem(id: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/systems/${id}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/systems/${id}`, {
         method: 'DELETE'
       })
       if (!response.ok) throw new Error('Failed to delete ERP system')
@@ -180,7 +182,7 @@ export class ERPApiService {
   // Sync Status Management
   async getSyncStatus(): Promise<ERPSyncStatus[]> {
     try {
-      const response = await fetch(`${this.baseUrl}/sync/status`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/sync/status`)
       if (!response.ok) throw new Error('Failed to fetch sync status')
       return await response.json()
     } catch (error) {
@@ -191,7 +193,7 @@ export class ERPApiService {
 
   async startSync(systemId: string): Promise<ERPSyncStatus> {
     try {
-      const response = await fetch(`${this.baseUrl}/sync/start`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/sync/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ systemId })
@@ -206,7 +208,7 @@ export class ERPApiService {
 
   async stopSync(syncId: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/sync/${syncId}/stop`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/sync/${syncId}/stop`, {
         method: 'POST'
       })
       if (!response.ok) throw new Error('Failed to stop sync')
@@ -220,7 +222,7 @@ export class ERPApiService {
   async getAgingData(storeId?: string): Promise<ERPAgingData[]> {
     try {
       const url = storeId ? `${this.baseUrl}/aging?storeId=${storeId}` : `${this.baseUrl}/aging`
-      const response = await fetch(url)
+      const response = await fetchWithBrowserAuth(url)
       if (!response.ok) throw new Error('Failed to fetch aging data')
       return await response.json()
     } catch (error) {
@@ -239,7 +241,7 @@ export class ERPApiService {
     }>
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/aging/summary`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/aging/summary`)
       if (!response.ok) throw new Error('Failed to fetch aging summary')
       return await response.json()
     } catch (error) {
@@ -251,7 +253,7 @@ export class ERPApiService {
   // Analytics
   async getAnalytics(): Promise<ERPAnalytics> {
     try {
-      const response = await fetch(`${this.baseUrl}/analytics`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/analytics`)
       if (!response.ok) throw new Error('Failed to fetch analytics')
       return await response.json()
     } catch (error) {
@@ -263,7 +265,7 @@ export class ERPApiService {
   // Configuration
   async getConfiguration(): Promise<ERPConfiguration> {
     try {
-      const response = await fetch(`${this.baseUrl}/configuration`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/configuration`)
       if (!response.ok) throw new Error('Failed to fetch configuration')
       return await response.json()
     } catch (error) {
@@ -274,7 +276,7 @@ export class ERPApiService {
 
   async updateConfiguration(config: Partial<ERPConfiguration>): Promise<ERPConfiguration> {
     try {
-      const response = await fetch(`${this.baseUrl}/configuration`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/configuration`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config)
@@ -296,7 +298,7 @@ export class ERPApiService {
     transformation?: string
   }>> {
     try {
-      const response = await fetch(`${this.baseUrl}/mapping/fields`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/mapping/fields`)
       if (!response.ok) throw new Error('Failed to fetch field mappings')
       return await response.json()
     } catch (error) {
@@ -313,7 +315,7 @@ export class ERPApiService {
     transformation?: string
   }>): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/mapping/fields`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/mapping/fields`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(mappings)
@@ -335,7 +337,7 @@ export class ERPApiService {
     }>
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/mapping/test`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/mapping/test`, {
         method: 'POST'
       })
       if (!response.ok) throw new Error('Failed to test mapping')
@@ -362,7 +364,7 @@ export class ERPApiService {
       if (filters?.startDate) params.append('startDate', filters.startDate)
       if (filters?.endDate) params.append('endDate', filters.endDate)
 
-      const response = await fetch(`${this.baseUrl}/logs?${params.toString()}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/logs?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to fetch error logs')
       return await response.json()
     } catch (error) {
@@ -373,7 +375,7 @@ export class ERPApiService {
 
   async resolveErrorLog(logId: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/logs/${logId}/resolve`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/logs/${logId}/resolve`, {
         method: 'POST'
       })
       if (!response.ok) throw new Error('Failed to resolve error log')
@@ -385,7 +387,7 @@ export class ERPApiService {
 
   async deleteErrorLog(logId: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/logs/${logId}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/logs/${logId}`, {
         method: 'DELETE'
       })
       if (!response.ok) throw new Error('Failed to delete error log')
@@ -397,7 +399,7 @@ export class ERPApiService {
 
   async clearAllLogs(): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/logs/clear`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/logs/clear`, {
         method: 'DELETE'
       })
       if (!response.ok) throw new Error('Failed to clear logs')
@@ -411,7 +413,7 @@ export class ERPApiService {
   async generateAgingReport(storeId?: string, format: 'pdf' | 'excel' = 'pdf'): Promise<Blob> {
     try {
       const url = storeId ? `${this.baseUrl}/reports/aging?storeId=${storeId}&format=${format}` : `${this.baseUrl}/reports/aging?format=${format}`
-      const response = await fetch(url)
+      const response = await fetchWithBrowserAuth(url)
       if (!response.ok) throw new Error('Failed to generate aging report')
       return await response.blob()
     } catch (error) {
@@ -422,7 +424,7 @@ export class ERPApiService {
 
   async generateSyncReport(systemId: string, format: 'pdf' | 'excel' = 'pdf'): Promise<Blob> {
     try {
-      const response = await fetch(`${this.baseUrl}/reports/sync?systemId=${systemId}&format=${format}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/reports/sync?systemId=${systemId}&format=${format}`)
       if (!response.ok) throw new Error('Failed to generate sync report')
       return await response.blob()
     } catch (error) {
@@ -442,7 +444,7 @@ export class ERPApiService {
     }>
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/health`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/health`)
       if (!response.ok) throw new Error('Failed to check health')
       return await response.json()
     } catch (error) {

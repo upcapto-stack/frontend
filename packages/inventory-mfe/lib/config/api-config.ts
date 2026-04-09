@@ -1,3 +1,5 @@
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+
 /**
  * Centralized API Configuration
  * 
@@ -72,7 +74,7 @@ export async function checkApiHealth(): Promise<boolean> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
     
-    const response = await fetch(`${API_CONFIG.INVENTORY_API_BASE_URL}/health`, {
+    const response = await fetchWithBrowserAuth(`${API_CONFIG.INVENTORY_API_BASE_URL}/health`, {
       method: 'GET',
       signal: controller.signal,
       headers: {
@@ -106,7 +108,7 @@ export async function apiRequest<T>(
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.TIMEOUT);
         
-        const response = await fetch(url, {
+        const response = await fetchWithBrowserAuth(url, {
           ...options,
           signal: controller.signal,
           headers: {
@@ -147,7 +149,7 @@ export async function apiRequest<T>(
       return { success: true, message: 'Operation completed (mock mode)' } as T;
     }
     
-    const response = await fetch(internalUrl, {
+    const response = await fetchWithBrowserAuth(internalUrl, {
       ...options,
       headers: {
         'Content-Type': 'application/json',

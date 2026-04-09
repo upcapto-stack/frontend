@@ -22,6 +22,7 @@ import {
   Edit,
   Trash2
 } from 'lucide-react'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 type TransferRow = {
   id: string
@@ -46,6 +47,7 @@ export default function TransferManagementPage() {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+            ...getAuthHeaders(),
           },
           credentials: 'include',
         })

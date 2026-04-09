@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
@@ -55,14 +56,14 @@ export default function SecuritySettingsPage() {
 
     try {
       // API call to change password
-      const response = await fetch('/api/auth/change-password', {
+      const response = await fetchWithBrowserAuth('/api/auth/change-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           currentPassword,
-          newPassword
+          newPassword,
         }),
       })
 

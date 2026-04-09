@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useEffect, useState } from 'react'
 
 export default function SecureLoginPage() {
@@ -22,7 +23,7 @@ export default function SecureLoginPage() {
         }
 
         // Send token to server to validate against backend
-        const res = await fetch('/api/auth/verify-token', {
+        const res = await fetchWithBrowserAuth('/api/auth/verify-token', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token }),

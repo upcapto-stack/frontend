@@ -3,10 +3,32 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@etelios/shared'
+import { getAccessToken, readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import AdminNavbar from './AdminNavbar'
 import SimpleSidebar from './SimpleSidebar'
 import AIChatbot from '@shared/components/AIChatbot'
 
+/** Matches middleware / login role slugs (case-insensitive; backend may vary). */
+function isTenantAdminAreaRole(role: unknown): boolean {
+  if (role == null) return false
+  const r = String(role).toLowerCase().replace(/[_\s]/g, '-')
+  if (
+    r === 'super-admin' ||
+    r === 'superadmin' ||
+    r === 'admin' ||
+    r === 'tenant-admin' ||
+    r === 'tenantadmin' ||
+    r === 'moc' ||
+    r === 'module-owner' ||
+    r === 'moduleowner'
+  ) {
+    return true
+  }
+  if (r.includes('tenant') && r.includes('admin')) return true
+  if (r.includes('super') && r.includes('admin')) return true
+  return false
+}
 
 interface AdminLayoutProps {
   children: React.ReactNode
@@ -18,12 +40,44 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [hasMounted, setHasMounted] = useState(false)
 
-  // CRITICAL FIX: Only redirect if auth is ready AND not authenticated
+  // Defer redirect: after login, Zustand rehydration can lag behind HttpOnly cookie + localStorage.
   useEffect(() => {
-    if (isReady && !loading && !isAuthenticated) {
+    if (!isReady || loading) return
+    if (isAuthenticated) return
+    const id = window.setTimeout(() => {
+      if (useAuthStore.getState().isAuthenticated) return
+      const token = getAccessToken()
+      const raw = readUserDataJson()
+      if (token && raw) {
+        try {
+          const u = JSON.parse(raw) as { id?: string; tenantId?: string }
+          if (u?.id && u?.tenantId) {
+            const p = (
+              useAuthStore as unknown as { persist?: { rehydrate?: () => Promise<void> } }
+            ).persist
+            void p?.rehydrate?.()
+            return
+          }
+        } catch {
+          /* ignore */
+        }
+      }
       router.push('/auth/login')
-    }
+    }, 250)
+    return () => window.clearTimeout(id)
   }, [isReady, isAuthenticated, loading, router])
+
+  // Avoid infinite spinner if token exists but store never becomes authenticated
+  useEffect(() => {
+    if (!isReady || loading || isAuthenticated) return
+    if (!getAccessToken()) return
+    const id = window.setTimeout(() => {
+      if (!useAuthStore.getState().isAuthenticated) {
+        router.push('/auth/login')
+      }
+    }, 5000)
+    return () => window.clearTimeout(id)
+  }, [isReady, loading, isAuthenticated, router])
 
   useEffect(() => {
     setHasMounted(true)
@@ -33,13 +87,22 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   // (Server and first client render both have hasMounted=false, so no overlay = same HTML.)
   const isHydrating = hasMounted && !isReady && loading
 
-  // CRITICAL: Only check authentication after isReady
-  if (isReady && !loading && (!isAuthenticated || !user)) {
+  // Wait until we know we're unauthenticated with no recoverable client session
+  if (isReady && !loading && !isAuthenticated && !getAccessToken()) {
     return null
   }
 
+  // Still rehydrating session from storage
+  if (isReady && !loading && !isAuthenticated && getAccessToken()) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
+      </div>
+    )
+  }
+
   // Check if user has admin access (including moc role for tenant-admin access)
-  if (isReady && user && !['super-admin', 'admin', 'tenant-admin', 'moc'].includes(user.role)) {
+  if (isReady && user && !isTenantAdminAreaRole(user.role)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">

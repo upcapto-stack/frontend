@@ -4,6 +4,7 @@
  */
 
 import { ApiResponse } from '../api-utils'
+import { getAuthHeaders } from '../api-auth'
 import { API_BASE_URL } from '../api-config'
 import { transformOnboardingData } from '@etelios/shared/utils'
 import { apiClient, getAuthToken, resolveTenantSafe } from '@etelios/shared'
@@ -632,22 +633,12 @@ export async function uploadDocument(employeeId: string, document: DocumentUploa
   // Fix: Check if compliance_required exists before calling toString()
   formData.append('compliance_required', (document.compliance_required ?? false).toString())
   
-  const uploadToken = typeof window !== 'undefined' ? getAccessToken() || getAuthToken() : null
-  const uploadHeaders: Record<string, string> = {}
-  if (uploadToken) {
-    uploadHeaders.Authorization = `Bearer ${uploadToken}`
-    const tenantInfo = resolveTenantSafe(uploadToken)
-    if (tenantInfo?.tenantId) {
-      uploadHeaders['X-Tenant-Id'] = tenantInfo.tenantId
-    }
-  }
-
   try {
     const response = await fetch(url, {
       method: 'POST',
-      headers: uploadHeaders,
+      headers: getAuthHeaders(),
       body: formData,
-      credentials: 'include'
+      credentials: 'include',
     })
 
     // Check if response is JSON before parsing

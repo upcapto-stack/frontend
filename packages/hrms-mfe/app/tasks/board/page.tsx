@@ -149,13 +149,27 @@ function TaskBoardContent() {
           const empList = Array.isArray(result.data) 
             ? result.data 
             : (result.data as any)?.data || []
-          setEmployees(empList.map((emp: any) => ({
-            id: emp.id || emp.employeeId,
-            name: emp.fullName || `${emp.firstName || ''} ${emp.lastName || ''}`.trim() || emp.name || 'Unknown',
-            employeeId: emp.employeeId || emp.id,
-            department: toDeptValue(emp.department) || toDeptValue(emp.departmentName),
-            designation: emp.designation || emp.position
-          })))
+          setEmployees(
+            empList
+              .map((emp: any) => {
+                const docId = String(emp._id ?? emp.id ?? '').trim()
+                const code = String(emp.employeeId ?? emp.employee_id ?? '').trim()
+                const id = docId || code
+                if (!id) return null
+                return {
+                  id,
+                  name:
+                    emp.fullName ||
+                    `${emp.firstName || ''} ${emp.lastName || ''}`.trim() ||
+                    emp.name ||
+                    'Unknown',
+                  employeeId: code || docId,
+                  department: toDeptValue(emp.department) || toDeptValue(emp.departmentName),
+                  designation: emp.designation || emp.position,
+                }
+              })
+              .filter(Boolean) as Employee[]
+          )
           
           // Extract unique departments
           const deptSet = new Set<string>()

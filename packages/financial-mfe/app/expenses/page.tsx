@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 export const dynamicParams = true
 
 import React, { useState, useEffect, Suspense } from 'react';
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -215,7 +216,7 @@ function ExpenseDashboardContent() {
   const fetchEmployeeExpenses = async (empId: string) => {
     setLoading(true)
     try {
-      const result = await fetch(`/api/expenses?employeeId=${empId}`)
+      const result = await fetchWithBrowserAuth(`/api/expenses?employeeId=${empId}`)
       const data = await result.json()
       
       if (data.success && data.data) {

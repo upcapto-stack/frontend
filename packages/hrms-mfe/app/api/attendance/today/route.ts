@@ -36,9 +36,11 @@ export async function GET(request: NextRequest) {
     const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
     const authHeader = authFromHeader || (tokenFromCookie ? `Bearer ${tokenFromCookie}` : '')
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
-    if (!tenantId && tokenFromCookie) {
+    const jwtRaw =
+      authFromHeader?.replace(/^Bearer\s+/i, '').trim() || tokenFromCookie || ''
+    if (!tenantId && jwtRaw) {
       try {
-        const parts = tokenFromCookie.split('.')
+        const parts = jwtRaw.split('.')
         if (parts.length === 3) {
           const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
           const p = JSON.parse(raw)

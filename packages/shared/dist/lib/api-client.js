@@ -7,6 +7,7 @@ import axios from 'axios';
 import { useAuthStore } from '../stores/authStore';
 import { resolveTenantSafe } from './tenant-resolver';
 import { getAccessToken } from './auth/tokenManager';
+import { getHrmsAppBasePath } from './auth/hrmsAppBasePath';
 import { refreshAccessTokenSingleFlight, logoutTriggered } from './auth/refreshManager';
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || '';
@@ -97,11 +98,12 @@ apiClient.interceptors.request.use(async (config) => {
         console.warn('⚠️ [api-client] baseURL override detected:', config.baseURL, '- forcing to empty for relative paths');
         config.baseURL = '';
     }
-    // When MFE is served under a base path (e.g. /hrms), prepend it so API routes are hit (e.g. /hrms/api/hr/stores)
-    if (typeof window !== 'undefined' && config.url?.startsWith('/')) {
-        const basePath = window.__BASE_PATH__;
-        if (basePath) {
-            config.url = basePath + config.url;
+    // MFE under basePath (e.g. /hrms): Next.js API routes live at /hrms/api/..., not /api/...
+    // Use getHrmsAppBasePath() so NEXT_PUBLIC_BASE_PATH works even before __BASE_PATH__ is set on window.
+    if (typeof window !== 'undefined' && config.url?.startsWith('/api')) {
+        const bp = getHrmsAppBasePath();
+        if (bp && !config.url.startsWith(`${bp}/`)) {
+            config.url = `${bp}${config.url}`;
         }
     }
     const store = useAuthStore.getState();
@@ -228,9 +230,18 @@ apiClient.interceptors.response.use((response) => {
         }
         const refreshResult = await refreshAccessTokenSingleFlight();
         if (refreshResult.ok && refreshResult.accessToken) {
+            const newToken = refreshResult.accessToken;
+            const refreshedStore = useAuthStore.getState();
+            let tenantId = refreshedStore.user?.tenantId;
+            if (!tenantId) {
+                const tenantInfo = resolveTenantSafe(newToken);
+                if (tenantInfo?.tenantId)
+                    tenantId = tenantInfo.tenantId;
+            }
             originalRequest.headers = {
                 ...originalRequest.headers,
-                Authorization: `Bearer ${refreshResult.accessToken}`,
+                Authorization: `Bearer ${newToken}`,
+                ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
             };
             return apiClient(originalRequest);
         }
@@ -275,20 +286,25 @@ apiClient.interceptors.response.use((response) => {
                 console.error(`❌ Bad Request [${endpoint}]:`, message);
                 break;
             case 403: {
+                const req = responseData?.required ?? responseData?.requiredPermissions;
+                const reqHint = req != null
+                    ? ` required=${typeof req === 'string' ? req : JSON.stringify(req).slice(0, 200)}`
+                    : '';
+                const permHint = ' If an admin changed your permissions, sign out and sign in again to refresh your token.';
                 const isPermissionDenied = /required permission|access denied|permission|forbidden/i.test(String(message));
                 if (isPermissionDenied) {
                     // GET to optional read endpoints (e.g. time-tracking): log at debug so UI can show empty data without noisy console
                     const method = (originalRequest?.method || '').toLowerCase();
                     const isOptionalRead = method === 'get' && /\/api\/hr\/time-tracking|\/time-tracking\b/.test(String(endpoint));
                     if (isOptionalRead) {
-                        console.debug(`Permission denied (optional read) [${endpoint}]:`, message);
+                        console.debug(`Permission denied (optional read) [${endpoint}]:`, message, reqHint);
                     }
                     else {
-                        console.warn(`⚠️ Permission denied [${endpoint}]:`, message, '(User may not have this permission – UI will show empty/restricted data)');
+                        console.warn(`⚠️ Permission denied [${endpoint}]:`, message + reqHint + permHint, '(User may not have this permission – UI will show empty/restricted data)');
                     }
                 }
                 else {
-                    console.error(`❌ Forbidden [${endpoint}]:`, message);
+                    console.error(`❌ Forbidden [${endpoint}]:`, message + reqHint);
                 }
                 break;
             }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { apiUtils } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -102,7 +103,10 @@ export default function AttendanceReportsPage() {
         format: 'csv'
       })
 
-      const response = await fetch(`/api/attendance/reports?${params}`)
+      const response = await fetch(`/api/attendance/reports?${params}`, {
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      })
       if (response.ok) {
         const blob = await response.blob()
         const url = window.URL.createObjectURL(blob)

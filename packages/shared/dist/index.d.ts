@@ -2,6 +2,7 @@ export * from './components';
 export { useGlobalTheme, useLazyLoad, useOptimizedFetch } from './hooks';
 export { useAuthReady } from './hooks/useAuthReady';
 export { useAuthReadyClient } from './hooks/useAuthReadyClient';
+export { usePermissions } from './hooks/usePermissions';
 export { useAuth } from './hooks/useAuth';
 export type { AuthState } from './hooks/useAuth';
 export { useAuthClient } from './hooks/useAuthClient';
@@ -15,7 +16,9 @@ export { GlobalThemeToggle, SimpleGlobalThemeToggle } from './components/GlobalT
 export { getModuleUrl, buildModuleUrl, navigateToModule, getModuleReferrer, navigateBackToReferrer } from './lib/cross-module-navigation';
 export type { ModuleType } from './lib/cross-module-navigation';
 export * from './config/routes';
+export * from './lib/permissions';
 export * from './lib/rbac';
+export { refreshEffectivePermissionsFromBackend } from './lib/permission-sync';
 export { PermissionWrapper } from './components/auth/PermissionWrapper';
 export { default as apiClient, apiUtils, checkAPIHealth } from './lib/api-client';
 export { classifyError, isNetworkError, isRetryableError } from './lib/api-error-classifier';

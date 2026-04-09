@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
@@ -79,11 +80,10 @@ export default function ContactManagement() {
   // Fetch contact statistics from API
   const fetchContactStats = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/engagement/contacts/stats`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/contacts/stats`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
       
@@ -100,11 +100,10 @@ export default function ContactManagement() {
   // Fetch contacts from API
   const fetchContacts = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/engagement/contacts`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/contacts`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       })
       
@@ -121,11 +120,10 @@ export default function ContactManagement() {
   const addContact = async () => {
     try {
       setLoading(true)
-      const response = await fetch(`${API_BASE_URL}/api/engagement/contacts`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/engagement/contacts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
         body: JSON.stringify({
           name: contactName,

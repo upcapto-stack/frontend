@@ -26,6 +26,7 @@ import {
   Users
 } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 interface PayrollApproval {
   id: string
@@ -206,8 +207,10 @@ export default function PayrollApprovalsPage() {
         return fetch('/api/payroll/approvals', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            ...getAuthHeaders(),
           },
+          credentials: 'include',
           body: JSON.stringify({
             employeeCode: approval.employeeCode,
             month: approval.month,

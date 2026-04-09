@@ -8,6 +8,7 @@ import AdminLayout from '@/components/layout/AdminLayout'
 import { Badge } from '@/components/ui/badge'
 import { Building2, ArrowLeft, Users, DollarSign, Calendar, Globe, Mail, Phone, BarChart3, Activity, CheckCircle, AlertCircle, Clock, Eye, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 
 interface Company {
   id: string
@@ -44,7 +45,9 @@ export default function CompanyOverviewPage({ params }: CompanyOverviewPageProps
       setLoading(true)
       try {
         // Fetch from API route which proxies to backend
-        const response = await fetch(`/api/tenants/${resolvedParams.companyId}`)
+        const response = await fetchWithBrowserAuth(`/api/tenants/${resolvedParams.companyId}`, {
+          headers: { 'Content-Type': 'application/json' },
+        })
         
         if (!response.ok) {
           throw new Error(`Failed to fetch company: ${response.status}`)

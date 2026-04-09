@@ -295,19 +295,46 @@ function EmployeeSelfWorkdayPanel() {
         setStats(prev => ({ ...prev, weeklyHours }))
       }
 
-      // Fetch monthly attendance
+      // Monthly attendance: prefer canonical summary (ISO range); fallback to list
       const monthStart = new Date()
       monthStart.setDate(1)
-      const monthStartStr = monthStart.toISOString().split('T')[0]
-      
-      const attendanceResponse = await apiClient.get('/api/attendance', {
-        params: { employeeId: empId, startDate: monthStartStr }
-      })
-      const attendanceResult = attendanceResponse.data
-      if (attendanceResult) {
-        const records = Array.isArray(attendanceResult) ? attendanceResult : (attendanceResult.data || [])
-        const presentDays = records.filter((r: AttendanceRecord) => r.status === 'Present').length
-        setStats(prev => ({ ...prev, monthlyAttendance: presentDays }))
+      const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0)
+      const startIso = `${monthStart.toISOString().split('T')[0]}T00:00:00.000Z`
+      const endIso = `${monthEnd.toISOString().split('T')[0]}T23:59:59.999Z`
+      try {
+        const sumRes = await apiClient.get('/api/attendance/summary', {
+          params: { startDate: startIso, endDate: endIso, employeeId: empId },
+        })
+        const raw = sumRes.data as { data?: Record<string, unknown> }
+        const sd = raw?.data ?? (sumRes.data as Record<string, unknown>)
+        const present =
+          typeof sd?.presentDays === 'number'
+            ? sd.presentDays
+            : typeof sd?.present === 'number'
+              ? sd.present
+              : typeof sd?.daysPresent === 'number'
+                ? sd.daysPresent
+                : typeof sd?.totalPresent === 'number'
+                  ? sd.totalPresent
+                  : null
+        if (present != null && Number.isFinite(present)) {
+          setStats((prev) => ({ ...prev, monthlyAttendance: Math.round(present as number) }))
+        } else {
+          throw new Error('summary shape')
+        }
+      } catch {
+        const monthStartStr = monthStart.toISOString().split('T')[0]
+        const attendanceResponse = await apiClient.get('/api/attendance', {
+          params: { employeeId: empId, startDate: monthStartStr },
+        })
+        const attendanceResult = attendanceResponse.data
+        if (attendanceResult) {
+          const records = Array.isArray(attendanceResult)
+            ? attendanceResult
+            : (attendanceResult as { data?: unknown }).data || []
+          const presentDays = (records as AttendanceRecord[]).filter((r) => r.status === 'Present').length
+          setStats((prev) => ({ ...prev, monthlyAttendance: presentDays }))
+        }
       }
 
       // Fetch task stats
@@ -328,35 +355,43 @@ function EmployeeSelfWorkdayPanel() {
       getCurrentLocation()
       return
     }
+    if (!currentLocation) {
+      alert(locationError || 'Location is required to clock in. Enable location permissions and try again.')
+      return
+    }
 
     setIsCheckingIn(true)
     try {
       const today = new Date().toISOString().split('T')[0]
-      const now = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
-      
-      const locationStr = currentLocation 
-        ? `${currentLocation.lat}, ${currentLocation.lng}`
-        : 'Location not available'
-
-      const response = await apiClient.post('/api/attendance', {
-        employeeId,
-        date: today,
-        checkIn: now,
-        status: 'Present',
-        location: locationStr,
-        source: 'self_service'
+      const response = await apiClient.post('/api/attendance/clock-in', {
+        latitude: currentLocation.lat,
+        longitude: currentLocation.lng,
+        notes: 'Clock in from My Workday',
+        timestamp: Date.now(),
       })
       const result = response.data
+      const ok =
+        result &&
+        ((result as { success?: boolean }).success !== false ||
+          (result as { data?: unknown }).data != null ||
+          (result as { id?: string }).id != null)
 
-      if (result) {
+      if (ok || (result as { success?: boolean })?.success === true) {
         await fetchTodayAttendance(employeeId, today)
-        // Auto-sync with roster if exists
         if (todayRoster) {
           await apiClient.post('/api/roster/sync-attendance', { date: today, employeeId })
         }
+      } else {
+        const msg =
+          (result as { error?: string; message?: string })?.error ||
+          (result as { message?: string })?.message ||
+          'Clock-in failed'
+        alert(msg)
       }
     } catch (error) {
       console.error('Error checking in:', error)
+      const err = error as { response?: { data?: { message?: string; error?: string } } }
+      alert(err?.response?.data?.message || err?.response?.data?.error || 'Clock-in failed. Try again.')
     } finally {
       setIsCheckingIn(false)
     }
@@ -365,26 +400,68 @@ function EmployeeSelfWorkdayPanel() {
   const handleCheckOut = async () => {
     if (!employeeId || !todayAttendance) return
 
+    let location = currentLocation
+    if (!location) {
+      getCurrentLocation()
+      try {
+        location = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+          if (!navigator.geolocation) {
+            resolve(null)
+            return
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) =>
+              resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+            () => resolve(null),
+            { timeout: 10000 }
+          )
+        })
+      } catch {
+        location = null
+      }
+    }
+    if (!location) {
+      alert('Location is required to clock out. Enable location permissions and try again.')
+      return
+    }
+
     setIsCheckingIn(true)
     try {
-      const now = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })
-      
-      // Stop any active timers first
+      const today = new Date().toISOString().split('T')[0]
       if (activeTimer) {
         await apiClient.post(`/api/hr/time-tracking/${activeTimer.id}/stop`, {})
       }
 
-      const response = await apiClient.put(`/api/attendance/${todayAttendance.id}`, {
-        checkOut: now
-      })
-      const result = response.data
+      const body: Record<string, unknown> = {
+        employeeId,
+        latitude: location.lat,
+        longitude: location.lng,
+        notes: 'Clock out from My Workday',
+        timestamp: new Date().toISOString(),
+      }
+      if (todayAttendance.id) body.attendanceId = todayAttendance.id
 
-      if (result) {
-        await fetchTodayAttendance(employeeId, new Date().toISOString().split('T')[0])
-        await fetchTodayTimeEntries(employeeId, new Date().toISOString().split('T')[0])
+      const response = await apiClient.post('/api/attendance/check-out', body)
+      const result = response.data
+      const ok =
+        result &&
+        ((result as { success?: boolean }).success === true ||
+          (result as { data?: unknown }).data != null)
+
+      if (ok) {
+        await fetchTodayAttendance(employeeId, today)
+        await fetchTodayTimeEntries(employeeId, today)
+      } else {
+        const msg =
+          (result as { error?: string; message?: string })?.error ||
+          (result as { message?: string })?.message ||
+          'Clock-out failed'
+        alert(msg)
       }
     } catch (error) {
       console.error('Error checking out:', error)
+      const err = error as { response?: { data?: { message?: string; error?: string } } }
+      alert(err?.response?.data?.message || err?.response?.data?.error || 'Clock-out failed. Try again.')
     } finally {
       setIsCheckingIn(false)
     }

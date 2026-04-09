@@ -31,11 +31,14 @@ export async function GET(request: NextRequest) {
     const endDate = searchParams.get('endDate')
     const search = searchParams.get('search')
 
-    // Get tenantId so backend returns only this tenant's records (header > cookie > Authorization JWT)
+    // Get tenantId so backend returns only this tenant's records (x-tenant-id header, then JWT: Bearer before cookie)
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
     const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    const authFromHeader = request.headers.get('authorization')
-    const token = tokenFromCookie || (authFromHeader?.startsWith('Bearer ') ? authFromHeader.slice(7) : null)
+    const authFromHeader =
+      request.headers.get('authorization') || request.headers.get('Authorization')
+    const bearerFromHeader = authFromHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null
+    // Prefer explicit Bearer (Zustand/axios) — access_token cookie on this origin is often stale after Shell login.
+    const token = bearerFromHeader || tokenFromCookie
     let userIdFromToken: string | null = null
     if (token) {
       try {
@@ -100,7 +103,8 @@ export async function GET(request: NextRequest) {
       let response: Response | null = null
       let lastError: Error | null = null
 
-      const authHeader = authFromHeader || (token ? `Bearer ${token}` : '')
+      const authHeader =
+        authFromHeader && bearerFromHeader ? authFromHeader.trim() : token ? `Bearer ${token}` : ''
 
       for (const backendUrl of possibleEndpoints) {
         try {

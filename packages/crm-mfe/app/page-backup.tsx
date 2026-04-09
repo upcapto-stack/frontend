@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useEffect, useState } from 'react'
 import { RefreshCw, Users, UserCheck, UserPlus, Crown, TrendingUp, DollarSign, Star, MessageSquare, Gift, BarChart3, Activity } from 'lucide-react'
 
@@ -85,12 +86,11 @@ export default function CRMDashboard() {
   const fetchCustomerStats = async () => {
     try {
       setLoading(true)
-      const response = await fetch(`${API_BASE_URL}/api/crm/customers/stats`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/crm/customers/stats`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+        },
       })
       
       if (response.ok) {
@@ -108,12 +108,11 @@ export default function CRMDashboard() {
   // Fetch recent activities from API
   const fetchRecentActivities = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/crm/activities/recent`, {
+      const response = await fetchWithBrowserAuth(`${API_BASE_URL}/api/crm/activities/recent`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
+        },
       })
       
       if (response.ok) {

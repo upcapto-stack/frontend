@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { shellJsonUpstreamHeaders } from '@/lib/shell-upstream-auth'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
@@ -7,6 +8,7 @@ const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BA
 // GET /api/user/permissions - Get user permissions
 export async function GET(request: NextRequest) {
   try {
+    const upstreamHeaders = shellJsonUpstreamHeaders(request)
     // Try to fetch permissions from backend API
     const possibleEndpoints = [
       `${BACKEND_API_URL}/user/permissions`,
@@ -26,14 +28,9 @@ export async function GET(request: NextRequest) {
         
         response = await fetch(backendUrl, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(request.headers.get('authorization') && {
-              'Authorization': request.headers.get('authorization') || ''
-            })
-          },
+          headers: upstreamHeaders,
           credentials: 'include',
-          signal: AbortSignal.timeout(10000)
+          signal: AbortSignal.timeout(10000),
         })
 
         if (response.ok) {

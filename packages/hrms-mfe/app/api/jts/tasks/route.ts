@@ -1,31 +1,90 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
-import { resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
+import { getAuthHeader, resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
+import { formatJtsApiErrorMessage } from '@/lib/api/jts-error'
+
+/** Match forwarded Bearer token so JTS gets tenant when browser omits X-Tenant-Id header. */
+function resolveTenantForJtsProxy(request: NextRequest): string | null {
+  const fromHeader =
+    request.headers.get('x-tenant-id')?.trim() || request.headers.get('X-Tenant-Id')?.trim()
+  if (fromHeader) return fromHeader
+
+  const auth = resolveAuthorizationForUpstream(request) || getAuthHeader(request)
+  if (!auth) return null
+  try {
+    const token = auth.replace(/^Bearer\s+/i, '')
+    const payloadBase64 = token.split('.')[1]
+    if (!payloadBase64) return null
+    const payloadStr = Buffer.from(
+      payloadBase64.replace(/-/g, '+').replace(/_/g, '/'),
+      'base64'
+    ).toString()
+    const payload = JSON.parse(payloadStr) as Record<string, unknown>
+    const tid =
+      payload.tenantId ?? payload.tenant_id ?? payload.organizationId ?? payload.companyId
+    return typeof tid === 'string' && tid.trim() ? tid.trim() : null
+  } catch {
+    return null
+  }
+}
+
+function jtsUpstreamHeaders(request: NextRequest): Record<string, string> {
+  const authHeader = resolveAuthorizationForUpstream(request) || ''
+  const tenantId = resolveTenantForJtsProxy(request)
+  return {
+    'Content-Type': 'application/json',
+    ...(authHeader ? { Authorization: authHeader } : {}),
+    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+  }
+}
+
+/**
+ * Unique upstream URLs for GET/POST `/jts/tasks`.
+ * When `NEXT_PUBLIC_API_BASE_URL` already ends with `/api`, avoid `/api/api/jts/...` (404 from gateway).
+ */
+function collectJtsTaskUrls(querySuffix: string): string[] {
+  const backend = getBackendApiUrl().replace(/\/+$/, '')
+  const root = getApiBaseUrl().replace(/\/+$/, '')
+  const q = querySuffix.startsWith('?') ? querySuffix : querySuffix ? `?${querySuffix}` : ''
+  const withApi = root.endsWith('/api') ? root : `${root}/api`
+  const out = new Set<string>()
+
+  const add = (pathNoQuery: string) => {
+    if (!pathNoQuery || pathNoQuery.includes('undefined')) return
+    out.add(`${pathNoQuery}${q}`)
+  }
+
+  if (backend) {
+    add(`${backend}/jts/tasks`)
+    add(`${backend}/v1/jts/tasks`)
+    add(`${backend}/task/tasks`)
+  }
+  if (withApi && withApi !== backend) {
+    add(`${withApi}/jts/tasks`)
+    add(`${withApi}/v1/jts/tasks`)
+  }
+  if (root && !root.endsWith('/api')) {
+    add(`${withApi}/task/tasks`)
+  } else if (root.endsWith('/api')) {
+    add(`${root}/task/tasks`)
+  }
+
+  return [...out]
+}
 
 // GET /api/jts/tasks - Get all tasks
 export async function GET(request: NextRequest) {
   try {
-    // Get API URL at runtime (environment variables available at runtime)
-    const BACKEND_API_URL = getBackendApiUrl()
-    const API_BASE_URL = getApiBaseUrl()
-    const JTS_API_URL = `${BACKEND_API_URL}/jts`
     const { searchParams } = new URL(request.url)
     /** Forward all list filters to JTS (employeeId, search, assignerId, etc.). */
     const params = new URLSearchParams(searchParams.toString())
     if (!params.has('page')) params.set('page', '1')
     if (!params.has('limit')) params.set('limit', '25')
 
-    const authHeader = resolveAuthorizationForUpstream(request) || ''
+    const headers = jtsUpstreamHeaders(request)
 
-    // Try to fetch from backend API
-    const possibleEndpoints = [
-      `${JTS_API_URL}/tasks?${params.toString()}`,
-      `${BACKEND_API_URL}/jts/tasks?${params.toString()}`,
-      `${API_BASE_URL}/api/jts/tasks?${params.toString()}`,
-      `${BACKEND_API_URL}/task/tasks?${params.toString()}`,
-      `${API_BASE_URL}/api/task/tasks?${params.toString()}`
-    ]
+    const possibleEndpoints = collectJtsTaskUrls(params.toString())
 
     let response: Response | null = null
     let lastError: Error | null = null
@@ -37,17 +96,9 @@ export async function GET(request: NextRequest) {
         
         response = await fetch(backendUrl, {
           method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(authHeader && {
-              'Authorization': authHeader
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
-          },
+          headers,
           credentials: 'include',
-          signal: AbortSignal.timeout(10000)
+          signal: AbortSignal.timeout(25000)
         })
 
         if (response.ok) {
@@ -174,11 +225,8 @@ export async function GET(request: NextRequest) {
 // POST /api/jts/tasks - Create task
 export async function POST(request: NextRequest) {
   try {
-    const authHeader = resolveAuthorizationForUpstream(request) || ''
+    const headers = jtsUpstreamHeaders(request)
 
-    // Get API URL at runtime (environment variables available at runtime)
-    const BACKEND_API_URL = getBackendApiUrl()
-    const API_BASE_URL = getApiBaseUrl()
     const raw = await request.json()
     const assignedTo =
       raw.assignedTo ?? raw.assignedToEmployeeId ?? raw.assigneeId ?? raw.assigned_to
@@ -202,18 +250,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Try to create via backend API
-    const JTS_API_URL = `${getBackendApiUrl()}/jts`
-    const possibleEndpoints = [
-      `${JTS_API_URL}/tasks`,
-      `${BACKEND_API_URL}/jts/tasks`,
-      `${API_BASE_URL}/api/jts/tasks`,
-      `${BACKEND_API_URL}/task/tasks`,
-      `${API_BASE_URL}/api/task/tasks`
-    ]
+    const possibleEndpoints = collectJtsTaskUrls('')
 
     let response: Response | null = null
     let lastError: Error | null = null
+    let only404 = true
+    let hadReachableResponse = false
+    let lastUpstream5xx: { status: number; body: unknown } | null = null
 
     for (const backendUrl of possibleEndpoints) {
       try {
@@ -222,19 +265,14 @@ export async function POST(request: NextRequest) {
         
         response = await fetch(backendUrl, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(authHeader && {
-              'Authorization': authHeader
-            }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            })
-          },
+          headers,
           body: JSON.stringify(body),
           credentials: 'include',
-          signal: AbortSignal.timeout(15000)
+          signal: AbortSignal.timeout(25000)
         })
+
+        hadReachableResponse = true
+        if (response.status !== 404) only404 = false
 
         if (response.ok || response.status === 201) {
           const result = await response.json()
@@ -246,8 +284,14 @@ export async function POST(request: NextRequest) {
           }, { status: 201 })
         }
 
+        // 404 can be path mismatch across deployments; try next candidate endpoint first.
+        if (response.status === 404) {
+          console.warn('JTS create endpoint returned 404, trying next endpoint candidate')
+          continue
+        }
+
         // Preserve backend validation/auth/business errors for frontend visibility.
-        if ([400, 401, 403, 404, 409, 422, 429].includes(response.status)) {
+        if ([400, 401, 403, 409, 422, 429].includes(response.status)) {
           const err = await response.json().catch(() => ({}))
           return NextResponse.json(
             {
@@ -265,26 +309,91 @@ export async function POST(request: NextRequest) {
           )
         }
 
-        // Upstream outage classes: try next candidate.
+        // Upstream outage classes: try next candidate; keep last body for diagnostics.
         if ([500, 502, 503, 504].includes(response.status)) {
-          console.warn(`Backend returned ${response.status}, trying next endpoint`)
+          const text = await response.text().catch(() => '')
+          let parsed: unknown = text
+          try {
+            parsed = text ? JSON.parse(text) : null
+          } catch {
+            parsed = { raw: text.slice(0, 1200) }
+          }
+          lastUpstream5xx = { status: response.status, body: parsed }
+          console.warn(`JTS create: upstream ${response.status}`, text.slice(0, 500))
           continue
         }
       } catch (error) {
         lastError = error as Error
+        only404 = false
         // Don't log URLs to prevent exposing sensitive environment variables
         console.warn('❌ Failed to create task at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
         continue
       }
     }
 
-    // All backend endpoints failed
+    // All backend endpoints failed — avoid misleading "unavailable" when every path was 404.
     console.error(`All backend endpoints failed for task creation. Last error:`, lastError?.message)
+    if (hadReachableResponse && only404 && response?.status === 404) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'JTS create task endpoint not found',
+          message:
+            'No matching JTS POST route on the configured backend. Check API_BASE_URL and that jts-service exposes POST /jts/tasks (or /v1/jts/tasks).',
+        },
+        { status: 502 }
+      )
+    }
+    if (lastError?.name === 'AbortError') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'JTS request timed out',
+          message: 'The task service did not respond in time. Check backend load and NEXT_PUBLIC_API_BASE_URL.',
+        },
+        { status: 504 }
+      )
+    }
+
+    if (lastUpstream5xx) {
+      const b = lastUpstream5xx.body as Record<string, unknown> | null
+      const msg =
+        (typeof b?.message === 'string' && b.message.trim()) ||
+        (typeof b?.error === 'string' && b.error.trim()) ||
+        `JTS upstream returned HTTP ${lastUpstream5xx.status}`
+      const upstreamCode =
+        (typeof b?.code === 'string' && b.code.trim()) || 'JTS_UPSTREAM_ERROR'
+      const isDev = process.env.NODE_ENV !== 'production'
+      const isProdEnv = process.env.NODE_ENV === 'production'
+      const dupBlob = `${msg} ${upstreamCode}`
+      const isTaskCodeDuplicate =
+        /E11000/i.test(dupBlob) &&
+        (/tenant_id_1_code_1|tasks/i.test(dupBlob) || /duplicate key/i.test(dupBlob))
+      const friendlyMessage = formatJtsApiErrorMessage(
+        lastUpstream5xx.status,
+        lastUpstream5xx.body,
+        isProdEnv
+      )
+      return NextResponse.json(
+        {
+          success: false,
+          error: isTaskCodeDuplicate ? 'TASK_CODE_DUPLICATE' : upstreamCode,
+          message: friendlyMessage,
+          upstreamStatus: lastUpstream5xx.status,
+          ...(isDev ? { upstream: lastUpstream5xx.body } : {}),
+        },
+        { status: isTaskCodeDuplicate ? 409 : 502 }
+      )
+    }
+
     return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Failed to create task in backend', 
-        message: 'Backend API is unavailable. Please try again later.' 
+      {
+        success: false,
+        error: 'Failed to create task in backend',
+        message:
+          lastError?.message?.includes('fetch') || !hadReachableResponse
+            ? 'Could not reach the task service. Confirm the backend is running and API_BASE_URL points to the API that hosts JTS.'
+            : 'All task create endpoint candidates failed. Check server logs and JTS service health.',
       },
       { status: 503 }
     )

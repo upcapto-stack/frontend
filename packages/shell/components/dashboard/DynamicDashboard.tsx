@@ -60,7 +60,7 @@ import {
   RefreshCw,
   ChevronDown
 } from 'lucide-react';
-import { RBACService, User, UserRole } from '@/lib/rbac';
+import type { User, UserRole } from '@/lib/rbac';
 
 // Dynamic import for WidgetRenderer (only for employee role with interactive widgets)
 const WidgetRenderer = dynamic(() => import('@/components/dashboard/WidgetRenderer'), {

@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../../../components/layout/AdminLayout'
@@ -67,7 +68,7 @@ export default function CreateSalesOrderPage() {
     
     setIsLoadingCustomers(true)
     try {
-      const response = await fetch(`/api/customers?search=${encodeURIComponent(searchTerm)}&limit=10`)
+      const response = await fetchWithBrowserAuth(`/api/customers?search=${encodeURIComponent(searchTerm)}&limit=10`)
       if (response.ok) {
         const data = await response.json()
         if (data.success && data.data?.customers) {
@@ -107,7 +108,7 @@ export default function CreateSalesOrderPage() {
     setIsLoadingProducts(true)
     try {
       // Try to fetch from /api/products first
-      const response = await fetch(`/api/products?search=${encodeURIComponent(searchTerm)}&limit=10`)
+      const response = await fetchWithBrowserAuth(`/api/products?search=${encodeURIComponent(searchTerm)}&limit=10`)
       if (response.ok) {
         const data = await response.json()
         if (data.success && data.data?.products) {
@@ -245,7 +246,7 @@ export default function CreateSalesOrderPage() {
         couponCode: appliedCoupon || couponCode
       }
       
-      const response = await fetch('/api/orders', {
+      const response = await fetchWithBrowserAuth('/api/orders', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -304,7 +305,7 @@ export default function CreateSalesOrderPage() {
         couponCode: appliedCoupon || couponCode
       }
       
-      const response = await fetch('/api/orders', {
+      const response = await fetchWithBrowserAuth('/api/orders', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
+import { forwardAuthHeadersFromRequest, internalHrmsApiUrl } from '@/lib/forward-auth-from-request'
 // API Configuration - Uses environment variables
 // Backend API URL - should point to the actual backend API, not the frontend
 // Check if API_BASE_URL already includes /api, if not add it
@@ -44,8 +45,10 @@ export async function GET(request: NextRequest) {
     // Get tenantId so backend returns ONLY this tenant's roster (never all tenants)
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
     const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    const authHeaderRaw = request.headers.get('authorization')
-    const token = tokenFromCookie || (authHeaderRaw?.startsWith('Bearer ') ? authHeaderRaw.slice(7) : null)
+    const authHeaderRaw =
+      request.headers.get('authorization') || request.headers.get('Authorization')
+    const bearerFromHeader = authHeaderRaw?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null
+    const token = bearerFromHeader || tokenFromCookie
     if (!tenantId && token) {
       try {
         const parts = token.split('.')
@@ -309,7 +312,7 @@ export async function POST(request: NextRequest) {
             console.log('✅ Successfully created roster at backend endpoint')
             const rosterData = parsed.data?.data || parsed.data
             // Send notification
-            await sendRosterNotification(rosterData)
+            await sendRosterNotification(rosterData, request, forwardHeaders)
             return NextResponse.json({
               success: true,
               data: rosterData,
@@ -370,6 +373,7 @@ export async function PUT(request: NextRequest) {
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
     const body = await request.json()
+    const putForwardHeaders = forwardAuthHeadersFromRequest(request)
     
     if (!body.id) {
       return NextResponse.json(
@@ -395,12 +399,7 @@ export async function PUT(request: NextRequest) {
           
           response = await fetch(backendUrl, {
             method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(request.headers.get('authorization') && {
-                'Authorization': request.headers.get('authorization') || ''
-              })
-            },
+            headers: putForwardHeaders,
             body: JSON.stringify(body),
             credentials: 'include',
             signal: AbortSignal.timeout(15000) // 15 second timeout (optimized)
@@ -420,7 +419,7 @@ export async function PUT(request: NextRequest) {
             const rosterData = parsed.data?.data || parsed.data
             // Send notification if store or shift changed
             if (body.storeId || body.shift) {
-              await sendRosterNotification(rosterData)
+              await sendRosterNotification(rosterData, request, putForwardHeaders)
             }
             return NextResponse.json({
               success: true,
@@ -548,15 +547,17 @@ export async function DELETE(request: NextRequest) {
   }
 }
 
-// Helper function to send roster notifications
-async function sendRosterNotification(roster: any) {
+// Helper: server-side fetch must use absolute URL + forwarded auth/tenant.
+async function sendRosterNotification(
+  roster: any,
+  request: NextRequest,
+  forwardHeaders: Record<string, string>
+) {
   try {
-    // Send notification via API (non-blocking)
-    fetch('/api/notifications/send', {
+    const url = internalHrmsApiUrl(request, '/api/notifications/send')
+    fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: forwardHeaders,
       body: JSON.stringify({
         type: 'roster_assignment',
         recipientId: roster.employeeId,
@@ -564,14 +565,12 @@ async function sendRosterNotification(roster: any) {
         message: `Your roster has been updated. Store: ${roster.storeName}, Shift: ${roster.shift} (${roster.shiftStart} - ${roster.shiftEnd}), Date: ${roster.date}`,
         channels: ['email', 'sms', 'push'],
         priority: 'high'
-      })
+      }),
     }).catch(error => {
       console.error('Error sending notification:', error)
-      // Don't fail the request if notification fails
     })
   } catch (error) {
     console.error('Error sending notification:', error)
-    // Don't fail the request if notification fails
   }
 }
 

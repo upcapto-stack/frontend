@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Gift, Save, Loader2, CheckCircle, AlertTriangle } from 'lucide-react'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 export default function EditBenefitPage() {
   const params = useParams()
@@ -40,7 +41,10 @@ export default function EditBenefitPage() {
     const fetchBenefit = async () => {
       try {
         setLoading(true)
-        const response = await fetch(`/api/benefits?id=${benefitId}`)
+        const response = await fetch(`/api/benefits?id=${benefitId}`, {
+          headers: getAuthHeaders(),
+          credentials: 'include',
+        })
         const data = await response.json()
         
         if (data.success && data.data) {

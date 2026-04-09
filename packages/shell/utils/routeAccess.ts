@@ -1,5 +1,7 @@
-// Role-based route access checker
-// This matches the middleware.ts roleRoutes configuration
+// Role-based route lists (navigation fallback when JWT has no `route:*` permission codes).
+// When backend includes `route:/path` (or `*`), @etelios/shared gates routes via effective permissions first.
+
+import { canAccessRouteWithUserPermissions } from '@etelios/shared'
 
 const roleRoutes: Record<string, string[]> = {
   'super-admin': [
@@ -378,10 +380,17 @@ const roleRoutes: Record<string, string[]> = {
 }
 
 /**
- * Check if a user with the given role can access a specific route
- * @param role - User role
- * @param path - Route path to check
- * @returns true if user can access the route, false otherwise
+ * Effective permissions + optional role fallback (see canAccessRouteWithUserPermissions).
+ */
+export function canAccessRouteForUser(
+  user: { role?: string | null; permissions?: unknown } | null | undefined,
+  path: string
+): boolean {
+  return canAccessRouteWithUserPermissions(user, path, canAccessRoute)
+}
+
+/**
+ * Role-only route check (legacy menu map).
  */
 export function canAccessRoute(role: string | null | undefined, path: string): boolean {
   if (!role) return false
@@ -444,32 +453,29 @@ export function canAccessRoute(role: string | null | undefined, path: string): b
 }
 
 /**
- * Filter menu items based on user role
- * @param items - Array of menu items with path property
- * @param role - User role
- * @returns Filtered array of accessible menu items
+ * Filter menu items using effective permissions (and role fallback for navigation).
  */
 export function filterMenuItems<T extends { path?: string; items?: T[] }>(
   items: T[],
-  role: string | null | undefined
+  user: { role?: string | null; permissions?: unknown } | null | undefined
 ): T[] {
-  if (!role) return []
+  if (!user) return []
 
   return items.filter((item) => {
     if (item.items && item.items.length > 0) {
-      const filteredSubItems = filterMenuItems(item.items, role)
+      const filteredSubItems = filterMenuItems(item.items, user)
       if (filteredSubItems.length > 0) {
         item.items = filteredSubItems
         return true
       }
       if (item.path) {
-        return canAccessRoute(role, item.path)
+        return canAccessRouteForUser(user, item.path)
       }
       return false
     }
 
     if (item.path) {
-      return canAccessRoute(role, item.path)
+      return canAccessRouteForUser(user, item.path)
     }
 
     return true

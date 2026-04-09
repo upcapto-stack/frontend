@@ -1,7 +1,5 @@
 /**
- * Permission Wrapper Component
- * Conditionally renders children based on user permissions
- * Uses RBAC system with optional role-based access for backward compatibility
+ * Renders children when effective permissions (user.permissions / JWT) allow the gate.
  */
 
 'use client'
@@ -9,27 +7,28 @@
 import React from 'react'
 import { useAuthStore } from '../../stores/authStore'
 import { canAccess, PermissionResource, PermissionAction } from '../../lib/rbac'
+import { hasAnyPermission } from '../../lib/permissions'
 
 interface PermissionWrapperProps {
   resource: PermissionResource
   action: PermissionAction
+  /** Optional: any of these codes grants access (in addition to resource/action aliases). */
+  codes?: string[]
   children: React.ReactNode
   fallback?: React.ReactNode
   showError?: boolean
-  allowedRoles?: string[]  // NEW: For backward compatibility with role-based checks
 }
 
 export function PermissionWrapper({
   resource,
   action,
+  codes,
   children,
   fallback = null,
   showError = false,
-  allowedRoles,  // NEW
 }: PermissionWrapperProps) {
-  const { user, isReady, normalizeRole } = useAuthStore()
-  
-  // Wait for auth to be ready (hydration complete)
+  const { user, isReady } = useAuthStore()
+
   if (!isReady) {
     return (
       <div className="flex items-center justify-center p-4">
@@ -37,30 +36,17 @@ export function PermissionWrapper({
       </div>
     )
   }
-  
-  // Check RBAC permission
-  const hasRBACAccess = canAccess(user?.role as any, resource, action)
-  
-  // Check allowed roles (if provided) - case-insensitive
-  const hasRoleAccess = allowedRoles && allowedRoles.length > 0
-    ? allowedRoles.some(role => 
-        normalizeRole(user?.role) === normalizeRole(role)
-      )
-    : true
-  
-  const hasAccess = hasRBACAccess && hasRoleAccess
+
+  const legacyGate = canAccess(user, resource, action)
+  const codesGate = codes?.length ? hasAnyPermission(user, codes) : false
+  const hasAccess = legacyGate || codesGate
 
   if (!hasAccess) {
     if (showError) {
       return (
         <div className="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
           <p className="text-sm text-yellow-800 dark:text-yellow-200">
-            You don't have permission to access this resource.
-            {allowedRoles && allowedRoles.length > 0 && (
-              <span className="block mt-1 text-xs">
-                Required roles: {allowedRoles.join(', ')}
-              </span>
-            )}
+            You don&apos;t have permission to access this resource.
           </p>
         </div>
       )

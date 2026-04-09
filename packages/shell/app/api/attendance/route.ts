@@ -21,8 +21,10 @@ export async function GET(request: NextRequest) {
     const year = searchParams.get('year')
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
     const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    const authFromHeader = request.headers.get('authorization')
-    const token = tokenFromCookie || (authFromHeader?.startsWith('Bearer ') ? authFromHeader.slice(7) : null)
+    const authFromHeader =
+      request.headers.get('authorization') || request.headers.get('Authorization')
+    const bearerFromHeader = authFromHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null
+    const token = bearerFromHeader || tokenFromCookie
     if (!tenantId && token) {
       try {
         const parts = token.split('.')
@@ -67,7 +69,8 @@ export async function GET(request: NextRequest) {
     ]
 
     let response: Response | null = null
-    const authHeader = authFromHeader || (token ? `Bearer ${token}` : '')
+    const authHeader =
+      authFromHeader && bearerFromHeader ? authFromHeader.trim() : token ? `Bearer ${token}` : ''
 
     let lastError: Error | null = null
 

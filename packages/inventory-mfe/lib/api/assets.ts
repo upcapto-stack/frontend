@@ -1,4 +1,6 @@
 // Asset Management API Service
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+
 export interface Asset {
   id: string
   name: string
@@ -120,7 +122,7 @@ class AssetsAPI {
       })
     }
 
-    const response = await fetch(`${this.baseUrl}/assets?${queryParams}`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets?${queryParams}`)
     if (!response.ok) {
       throw new Error(`Failed to fetch assets: ${response.statusText}`)
     }
@@ -128,7 +130,7 @@ class AssetsAPI {
   }
 
   async getAsset(id: string): Promise<Asset> {
-    const response = await fetch(`${this.baseUrl}/assets/${id}`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/${id}`)
     if (!response.ok) {
       throw new Error(`Failed to fetch asset: ${response.statusText}`)
     }
@@ -136,7 +138,7 @@ class AssetsAPI {
   }
 
   async createAsset(asset: Omit<Asset, 'id' | 'createdAt' | 'updatedAt'>): Promise<Asset> {
-    const response = await fetch(`${this.baseUrl}/assets`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -150,7 +152,7 @@ class AssetsAPI {
   }
 
   async updateAsset(id: string, asset: Partial<Asset>): Promise<Asset> {
-    const response = await fetch(`${this.baseUrl}/assets/${id}`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/${id}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -164,7 +166,7 @@ class AssetsAPI {
   }
 
   async deleteAsset(id: string): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/assets/${id}`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/${id}`, {
       method: 'DELETE',
     })
     if (!response.ok) {
@@ -178,7 +180,7 @@ class AssetsAPI {
       ? `${this.baseUrl}/assets/${assetId}/assignments`
       : `${this.baseUrl}/asset-assignments`
     
-    const response = await fetch(url)
+    const response = await fetchWithBrowserAuth(url)
     if (!response.ok) {
       throw new Error(`Failed to fetch assignments: ${response.statusText}`)
     }
@@ -186,7 +188,7 @@ class AssetsAPI {
   }
 
   async assignAsset(assignment: Omit<AssetAssignment, 'id' | 'createdAt'>): Promise<AssetAssignment> {
-    const response = await fetch(`${this.baseUrl}/asset-assignments`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/asset-assignments`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -200,7 +202,7 @@ class AssetsAPI {
   }
 
   async returnAsset(assignmentId: string, returnedDate: string, notes?: string): Promise<AssetAssignment> {
-    const response = await fetch(`${this.baseUrl}/asset-assignments/${assignmentId}/return`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/asset-assignments/${assignmentId}/return`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -219,7 +221,7 @@ class AssetsAPI {
       ? `${this.baseUrl}/assets/${assetId}/maintenance`
       : `${this.baseUrl}/maintenance-records`
     
-    const response = await fetch(url)
+    const response = await fetchWithBrowserAuth(url)
     if (!response.ok) {
       throw new Error(`Failed to fetch maintenance records: ${response.statusText}`)
     }
@@ -227,7 +229,7 @@ class AssetsAPI {
   }
 
   async createMaintenanceRecord(record: Omit<MaintenanceRecord, 'id' | 'createdAt' | 'updatedAt'>): Promise<MaintenanceRecord> {
-    const response = await fetch(`${this.baseUrl}/maintenance-records`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/maintenance-records`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -241,7 +243,7 @@ class AssetsAPI {
   }
 
   async updateMaintenanceRecord(id: string, record: Partial<MaintenanceRecord>): Promise<MaintenanceRecord> {
-    const response = await fetch(`${this.baseUrl}/maintenance-records/${id}`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/maintenance-records/${id}`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -255,7 +257,7 @@ class AssetsAPI {
   }
 
   async deleteMaintenanceRecord(id: string): Promise<void> {
-    const response = await fetch(`${this.baseUrl}/maintenance-records/${id}`, {
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/maintenance-records/${id}`, {
       method: 'DELETE',
     })
     if (!response.ok) {
@@ -280,7 +282,7 @@ class AssetsAPI {
       })
     }
 
-    const response = await fetch(`${this.baseUrl}/assets/reports?${queryParams}`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/reports?${queryParams}`)
     if (!response.ok) {
       throw new Error(`Failed to fetch asset report: ${response.statusText}`)
     }
@@ -299,7 +301,7 @@ class AssetsAPI {
       })
     }
 
-    const response = await fetch(`${this.baseUrl}/assets/export?${queryParams}`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/export?${queryParams}`)
     if (!response.ok) {
       throw new Error(`Failed to export assets: ${response.statusText}`)
     }
@@ -308,7 +310,7 @@ class AssetsAPI {
 
   // Utility Methods
   async getCategories(): Promise<string[]> {
-    const response = await fetch(`${this.baseUrl}/assets/categories`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/categories`)
     if (!response.ok) {
       throw new Error(`Failed to fetch categories: ${response.statusText}`)
     }
@@ -316,7 +318,7 @@ class AssetsAPI {
   }
 
   async getLocations(): Promise<string[]> {
-    const response = await fetch(`${this.baseUrl}/assets/locations`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/locations`)
     if (!response.ok) {
       throw new Error(`Failed to fetch locations: ${response.statusText}`)
     }
@@ -324,7 +326,7 @@ class AssetsAPI {
   }
 
   async getBrands(): Promise<string[]> {
-    const response = await fetch(`${this.baseUrl}/assets/brands`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/assets/brands`)
     if (!response.ok) {
       throw new Error(`Failed to fetch brands: ${response.statusText}`)
     }
@@ -332,7 +334,7 @@ class AssetsAPI {
   }
 
   async getEmployees(): Promise<Array<{ id: string; name: string; department: string; currentAssets: number; assetLimit: number }>> {
-    const response = await fetch(`${this.baseUrl}/employees`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/employees`)
     if (!response.ok) {
       throw new Error(`Failed to fetch employees: ${response.statusText}`)
     }
@@ -340,7 +342,7 @@ class AssetsAPI {
   }
 
   async getTechnicians(): Promise<Array<{ id: string; name: string; specialization: string }>> {
-    const response = await fetch(`${this.baseUrl}/technicians`)
+    const response = await fetchWithBrowserAuth(`${this.baseUrl}/technicians`)
     if (!response.ok) {
       throw new Error(`Failed to fetch technicians: ${response.statusText}`)
     }

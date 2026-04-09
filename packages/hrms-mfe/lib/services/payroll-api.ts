@@ -654,16 +654,11 @@ export async function sendPayslip(
  * Download payslip
  */
 export async function downloadPayslip(payslipId: string): Promise<Blob> {
-  const token = getAccessToken() || ''
-  const response = await fetch(
-    `${PAYROLL_API_URL}/payslip/${payslipId}/download`,
-    {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    }
-  )
+  const response = await fetch(`${PAYROLL_API_URL}/payslip/${payslipId}/download`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+    credentials: 'include',
+  })
   
   if (!response.ok) {
     throw new Error('Failed to download payslip')

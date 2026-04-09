@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { useAuthReady, apiClient, useAuthStore, getTokenBroadcastChannel, receiveTokenFromMFE } from '@etelios/shared'
 import { getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { useHrFilterOptions } from '@/hooks/useHrFilterOptions'
@@ -775,16 +776,11 @@ export default function EmployeeManagementPage() {
 
     setBulkActionLoading('export')
     try {
-      // Get auth token for authorization header
-      const authStore = useAuthStore.getState()
-      const token = authStore.token || getAccessToken()
-      
-      // Use fetch directly for blob response
       const response = await fetch('/api/hr/employees/export', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token && { 'Authorization': `Bearer ${token}` }),
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           employeeIds: selectedEmployees,

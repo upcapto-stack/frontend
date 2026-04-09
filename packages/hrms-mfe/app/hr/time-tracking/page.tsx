@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useRouter } from 'next/navigation'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { 
   Clock, 
   Plus, 
@@ -110,8 +111,9 @@ export default function TimeTrackingPage() {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          ...getAuthHeaders(),
         },
-        credentials: 'include'
+        credentials: 'include',
       })
 
       if (response.ok) {
@@ -138,8 +140,9 @@ export default function TimeTrackingPage() {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          ...getAuthHeaders(),
         },
-        credentials: 'include'
+        credentials: 'include',
       })
 
       if (response.ok) {
@@ -254,9 +257,10 @@ export default function TimeTrackingPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getAuthHeaders(),
         },
         body: JSON.stringify(entryData),
-        credentials: 'include'
+        credentials: 'include',
       })
 
       if (response.ok) {
@@ -304,8 +308,9 @@ export default function TimeTrackingPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getAuthHeaders(),
         },
-        credentials: 'include'
+        credentials: 'include',
       })
 
       if (response.ok) {
@@ -344,7 +349,8 @@ export default function TimeTrackingPage() {
     try {
       const response = await fetch(`/api/hr/time-tracking/${id}`, {
         method: 'DELETE',
-        credentials: 'include'
+        headers: getAuthHeaders(),
+        credentials: 'include',
       })
 
       if (response.ok || response.status === 404) {

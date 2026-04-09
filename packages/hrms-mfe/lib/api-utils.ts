@@ -85,6 +85,38 @@ function getAuthToken(): string | null {
   }
 }
 
+/** Auth routes must not require X-Tenant-Id (gateway still gets Bearer where applicable). */
+function isAuthExemptUrl(url: string): boolean {
+  return /\/auth\/(login|register|refresh|logout|forgot-password|reset-password)(\/|$|\?)/i.test(url)
+}
+
+/**
+ * Tenant for browser safeFetch: persisted user first, then JWT claims (matches @etelios/shared api-client).
+ */
+function getTenantIdForBrowserRequest(accessTokenOverride?: string | null): string | null {
+  if (typeof window === 'undefined') return null
+  const token = accessTokenOverride ?? getAuthToken()
+  try {
+    const { useAuthStore } = require('@etelios/shared/stores')
+    const user = useAuthStore.getState().user
+    if (user?.tenantId && String(user.tenantId).trim()) {
+      return String(user.tenantId).trim()
+    }
+  } catch {
+    /* ignore */
+  }
+  if (token) {
+    try {
+      const { resolveTenantSafe } = require('@etelios/shared/lib/tenant-resolver')
+      const t = resolveTenantSafe(token)
+      if (t?.tenantId) return t.tenantId
+    } catch {
+      /* ignore */
+    }
+  }
+  return null
+}
+
 /**
  * Normalize API URL to prevent double prefixes
  * Handles various URL formats and ensures correct /api/ prefix
@@ -187,12 +219,47 @@ export async function safeFetch<T = any>(
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT)
 
-    // Build headers with auth token
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json',
-      ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
-      ...options?.headers
+    const isFormData =
+      typeof FormData !== 'undefined' && options?.body instanceof FormData
+
+    const headerRecord: Record<string, string> = {
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
     }
+    const optHeaders = options?.headers
+    if (optHeaders) {
+      if (optHeaders instanceof Headers) {
+        optHeaders.forEach((v, k) => {
+          headerRecord[k] = v
+        })
+      } else if (Array.isArray(optHeaders)) {
+        for (const [k, v] of optHeaders) {
+          headerRecord[k] = v
+        }
+      } else {
+        Object.assign(headerRecord, optHeaders as Record<string, string>)
+      }
+    }
+
+    if (typeof window !== 'undefined' && !isAuthExemptUrl(fullUrl)) {
+      const tenantId =
+        getTenantIdForBrowserRequest() ||
+        headerRecord['X-Tenant-Id'] ||
+        headerRecord['x-tenant-id']
+      if (!tenantId) {
+        clearTimeout(timeoutId)
+        return {
+          success: false,
+          error: 'TENANT_REQUIRED',
+          message:
+            'Tenant context is required for this request. Log in again or ensure your account has a tenant.',
+          data: null,
+        }
+      }
+      headerRecord['X-Tenant-Id'] = tenantId
+    }
+
+    const headers: HeadersInit = headerRecord
 
     // Enhanced logging
     // Note: hasAuth: false is expected for HttpOnly cookies (can't be read by JavaScript)
@@ -257,9 +324,13 @@ export async function safeFetch<T = any>(
 
           if (rr.ok && rr.accessToken) {
             console.log(`✅ [safeFetch:${requestId}] Token refreshed, retrying original request`)
-            const retryHeaders = {
-              ...headers,
+            const retryHeaders: Record<string, string> = {
+              ...(headers as Record<string, string>),
               Authorization: `Bearer ${rr.accessToken}`,
+            }
+            const tid = getTenantIdForBrowserRequest(rr.accessToken)
+            if (tid) {
+              retryHeaders['X-Tenant-Id'] = tid
             }
             const retryResponse = await fetch(fullUrl, {
               ...options,

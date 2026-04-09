@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { useAuth } from '../../hooks/useAuth'
 import { useTenantManagement } from '../../hooks/useTenantManagement'
 import { User, UserRole, Module } from '../../types/roles'
@@ -68,7 +69,9 @@ export default function UserManagement() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           name: formData.name,
           firstName: formData.name.split(' ')[0],
@@ -137,7 +140,9 @@ export default function UserManagement() {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           id: editingUser.id,
           name: formData.name,

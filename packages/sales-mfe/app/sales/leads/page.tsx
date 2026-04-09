@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../../components/layout/AdminLayout'
@@ -75,7 +76,7 @@ export default function LeadsPage() {
       params.append('page', currentPage.toString())
       params.append('limit', itemsPerPage.toString())
 
-      const response = await fetch(`/api/leads?${params.toString()}`)
+      const response = await fetchWithBrowserAuth(`/api/leads?${params.toString()}`)
       const result = await response.json()
       
       if (result.success) {
@@ -172,7 +173,7 @@ export default function LeadsPage() {
     if (!confirm('Are you sure you want to delete this lead?')) return
     
     try {
-      const response = await fetch(`/api/leads/${leadId}`, {
+      const response = await fetchWithBrowserAuth(`/api/leads/${leadId}`, {
         method: 'DELETE'
       })
       
@@ -188,7 +189,7 @@ export default function LeadsPage() {
     if (!confirm('Convert this lead to an opportunity?')) return
     
     try {
-      const response = await fetch(`/api/leads/${leadId}/convert`, {
+      const response = await fetchWithBrowserAuth(`/api/leads/${leadId}/convert`, {
         method: 'POST'
       })
       

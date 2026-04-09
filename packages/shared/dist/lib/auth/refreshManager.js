@@ -3,6 +3,7 @@
  * Controlled logout: only treat refresh 400/401 as invalid session.
  */
 import { getRefreshToken, setAccessToken, setRefreshToken as persistRefreshToken, } from './tokenManager';
+import { getHrmsAppBasePath } from './hrmsAppBasePath';
 import { useAuthStore } from '../../stores/authStore';
 const DEBUG_AUTH = typeof process !== 'undefined' &&
     process.env.NODE_ENV === 'development' &&
@@ -67,15 +68,16 @@ async function executeRefresh() {
         return { ok: false, reason: 'no_refresh_token' };
     }
     authLog('refresh started');
-    const apiBase = window.__BASE_PATH__ || '';
+    const apiBase = getHrmsAppBasePath();
     const refreshEndpoint = `${apiBase}/api/auth/refresh`;
     let response;
     try {
         response = await fetch(refreshEndpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken: refreshTokenValue }),
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ refreshToken: refreshTokenValue, refresh_token: refreshTokenValue }),
             credentials: 'include',
+            signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(20000) : undefined,
         });
     }
     catch (e) {

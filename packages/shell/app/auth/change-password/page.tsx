@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
 import { clearTokens, getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 
 export default function ChangePasswordPage() {
   const router = useRouter()
@@ -58,14 +59,11 @@ export default function ChangePasswordPage() {
                        getAccessToken()
       
       const headers: HeadersInit = {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...getBrowserApiHeaders(),
+        ...(tempToken ? { Authorization: `Bearer ${tempToken}` } : {}),
       }
-      
-      // Add Authorization header if token exists
-      if (tempToken) {
-        headers['Authorization'] = `Bearer ${tempToken}`
-      }
-      
+
       const res = await fetch('/api/auth/change-password', {
         method: 'POST',
         headers,

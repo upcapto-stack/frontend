@@ -1,4 +1,6 @@
 // Inventory API Integration Service
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+
 export interface InventoryItem {
   id: string
   sku: string
@@ -178,7 +180,7 @@ export class InventoryApiService {
         params.append('toDate', filters.dateRange.to)
       }
 
-      const response = await fetch(`${this.baseUrl}/items?${params.toString()}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/items?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to fetch inventory items')
       return await response.json()
     } catch (error) {
@@ -189,7 +191,7 @@ export class InventoryApiService {
 
   async getInventoryItem(id: string): Promise<InventoryItem> {
     try {
-      const response = await fetch(`${this.baseUrl}/items/${id}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/items/${id}`)
       if (!response.ok) throw new Error('Failed to fetch inventory item')
       return await response.json()
     } catch (error) {
@@ -200,7 +202,7 @@ export class InventoryApiService {
 
   async createInventoryItem(item: Omit<InventoryItem, 'id' | 'lastUpdated' | 'createdBy'>): Promise<InventoryItem> {
     try {
-      const response = await fetch(`${this.baseUrl}/items`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/items`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(item)
@@ -215,7 +217,7 @@ export class InventoryApiService {
 
   async updateInventoryItem(id: string, item: Partial<InventoryItem>): Promise<InventoryItem> {
     try {
-      const response = await fetch(`${this.baseUrl}/items/${id}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/items/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(item)
@@ -230,7 +232,7 @@ export class InventoryApiService {
 
   async deleteInventoryItem(id: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/items/${id}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/items/${id}`, {
         method: 'DELETE'
       })
       if (!response.ok) throw new Error('Failed to delete inventory item')
@@ -243,7 +245,7 @@ export class InventoryApiService {
   // Inventory Summary
   async getInventorySummary(): Promise<InventorySummary> {
     try {
-      const response = await fetch(`${this.baseUrl}/summary`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/summary`)
       if (!response.ok) throw new Error('Failed to fetch inventory summary')
       return await response.json()
     } catch (error) {
@@ -255,7 +257,7 @@ export class InventoryApiService {
   // Low Stock Management
   async getLowStockItems(): Promise<LowStockItem[]> {
     try {
-      const response = await fetch(`${this.baseUrl}/low-stock`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/low-stock`)
       if (!response.ok) throw new Error('Failed to fetch low stock items')
       return await response.json()
     } catch (error) {
@@ -270,7 +272,7 @@ export class InventoryApiService {
     message: string
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/purchase-order`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/purchase-order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items })
@@ -289,7 +291,7 @@ export class InventoryApiService {
     notifiedSuppliers: number
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/notify-suppliers`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/notify-suppliers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items })
@@ -305,7 +307,7 @@ export class InventoryApiService {
   // Product Master Management
   async getProductMasters(): Promise<ProductMaster[]> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters`)
       if (!response.ok) throw new Error('Failed to fetch product masters')
       return await response.json()
     } catch (error) {
@@ -316,7 +318,7 @@ export class InventoryApiService {
 
   async getProductMaster(id: string): Promise<ProductMaster> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters/${id}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters/${id}`)
       if (!response.ok) throw new Error('Failed to fetch product master')
       return await response.json()
     } catch (error) {
@@ -327,7 +329,7 @@ export class InventoryApiService {
 
   async createProductMaster(product: Omit<ProductMaster, 'id' | 'lastUpdated' | 'createdBy'>): Promise<ProductMaster> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(product)
@@ -342,7 +344,7 @@ export class InventoryApiService {
 
   async updateProductMaster(id: string, product: Partial<ProductMaster>): Promise<ProductMaster> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters/${id}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(product)
@@ -357,7 +359,7 @@ export class InventoryApiService {
 
   async deleteProductMaster(id: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters/${id}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters/${id}`, {
         method: 'DELETE'
       })
       if (!response.ok) throw new Error('Failed to delete product master')
@@ -370,7 +372,7 @@ export class InventoryApiService {
   // Product Variants Management
   async getProductVariants(productId: string): Promise<ProductVariant[]> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters/${productId}/variants`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters/${productId}/variants`)
       if (!response.ok) throw new Error('Failed to fetch product variants')
       return await response.json()
     } catch (error) {
@@ -381,7 +383,7 @@ export class InventoryApiService {
 
   async createProductVariant(productId: string, variant: Omit<ProductVariant, 'id' | 'productId' | 'createdDate' | 'lastUpdated'>): Promise<ProductVariant> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters/${productId}/variants`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters/${productId}/variants`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(variant)
@@ -396,7 +398,7 @@ export class InventoryApiService {
 
   async updateProductVariant(productId: string, variantId: string, variant: Partial<ProductVariant>): Promise<ProductVariant> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters/${productId}/variants/${variantId}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters/${productId}/variants/${variantId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(variant)
@@ -411,7 +413,7 @@ export class InventoryApiService {
 
   async deleteProductVariant(productId: string, variantId: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/product-masters/${productId}/variants/${variantId}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/product-masters/${productId}/variants/${variantId}`, {
         method: 'DELETE'
       })
       if (!response.ok) throw new Error('Failed to delete product variant')
@@ -424,7 +426,7 @@ export class InventoryApiService {
   // Analytics
   async getInventoryAnalytics(): Promise<InventoryAnalytics> {
     try {
-      const response = await fetch(`${this.baseUrl}/analytics`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/analytics`)
       if (!response.ok) throw new Error('Failed to fetch inventory analytics')
       return await response.json()
     } catch (error) {
@@ -436,7 +438,7 @@ export class InventoryApiService {
   // Reports
   async getInventoryReports(): Promise<InventoryReport[]> {
     try {
-      const response = await fetch(`${this.baseUrl}/reports`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/reports`)
       if (!response.ok) throw new Error('Failed to fetch inventory reports')
       return await response.json()
     } catch (error) {
@@ -457,7 +459,7 @@ export class InventoryApiService {
     message: string
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/reports/generate`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/reports/generate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reportType, ...options })
@@ -472,7 +474,7 @@ export class InventoryApiService {
 
   async downloadReport(reportId: string): Promise<Blob> {
     try {
-      const response = await fetch(`${this.baseUrl}/reports/${reportId}/download`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/reports/${reportId}/download`)
       if (!response.ok) throw new Error('Failed to download report')
       return await response.blob()
     } catch (error) {
@@ -486,7 +488,7 @@ export class InventoryApiService {
     message: string
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/reports/${reportId}/email`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/reports/${reportId}/email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email })
@@ -501,7 +503,7 @@ export class InventoryApiService {
 
   async deleteReport(reportId: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/reports/${reportId}`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/reports/${reportId}`, {
         method: 'DELETE'
       })
       if (!response.ok) throw new Error('Failed to delete report')
@@ -522,7 +524,7 @@ export class InventoryApiService {
       if (filters?.location) params.append('location', filters.location)
       if (filters?.supplier) params.append('supplier', filters.supplier)
 
-      const response = await fetch(`${this.baseUrl}/search?${params.toString()}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/search?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to search inventory items')
       return await response.json()
     } catch (error) {
@@ -538,7 +540,7 @@ export class InventoryApiService {
     errors: string[]
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/bulk-update`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/bulk-update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemIds, updates })
@@ -557,7 +559,7 @@ export class InventoryApiService {
     errors: string[]
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/bulk-delete`, {
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/bulk-delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ itemIds })
@@ -580,7 +582,7 @@ export class InventoryApiService {
       if (filters?.location) params.append('location', filters.location)
       if (filters?.supplier) params.append('supplier', filters.supplier)
 
-      const response = await fetch(`${this.baseUrl}/export?${params.toString()}`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/export?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to export inventory items')
       return await response.blob()
     } catch (error) {
@@ -599,7 +601,7 @@ export class InventoryApiService {
     }>
   }> {
     try {
-      const response = await fetch(`${this.baseUrl}/health`)
+      const response = await fetchWithBrowserAuth(`${this.baseUrl}/health`)
       if (!response.ok) throw new Error('Failed to check health')
       return await response.json()
     } catch (error) {

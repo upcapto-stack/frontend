@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useAuthStore } from '@etelios/shared'
+import { useAuthStore, usePermissions } from '@etelios/shared'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import Navbar from './Navbar'
 import Sidebar from './Sidebar'
@@ -14,6 +14,7 @@ const shellClassName =
   'min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900'
 
 export default function AppLayout({ children }: AppLayoutProps) {
+  usePermissions()
   const userRole = useAuthStore((s) => s.user?.role ?? null)
   /** Avoid hydration mismatch: SSR has no persisted auth; client rehydrate may flip admin chrome before paint. */
   const [mounted, setMounted] = useState(false)

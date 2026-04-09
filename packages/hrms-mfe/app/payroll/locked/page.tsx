@@ -20,6 +20,7 @@ import {
   Loader2,
   AlertTriangle
 } from 'lucide-react'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 interface LockedPayroll {
   id: string
@@ -48,7 +49,10 @@ export default function LockedPayrollsPage() {
         setLoading(true)
         setError('')
         
-        const response = await fetch('/api/payroll/locked')
+        const response = await fetch('/api/payroll/locked', {
+          headers: getAuthHeaders(),
+          credentials: 'include',
+        })
         
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`)

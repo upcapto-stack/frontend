@@ -5,6 +5,7 @@ export * from './components';
 export { useGlobalTheme, useLazyLoad, useOptimizedFetch } from './hooks';
 export { useAuthReady } from './hooks/useAuthReady';
 export { useAuthReadyClient } from './hooks/useAuthReadyClient';
+export { usePermissions } from './hooks/usePermissions';
 export { useAuth } from './hooks/useAuth';
 export { useAuthClient } from './hooks/useAuthClient';
 // Export all services
@@ -25,8 +26,10 @@ export { GlobalThemeToggle, SimpleGlobalThemeToggle } from './components/GlobalT
 // Export navigation utilities
 export { getModuleUrl, buildModuleUrl, navigateToModule, getModuleReferrer, navigateBackToReferrer } from './lib/cross-module-navigation';
 export * from './config/routes';
-// Export RBAC
+// Export RBAC & backend permission codes
+export * from './lib/permissions';
 export * from './lib/rbac';
+export { refreshEffectivePermissionsFromBackend } from './lib/permission-sync';
 export { PermissionWrapper } from './components/auth/PermissionWrapper';
 // Export API utilities
 export { default as apiClient, apiUtils, checkAPIHealth } from './lib/api-client';

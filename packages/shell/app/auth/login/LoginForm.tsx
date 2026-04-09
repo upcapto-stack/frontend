@@ -16,7 +16,11 @@ import { Eye,
   Mail,
   Key,
   Check} from 'lucide-react'
-import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
+import {
+  refreshEffectivePermissionsFromBackend,
+  transferTokenToMFE,
+  useAuthStore,
+} from '@etelios/shared'
 import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
 export function LoginForm() {
@@ -113,15 +117,12 @@ export function LoginForm() {
         
         if (user && accessToken) {
           setAuth(user, accessToken, refreshToken || '')
-          try {
-            setUserDataJson(JSON.stringify(user))
-          } catch (e) {
-            console.error('Failed to store user data:', e)
-          }
+          void refreshEffectivePermissionsFromBackend()
           const hrmsUrl = getHRMSUrl()
           if (hrmsUrl) {
             try {
-              transferTokenToMFE(accessToken, hrmsUrl, user, refreshToken || '')
+              const merged = useAuthStore.getState().user
+              transferTokenToMFE(accessToken, hrmsUrl, merged ?? user, refreshToken || '')
             } catch (error) {
               console.warn('Failed to broadcast token:', error)
             }
@@ -219,7 +220,7 @@ export function LoginForm() {
         }
         
         // Brief delay so HttpOnly cookie from login response is committed before navigation (avoids access-denied on first load)
-        await new Promise((r) => setTimeout(r, 150))
+        await new Promise((r) => setTimeout(r, 350))
         window.location.href = redirectUrl
         return
       }

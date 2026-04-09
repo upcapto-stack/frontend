@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, Settings, Building2, Building, Heart, Target, Activity, FileText, Shield, Crown, Globe, Mail, X, ChevronRight, ChevronDown, User, X as XIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Mail as MailIcon, Shield as ShieldIcon, Crown as CrownIcon, Target as TargetIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, LayoutDashboard as LayoutDashboardIcon, Clock, Calculator, UserPlus, Home, Calendar, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserCheck, BookOpen, Award, TrendingUp, TrendingDown, BarChart, LineChart, Layers, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, UserCircle, UsersRound, ClipboardList, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck, Bell, Monitor, ScanLine, Database, Server, Briefcase } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
-import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
+import { canAccessRouteForUser, filterMenuItems } from '../../utils/routeAccess'
 import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 
 interface SimpleSidebarProps {
@@ -714,7 +714,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
   // Use isMounted to prevent hydration mismatch (user comes from localStorage)
   const filteredMenuItems = filterMenuItems(
     menuItems as unknown as Parameters<typeof filterMenuItems>[0],
-    user?.role || null
+    user ?? null
   ) as typeof menuItems
 
   return (
@@ -822,7 +822,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
                       .filter((subItem: any) => {
                         // Filter sub-items based on user role access
                         if (!subItem.path) return false
-                        return canAccessRoute(user?.role || null, subItem.path)
+                        return canAccessRouteForUser(user ?? null, subItem.path)
                       })
                       .map((subItem: any, subIndex: number) => {
                       const SubIcon = subItem.icon || FileText // Fallback to FileText if icon is undefined

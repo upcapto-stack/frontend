@@ -3,6 +3,7 @@
  * Handles token storage and retrieval
  */
 import { clearTokenKeysOnly, getAccessToken, setAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 
 /**
  * Get authentication token from storage
@@ -42,16 +43,9 @@ export function clearAuthToken(): void {
   clearTokenKeysOnly()
 }
 
-/**
- * Get authorization header
- */
+/** @see getBrowserApiHeaders in @etelios/shared */
 export function getAuthHeaders(): Record<string, string> {
-  const token = getAuthToken()
-  if (!token) return {}
-  
-  return {
-    'Authorization': `Bearer ${token}`
-  }
+  return getBrowserApiHeaders()
 }
 
 

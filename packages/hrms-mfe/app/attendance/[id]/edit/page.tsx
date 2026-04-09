@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
-import { apiClient } from '@etelios/shared'
+import { apiUtils } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,7 +14,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { ArrowLeft, Save, X, CheckCircle, XCircle, Clock, MapPin, User, Building, Calendar } from 'lucide-react'
 import { toDisplayTime, toDisplayLocation } from '@etelios/shared'
-import { toDeptValue } from '@/lib/dept-utils'
+import { pickAttendanceDepartmentLabel, pickAttendanceStoreLabel, toDeptValue } from '@/lib/dept-utils'
+
+function attendanceStatusToSelectValue(status: string): string {
+  const k = String(status ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, '_')
+    .replace(/\s+/g, '_')
+  const m: Record<string, string> = {
+    present: 'Present',
+    absent: 'Absent',
+    half_day: 'Half Day',
+    on_leave: 'On Leave',
+    holiday: 'Holiday',
+  }
+  return m[k] || ''
+}
 
 export default function AttendanceEditPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -48,20 +64,21 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
     const fetchAttendance = async () => {
       setLoading(true)
       try {
-        const res = await apiClient.get(`/api/attendance/${resolvedParams.id}`)
-        const data = res?.data?.data ?? res?.data
+        const res = await apiUtils.get<unknown>(`/api/attendance/${resolvedParams.id}`)
+        const raw = (res as any)?.data ?? res
+        const data = raw?.data ?? raw
         if (data) {
           const dateStr = typeof data.date === 'string' ? data.date.slice(0, 10) : ''
           setAttendance({
             employee: {
               name: data.employee?.name || data.employeeName || '',
               employeeId: data.employee?.employeeId || data.employeeId || '',
-              department: data.employee?.department || data.department || '',
-              store: data.employee?.store || data.store || '',
-              manager: data.employee?.manager || data.manager || ''
+              department: pickAttendanceDepartmentLabel(data),
+              store: pickAttendanceStoreLabel(data),
+              manager: toDeptValue(data.employee?.manager ?? data.manager) || '',
             },
             date: dateStr || '',
-            status: data.status || '',
+            status: attendanceStatusToSelectValue(String(data.status ?? '')) || '',
             checkIn: toDisplayTime(data.check_in_time ?? data.checkIn) || (typeof data.check_in_time === 'string' ? data.check_in_time?.slice(11, 16) : '') || (typeof data.checkIn === 'string' ? data.checkIn : ''),
             checkOut: toDisplayTime(data.check_out_time ?? data.checkOut) || (typeof data.check_out_time === 'string' ? data.check_out_time?.slice(11, 16) : '') || (typeof data.checkOut === 'string' ? data.checkOut : ''),
             totalHours: (data.total_hours?.toString() ?? data.totalHours?.toString()) || '',
@@ -148,12 +165,13 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
       if (checkInIso) payload.check_in_time = checkInIso
       if (checkOutIso) payload.check_out_time = checkOutIso
 
-      const res = await apiClient.put(`/api/attendance/${resolvedParams.id}`, payload)
-      const success = res?.data?.success !== false && (res?.data?.data != null || res?.data != null)
+      const res = await apiUtils.put<unknown>(`/api/attendance/${resolvedParams.id}`, payload)
+      const body = res as { success?: boolean; data?: unknown; message?: string; error?: string }
+      const success = body?.success !== false && body?.data != null
       if (success) {
         router.push(`/attendance/${resolvedParams.id}`)
       } else {
-        alert((res?.data as any)?.message || (res?.data as any)?.error || 'Failed to save attendance')
+        alert(body?.message || body?.error || 'Failed to save attendance')
       }
     } catch (error: any) {
       const msg = error?.response?.data?.message || error?.response?.data?.error || getErrorMessage(error)
@@ -218,7 +236,7 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
                 <Label>Department: {toDeptValue(attendance.employee.department)}</Label>
               </div>
               <div>
-                <Label>Store: {attendance.employee.store}</Label>
+                <Label>Store: {attendance.employee.store || '—'}</Label>
               </div>
             </CardContent>
           </Card>

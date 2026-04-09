@@ -25,9 +25,10 @@ export async function GET(request: NextRequest) {
     // If tenant is missing, many backends return org-wide counts (e.g. all tenants → 172) instead of Lenstrack (51).
     let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
     const tokenFromCookie = request.cookies.get('access_token')?.value || request.cookies.get('auth-token')?.value
-    const authFromHeader = request.headers.get('authorization')
-    const bearerToken =
-      tokenFromCookie || (authFromHeader?.startsWith('Bearer ') ? authFromHeader.slice(7) : null)
+    const authFromHeader =
+      request.headers.get('authorization') || request.headers.get('Authorization')
+    const bearerFromHeader = authFromHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null
+    const bearerToken = bearerFromHeader || tokenFromCookie
 
     if (!tenantId && bearerToken) {
       try {
@@ -65,7 +66,8 @@ export async function GET(request: NextRequest) {
       let response: Response | null = null
       let lastError: Error | null = null
 
-      const authHeader = authFromHeader || (bearerToken ? `Bearer ${bearerToken}` : '')
+      const authHeader =
+        authFromHeader && bearerFromHeader ? authFromHeader.trim() : bearerToken ? `Bearer ${bearerToken}` : ''
 
       for (const backendUrl of possibleEndpoints) {
         try {

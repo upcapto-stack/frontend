@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { effectivePermissionSet, hasAnyPermission, hasWildcard } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Shield, Lock, ArrowLeft } from 'lucide-react'
 
@@ -57,25 +58,11 @@ export default function ProtectedComponent({
     }
   }, [propUserRole, propUserPermissions])
 
-  // Check if user has required permissions
-  const hasPermission = (permissions: string[], role?: string, userPerms?: string[]) => {
-    // If no permissions required, allow access
-    if (permissions.length === 0) return true
-    
-    // If no user role/permissions are available, allow access (development mode)
-    if (!role && (!userPerms || userPerms.length === 0)) {
-      return true
-    }
-    
-    // SuperAdmin has all permissions
-    if (role === 'SuperAdmin' || role === 'super-admin') return true
-    
-    // Check if user has any of the required permissions
-    return permissions.some(permission => userPerms?.includes(permission))
-  }
-
-  // Check if user has permission
-  const isAuthorized = hasPermission(requiredPermissions, userRole, userPermissions)
+  const synth = { permissions: userPermissions || [] }
+  const isAuthorized =
+    requiredPermissions.length === 0 ||
+    hasWildcard(effectivePermissionSet(synth)) ||
+    hasAnyPermission(synth, requiredPermissions)
 
   if (!isAuthorized) {
     if (fallback) {

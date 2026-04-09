@@ -102,10 +102,14 @@ apiClient.interceptors.request.use(
       }
     }
 
-    // Add tenant context
+    // Add tenant context (header required by gateway; derive from JWT if user object lacks it)
     const user = authService.getUser()
-    if (user?.tenantId) {
-      config.headers['X-Tenant-Id'] = user.tenantId
+    let tenantHeader = user?.tenantId?.trim() || undefined
+    if (!tenantHeader && token) {
+      tenantHeader = tenantIdFromAccessToken(token) || undefined
+    }
+    if (tenantHeader) {
+      config.headers['X-Tenant-Id'] = tenantHeader
     }
 
     // Add idempotency key for POST/PUT/PATCH
@@ -222,6 +226,34 @@ apiClient.interceptors.response.use(
 // Generate unique idempotency key
 function generateIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+}
+
+/** Match gateway expectation: X-Tenant-Id from JWT claims (browser or Node). */
+function tenantIdFromAccessToken(token: string | null | undefined): string | null {
+  if (!token || typeof token !== 'string') return null
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3) return null
+    const segment = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const json =
+      typeof atob === 'function'
+        ? atob(segment)
+        : typeof Buffer !== 'undefined'
+          ? Buffer.from(segment, 'base64').toString('utf8')
+          : null
+    if (json == null) return null
+    const p = JSON.parse(json) as Record<string, unknown>
+    const id =
+      p.tenantId ??
+      p.tenant_id ??
+      p.organizationId ??
+      p.organization_id ??
+      p.companyId ??
+      p.company_id
+    return typeof id === 'string' && id.trim() ? id.trim() : null
+  } catch {
+    return null
+  }
 }
 
 // Export configured client

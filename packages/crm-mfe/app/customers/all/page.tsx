@@ -25,6 +25,7 @@ import {
   MapPin,
   Calendar} from 'lucide-react'
 import { CRM_ENDPOINTS } from '@/lib/api-config'
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 
 interface Customer {
   id: string
@@ -72,16 +73,6 @@ export default function AllCustomers() {
     setDarkMode(!darkMode)
   }
 
-  const getAuthHeaders = () => {
-    const token = localStorage.getItem('access_token') || localStorage.getItem('token')
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json'}
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
-    }
-    return headers
-  }
-
   const loadCustomers = async () => {
     setLoading(true)
     setError(null)
@@ -93,10 +84,10 @@ export default function AllCustomers() {
         ...(statusFilter !== 'all' && { status: statusFilter }),
         ...(segmentFilter !== 'all' && { segment: segmentFilter })})
 
-      const response = await fetch(`${CRM_ENDPOINTS.customers}?${params.toString()}`, {
+      const response = await fetchWithBrowserAuth(`${CRM_ENDPOINTS.customers}?${params.toString()}`, {
         method: 'GET',
-        headers: getAuthHeaders(),
-        credentials: 'include'})
+        headers: { 'Content-Type': 'application/json' },
+      })
 
       if (!response.ok) {
         throw new Error(`Failed to fetch customers: ${response.statusText}`)
@@ -152,10 +143,10 @@ export default function AllCustomers() {
     }
 
     try {
-      const response = await fetch(CRM_ENDPOINTS.customer(customerId), {
+      const response = await fetchWithBrowserAuth(CRM_ENDPOINTS.customer(customerId), {
         method: 'DELETE',
-        headers: getAuthHeaders(),
-        credentials: 'include'})
+        headers: { 'Content-Type': 'application/json' },
+      })
 
       if (response.ok) {
         // Remove customer from list

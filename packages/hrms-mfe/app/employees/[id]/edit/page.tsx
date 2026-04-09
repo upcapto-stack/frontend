@@ -14,6 +14,7 @@ import { ArrowLeft, Save, X, Search, FileText, Download } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
 import { calculateBreakdownFromCTC, getMonthlyBreakdownFromCTC, formatSalaryDisplay } from '@/lib/ctc-calculator'
 import { toDeptValue } from '@/lib/dept-utils'
+import { getAuthHeaders } from '@/lib/api-auth'
 import {
   WORK_MODE_LABELS,
   ATTENDANCE_POLICY_LABELS,
@@ -496,15 +497,18 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
       }))
       return
     }
-    const store = stores.find(s => s.id === storeId)
+    const store = stores.find(
+      s => String(s.id ?? '') === storeId || String(s._id ?? '') === storeId
+    )
     if (store) {
-      const { workMode, attendancePolicy } = resolveAttendanceDefaultsFromStoreId(store.id)
+      const resolvedId = String(store.id ?? store._id ?? storeId)
+      const { workMode, attendancePolicy } = resolveAttendanceDefaultsFromStoreId(resolvedId)
       setEmployee(prev => ({
         ...prev,
         workMode,
         attendancePolicy,
         workLocation: {
-          storeId: store.id,
+          storeId: resolvedId,
           storeName: store.name,
           city: store.city,
           state: store.state,
@@ -541,8 +545,9 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
 
       const response = await fetch('/api/documents/upload', {
         method: 'POST',
+        headers: getAuthHeaders(),
         body: formData,
-        credentials: 'include'
+        credentials: 'include',
       })
 
       const result = await response.json()
@@ -1192,11 +1197,14 @@ export default function EmployeeEditPage({ params }: { params: Promise<{ id: str
                     <SelectContent>
                       <SelectItem value="backoffice">Backoffice (HQ)</SelectItem>
                       <SelectItem value="office">Office (Corporate)</SelectItem>
-                      {stores.map((store) => (
-                        <SelectItem key={store.id} value={store.id}>
-                          {store.name} - {store.city}
-                        </SelectItem>
-                      ))}
+                      {stores.map((store, index) => {
+                        const storeKey = String(store.id ?? store._id ?? 'store')
+                        return (
+                          <SelectItem key={`${storeKey}-${index}`} value={storeKey}>
+                            {store.name} - {store.city}
+                          </SelectItem>
+                        )
+                      })}
                     </SelectContent>
                   </Select>
                 </div>

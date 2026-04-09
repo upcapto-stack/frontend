@@ -1,5 +1,7 @@
 // API Configuration and Client
 // All URLs are constructed from a single base URL: NEXT_PUBLIC_API_BASE_URL
+
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 // Set this in your Azure App Service Configuration:
 // - NEXT_PUBLIC_API_BASE_URL = https://your-api-url.com/api
 
@@ -69,10 +71,17 @@ class ApiClient {
       fullUrl = `${this.adminURL}${url.startsWith('/') ? url : `/${url}`}`
     }
     
+    const browserAuth = typeof window !== 'undefined' ? getBrowserApiHeaders() : {}
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      'Authorization': token ? `Bearer ${token}` : '',
-      ...(options.headers as Record<string, string> || {}),
+      ...browserAuth,
+      ...(options.headers as Record<string, string> | undefined),
+    }
+    if (!headers['Authorization']?.trim() && token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    if (!headers['Authorization']?.trim()) {
+      delete headers['Authorization']
     }
 
     // Only add tenantId if explicitly provided (when viewing a specific company)
@@ -85,6 +94,12 @@ class ApiClient {
     const config: RequestInit = {
       ...options,
       headers,
+      credentials:
+        options.credentials !== undefined
+          ? options.credentials
+          : typeof window !== 'undefined'
+            ? 'include'
+            : undefined,
     }
 
     try {

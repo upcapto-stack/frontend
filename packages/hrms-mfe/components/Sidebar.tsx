@@ -43,6 +43,7 @@ import {
   Crown,
   BookMarked,
   Briefcase,
+  History,
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -132,10 +133,13 @@ const SIDEBAR_SOURCE: NavItem[] = [
   },
   {
     name: 'Attendance',
-    href: '/attendance',
     icon: Clock,
     badge: null,
     minTier: 'employee',
+    children: [
+      { name: 'Overview', href: '/attendance', icon: Clock, minTier: 'employee' },
+      { name: 'History & summary', href: '/attendance/history', icon: History, minTier: 'employee' },
+    ],
   },
   {
     name: 'Time Tracking',
@@ -269,6 +273,13 @@ const SIDEBAR_SOURCE: NavItem[] = [
     icon: Settings,
     badge: null,
     minTier: 'employee',
+  },
+  {
+    name: 'Permission matrix',
+    href: '/settings/permission-matrix',
+    icon: Shield,
+    badge: null,
+    minTier: 'hr',
   },
 ]
 

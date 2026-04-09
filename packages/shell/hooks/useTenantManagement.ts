@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { Tenant, User, Module, BillingInfo, TenantSettings } from '../types/roles'
 import { Settings, Users, Info, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Info as InfoIcon } from 'lucide-react'
 
@@ -25,19 +26,6 @@ export function useTenantManagement(): TenantManagementState {
   const [tenants, setTenants] = useState<Tenant[]>([])
   const [currentTenant, setCurrentTenant] = useState<Tenant | null>(null)
   const [loading, setLoading] = useState(true)
-  const getAuthHeader = (): string => {
-    let token: string | null = null
-    if (typeof window !== 'undefined') {
-      try {
-        const { getAccessToken } = require('@etelios/shared/lib/auth/tokenManager')
-        token = getAccessToken()
-      } catch {
-        token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
-      }
-    }
-    return token ? `Bearer ${token}` : ''
-  }
-
   useEffect(() => {
     const loadTenants = async () => {
       try {
@@ -47,9 +35,9 @@ export function useTenantManagement(): TenantManagementState {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
+            ...getBrowserApiHeaders(),
           },
-          credentials: 'include'
+          credentials: 'include',
         })
 
         if (response.ok) {
@@ -123,10 +111,10 @@ export function useTenantManagement(): TenantManagementState {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
+        ...getBrowserApiHeaders(),
       },
       credentials: 'include',
-      body: JSON.stringify(tenantData)
+      body: JSON.stringify(tenantData),
     })
 
     if (response.ok) {
@@ -144,10 +132,10 @@ export function useTenantManagement(): TenantManagementState {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
+        ...getBrowserApiHeaders(),
       },
       credentials: 'include',
-      body: JSON.stringify(updates)
+      body: JSON.stringify(updates),
     })
 
     if (response.ok) {
@@ -168,9 +156,9 @@ export function useTenantManagement(): TenantManagementState {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
+        ...getBrowserApiHeaders(),
       },
-      credentials: 'include'
+      credentials: 'include',
     })
 
     if (response.ok) {
@@ -188,12 +176,14 @@ export function useTenantManagement(): TenantManagementState {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           tenantId,
           moduleId: module.id,
-          module
-        })
+          module,
+        }),
       })
 
       if (response.ok) {
@@ -225,7 +215,9 @@ export function useTenantManagement(): TenantManagementState {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-        }
+          ...getBrowserApiHeaders(),
+        },
+        credentials: 'include',
       })
 
       if (response.ok) {
@@ -265,8 +257,10 @@ export function useTenantManagement(): TenantManagementState {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
-        body: JSON.stringify(userPayload)
+        credentials: 'include',
+        body: JSON.stringify(userPayload),
       })
 
       if (response.ok) {
@@ -319,11 +313,13 @@ export function useTenantManagement(): TenantManagementState {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           id: userId,
-          ...updatePayload
-        })
+          ...updatePayload,
+        }),
       })
 
       if (response.ok) {
@@ -351,9 +347,9 @@ export function useTenantManagement(): TenantManagementState {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        ...(typeof window !== 'undefined' && { 'Authorization': getAuthHeader() })
+        ...getBrowserApiHeaders(),
       },
-      credentials: 'include'
+      credentials: 'include',
     })
 
     if (response.ok) {

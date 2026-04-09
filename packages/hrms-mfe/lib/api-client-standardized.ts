@@ -11,6 +11,7 @@
  */
 
 import { getApiBaseUrl, getHrApiUrl } from './api-config-helper'
+import { getAuthHeaders } from './api-auth'
 
 export interface ApiResponse<T = any> {
   success: boolean
@@ -92,18 +93,14 @@ export async function apiRequest<T = any>(
   // Normalize endpoint
   let url = normalizeApiUrl(endpoint)
   
-  // Get auth token
   const token = getAuthToken()
-  
   if (requireAuth && !token) {
     console.warn(`[apiRequest] No auth token found for endpoint: ${endpoint}`)
-    // Don't fail - let backend decide
   }
-  
-  // Build headers
+
   const headers: HeadersInit = {
     'Content-Type': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...getAuthHeaders(),
     ...fetchOptions.headers,
   }
   
@@ -149,9 +146,10 @@ export async function apiRequest<T = any>(
             const rr = await refreshAccessTokenSingleFlight()
 
             if (rr.ok && rr.accessToken) {
-              const retryHeaders = {
-                ...headers,
-                Authorization: `Bearer ${rr.accessToken}`,
+              const retryHeaders: HeadersInit = {
+                'Content-Type': 'application/json',
+                ...getAuthHeaders(),
+                ...fetchOptions.headers,
               }
               const retryResponse = await fetch(url, {
                 ...fetchOptions,

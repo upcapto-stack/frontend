@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../../../components/layout/AdminLayout'
@@ -44,7 +45,7 @@ export default function CreateContractPage() {
     
     setIsLoading(true)
     try {
-      const response = await fetch('/api/contracts', {
+      const response = await fetchWithBrowserAuth('/api/contracts', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

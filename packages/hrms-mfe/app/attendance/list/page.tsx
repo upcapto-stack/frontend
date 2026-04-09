@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
-import { apiUtils, toDisplayTime } from '@etelios/shared'
-import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { apiClient, apiUtils, toDisplayTime } from '@etelios/shared'
 import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -185,13 +184,12 @@ export default function AttendanceListPage() {
 
   const handleBulkExport = async () => {
     try {
-      const { getBackendUrl } = await import('@/lib/api-utils')
-      const token = typeof window !== 'undefined' ? getAccessToken() : null
-      const response = await fetch(getBackendUrl('/api/attendance/reports?format=csv'), {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      const response = await apiClient.get('/api/attendance/reports', {
+        params: { format: 'csv' },
+        responseType: 'blob',
       })
-      if (response.ok) {
-        const blob = await response.blob()
+      const blob = response.data as Blob
+      if (blob && blob.size > 0) {
         const url = window.URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
@@ -200,10 +198,12 @@ export default function AttendanceListPage() {
         a.click()
         window.URL.revokeObjectURL(url)
         document.body.removeChild(a)
+      } else {
+        alert('No data to export')
       }
     } catch (error) {
       console.error('Error exporting:', error)
-      alert('Error exporting records')
+      alert(getErrorMessage(error) || 'Error exporting records')
     }
   }
 

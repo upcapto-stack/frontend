@@ -9,6 +9,7 @@ const AppLayout = dynamic(
   { ssr: false, loading: () => <div className="min-h-screen bg-gray-50 dark:bg-gray-900" /> }
 )
 import { getErrorMessage } from '@/lib/api-utils'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { toDeptValue } from '@/lib/dept-utils'
 import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
@@ -96,7 +97,9 @@ export default function BulkOnboardingPage() {
 
       const result = await fetch('/api/hr/employees/bulk-import', {
         method: 'POST',
-        body: formData
+        headers: getAuthHeaders(),
+        credentials: 'include',
+        body: formData,
       })
 
       const data = await result.json()

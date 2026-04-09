@@ -14,6 +14,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { resolveTenantSafe } from '../lib/tenant-resolver';
 import { clearTokens as clearAllAuthStorage, getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken as persistRefreshToken, setUserDataJson, } from '../lib/auth/tokenManager';
+import { mergePermissionsFromJwtPayload } from '../lib/permissions';
+/** Compare tenant ids case-insensitively (backend / JWT casing may differ). */
+function tenantKeysMatch(a, b) {
+    return String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+}
 export const useAuthStore = create()(persist((set, get) => {
     // SECURITY: Synchronous bootstrap with tenant validation
     let initialIsReady = false;
@@ -33,7 +38,7 @@ export const useAuthStore = create()(persist((set, get) => {
                         const tenantInfo = resolveTenantSafe(storedToken);
                         const tenantId = tenantInfo?.tenantId || userFromStorage.tenantId;
                         if (tenantId && typeof tenantId === 'string' && tenantId.trim()) {
-                            const user = {
+                            const user = mergePermissionsFromJwtPayload({
                                 id: userFromStorage.id,
                                 email: userFromStorage.email || tenantInfo?.userEmail || '',
                                 name: userFromStorage.name || '',
@@ -44,7 +49,7 @@ export const useAuthStore = create()(persist((set, get) => {
                                 lastLogin: userFromStorage.lastLogin,
                                 employeeId: userFromStorage.employeeId ?? userFromStorage.employee_id,
                                 storeId: userFromStorage.storeId ?? userFromStorage.store_id,
-                            };
+                            }, storedToken);
                             initialAuth = {
                                 user,
                                 token: storedToken,
@@ -124,11 +129,11 @@ export const useAuthStore = create()(persist((set, get) => {
                 return;
             }
             // Normalize employee id (backend may send employee_id; we use employeeId for punch in/out)
-            const secureUser = {
+            const secureUser = mergePermissionsFromJwtPayload({
                 ...user,
                 tenantId: tenantInfo.tenantId,
                 employeeId: (user.employeeId ?? rawUser?.employee_id),
-            };
+            }, token);
             set({
                 user: secureUser,
                 token,
@@ -267,16 +272,21 @@ export const useAuthStore = create()(persist((set, get) => {
                         }
                     }
                 }
-                else if (state.user.tenantId !== tenantInfo.tenantId) {
+                else if (!tenantKeysMatch(state.user.tenantId, tenantInfo.tenantId)) {
                     console.error('❌ [authStore] SECURITY: Tenant mismatch detected! Token:', tenantInfo.tenantId, 'User:', state.user.tenantId);
                     // Force logout on tenant mismatch; redirect to Shell login (not MFE login)
                     state.token = null;
                     state.user = null;
                     state.isAuthenticated = false;
                     if (typeof window !== 'undefined') {
-                        localStorage.clear();
-                        const { getShellLoginUrl } = require('../lib/auth-redirect');
-                        window.location.href = getShellLoginUrl();
+                        clearAllAuthStorage();
+                        try {
+                            const { getShellLoginUrl } = require('../lib/auth-redirect');
+                            window.location.href = getShellLoginUrl();
+                        }
+                        catch {
+                            window.location.href = '/auth/login';
+                        }
                     }
                 }
             }
@@ -284,6 +294,7 @@ export const useAuthStore = create()(persist((set, get) => {
                 state.isReady = true;
             }
             if (state.isAuthenticated && state.user && state.token) {
+                state.user = mergePermissionsFromJwtPayload(state.user, state.token);
                 console.log('⚡ [authStore] Secure rehydration: Tenant-validated auth restored');
             }
         }

@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import AdminLayout from '../../../../components/layout/AdminLayout'
@@ -47,7 +48,7 @@ export default function ContractViewPage() {
   useEffect(() => {
     const fetchContract = async () => {
       try {
-        const response = await fetch(`/api/contracts/${contractId}`)
+        const response = await fetchWithBrowserAuth(`/api/contracts/${contractId}`)
         const result = await response.json()
         
         if (result.success) {

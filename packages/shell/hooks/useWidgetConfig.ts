@@ -10,6 +10,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { Layouts } from 'react-grid-layout'
 
 interface WidgetConfig {
@@ -56,7 +57,10 @@ export function useWidgetConfig(userId: string, role: string): UseWidgetConfigRe
         // Fallback to API (tenant-level config)
         try {
           const tenantId = localStorage.getItem('tenantId') || userId
-          const response = await fetch(`/api/tenants/${tenantId}/widget-config`)
+          const response = await fetch(`/api/tenants/${tenantId}/widget-config`, {
+            credentials: 'include',
+            headers: { ...getBrowserApiHeaders() },
+          })
           if (response.ok) {
             const apiConfig = await response.json()
             setConfig(apiConfig)

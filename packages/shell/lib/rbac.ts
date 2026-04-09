@@ -1,7 +1,15 @@
 /**
- * Role-Based Access Control (RBAC) System
- * Hierarchical permission system for Etelios ERP
+ * Shell RBAC types & services. Permission checks use effective codes on user (JWT / API), not static role matrices.
  */
+
+import {
+  coalesceEffectivePermissionStrings,
+  effectivePermissionSet,
+  hasAnyPermission,
+  hasWildcard,
+  moduleResourceActionPermissionAliases,
+} from '@etelios/shared'
+import { canAccessRouteForUser } from '../utils/routeAccess'
 
 export interface User {
   id: string;
@@ -16,7 +24,8 @@ export interface User {
   companyId?: string;
   companyName?: string;
   storeName?: string;
-  permissions: Permission[];
+  /** Effective codes (string[]) and/or structured rows from backend */
+  permissions: Permission[] | string[];
   customPermissions?: CustomPermission[];
   approvalLimits?: ApprovalLimit[];
 }
@@ -122,166 +131,6 @@ export const ROLE_LEVELS: Record<UserRole, number> = {
   'customer': 1,
 };
 
-// Base permissions for each role
-export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
-  'admin': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'hrms', resource: '*', actions: ['*'] },
-    { module: 'crm', resource: '*', actions: ['*'] },
-    { module: 'inventory', resource: '*', actions: ['*'] },
-    { module: 'financial', resource: '*', actions: ['*'] },
-    { module: 'sales', resource: '*', actions: ['*'] },
-    { module: 'admin', resource: 'users', actions: ['create', 'read', 'update', 'delete'] },
-    { module: 'admin', resource: 'roles', actions: ['create', 'read', 'update', 'delete'] },
-    { module: 'admin', resource: 'permissions', actions: ['read', 'update'] },
-    { module: 'analytics', resource: '*', actions: ['read'] },
-    { module: 'reports', resource: '*', actions: ['read', 'export'] },
-    { module: 'settings', resource: '*', actions: ['read', 'update'] },
-  ],
-  'super-admin': [
-    { module: 'dashboard', resource: '*', actions: ['*'] },
-    { module: 'hrms', resource: '*', actions: ['*'] },
-    { module: 'crm', resource: '*', actions: ['*'] },
-    { module: 'inventory', resource: '*', actions: ['*'] },
-    { module: 'financial', resource: '*', actions: ['*'] },
-    { module: 'sales', resource: '*', actions: ['*'] },
-    { module: 'admin', resource: '*', actions: ['*'] },
-    { module: 'tenant', resource: '*', actions: ['*'] },
-    { module: 'communication', resource: '*', actions: ['*'] },
-    { module: 'analytics', resource: '*', actions: ['*'] },
-    { module: 'reports', resource: '*', actions: ['*'] },
-    { module: 'settings', resource: '*', actions: ['*'] },
-  ],
-  'tenant-admin': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'hrms', resource: '*', actions: ['*'] },
-    { module: 'crm', resource: '*', actions: ['*'] },
-    { module: 'inventory', resource: '*', actions: ['*'] },
-    { module: 'financial', resource: '*', actions: ['*'] },
-    { module: 'sales', resource: '*', actions: ['*'] },
-    { module: 'admin', resource: 'users', actions: ['create', 'read', 'update', 'delete'] },
-    { module: 'admin', resource: 'roles', actions: ['create', 'read', 'update', 'delete'] },
-    { module: 'admin', resource: 'permissions', actions: ['read', 'update'] },
-    { module: 'analytics', resource: '*', actions: ['read'] },
-    { module: 'reports', resource: '*', actions: ['read', 'export'] },
-    { module: 'settings', resource: '*', actions: ['read', 'update'] },
-  ],
-  'hr-head': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'hrms', resource: '*', actions: ['*'] },
-    { module: 'financial', resource: 'payroll', actions: ['read', 'update', 'approve'] },
-    { module: 'financial', resource: 'expenses', actions: ['read', 'approve'] },
-    { module: 'analytics', resource: 'hr', actions: ['read'] },
-    { module: 'reports', resource: 'hr', actions: ['read', 'export'] },
-  ],
-  'finance-head': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'financial', resource: '*', actions: ['*'] },
-    { module: 'hrms', resource: 'payroll', actions: ['read', 'update'] },
-    { module: 'analytics', resource: 'financial', actions: ['read'] },
-    { module: 'reports', resource: 'financial', actions: ['read', 'export'] },
-  ],
-  'sales-head': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'sales', resource: '*', actions: ['*'] },
-    { module: 'crm', resource: '*', actions: ['*'] },
-    { module: 'inventory', resource: 'products', actions: ['read'] },
-    { module: 'analytics', resource: 'sales', actions: ['read'] },
-    { module: 'reports', resource: 'sales', actions: ['read', 'export'] },
-  ],
-  'inventory-head': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'inventory', resource: '*', actions: ['*'] },
-    { module: 'sales', resource: 'pos', actions: ['read'] },
-    { module: 'analytics', resource: 'inventory', actions: ['read'] },
-    { module: 'reports', resource: 'inventory', actions: ['read', 'export'] },
-  ],
-  'manager': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'hrms', resource: 'employees', actions: ['read'] },
-    { module: 'hrms', resource: 'attendance', actions: ['read', 'approve'] },
-    { module: 'hrms', resource: 'leaves', actions: ['read', 'approve'] },
-    { module: 'hrms', resource: 'performance', actions: ['read', 'update'] },
-    { module: 'analytics', resource: 'team', actions: ['read'] },
-    { module: 'reports', resource: 'team', actions: ['read', 'export'] },
-  ],
-  'hr-manager': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'hrms', resource: '*', actions: ['*'] },
-    { module: 'financial', resource: 'payroll', actions: ['read'] },
-    { module: 'analytics', resource: 'hr', actions: ['read'] },
-    { module: 'reports', resource: 'hr', actions: ['read', 'export'] },
-  ],
-  'finance-manager': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'financial', resource: '*', actions: ['*'] },
-    { module: 'hrms', resource: 'payroll', actions: ['read'] },
-    { module: 'analytics', resource: 'financial', actions: ['read'] },
-    { module: 'reports', resource: 'financial', actions: ['read', 'export'] },
-  ],
-  'sales-manager': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'sales', resource: '*', actions: ['*'] },
-    { module: 'crm', resource: '*', actions: ['*'] },
-    { module: 'inventory', resource: 'products', actions: ['read'] },
-    { module: 'analytics', resource: 'sales', actions: ['read'] },
-    { module: 'reports', resource: 'sales', actions: ['read', 'export'] },
-  ],
-  'store-manager': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'sales', resource: 'pos', actions: ['*'] },
-    { module: 'inventory', resource: '*', actions: ['*'] },
-    { module: 'crm', resource: 'customers', actions: ['read', 'update'] },
-    { module: 'analytics', resource: 'store', actions: ['read'] },
-    { module: 'reports', resource: 'store', actions: ['read', 'export'] },
-  ],
-  'hr-staff': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'hrms', resource: 'employees', actions: ['create', 'read', 'update'] },
-    { module: 'hrms', resource: 'attendance', actions: ['read', 'update'] },
-    { module: 'hrms', resource: 'leaves', actions: ['read', 'update'] },
-    { module: 'hrms', resource: 'recruitment', actions: ['create', 'read', 'update'] },
-    { module: 'reports', resource: 'hr', actions: ['read'] },
-  ],
-  'finance-staff': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'financial', resource: 'expenses', actions: ['create', 'read', 'update'] },
-    { module: 'financial', resource: 'invoices', actions: ['create', 'read', 'update'] },
-    { module: 'financial', resource: 'payments', actions: ['create', 'read', 'update'] },
-    { module: 'reports', resource: 'financial', actions: ['read'] },
-  ],
-  'sales-staff': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'sales', resource: 'pos', actions: ['*'] },
-    { module: 'sales', resource: 'orders', actions: ['create', 'read', 'update'] },
-    { module: 'crm', resource: 'customers', actions: ['create', 'read', 'update'] },
-    { module: 'inventory', resource: 'products', actions: ['read'] },
-    { module: 'reports', resource: 'sales', actions: ['read'] },
-  ],
-  'store-staff': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'sales', resource: 'pos', actions: ['*'] },
-    { module: 'inventory', resource: 'stock', actions: ['read', 'update'] },
-    { module: 'crm', resource: 'customers', actions: ['read'] },
-    { module: 'reports', resource: 'store', actions: ['read'] },
-  ],
-  'employee': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'hrms', resource: 'profile', actions: ['read', 'update'] },
-    { module: 'hrms', resource: 'attendance', actions: ['read', 'create'] },
-    { module: 'hrms', resource: 'leaves', actions: ['read', 'create'] },
-    { module: 'hrms', resource: 'payslips', actions: ['read'] },
-    { module: 'hrms', resource: 'performance', actions: ['read'] },
-    { module: 'hrms', resource: 'training', actions: ['read'] },
-  ],
-  'customer': [
-    { module: 'dashboard', resource: '*', actions: ['read'] },
-    { module: 'crm', resource: 'profile', actions: ['read', 'update'] },
-    { module: 'crm', resource: 'orders', actions: ['read'] },
-    { module: 'crm', resource: 'loyalty', actions: ['read'] },
-  ],
-};
-
 // Default approval limits for each role
 export const DEFAULT_APPROVAL_LIMITS: Record<UserRole, ApprovalLimit[]> = {
   'super-admin': [
@@ -356,40 +205,49 @@ export class RBACService {
     resource: string,
     action: Action
   ): boolean {
-    // Check base role permissions
-    const rolePermissions = ROLE_PERMISSIONS[user.role] || [];
-    if (this.checkPermission(rolePermissions, module, resource, action)) {
-      return true;
+    const strings = coalesceEffectivePermissionStrings({ permissions: user.permissions as unknown })
+    const synth = { permissions: strings }
+    if (hasWildcard(effectivePermissionSet(synth))) {
+      return true
     }
-
-    // Check custom permissions
-    if (user.customPermissions) {
-      const customPermissions = user.customPermissions.map(cp => ({
-        module: cp.module,
-        resource: cp.resource,
-        actions: cp.actions,
-      }));
-      if (this.checkPermission(customPermissions, module, resource, action)) {
-        return true;
+    if (strings.length > 0) {
+      if (
+        hasAnyPermission(
+          synth,
+          moduleResourceActionPermissionAliases(String(module), resource, String(action))
+        )
+      ) {
+        return true
       }
     }
 
-    return false;
+    if (user.customPermissions?.length) {
+      const customPermissions = user.customPermissions.map((cp) => ({
+        module: cp.module,
+        resource: cp.resource,
+        actions: cp.actions,
+      }))
+      if (this.checkPermission(customPermissions as Permission[], module, resource, action)) {
+        return true
+      }
+    }
+
+    const raw = user.permissions
+    if (Array.isArray(raw) && raw.length > 0 && typeof raw[0] === 'object') {
+      return this.checkPermission(raw as Permission[], module, resource, action)
+    }
+
+    return false
   }
 
   /**
    * Check if user can access a specific route
    */
   static canAccessRoute(user: User, route: string): boolean {
-    const routeConfig = this.getRouteConfig(route);
-    if (!routeConfig) return false;
-
-    return this.hasPermission(
-      user,
-      routeConfig.module,
-      routeConfig.resource,
-      routeConfig.action
-    );
+    return canAccessRouteForUser(
+      { role: user.role, permissions: user.permissions as unknown },
+      route
+    )
   }
 
   /**
@@ -493,19 +351,6 @@ export class RBACService {
       
       return true;
     });
-  }
-
-  private static getRouteConfig(route: string): { module: Module; resource: string; action: Action } | null {
-    // This would be expanded with actual route configurations
-    const routeMap: Record<string, { module: Module; resource: string; action: Action }> = {
-      '/admin/super-admin': { module: 'admin', resource: '*', action: 'read' },
-      '/tenant-admin': { module: 'admin', resource: 'tenant', action: 'read' },
-      '/dashboard/hr-head': { module: 'hrms', resource: '*', action: 'read' },
-      '/employee-dashboard': { module: 'hrms', resource: 'profile', action: 'read' },
-      // Add more routes as needed
-    };
-
-    return routeMap[route] || null;
   }
 
   private static getBaseNavigationMenu(role: UserRole): NavigationItem[] {

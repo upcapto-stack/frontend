@@ -35,6 +35,7 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 // Helper to get current employee ID
 // Import auth helpers (replaces localStorage reads)
 import { getCurrentEmployeeId, getCurrentEmployeeName } from '@/lib/auth-helpers'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 interface PerformanceData {
   rating: number
@@ -119,7 +120,10 @@ export default function EmployeePerformanceDashboard() {
         setLoading(true)
         
         // Fetch performance data from API
-        const response = await fetch(`/api/hr/performance/data?employeeId=${employeeId}&type=all`)
+        const response = await fetch(`/api/hr/performance/data?employeeId=${employeeId}&type=all`, {
+          headers: getAuthHeaders(),
+          credentials: 'include',
+        })
         const result = await response.json()
 
         if (result.success && result.data) {

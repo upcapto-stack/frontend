@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -125,11 +126,10 @@ export default function CustomerManagementDashboard() {
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch(CRM_ENDPOINTS.customers, {
+      const response = await fetchWithBrowserAuth(CRM_ENDPOINTS.customers, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
         }
       })
 
@@ -245,11 +245,10 @@ export default function CustomerManagementDashboard() {
   const handleCreateCustomer = async () => {
     try {
       setError(null)
-      const response = await fetch(CRM_ENDPOINTS.customers, {
+      const response = await fetchWithBrowserAuth(CRM_ENDPOINTS.customers, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
         },
         body: JSON.stringify(newCustomer)
       })
@@ -299,10 +298,10 @@ export default function CustomerManagementDashboard() {
 
     try {
       setError(null)
-      const response = await fetch(CRM_ENDPOINTS.customer(customerId), {
+      const response = await fetchWithBrowserAuth(CRM_ENDPOINTS.customer(customerId), {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+          'Content-Type': 'application/json',
         }
       })
 

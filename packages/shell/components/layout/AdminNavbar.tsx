@@ -8,6 +8,7 @@ import { Input } from '../ui/input'
 import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse, Moon, Sun } from 'lucide-react'
 import { useGlobalTheme } from '@shared/hooks/useGlobalTheme'
 import { toDeptValue } from '@/lib/dept-utils'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 
 interface AdminNavbarProps {
   onMenuToggle: () => void
@@ -78,6 +79,10 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
     setIsSearching(true)
     const results: SearchResult[] = []
     const searchLower = query.toLowerCase()
+    const searchFetchInit: RequestInit = {
+      credentials: 'include',
+      headers: { ...getBrowserApiHeaders() },
+    }
 
     // 1. Search static modules/pages
     const staticMatches = staticSearchItems.filter(item =>
@@ -89,7 +94,10 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
 
     // 2. Search Employees via API
     try {
-      const employeesRes = await fetch(`/api/payroll/employees?search=${encodeURIComponent(query)}&limit=5`)
+      const employeesRes = await fetch(
+        `/api/payroll/employees?search=${encodeURIComponent(query)}&limit=5`,
+        searchFetchInit
+      )
       if (employeesRes.ok) {
         const employeesData = await employeesRes.json()
         if (employeesData.success && employeesData.data?.employees) {
@@ -113,7 +121,10 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
 
     // 3. Search Customers via API
     try {
-      const customersRes = await fetch(`/api/customers?search=${encodeURIComponent(query)}&limit=5`)
+      const customersRes = await fetch(
+        `/api/customers?search=${encodeURIComponent(query)}&limit=5`,
+        searchFetchInit
+      )
       if (customersRes.ok) {
         const customersData = await customersRes.json()
         if (customersData.success && customersData.data?.customers) {
@@ -137,7 +148,10 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
 
     // 4. Search Products via API (Inventory)
     try {
-      const productsRes = await fetch(`/api/products?search=${encodeURIComponent(query)}&limit=5`)
+      const productsRes = await fetch(
+        `/api/products?search=${encodeURIComponent(query)}&limit=5`,
+        searchFetchInit
+      )
       if (productsRes.ok) {
         const productsData = await productsRes.json()
         if (productsData.success && productsData.data?.products) {
@@ -161,7 +175,10 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
 
     // 5. Search Orders via API
     try {
-      const ordersRes = await fetch(`/api/orders?search=${encodeURIComponent(query)}&limit=5`)
+      const ordersRes = await fetch(
+        `/api/orders?search=${encodeURIComponent(query)}&limit=5`,
+        searchFetchInit
+      )
       if (ordersRes.ok) {
         const ordersData = await ordersRes.json()
         if (ordersData.success && ordersData.data?.orders) {

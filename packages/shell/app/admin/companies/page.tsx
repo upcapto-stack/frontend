@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Building2, Plus, Users, Store, TrendingUp, MoreHorizontal, Edit, Trash2, Eye, AlertCircle, FileText } from 'lucide-react'
 import { PermissionWrapper } from '@etelios/shared/components/auth/PermissionWrapper'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 
 interface Company {
   id: string
@@ -73,6 +74,7 @@ export default function CompanyManagement() {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
         credentials: 'include',
       })
@@ -208,9 +210,10 @@ export default function CompanyManagement() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
         credentials: 'include',
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       })
 
       if (!response.ok) {
@@ -304,7 +307,7 @@ export default function CompanyManagement() {
   }
 
   return (
-    <PermissionWrapper resource="settings" action="admin" allowedRoles={['super-admin', 'admin']}>
+    <PermissionWrapper resource="settings" action="admin">
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

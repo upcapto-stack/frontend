@@ -14,14 +14,15 @@ import { Textarea } from '@/components/ui/textarea'
 import { jtsClient } from '@/lib/api/jts-client'
 import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
-import { resolveTenantSafe } from '@etelios/shared/lib/tenant-resolver'
+import { getAuthHeaders } from '@/lib/api-auth'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { jtsToast } from '@/lib/jts-notify'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 
 type EmployeeOption = {
-  /** Employee reference used in JTS payload (typically HR employee code). */
+  /** HR employee document id (`_id` / `id`) — preferred for JTS `assignedToEmployeeId`. */
   mongoId: string
+  /** Business code e.g. EMP-2026-* (display / search only when no document id). */
   employeeId: string
   name: string
   department: string
@@ -29,6 +30,13 @@ type EmployeeOption = {
 
 function assigneeLabelFor(emp: EmployeeOption): string {
   return `${emp.name} (${emp.employeeId})${emp.department ? ` - ${emp.department}` : ''}`
+}
+
+/** JTS expects catalog / HR document id (`_id`), not business `EMP-*` codes. */
+function jtsEmployeeDocumentId(emp: EmployeeOption): string {
+  const doc = emp.mongoId?.trim()
+  if (doc) return doc
+  return emp.employeeId?.trim() || ''
 }
 
 type ParentTaskOption = {
@@ -238,11 +246,7 @@ function CreateTaskPageContent() {
     const loadEmployees = async () => {
       setLoadingEmployees(true)
       try {
-        const token = getAccessToken()
-        const tenantId = token ? resolveTenantSafe(token)?.tenantId : undefined
-        const headers: Record<string, string> = {}
-        if (token) headers.Authorization = `Bearer ${token}`
-        if (tenantId) headers['X-Tenant-Id'] = tenantId
+        const headers = getAuthHeaders()
 
         // Primary endpoint enforces tenant header; fallback endpoint supports broader shapes.
         let res = await fetch('/api/hr/employees?limit=200&page=1', {
@@ -378,7 +382,7 @@ function CreateTaskPageContent() {
       return
     }
 
-    setAssigneeMongoId(match.employeeId)
+    setAssigneeMongoId(jtsEmployeeDocumentId(match))
     setAssigneeQuery(assigneeLabelFor(match))
     jtsToast.success('Assigned to you.')
   }
@@ -401,18 +405,20 @@ function CreateTaskPageContent() {
 
     setSaving(true)
     try {
+      const assigneeId = assigneeMongoId.trim()
+      const reviewerId = reviewerMongoId.trim()
       const t = await jtsClient.createTask({
         title: title.trim(),
         description: description.trim() || '—',
         priority,
-        assignedToEmployeeId: assigneeMongoId.trim(),
+        assignedToEmployeeId: assigneeId,
         dueAt: dueAt ? new Date(dueAt).toISOString() : undefined,
         estimatedHours: estimatedHours ? Number(estimatedHours) : undefined,
         // SELF source requires requester employee mapping in backend catalog.
         // For manager/admin-created tasks use MANAGER source.
         source: isEmployee ? 'SELF' : 'MANAGER',
         requiresApproval: false,
-        reviewerEmployeeId: reviewerMongoId.trim() || undefined,
+        reviewerEmployeeId: reviewerId || undefined,
         requiresReview: requiresReview || undefined,
         requiresEvidence: requiresEvidence || undefined,
         requiresTimer: requiresTimer || undefined,
@@ -500,7 +506,7 @@ function CreateTaskPageContent() {
               setAssigneeQuery(value)
               const matchByLabel = visibleEmployees.find((emp) => assigneeLabelFor(emp) === value)
               if (matchByLabel) {
-                setAssigneeMongoId(matchByLabel.employeeId)
+                setAssigneeMongoId(jtsEmployeeDocumentId(matchByLabel))
                 return
               }
               const byCode = visibleEmployees.find(
@@ -509,7 +515,9 @@ function CreateTaskPageContent() {
               const byMongo = visibleEmployees.find(
                 (emp) => emp.mongoId.toLowerCase() === value.trim().toLowerCase()
               )
-              setAssigneeMongoId(byCode?.employeeId || byMongo?.employeeId || '')
+              setAssigneeMongoId(
+                byMongo ? jtsEmployeeDocumentId(byMongo) : byCode ? jtsEmployeeDocumentId(byCode) : ''
+              )
             }}
             placeholder={loadingEmployees ? 'Loading employees...' : 'Type and select assignee'}
             className="mt-1"
@@ -536,7 +544,7 @@ function CreateTaskPageContent() {
               setReviewerQuery(value)
               const matchByLabel = visibleEmployees.find((emp) => assigneeLabelFor(emp) === value)
               if (matchByLabel) {
-                setReviewerMongoId(matchByLabel.employeeId)
+                setReviewerMongoId(jtsEmployeeDocumentId(matchByLabel))
                 return
               }
               const byCode = visibleEmployees.find(
@@ -545,7 +553,9 @@ function CreateTaskPageContent() {
               const byMongo = visibleEmployees.find(
                 (emp) => emp.mongoId.toLowerCase() === value.trim().toLowerCase()
               )
-              setReviewerMongoId(byCode?.employeeId || byMongo?.employeeId || '')
+              setReviewerMongoId(
+                byMongo ? jtsEmployeeDocumentId(byMongo) : byCode ? jtsEmployeeDocumentId(byCode) : ''
+              )
             }}
             placeholder={loadingEmployees ? 'Loading employees...' : 'Type and select reviewer'}
             className="mt-1"

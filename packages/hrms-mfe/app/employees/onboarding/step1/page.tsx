@@ -18,6 +18,7 @@ import { DatePicker } from '@etelios/shared/components/ui'
 import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 import { ArrowLeft, ArrowRight, Save, User, MapPin, Phone, Mail, Calendar, Info } from 'lucide-react'
 import Link from 'next/link'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 export default function OnboardingStep1Page() {
   const router = useRouter()
@@ -234,14 +235,22 @@ export default function OnboardingStep1Page() {
         const pathBase = typeof window !== 'undefined' && window.location.pathname.startsWith('/hrms') ? '/hrms' : ''
         const base = envBase || pathBase
         const url = `${base}/api/tenants/company`
-        const response = await fetch(url, { method: 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'include' })
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+          credentials: 'include',
+        })
 
         let res = response
         if (response.status === 404 && typeof window !== 'undefined') {
           const altBase = base ? '' : '/hrms'
           const altUrl = `${altBase}/api/tenants/company`
           if (altUrl !== url) {
-            const alt = await fetch(altUrl, { method: 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'include' })
+            const alt = await fetch(altUrl, {
+              method: 'GET',
+              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+              credentials: 'include',
+            })
             if (alt.ok) res = alt
           }
         }

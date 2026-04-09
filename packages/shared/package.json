@@ -44,6 +44,8 @@
     "./contexts/TenantContext": "./src/contexts/TenantContext.tsx",
     "./lib/jts": "./src/lib/jts/index.ts",
     "./lib/tenant-resolver": "./src/lib/tenant-resolver.ts",
+    "./lib/browser-api-headers": "./src/lib/browser-api-headers.ts",
+    "./lib/fetch-with-browser-auth": "./src/lib/fetch-with-browser-auth.ts",
     "./lib/format-attendance": "./src/lib/format-attendance.ts",
     "./lib/hrms-nav-access": "./src/lib/hrms-nav-access.ts"
   },

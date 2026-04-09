@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { useState, useEffect } from 'react'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -67,7 +68,7 @@ export default function SalesProductsPage() {
     setIsLoading(true)
     try {
       // Try inventory API first
-      const response = await fetch('/api/inventory/items')
+      const response = await fetchWithBrowserAuth('/api/inventory/items')
       if (response.ok) {
         const data = await response.json()
         // Map inventory items to sales products with mock sales metrics
@@ -240,7 +241,7 @@ export default function SalesProductsPage() {
     
     try {
       // Try to delete from inventory API
-      const response = await fetch(`/api/inventory/items/${productToDelete.id}`, {
+      const response = await fetchWithBrowserAuth(`/api/inventory/items/${productToDelete.id}`, {
         method: 'DELETE'
       })
       

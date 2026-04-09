@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import toast from 'react-hot-toast'
-import { RBACService, ROLE_LEVELS } from '@/lib/rbac'
+import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { 
   Shield, 
   Users, 
@@ -115,7 +115,10 @@ export default function AdminPermissionManagement() {
   const fetchUsers = async () => {
     setFetchingUsers(true)
     try {
-      const response = await fetch('/api/admin/users')
+      const response = await fetch('/api/admin/users', {
+        credentials: 'include',
+        headers: { ...getBrowserApiHeaders() },
+      })
       if (response.ok) {
         const data = await response.json()
         setUsers(Array.isArray(data) ? data : (data.data || []))
@@ -169,7 +172,9 @@ export default function AdminPermissionManagement() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           role: selectedRole.toLowerCase().replace(/\s+/g, '-'),
           permissions: permissionsToAssign.map(p => {
@@ -213,7 +218,9 @@ export default function AdminPermissionManagement() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           userId,
           permissions: permissions.map(p => {
@@ -334,7 +341,10 @@ export default function AdminPermissionManagement() {
     setLoadingAuditLogs(true)
     try {
       // TODO: Replace with actual API endpoint
-      const response = await fetch('/api/admin/audit/permissions')
+      const response = await fetch('/api/admin/audit/permissions', {
+        credentials: 'include',
+        headers: { ...getBrowserApiHeaders() },
+      })
       if (response.ok) {
         const data = await response.json()
         setAuditLogs(Array.isArray(data) ? data : (data.data || []))
@@ -375,7 +385,9 @@ export default function AdminPermissionManagement() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           fromUserId: currentUser.id,
           toUserId: targetUserId,
@@ -420,7 +432,9 @@ export default function AdminPermissionManagement() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...getBrowserApiHeaders(),
           },
+          credentials: 'include',
           body: JSON.stringify({
             userId,
             permissions: permissions.map(p => {
@@ -476,7 +490,9 @@ export default function AdminPermissionManagement() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getBrowserApiHeaders(),
         },
+        credentials: 'include',
         body: JSON.stringify({
           userId,
           permissions: template.permissions.map((p: string) => {

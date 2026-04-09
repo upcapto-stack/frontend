@@ -22,7 +22,7 @@ import {
   CheckCircle,
   XCircle
 } from 'lucide-react'
-import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { getAuthHeaders } from '@/lib/api-auth'
 
 // Helper function to format address (handles both string and object)
 const formatAddress = (address: any): string => {
@@ -102,9 +102,7 @@ export default function StoreManagementPage() {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          ...(typeof window !== 'undefined' && getAccessToken() && {
-            'Authorization': `Bearer ${getAccessToken()}`
-          })
+          ...getAuthHeaders(),
         },
         credentials: 'include',
       })
@@ -137,9 +135,7 @@ export default function StoreManagementPage() {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          ...(typeof window !== 'undefined' && getAccessToken() && {
-            'Authorization': `Bearer ${getAccessToken()}`
-          })
+          ...getAuthHeaders(),
         },
         credentials: 'include',
       })

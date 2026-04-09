@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '../../../components/layout/AdminLayout'
@@ -71,7 +72,7 @@ export default function SalesTerritoriesPage() {
       params.append('page', currentPage.toString())
       params.append('limit', itemsPerPage.toString())
 
-      const response = await fetch(`/api/territories?${params.toString()}`)
+      const response = await fetchWithBrowserAuth(`/api/territories?${params.toString()}`)
       const result = await response.json()
       
       if (result.success) {
@@ -161,7 +162,7 @@ export default function SalesTerritoriesPage() {
     if (!confirm('Are you sure you want to delete this territory?')) return
     
     try {
-      const response = await fetch(`/api/territories/${territoryId}`, {
+      const response = await fetchWithBrowserAuth(`/api/territories/${territoryId}`, {
         method: 'DELETE'
       })
       

@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useState, useEffect, useRef } from 'react'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { Card } from '@/components/ui/card'
@@ -115,7 +116,7 @@ export default function PaymentsPage() {
         ...(filterMethod !== 'all' && { method: filterMethod }),
       })
 
-      const response = await fetch(`/api/payments?${params}`)
+      const response = await fetchWithBrowserAuth(`/api/payments?${params}`)
       const result = await response.json()
 
       if (result.success && result.data) {
@@ -149,7 +150,7 @@ export default function PaymentsPage() {
       const formData = new FormData()
       formData.append('file', file)
       
-      const response = await fetch('/api/payments/import', {
+      const response = await fetchWithBrowserAuth('/api/payments/import', {
         method: 'POST',
         body: formData,
       })
@@ -178,7 +179,7 @@ export default function PaymentsPage() {
         ...(filterMethod !== 'all' && { method: filterMethod }),
       })
 
-      const response = await fetch(`/api/payments/export?${params}`)
+      const response = await fetchWithBrowserAuth(`/api/payments/export?${params}`)
       
       if (response.ok) {
         const blob = await response.blob()
@@ -246,7 +247,7 @@ export default function PaymentsPage() {
   const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const response = await fetch('/api/payments', {
+      const response = await fetchWithBrowserAuth('/api/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(paymentForm),
@@ -295,7 +296,7 @@ export default function PaymentsPage() {
     if (!selectedPayment) return
 
     try {
-      const response = await fetch(`/api/payments/${selectedPayment.id}`, {
+      const response = await fetchWithBrowserAuth(`/api/payments/${selectedPayment.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(paymentForm),
@@ -381,7 +382,7 @@ export default function PaymentsPage() {
 
   const handleSendReceipt = async (payment: Payment) => {
     try {
-      const response = await fetch(`/api/payments/${payment.id}/send-receipt`, {
+      const response = await fetchWithBrowserAuth(`/api/payments/${payment.id}/send-receipt`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: payment.customerEmail }),

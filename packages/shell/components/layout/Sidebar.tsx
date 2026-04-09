@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, Store, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import { canAccessRoute, filterMenuItems } from '../../utils/routeAccess'
+import { canAccessRouteForUser, filterMenuItems } from '../../utils/routeAccess'
 import { buildShellJtsMenuItems } from '../../utils/jts-shell-nav'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
@@ -560,7 +560,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const renderMenuItem = (item: MenuItem, level = 0) => {
     // Check if user has access to this item
-    if (item.href && !canAccessRoute(user?.role || null, item.href)) {
+    if (item.href && !canAccessRouteForUser(user ?? null, item.href)) {
       return null
     }
     
@@ -570,7 +570,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
     // Filter children based on access
     const accessibleChildren = hasChildren 
-      ? item.children?.filter(child => !child.href || canAccessRoute(user?.role || null, child.href))
+      ? item.children?.filter(child => !child.href || canAccessRouteForUser(user ?? null, child.href))
       : []
 
     // Don't render if no accessible children and no direct access
