@@ -528,10 +528,14 @@ function AttendanceDashboardContent() {
               : Number(merged.absentToday ?? 0)
 
           setAttendanceStats({
-            ...merged,
             totalEmployees,
             presentToday,
-            absentToday
+            absentToday,
+            lateArrivals: Number(merged.lateArrivals ?? 0),
+            onLeave,
+            pendingApprovals: Number(merged.pendingApprovals ?? 0),
+            overtime: Number(merged.overtime ?? 0),
+            earlyDeparture: Number(merged.earlyDeparture ?? 0),
           })
         } else {
           setMyTodayAttendance(null)

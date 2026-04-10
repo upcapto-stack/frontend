@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { resolveJtsBaseUrl } from '@etelios/shared/lib/jts'
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
 import { getAuthHeader, resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
 import { formatJtsApiErrorMessage } from '@/lib/api/jts-error'
@@ -39,6 +40,22 @@ function jtsUpstreamHeaders(request: NextRequest): Record<string, string> {
   }
 }
 
+/** Optional dedicated JTS upstream (when JTS is not on the same host as `API_BASE_URL`). */
+function getExplicitJtsUpstreamBases(): string[] {
+  const raw =
+    process.env.JTS_API_URL?.trim() ||
+    process.env.NEXT_PUBLIC_JTS_API_URL?.trim() ||
+    ''
+  if (!raw) return []
+  const normalized = resolveJtsBaseUrl(raw).replace(/\/+$/, '')
+  if (!normalized || normalized.includes('undefined')) return []
+  const bases = new Set<string>([normalized])
+  if (!normalized.endsWith('/api')) {
+    bases.add(`${normalized}/api`)
+  }
+  return [...bases]
+}
+
 /**
  * Unique upstream URLs for GET/POST `/jts/tasks`.
  * When `NEXT_PUBLIC_API_BASE_URL` already ends with `/api`, avoid `/api/api/jts/...` (404 from gateway).
@@ -55,14 +72,31 @@ function collectJtsTaskUrls(querySuffix: string): string[] {
     out.add(`${pathNoQuery}${q}`)
   }
 
+  const addStandardJtsTaskPaths = (base: string) => {
+    if (!base || base.includes('undefined')) return
+    add(`${base}/jts/tasks`)
+    add(`${base}/v1/jts/tasks`)
+    // Some gateways version the task resource as `/v1/tasks` (see docs/JTS_FRONTEND_API_IMPLEMENTATION_AUDIT).
+    add(`${base}/v1/tasks`)
+    add(`${base}/task/tasks`)
+    if (!base.endsWith('/api')) {
+      add(`${base}/api/jts/tasks`)
+      add(`${base}/api/v1/jts/tasks`)
+      add(`${base}/api/v1/tasks`)
+    }
+  }
+
+  for (const b of getExplicitJtsUpstreamBases()) {
+    addStandardJtsTaskPaths(b)
+  }
+
   if (backend) {
-    add(`${backend}/jts/tasks`)
-    add(`${backend}/v1/jts/tasks`)
-    add(`${backend}/task/tasks`)
+    addStandardJtsTaskPaths(backend)
   }
   if (withApi && withApi !== backend) {
     add(`${withApi}/jts/tasks`)
     add(`${withApi}/v1/jts/tasks`)
+    add(`${withApi}/v1/tasks`)
   }
   if (root && !root.endsWith('/api')) {
     add(`${withApi}/task/tasks`)
@@ -253,7 +287,7 @@ export async function POST(request: NextRequest) {
     const possibleEndpoints = collectJtsTaskUrls('')
 
     let response: Response | null = null
-    let lastError: Error | null = null
+    let lastError: unknown = null
     let only404 = true
     let hadReachableResponse = false
     let lastUpstream5xx: { status: number; body: unknown } | null = null
@@ -323,7 +357,7 @@ export async function POST(request: NextRequest) {
           continue
         }
       } catch (error) {
-        lastError = error as Error
+        lastError = error
         only404 = false
         // Don't log URLs to prevent exposing sensitive environment variables
         console.warn('❌ Failed to create task at backend endpoint:', error instanceof Error ? error.message : 'Unknown error')
@@ -332,19 +366,22 @@ export async function POST(request: NextRequest) {
     }
 
     // All backend endpoints failed — avoid misleading "unavailable" when every path was 404.
-    console.error(`All backend endpoints failed for task creation. Last error:`, lastError?.message)
+    console.error(
+      `All backend endpoints failed for task creation. Last error:`,
+      lastError instanceof Error ? lastError.message : lastError
+    )
     if (hadReachableResponse && only404 && response?.status === 404) {
       return NextResponse.json(
         {
           success: false,
           error: 'JTS create task endpoint not found',
           message:
-            'No matching JTS POST route on the configured backend. Check API_BASE_URL and that jts-service exposes POST /jts/tasks (or /v1/jts/tasks).',
+            'No matching JTS POST route on the configured backend. Set API_BASE_URL to the API gateway that mounts JTS, or set JTS_API_URL / NEXT_PUBLIC_JTS_API_URL to the JTS base. Confirm jts-service exposes POST /api/jts/tasks, /jts/tasks, or /v1/tasks.',
         },
         { status: 502 }
       )
     }
-    if (lastError?.name === 'AbortError') {
+    if (lastError instanceof Error && lastError.name === 'AbortError') {
       return NextResponse.json(
         {
           success: false,
@@ -391,7 +428,7 @@ export async function POST(request: NextRequest) {
         success: false,
         error: 'Failed to create task in backend',
         message:
-          lastError?.message?.includes('fetch') || !hadReachableResponse
+          (lastError instanceof Error && lastError.message.includes('fetch')) || !hadReachableResponse
             ? 'Could not reach the task service. Confirm the backend is running and API_BASE_URL points to the API that hosts JTS.'
             : 'All task create endpoint candidates failed. Check server logs and JTS service health.',
       },
