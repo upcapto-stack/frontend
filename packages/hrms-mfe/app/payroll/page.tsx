@@ -35,13 +35,24 @@ import {
 } from 'lucide-react'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 
-// Import auth helpers (replaces localStorage reads)
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { useAuthStore, usePermissions } from '@etelios/shared'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+
+const PAYROLL_SELF_VIEW_CODES = ['payroll:self', 'my_payslips', 'payslips:self', 'self_service_payroll']
+const PAYROLL_TEAM_VIEW_CODES = ['payroll:manage', 'payroll:approve', 'hr:payroll', 'payroll:admin']
 
 function PayrollDashboardContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const { hasAny } = usePermissions()
+  const authUserForTier = useAuthStore((s) => s.user)
+  const navTier = getNavTier(authUserForTier ?? null)
+  const payrollIsManagerLike =
+    hasAny(PAYROLL_TEAM_VIEW_CODES) ||
+    navTier === 'manager' ||
+    navTier === 'hr' ||
+    navTier === 'admin'
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [payrollStats, setPayrollStats] = useState({
     totalEmployees: 0,
@@ -63,13 +74,13 @@ function PayrollDashboardContent() {
   })
   const [loading, setLoading] = useState(true)
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(PAYROLL_SELF_VIEW_CODES) ||
+    (navTier === 'employee' && !payrollIsManagerLike)
 
   useEffect(() => {
-    const role = getUserRole()
     const empId = getCurrentEmployeeId()
-    setUserRole(role)
     setEmployeeId(empId)
   }, [])
   const [recentActivity, setRecentActivity] = useState<Array<{

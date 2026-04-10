@@ -7,7 +7,14 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
-import { useAuthClient as useAuth } from '@etelios/shared'
+import {
+  useAuthClient as useAuth,
+  hasAnyPermission,
+  hasWildcard,
+  effectivePermissionSet,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+} from '@etelios/shared'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -112,20 +119,27 @@ export default function StoreDashboardPage() {
     }
   }, [isReady, loading, isAuthenticated, router])
 
-  // Check if user has store permissions
   useEffect(() => {
-    if (!loading && isAuthenticated && user) {
-      const hasStoreAccess = 
-        user.role === 'store-manager' || 
-        user.role === 'store-staff' ||
-        user.role === 'super-admin' ||
-        user.role === 'tenant-admin'
-      
-      if (!hasStoreAccess) {
-        router.push('/dashboard')
-      }
+    if (!isReady || loading || !isAuthenticated || !user) return
+    const u = user as { permissions?: string[] }
+    const codes = [
+      'route:/store-dashboard',
+      'route:/store-management',
+      'store:dashboard',
+      'store:staff',
+      'store:manager',
+    ]
+    const hasStoreAccess =
+      hasWildcard(effectivePermissionSet(u)) ||
+      hasAnyPermission(u, [
+        ...codes,
+        ...TENANT_ADMIN_AREA_PERMISSION_CODES,
+        ...PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+      ])
+    if (!hasStoreAccess) {
+      router.push('/dashboard')
     }
-  }, [loading, isAuthenticated, user, router])
+  }, [isReady, loading, isAuthenticated, user, router])
 
   // Load store dashboard data
   useEffect(() => {
@@ -138,8 +152,13 @@ export default function StoreDashboardPage() {
     try {
       setLoadingData(true)
       
-      // Determine API endpoint based on role
-      const apiEndpoint = user?.role === 'store-manager' 
+      const u = user as { permissions?: string[] }
+      const useManagerEndpoint = hasAnyPermission(u, [
+        'store:manager',
+        'route:/store-management',
+        'store_manager',
+      ])
+      const apiEndpoint = useManagerEndpoint
         ? '/api/dashboard/store-manager'
         : '/api/dashboard/store-staff'
 

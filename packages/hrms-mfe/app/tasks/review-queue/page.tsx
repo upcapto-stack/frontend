@@ -10,13 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TaskTable, type TaskRow } from '@etelios/shared/components/jts'
-import { apiClient } from '@etelios/shared'
+import { apiClient, coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 import { jtsClient } from '@/lib/api/jts-client'
 import {
   getCurrentEmployeeId,
   getCurrentEmployeeIdStrict,
   getCurrentEmployeeName,
-  getUserRole,
 } from '@/lib/auth-helpers'
 import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import type { Task } from '@/lib/types/task.types'
@@ -140,6 +139,7 @@ function inTeam(task: Task, team: Set<string>): boolean {
 
 export default function ReviewQueuePage() {
   const router = useRouter()
+  const authUser = useAuthStore((s) => s.user)
   const [navTier, setNavTier] = useState<NavTier | null>(null)
   const [managerTeam, setManagerTeam] = useState<ManagerTeamState>({ status: 'na' })
   const [activeTab, setActiveTab] = useState<QueueTab>('mine')
@@ -148,7 +148,7 @@ export default function ReviewQueuePage() {
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
-    const t = getNavTier(getUserRole())
+    const t = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
     setNavTier(t)
     if (t === 'manager') {
       setManagerTeam({ status: 'loading' })
@@ -158,7 +158,7 @@ export default function ReviewQueuePage() {
     } else {
       setManagerTeam({ status: 'na' })
     }
-  }, [])
+  }, [authUser])
 
   useEffect(() => {
     if (navTier === null) return

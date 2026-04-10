@@ -11,9 +11,11 @@ import { Button } from '@/components/ui/button'
 import { trainingApiRequest } from '@/lib/config/training-api-config'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 
-// Helper function to get user role
-// Import auth helpers (replaces localStorage reads)
-import { getUserRole } from '@/lib/auth-helpers'
+import { useAuthStore, usePermissions } from '@etelios/shared'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+
+const TRAINING_SELF_VIEW_CODES = ['training:self', 'my_training', 'lms:self']
+const TRAINING_TEAM_VIEW_CODES = ['training:manage', 'hr:training', 'lms:admin']
 
 interface DashboardStats {
   assignedLessons: number
@@ -38,7 +40,14 @@ interface StoreLeaderboard {
 function TrainerDashboardContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const { hasAny } = usePermissions()
+  const authUserForTier = useAuthStore((s) => s.user)
+  const navTier = getNavTier(authUserForTier ?? null)
+  const trainingIsManagerLike =
+    hasAny(TRAINING_TEAM_VIEW_CODES) ||
+    navTier === 'manager' ||
+    navTier === 'hr' ||
+    navTier === 'admin'
   const [stats, setStats] = useState<DashboardStats>({
     assignedLessons: 0,
     activeTrainees: 0,
@@ -49,13 +58,10 @@ function TrainerDashboardContent() {
   const [leaderboard, setLeaderboard] = useState<StoreLeaderboard[]>([])
   const [loading, setLoading] = useState(true)
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
-
-  useEffect(() => {
-    const role = getUserRole()
-    setUserRole(role)
-  }, [])
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(TRAINING_SELF_VIEW_CODES) ||
+    (navTier === 'employee' && !trainingIsManagerLike)
 
   useEffect(() => {
     fetchDashboardData()

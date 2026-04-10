@@ -47,9 +47,23 @@ export * from './config/routes';
 
 // Export RBAC & backend permission codes
 export * from './lib/permissions';
+export {
+  resolveShellReferrerUrl,
+  resolveShellReferrerUrlFromBrowserStorage,
+  hydrateUserPermissionsFromBrowserStorage,
+  type BrowserStoredUser,
+} from './lib/shell-referrer-from-permissions';
 export * from './lib/rbac';
-export { refreshEffectivePermissionsFromBackend } from './lib/permission-sync';
+export {
+  refreshEffectivePermissionsFromBackend,
+  ensureEffectivePermissionsLoaded,
+} from './lib/permission-sync';
+export { PermissionProvider } from './providers/PermissionProvider';
 export { PermissionWrapper } from './components/auth/PermissionWrapper';
+export {
+  ProtectedByPermissions,
+  type ProtectedByPermissionsProps,
+} from './components/auth/ProtectedByPermissions';
 
 // Export API utilities
 export { default as apiClient, apiUtils, checkAPIHealth } from './lib/api-client';

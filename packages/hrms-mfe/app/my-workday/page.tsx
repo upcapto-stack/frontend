@@ -28,7 +28,8 @@ import {
   Briefcase
 } from 'lucide-react'
 import { jtsClient } from '@/lib/api/jts-client'
-import { getCurrentEmployeeId, getCurrentEmployeeIdStrict, getUserRole } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId, getCurrentEmployeeIdStrict } from '@/lib/auth-helpers'
+import { useAuthStore } from '@etelios/shared'
 import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { WorkdayOversightPanel } from './WorkdayOversightPanel'
 
@@ -1005,14 +1006,15 @@ function EmployeeSelfWorkdayPanel() {
 }
 
 export default function MyWorkdayPage() {
+  const authUser = useAuthStore((s) => s.user)
   const [mounted, setMounted] = useState(false)
   const [tier, setTier] = useState<NavTier>('employee')
   const [leadTab, setLeadTab] = useState<'self' | 'team'>('self')
 
   useEffect(() => {
     setMounted(true)
-    setTier(getNavTier(getUserRole()))
-  }, [])
+    setTier(getNavTier(authUser ?? null))
+  }, [authUser])
 
   if (!mounted) {
     return (

@@ -195,7 +195,7 @@ apiClient.interceptors.request.use(async (config) => {
                 `URL: ${requestUrl}. ` +
                 `This is a security error - all tenant-specific APIs require tenantId.`);
         }
-        config.headers['X-Tenant-Id'] = tenantId;
+        config.headers['X-Tenant-Id'] = String(tenantId).trim().toLowerCase();
     }
     // Add idempotency key for POST/PUT/PATCH
     if (['POST', 'PUT', 'PATCH'].includes(config.method?.toUpperCase() || '')) {

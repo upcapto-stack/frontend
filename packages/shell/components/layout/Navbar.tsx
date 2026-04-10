@@ -9,6 +9,11 @@ import TimeIndicator from '@/components/ui/TimeIndicator'
 import SmartNotifications from '@/components/ai/SmartNotifications'
 import { Search, Bell, MessageCircle, User, Settings, LogOut, Menu, X, ChevronDown, Globe, Shield, BarChart3, Users, Building2, FileText, Calendar, CreditCard, HelpCircle, Key, Star, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, Search as SearchIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, BarChart3 as BarChartIcon, Calendar as CalendarIcon, Bell as BellIcon, Shield as ShieldIcon, Key as KeyIcon, Star as StarIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronDown as ChevronDownIcon, HelpCircle as HelpCircleIcon } from 'lucide-react'
 import ThemeToggle, { SimpleThemeToggle } from '@/components/ui/ThemeToggle'
+import {
+  hasAnyPermission,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+} from '@etelios/shared'
 // import { SimpleGlobalThemeToggle } from '@shared/components/GlobalThemeToggle'
 
 interface NavbarProps {
@@ -37,6 +42,19 @@ interface User {
 export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
   const router = useRouter()
   const { user: authUser } = useAuth()
+  const permUser = authUser as { permissions?: string[] } | null | undefined
+  const isPlatformSuperNav =
+    !!permUser && hasAnyPermission(permUser, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])
+  const isTenantAdminNav =
+    !!permUser && hasAnyPermission(permUser, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
+  const showCompanySelectorNav = isPlatformSuperNav || isTenantAdminNav
+  const canOpenPermissionAdminNav =
+    !!permUser &&
+    hasAnyPermission(permUser, [
+      'manage_permission_matrix',
+      'route:/admin/permissions',
+      ...TENANT_ADMIN_AREA_PERMISSION_CODES,
+    ])
   const [searchTerm, setSearchTerm] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showMessages, setShowMessages] = useState(false)
@@ -52,9 +70,9 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
     if (authUser) {
       setCurrentUser(authUser as any)
       
-      // Load companies based on user role
-      if (authUser.role === 'SuperAdmin' || authUser.role === 'superadmin') {
-        // SuperAdmin can see all companies
+      // Demo company list: platform super-admin sees all; others see current tenant only
+      if (isPlatformSuperNav) {
+        // Platform operators can see all companies (mock list until wired to API)
         setCompanies([
           { id: '1', name: 'ABC Corp', code: 'ABC', admin: 'John Doe', role: 'Admin' },
           { id: '2', name: 'XYZ Ltd', code: 'XYZ', admin: 'Jane Smith', role: 'Admin' },
@@ -76,7 +94,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
         setCurrentCompany(companies[0])
       }
     }
-  }, [])
+  }, [authUser, isPlatformSuperNav])
 
   const handleCompanySwitch = (company: Company) => {
     setCurrentCompany(company)
@@ -160,7 +178,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
             </div>
 
             {/* Company Selector - Only show for SuperAdmin and Admin */}
-            {currentUser && (currentUser.role === 'SuperAdmin' || currentUser.role === 'Admin') && (
+            {currentUser && showCompanySelectorNav && (
               <div className="relative">
                 <Button
                   variant="ghost"
@@ -211,7 +229,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                         </button>
                       ))}
                     </div>
-                    {currentUser.role === 'SuperAdmin' && (
+                    {isPlatformSuperNav && currentUser && (
                       <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20">
                         <Button 
                           variant="outline" 
@@ -463,7 +481,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                       <Settings className="h-4 w-4 mr-3" />
                       Settings
                     </Button>
-                    {currentUser?.role === 'SuperAdmin' && (
+                    {isPlatformSuperNav && (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -474,7 +492,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
                         Company Management
                       </Button>
                     )}
-                    {currentUser?.role === 'Admin' && (
+                    {canOpenPermissionAdminNav && (
                       <Button
                         variant="ghost"
                         size="sm"

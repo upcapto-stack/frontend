@@ -4,6 +4,8 @@
  */
 /** Collect permission code strings from API / JWT shapes (not effective computation — passthrough). */
 export declare function parseEffectiveCodesFromPermissionPayload(raw: unknown): string[];
+/** Parse permRev / permissionsRevision from GET /api/permission/user/:id (or JWT-shaped body). */
+export declare function parsePermRevFromPermissionPayload(raw: unknown): number | undefined;
 /** Merge permission codes from JWT into user.permissions (union). */
 export declare function mergePermissionsFromJwtPayload<T extends {
     permissions?: string[];
@@ -50,3 +52,19 @@ export declare function canAccessRouteWithUserPermissions(user: {
     role?: string | null;
     permissions?: unknown;
 } | null | undefined, path: string, canAccessRouteByRole: (role: string | null | undefined, path: string) => boolean): boolean;
+/** Permission hints for tenant-admin / admin dashboard (backend may emit any of these). */
+export declare const TENANT_ADMIN_AREA_PERMISSION_CODES: readonly ["route:/tenant-admin", "route:/admin", "view_admin_dashboard", "view_tenant_admin", "manage_permission_matrix", "admin_settings"];
+/**
+ * Tenant-admin shell area: effective permissions first, then role (temporary migration fallback).
+ */
+export declare function canAccessTenantAdminArea(user: {
+    role?: string | null;
+    permissions?: string[] | null;
+} | null | undefined): boolean;
+/**
+ * Default shell path after login (excludes external super-admin MFE — handle that in login UI).
+ */
+export declare function resolvePostLoginShellPath(user: {
+    role?: string | null;
+    permissions?: string[] | null;
+} | null | undefined): string;

@@ -8,7 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
-import { apiUtils } from '@etelios/shared'
+import { apiUtils, coalesceEffectivePermissionStrings, useAuthClient as useAuth } from '@etelios/shared'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { Building2,
   Users,
   Settings,
@@ -215,6 +216,13 @@ export default function TenantAdminDashboard() {
   }
 
   const router = useRouter()
+  const { user: authUser } = useAuth()
+  const hrmsNavTierForSdk = authUser
+    ? getNavTier({
+        role: (authUser as { role?: string }).role,
+        permissions: coalesceEffectivePermissionStrings(authUser as { permissions?: unknown }),
+      })
+    : 'employee'
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeriod, setSelectedPeriod] = useState('monthly')
@@ -522,22 +530,11 @@ export default function TenantAdminDashboard() {
       try {
         const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
         
-        // Get user role
-        let userRole = 'employee'
-        try {
-          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-          if (userStr) {
-            const user = JSON.parse(userStr)
-            userRole = user.role || 'employee'
-          }
-        } catch {}
-        
-        // Navigate using SDK - preserves actual source URL and adds token
         await ShellNavigationCoordinator.navigateToMFE(
           targetModule,
           targetPath,
           {
-            userRole,
+            userRole: hrmsNavTierForSdk,
             metadata: {
               source: 'tenant_admin_quick_action',
               route,

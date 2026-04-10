@@ -8,7 +8,7 @@ import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
 import { getAuthHeaders } from '@/lib/api-auth'
-import { apiClient } from '@etelios/shared'
+import { apiClient, useAuthStore, usePermissions } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -42,8 +42,11 @@ import {
 } from 'lucide-react'
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 
-// Import auth helpers (replaces localStorage reads)
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+
+const ROSTER_SELF_VIEW_CODES = ['roster:self', 'my_roster', 'self_service_roster']
+const ROSTER_TEAM_VIEW_CODES = ['roster:team', 'roster:manage', 'hr:roster', 'roster:approve']
 
 interface RosterEntry {
   id: string
@@ -110,7 +113,14 @@ function useRosterState(initial: RosterEntry[] = []): [RosterEntry[], (value: un
 function RosterManagementContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const { hasAny } = usePermissions()
+  const authUserForTier = useAuthStore((s) => s.user)
+  const navTier = getNavTier(authUserForTier ?? null)
+  const rosterIsManagerLike =
+    hasAny(ROSTER_TEAM_VIEW_CODES) ||
+    navTier === 'manager' ||
+    navTier === 'hr' ||
+    navTier === 'admin'
   const [loading, setLoading] = useState(false)
   const [rosterList, setRoster] = useRosterState([])
   const [employees, setEmployees] = useState<Employee[]>([])
@@ -126,13 +136,10 @@ function RosterManagementContent() {
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   const [formattedDate, setFormattedDate] = useState<string>('')
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
-
-  useEffect(() => {
-    const role = getUserRole()
-    setUserRole(role)
-  }, [])
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(ROSTER_SELF_VIEW_CODES) ||
+    (navTier === 'employee' && !rosterIsManagerLike)
 
   const [formData, setFormData] = useState({
     employeeId: '',

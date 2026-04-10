@@ -27,6 +27,7 @@ import {
   parseEscalationPreviewAllowed,
   patchUserOverrides,
   postEscalationPreview,
+  postUserPermissionReset,
   type PermissionEntry,
   type UserPermissionState,
 } from '@/lib/permission-matrix-api'
@@ -109,23 +110,31 @@ export default function PermissionMatrixPage() {
     if (allowed) void loadBase()
   }, [allowed, loadBase])
 
-  const loadUser = useCallback(async (userId: string, idsForCatalog: string[]) => {
-    if (!userId) return
-    setLoadingUser(true)
-    setMessage(null)
-    try {
-      const { state, etag } = await getPermissionUser(userId)
-      setLastState(state)
-      setLastEtag(etag)
-      const fallbackIds = [...new Set([...state.custom_permissions, ...state.permission_denials])]
-      const idList = idsForCatalog.length > 0 ? idsForCatalog : fallbackIds
-      setPermModes(modesFromState(state, idList))
-    } catch (e) {
-      setMessage({ type: 'err', text: getErrorMessage(e) || 'Failed to load user permissions.' })
-    } finally {
-      setLoadingUser(false)
-    }
-  }, [])
+  const loadUser = useCallback(
+    async (
+      userId: string,
+      idsForCatalog: string[]
+    ): Promise<{ state: UserPermissionState; etag?: string } | null> => {
+      if (!userId) return null
+      setLoadingUser(true)
+      setMessage(null)
+      try {
+        const { state, etag } = await getPermissionUser(userId)
+        setLastState(state)
+        setLastEtag(etag)
+        const fallbackIds = [...new Set([...state.custom_permissions, ...state.permission_denials])]
+        const idList = idsForCatalog.length > 0 ? idsForCatalog : fallbackIds
+        setPermModes(modesFromState(state, idList))
+        return { state, etag }
+      } catch (e) {
+        setMessage({ type: 'err', text: getErrorMessage(e) || 'Failed to load user permissions.' })
+        return null
+      } finally {
+        setLoadingUser(false)
+      }
+    },
+    []
+  )
 
   useEffect(() => {
     if (!selectedUserId) return
@@ -199,7 +208,25 @@ export default function PermissionMatrixPage() {
         return
       }
 
-      await patchUserOverrides(selectedUserId, body, ifMatch)
+      const patchOnce = async (match: string) => {
+        await patchUserOverrides(selectedUserId, body, match)
+      }
+
+      try {
+        await patchOnce(ifMatch)
+      } catch (firstErr) {
+        const ax = firstErr as AxiosError<{ message?: string }>
+        if (ax.response?.status === 412) {
+          const refreshed = await loadUser(selectedUserId, catalogIds)
+          if (!refreshed) throw firstErr
+          const ifMatch2 = buildIfMatch(refreshed.state, refreshed.etag)
+          if (!ifMatch2) throw firstErr
+          await patchOnce(ifMatch2)
+        } else {
+          throw firstErr
+        }
+      }
+
       setMessage({
         type: 'ok',
         text: 'Saved. Ask the user to sign out and sign in again so JWT permRev / permissions match the matrix.',
@@ -212,6 +239,49 @@ export default function PermissionMatrixPage() {
       setMessage(mapped)
       if (status === 412) {
         await loadUser(selectedUserId, catalogIds)
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleReset = async () => {
+    if (!selectedUserId || !lastState) {
+      setMessage({ type: 'warn', text: 'Select a user and wait for permissions to load.' })
+      return
+    }
+    const ifMatch = buildIfMatch(lastState, lastEtag)
+    if (!ifMatch) {
+      setMessage({
+        type: 'warn',
+        text: 'No permissions revision or ETag — cannot reset with If-Match. Reload user first.',
+      })
+      return
+    }
+    setSaving(true)
+    setMessage(null)
+    try {
+      await postUserPermissionReset(selectedUserId, ifMatch)
+      setMessage({ type: 'ok', text: 'Overrides reset. User should re-login to refresh JWT.' })
+      await loadUser(selectedUserId, catalogIds)
+    } catch (e) {
+      const ax = e as AxiosError<{ message?: string }>
+      if (ax.response?.status === 412) {
+        const refreshed = await loadUser(selectedUserId, catalogIds)
+        if (refreshed) {
+          const ifMatch2 = buildIfMatch(refreshed.state, refreshed.etag)
+          if (ifMatch2) {
+            try {
+              await postUserPermissionReset(selectedUserId, ifMatch2)
+              setMessage({ type: 'ok', text: 'Overrides reset. User should re-login to refresh JWT.' })
+              await loadUser(selectedUserId, catalogIds)
+            } catch (e2) {
+              setMessage(mapSaveError(e2))
+            }
+          } else setMessage(mapSaveError(e))
+        } else setMessage(mapSaveError(e))
+      } else {
+        setMessage({ type: 'err', text: getErrorMessage(e) || 'Reset failed.' })
       }
     } finally {
       setSaving(false)
@@ -377,6 +447,14 @@ export default function PermissionMatrixPage() {
               <Button onClick={() => void handleSave()} disabled={saving || !selectedUserId || loadingUser}>
                 <Save className="h-4 w-4 mr-2" />
                 {saving ? 'Saving…' : 'Save overrides'}
+              </Button>
+              <Button
+                variant="destructive"
+                type="button"
+                onClick={() => void handleReset()}
+                disabled={saving || !selectedUserId || loadingUser}
+              >
+                Reset overrides
               </Button>
             </div>
           </CardContent>

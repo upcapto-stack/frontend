@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useAuthStore, usePermissions } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { useAuthStore, usePermissions, canAccessTenantAdminArea } from '@etelios/shared'
 import Navbar from './Navbar'
 import Sidebar from './Sidebar'
 
@@ -15,13 +14,13 @@ const shellClassName =
 
 export default function AppLayout({ children }: AppLayoutProps) {
   usePermissions()
-  const userRole = useAuthStore((s) => s.user?.role ?? null)
+  const user = useAuthStore((s) => s.user)
   /** Avoid hydration mismatch: SSR has no persisted auth; client rehydrate may flip admin chrome before paint. */
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     setMounted(true)
   }, [])
-  const showAdminChrome = mounted && getNavTier(userRole) === 'admin'
+  const showAdminChrome = mounted && canAccessTenantAdminArea(user)
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 

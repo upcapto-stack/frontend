@@ -13,6 +13,7 @@ import { StatusBadge, SLAChip } from '@etelios/shared/components/jts'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task, SLAStatus } from '@/lib/types/task.types'
 import type { JtsTimelineEvent } from '@etelios/shared/lib/jts'
+import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import {
   getCurrentUserEmployeeKeys,
@@ -25,12 +26,11 @@ import { TaskLifecycleActions } from '@/components/jts/TaskLifecycleActions'
 import { ConfirmActionModal } from '@/components/jts/ConfirmActionModal'
 import { jtsToast } from '@/lib/jts-notify'
 import { canCompleteTask, canUseElevatedLifecycleActions, hasDependencyHints } from '@/lib/jts-lifecycle'
-import { mapAppRoleToJtsRole } from '@/lib/jts-role-map'
+import { navTierToJtsRbacRole } from '@/lib/jts-role-map'
 import { ArrowLeft, User, Target, AlertCircle, Loader2, ShieldAlert, GitBranch } from 'lucide-react'
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
-import { getUserRole } from '@/lib/auth-helpers'
 
 function normalizeSlaChipStatus(raw: unknown): 'OK' | 'PRE_SLA' | 'BREACH' | 'EXTRA_DELAY' {
   const s = String(raw || '').trim().toUpperCase()
@@ -49,7 +49,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter()
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const authUser = useAuthStore((s) => s.user)
   const [task, setTask] = useState<Task | null>(null)
   const [slaStatus, setSlaStatus] = useState<SLAStatus | null>(null)
   const [loading, setLoading] = useState(true)
@@ -62,21 +62,18 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
   const [completeModalOpen, setCompleteModalOpen] = useState(false)
   const [completing, setCompleting] = useState(false)
 
-  const meKeys = useMemo(() => getCurrentUserEmployeeKeys(), [id, userRole])
+  const meKeys = useMemo(() => getCurrentUserEmployeeKeys(), [id, authUser?.id, authUser?.permissions])
   const viewerPerspective = useMemo(
     () => (task ? resolveTaskViewerPerspective(task, meKeys) : null),
     [task, meKeys]
   )
-  const navTier = getNavTier(userRole)
+  const navTier = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
+  const workflowJtsRole = navTierToJtsRbacRole(navTier)
   /** Minimal chrome (no AppLayout): only the real assignee in an “employee” nav context. `?view=employee` alone must not force this for managers. */
   const useMinimalShell =
     viewerPerspective === 'assignee' && (viewParam === 'employee' || navTier === 'employee')
   const uiPerspective = viewerPerspective ?? 'other'
 
-  useEffect(() => {
-    const role = getUserRole()
-    setUserRole(role)
-  }, [])
 
   useEffect(() => {
     if (!TASKS_HUB_ROUTE_SLUGS.has(id) || typeof window === 'undefined') return
@@ -357,9 +354,9 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">Lifecycle</p>
                 <TaskLifecycleActions
                   task={task}
-                  userRole={userRole}
+                  actorJtsRole={workflowJtsRole}
                   onTaskUpdated={setTask}
-                  showElevatedActions={canUseElevatedLifecycleActions(mapAppRoleToJtsRole(userRole))}
+                  showElevatedActions={canUseElevatedLifecycleActions(workflowJtsRole)}
                   viewerPerspective={uiPerspective}
                 />
               </CardContent>
@@ -549,7 +546,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
               </CardContent>
             </Card>
 
-            <WorkflowHintsCard task={task} userRole={userRole} onTaskUpdated={setTask} />
+            <WorkflowHintsCard task={task} actorJtsRole={workflowJtsRole} onTaskUpdated={setTask} />
             
             <Card>
               <CardHeader>
@@ -681,9 +678,9 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                 <p className="text-sm font-medium text-gray-900 dark:text-white mb-3">Lifecycle</p>
                 <TaskLifecycleActions
                   task={task}
-                  userRole={userRole}
+                  actorJtsRole={workflowJtsRole}
                   onTaskUpdated={setTask}
-                  showElevatedActions={canUseElevatedLifecycleActions(mapAppRoleToJtsRole(userRole))}
+                  showElevatedActions={canUseElevatedLifecycleActions(workflowJtsRole)}
                   viewerPerspective={uiPerspective}
                 />
               </CardContent>
@@ -873,7 +870,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
               </CardContent>
             </Card>
 
-            <WorkflowHintsCard task={task} userRole={userRole} onTaskUpdated={setTask} />
+            <WorkflowHintsCard task={task} actorJtsRole={workflowJtsRole} onTaskUpdated={setTask} />
             
             <Card>
               <CardHeader>

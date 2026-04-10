@@ -27,7 +27,8 @@ import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { jtsToast } from '@/lib/jts-notify'
 import { PromptActionModal } from '@/components/jts/PromptActionModal'
 import { summarizeApprovalPayload } from '@/lib/jts-approval-payload'
-import { getJtsApproverObjectId, getUserRole } from '@/lib/auth-helpers'
+import { getJtsApproverObjectId } from '@/lib/auth-helpers'
+import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 
 function safeDisplayDate(value: string): string {
   if (!value || value === '—') return '—'
@@ -133,6 +134,7 @@ function mapToRows(raw: TaskApproval[]): ApprovalRow[] {
 type MainTab = 'mine' | 'tenant' | 'by_manager'
 
 export default function TaskApprovalsPage() {
+  const authUser = useAuthStore((s) => s.user)
   const [navTier, setNavTier] = useState<NavTier>('employee')
   const [mainTab, setMainTab] = useState<MainTab>('mine')
   const [searchTerm, setSearchTerm] = useState('')
@@ -147,8 +149,8 @@ export default function TaskApprovalsPage() {
   const [rejectLoading, setRejectLoading] = useState(false)
 
   useEffect(() => {
-    setNavTier(getNavTier(getUserRole()))
-  }, [])
+    setNavTier(getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) }))
+  }, [authUser])
 
   const isElevated = navTier === 'admin' || navTier === 'hr'
 

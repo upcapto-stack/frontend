@@ -24,13 +24,12 @@ import {
 } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
 import {
-  getUserRole,
   getCurrentEmployeeId,
   getCurrentEmployeeIdStrict,
   getCurrentEmployeeName,
 } from '@/lib/auth-helpers'
+import { apiClient, coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
-import { apiClient } from '@etelios/shared'
 import { parseReviewsFromApi, type JtsReviewRow } from '@/lib/jts-reviews-map'
 
 type ManagerTeamState = { status: 'na' } | { status: 'loading' } | { status: 'ready'; ids: Set<string> }
@@ -111,6 +110,7 @@ function getRatingColor(rating: number) {
 function JTSPerformanceReviewsContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
+  const authUser = useAuthStore((s) => s.user)
   const [navTier, setNavTier] = useState<NavTier | null>(null)
   const [managerTeam, setManagerTeam] = useState<ManagerTeamState>({ status: 'na' })
   const [searchTerm, setSearchTerm] = useState('')
@@ -125,7 +125,7 @@ function JTSPerformanceReviewsContent() {
   const [reviewsError, setReviewsError] = useState<string | null>(null)
 
   useEffect(() => {
-    const t = getNavTier(getUserRole())
+    const t = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
     setNavTier(t)
     if (t === 'manager') {
       setManagerTeam({ status: 'loading' })
@@ -135,7 +135,7 @@ function JTSPerformanceReviewsContent() {
     } else {
       setManagerTeam({ status: 'na' })
     }
-  }, [])
+  }, [authUser])
 
   useEffect(() => {
     if (navTier === null) return

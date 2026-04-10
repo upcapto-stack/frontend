@@ -60,9 +60,18 @@ import {
   RefreshCw,
   ChevronDown
 } from 'lucide-react';
+import {
+  coalesceEffectivePermissionStrings,
+  effectivePermissionSet,
+  hasAnyPermission,
+  hasWildcard,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+} from '@etelios/shared';
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access';
 import type { User, UserRole } from '@/lib/rbac';
 
-// Dynamic import for WidgetRenderer (only for employee role with interactive widgets)
+// Dynamic import for WidgetRenderer (employee-tier dashboard with interactive widgets)
 const WidgetRenderer = dynamic(() => import('@/components/dashboard/WidgetRenderer'), {
   loading: () => (
     <div className="flex items-center justify-center h-64">
@@ -147,17 +156,23 @@ export default function DynamicDashboard({ user, widgets: propsWidgets }: Dashbo
   const quickActions = getRoleQuickActions(user);
   const notifications = getRoleNotifications(user);
 
-  // Debug: Log widgets
+  const permStrings = coalesceEffectivePermissionStrings({ permissions: user.permissions as unknown })
+  const permSynth = { permissions: permStrings }
+  const isPlatformOrTenantAdminArea =
+    hasWildcard(effectivePermissionSet(permSynth)) ||
+    hasAnyPermission(permSynth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]) ||
+    hasAnyPermission(permSynth, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
+  const navTier = getNavTier({ permissions: permStrings })
+  const isEmployeeRole = !isPlatformOrTenantAdminArea && navTier === 'employee'
+
   useEffect(() => {
-    console.log('DynamicDashboard - User role:', user.role)
+    console.log('DynamicDashboard - Nav tier:', navTier)
     console.log('DynamicDashboard - Widgets received:', widgets)
     console.log('DynamicDashboard - Widgets with component:', widgets.filter(w => w.component))
-  }, [widgets, user.role])
+  }, [widgets, user, navTier])
 
-  // Check if we have interactive widgets (with component property) for employee role
   const widgetsWithComponent = widgets.filter(w => w.component)
   const hasInteractiveWidgets = widgetsWithComponent.length > 0
-  const isEmployeeRole = user.role === 'employee'
 
   // If employee role with interactive widgets, use WidgetRenderer
   if (isEmployeeRole && hasInteractiveWidgets) {
@@ -191,7 +206,7 @@ export default function DynamicDashboard({ user, widgets: propsWidgets }: Dashbo
               color?: string
               size?: 'small' | 'medium' | 'large' | 'full'
             }>}
-            role={user.role}
+            role={navTier}
           />
         ) : (
           <div className="text-center py-12">

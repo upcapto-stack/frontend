@@ -492,9 +492,6 @@ export default function HRMSDashboard() {
       }
     }
   }, [isAuthReady])
-  
-  // Get user role from store (replaces localStorage)
-  const userRole = user?.role || 'super-admin'
 
   const [stats, setStats] = useState({
     totalEmployees: 0,

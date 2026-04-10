@@ -6,7 +6,14 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import Layout from '@/components/layout/Layout'
 import { Loader2 } from 'lucide-react'
-import { useAuthClient as useAuth, useAuthReadyClient as useAuthReady, useAuthStore, toDisplayTime } from '@etelios/shared'
+import {
+  useAuthClient as useAuth,
+  useAuthReadyClient as useAuthReady,
+  useAuthStore,
+  toDisplayTime,
+  hasAnyPermission,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+} from '@etelios/shared'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
 import { Button } from '@etelios/shared/components/ui'
@@ -402,8 +409,7 @@ export default function DashboardPage() {
     }
 
     if (isAuthenticated && user) {
-      // Redirect super-admin to dedicated super-admin route (which redirects to Admin MFE)
-      if (user.role === 'super-admin' || user.role === 'super_admin') {
+      if (hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
         router.push('/super-admin')
         return
       }

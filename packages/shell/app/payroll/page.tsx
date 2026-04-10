@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { getShellDashboardUrlForStoredUser } from '@/lib/permission-redirect'
 
 export default function PayrollRedirect() {
   const [error, setError] = useState<string | null>(null)
@@ -40,8 +41,7 @@ export default function PayrollRedirect() {
           <p className="text-red-600 mb-4">{error}</p>
           <button
             onClick={() => {
-              const SHELL_URL = getShellUrl()
-              window.location.href = `${SHELL_URL}/tenant-admin`
+              window.location.href = getShellDashboardUrlForStoredUser(getShellUrl())
             }}
             className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
           >

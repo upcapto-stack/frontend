@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { getShellDashboardUrlForStoredUser } from '@/lib/permission-redirect'
 
 export default function HRPage() {
   const [error, setError] = useState<string | null>(null)
@@ -75,7 +76,7 @@ export default function HRPage() {
           <button
             onClick={() => {
               const SHELL_URL = getShellUrl()
-              window.location.href = `${SHELL_URL}/tenant-admin`
+              window.location.href = getShellDashboardUrlForStoredUser(SHELL_URL)
             }}
             className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
           >

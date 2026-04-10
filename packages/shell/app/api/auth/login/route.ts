@@ -1,21 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import {
+  mergePermissionsFromJwtPayload,
+  resolvePostLoginShellPath,
+  hasAnyPermission,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+  parseEffectiveCodesFromPermissionPayload,
+} from '@etelios/shared'
 import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
 import { getMicroserviceUrlForServer } from '@/lib/microservice-urls'
 
 const API_BASE_URL = getBackendApiBaseUrl()
 const BACKEND_API_URL = getBackendApiUrl()
 const AUTH_API_URL = `${BACKEND_API_URL}/auth`
-
-/** Backend may return role as string or { name } — normalize for redirect checks */
-function roleStringForRedirect(role: unknown): string {
-  if (role == null) return ''
-  if (typeof role === 'string') return role.toLowerCase().trim()
-  if (typeof role === 'object' && role !== null && 'name' in role) {
-    const n = (role as { name?: unknown }).name
-    if (n != null) return String(n).toLowerCase().trim()
-  }
-  return String(role).toLowerCase().trim()
-}
 
 // Login backend URL (from env): NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL
 // Hit URL: <BACKEND_API_URL>/auth/login e.g. <base>/api/auth/login
@@ -181,49 +178,49 @@ export async function POST(request: NextRequest) {
           // This allows client to read the redirect URL and navigate
           // Cookie is set in response headers - client navigates after cookie is set
           
-          // Determine redirect path based on role
-          let redirectPath = '/dashboard'
-          const userRole = roleStringForRedirect(authResponse.user?.role)
-          
-          // Debug: Log role for troubleshooting
-          console.log('🔍 User role from backend:', userRole)
-          console.log('🔍 Full user object:', JSON.stringify(authResponse.user, null, 2))
-          
-          // All admin roles (admin, tenant-admin, super-admin) redirect to /tenant-admin
-          // userRole is already .toLowerCase() — include compact / backend variants (e.g. tenantadmin, administrator)
-          if (userRole === 'admin' ||
-              userRole === 'administrator' ||
-              userRole === 'sysadmin' ||
-              userRole === 'system-admin' ||
-              userRole === 'system_admin' ||
-              userRole === 'tenant-admin' ||
-              userRole === 'tenant_admin' ||
-              userRole === 'tenantadmin' ||
-              userRole === 'super-admin' ||
-              userRole === 'super_admin' ||
-              userRole === 'superadmin' ||
-              (typeof userRole === 'string' &&
-                userRole.includes('tenant') &&
-                userRole.includes('admin')) ||
-              (typeof userRole === 'string' &&
-                userRole.includes('super') &&
-                userRole.includes('admin'))) {
-            // All admin types redirect to /tenant-admin (Shell internal route)
-            redirectPath = '/tenant-admin'
-            console.log('✅ Admin role detected (', userRole, '), redirecting to:', redirectPath)
-          } else if (userRole === 'hr' || userRole === 'hr-head' || userRole === 'hr-manager' || userRole === 'hr-staff') {
-            // For HR roles, redirect to HRMS if configured. Use server helper so redirect stays on custom domain (app.etelios.com), not ALB.
-            const host = request.headers.get('host')
-            const protocol = request.headers.get('x-forwarded-proto') || 'https'
-            const hrmsUrl = getMicroserviceUrlForServer(process.env.NEXT_PUBLIC_HRMS_URL, host, protocol)
-            if (hrmsUrl) {
-              redirectPath = `${hrmsUrl.replace(/\/+$/, '')}/`
+          const uLogin = authResponse.user as Record<string, unknown>
+          let permList = Array.isArray(uLogin.permissions) ? (uLogin.permissions as string[]) : []
+          const fromWrapped = parseEffectiveCodesFromPermissionPayload(result)
+          const fromData = parseEffectiveCodesFromPermissionPayload(
+            (result as { data?: unknown })?.data
+          )
+          if (fromWrapped !== null) {
+            permList = [...new Set([...permList, ...fromWrapped])]
+          }
+          if (fromData !== null) {
+            permList = [...new Set([...permList, ...fromData])]
+          }
+          const baseForMerge = {
+            ...(authResponse.user as object),
+            permissions: permList,
+          } as { role?: string | null; permissions?: string[] }
+          const mergedForRedirect = mergePermissionsFromJwtPayload(baseForMerge, authResponse.accessToken)
+
+          let redirectPath = resolvePostLoginShellPath(mergedForRedirect)
+          if (hasAnyPermission(mergedForRedirect, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+            const adminBase = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+            if (adminBase && !adminBase.includes('$(')) {
+              redirectPath = `${adminBase.replace(/\/+$/, '')}/super-admin`
             } else {
-              redirectPath = '/dashboard'
+              redirectPath = '/super-admin'
             }
           } else {
-            // Default fallback for other roles
-            console.log('⚠️ Unknown role:', userRole, '- using default redirect:', redirectPath)
+            const hrmsEntryCodes = [
+              'route:/hrms',
+              'route:/employees',
+              'route:/attendance',
+              'route:/payroll',
+              'hrms:access',
+            ]
+            if (
+              hasAnyPermission(mergedForRedirect, hrmsEntryCodes) &&
+              !hasAnyPermission(mergedForRedirect, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
+            ) {
+              const host = request.headers.get('host')
+              const protocol = request.headers.get('x-forwarded-proto') || 'https'
+              const hrmsUrl = getMicroserviceUrlForServer(process.env.NEXT_PUBLIC_HRMS_URL, host, protocol)
+              if (hrmsUrl) redirectPath = `${hrmsUrl.replace(/\/+$/, '')}/`
+            }
           }
           
           console.log('📍 Final redirect path:', redirectPath)

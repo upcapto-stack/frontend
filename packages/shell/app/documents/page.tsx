@@ -42,7 +42,13 @@ import {
   MoreHorizontal
 } from 'lucide-react'
 import AdminLayout from '@/components/layout/AdminLayout'
+import { legacyResourceActionPermissionAliases } from '@etelios/shared'
 import { PermissionWrapper } from '@etelios/shared/components/auth/PermissionWrapper'
+
+const REPORTS_READ_PAGE_CODES = [
+  ...legacyResourceActionPermissionAliases('reports', 'read'),
+  'view_reports',
+]
 
 interface Document {
   id: string
@@ -162,7 +168,7 @@ export default function DocumentsPage() {
 
   if (isLoading) {
     return (
-      <PermissionWrapper resource="reports" action="read">
+      <PermissionWrapper codes={REPORTS_READ_PAGE_CODES}>
         <AdminLayout>
           <div className="flex items-center justify-center min-h-[400px]">
             <div className="text-center">
@@ -176,7 +182,7 @@ export default function DocumentsPage() {
   }
 
   return (
-    <PermissionWrapper resource="reports" action="read">
+    <PermissionWrapper codes={REPORTS_READ_PAGE_CODES}>
       <AdminLayout>
         <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-slate-50 dark:from-slate-900 dark:via-blue-900 dark:to-purple-900 p-6">
           <div className="max-w-7xl mx-auto">

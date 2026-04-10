@@ -25,6 +25,21 @@ export function parseEffectiveCodesFromPermissionPayload(raw) {
     }
     return [];
 }
+/** Parse permRev / permissionsRevision from GET /api/permission/user/:id (or JWT-shaped body). */
+export function parsePermRevFromPermissionPayload(raw) {
+    const body = unwrapData(raw);
+    const rev = body.permRev ??
+        body.permissionsRevision ??
+        body.permissions_revision ??
+        body.permission_revision;
+    if (typeof rev === 'number' && Number.isFinite(rev))
+        return rev;
+    if (rev != null && String(rev).trim() !== '') {
+        const n = Number(rev);
+        return Number.isFinite(n) ? n : undefined;
+    }
+    return undefined;
+}
 function decodeJwtPayload(token) {
     try {
         const parts = token.split('.');
@@ -45,11 +60,16 @@ export function mergePermissionsFromJwtPayload(user, accessToken) {
     if (!payload)
         return user;
     const fromJwt = parseEffectiveCodesFromPermissionPayload(payload);
-    if (fromJwt.length === 0)
-        return user;
+    const permRev = parsePermRevFromPermissionPayload(payload);
     const existing = Array.isArray(user.permissions) ? user.permissions : [];
-    const merged = [...new Set([...existing, ...fromJwt])];
-    return { ...user, permissions: merged };
+    const merged = fromJwt.length > 0 ? [...new Set([...existing, ...fromJwt])] : existing;
+    if (fromJwt.length === 0 && permRev == null)
+        return user;
+    return {
+        ...user,
+        ...(fromJwt.length > 0 ? { permissions: merged } : {}),
+        ...(permRev != null ? { permRev } : {}),
+    };
 }
 export function effectivePermissionSet(user) {
     const list = user?.permissions;
@@ -205,4 +225,59 @@ export function canAccessRouteWithUserPermissions(user, path, canAccessRouteByRo
         return userCanAccessRouteByPermissions(synth, path);
     }
     return canAccessRouteByRole(user.role ?? null, path);
+}
+/** Permission hints for tenant-admin / admin dashboard (backend may emit any of these). */
+export const TENANT_ADMIN_AREA_PERMISSION_CODES = [
+    'route:/tenant-admin',
+    'route:/admin',
+    'view_admin_dashboard',
+    'view_tenant_admin',
+    'manage_permission_matrix',
+    'admin_settings',
+];
+function isTenantAdminRoleString(role) {
+    if (role == null)
+        return false;
+    const r = String(role).toLowerCase().replace(/[_\s]/g, '-');
+    if (r === 'superadmin' ||
+        r === 'super-admin' ||
+        r === 'admin' ||
+        r === 'tenant-admin' ||
+        r === 'tenantadmin' ||
+        r === 'moc' ||
+        r === 'module-owner' ||
+        r === 'moduleowner') {
+        return true;
+    }
+    if (r.includes('tenant') && r.includes('admin'))
+        return true;
+    if (r.includes('super') && r.includes('admin'))
+        return true;
+    return false;
+}
+/**
+ * Tenant-admin shell area: effective permissions first, then role (temporary migration fallback).
+ */
+export function canAccessTenantAdminArea(user) {
+    if (!user)
+        return false;
+    if (hasWildcard(effectivePermissionSet(user)))
+        return true;
+    if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES]))
+        return true;
+    return isTenantAdminRoleString(user.role);
+}
+/**
+ * Default shell path after login (excludes external super-admin MFE — handle that in login UI).
+ */
+export function resolvePostLoginShellPath(user) {
+    if (!user)
+        return '/dashboard';
+    if (hasWildcard(effectivePermissionSet(user)))
+        return '/tenant-admin';
+    if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES]))
+        return '/tenant-admin';
+    if (isTenantAdminRoleString(user.role))
+        return '/tenant-admin';
+    return '/dashboard';
 }

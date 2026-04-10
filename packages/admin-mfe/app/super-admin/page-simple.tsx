@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { usePlatformMetrics } from '@/hooks/useApi'
+import { tokenAllowsSuperAdminAccess } from '@/lib/platform-super-admin-token'
 
 export default function SuperAdminDashboard() {
   const [authChecked, setAuthChecked] = useState(false)
@@ -13,11 +14,8 @@ export default function SuperAdminDashboard() {
   useEffect(() => {
     const checkAuth = () => {
       const token = localStorage.getItem('auth-token') || localStorage.getItem('access_token')
-      // Normalize role naming: use 'super-admin' (with hyphen) consistently
-      const userRole = localStorage.getItem('userRole') || localStorage.getItem('user_role')
-      const normalizedRole = userRole?.toLowerCase().replace('_', '-')
-      
-      if (!token || normalizedRole !== 'super-admin') {
+
+      if (!token || !tokenAllowsSuperAdminAccess(token)) {
         console.log('🔒 Admin MFE: Unauthorized access, redirecting to login')
         let shellUrl = process.env.NEXT_PUBLIC_SHELL_URL
         if (!shellUrl) {
@@ -31,12 +29,12 @@ export default function SuperAdminDashboard() {
         window.location.href = `${shellUrl}/auth/login`
         return
       }
-      
-      console.log('✅ Admin MFE: Authentication verified', { userRole: normalizedRole })
+
+      console.log('✅ Admin MFE: Authentication verified (platform permissions)')
       setAuthChecked(true)
       setLoading(false)
     }
-    
+
     checkAuth()
   }, [])
 

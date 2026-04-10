@@ -21,11 +21,13 @@ import {
 } from 'lucide-react'
 import { emptyAnalyticsV1, normalizeJtsAnalyticsV1 } from '@/lib/jts-analytics-v1'
 import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
-import { getUserRole, getCurrentEmployeeId, getCurrentEmployeeIdStrict } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId, getCurrentEmployeeIdStrict } from '@/lib/auth-helpers'
+import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 
 type ManagerAnalyticsTab = 'self' | 'team'
 
 export default function JTSPerformanceAnalyticsPage() {
+  const authUser = useAuthStore((s) => s.user)
   const [navTier, setNavTier] = useState<NavTier | null>(null)
   const [managerTab, setManagerTab] = useState<ManagerAnalyticsTab>('team')
   const [timeRange, setTimeRange] = useState('6months')
@@ -37,8 +39,8 @@ export default function JTSPerformanceAnalyticsPage() {
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
 
   useEffect(() => {
-    setNavTier(getNavTier(getUserRole()))
-  }, [])
+    setNavTier(getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) }))
+  }, [authUser])
 
   const loadAnalytics = useCallback(async () => {
     if (navTier === null) return

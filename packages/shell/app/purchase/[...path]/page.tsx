@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { getInventoryUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { getShellReferrerForStoredSession } from '@/lib/shell-referrer-from-permissions'
 
 export default function PurchaseCatchAll() {
   const pathname = usePathname()
@@ -10,13 +11,17 @@ export default function PurchaseCatchAll() {
   useEffect(() => {
     if (typeof window === 'undefined') return
 
+    const redirectShellHomeForUser = (shellUrl: string) => {
+      window.location.href = getShellReferrerForStoredSession(shellUrl)
+    }
+
     try {
       const INVENTORY_URL = getInventoryUrl()
       const SHELL_URL = getShellUrl()
 
       if (!INVENTORY_URL || INVENTORY_URL.trim() === '') {
         console.error('❌ Inventory URL not configured properly:', INVENTORY_URL)
-        window.location.href = `${SHELL_URL}/tenant-admin`
+        redirectShellHomeForUser(SHELL_URL ?? window.location.origin)
         return
       }
 
@@ -36,7 +41,7 @@ export default function PurchaseCatchAll() {
       if (referrerUrl) {
         try {
           const referrerUrlObj = new URL(referrerUrl)
-          const shellUrlObj = new URL(SHELL_URL)
+          const shellUrlObj = new URL(SHELL_URL ?? window.location.origin)
           // If referrer is NOT from shell (e.g., from another microservice), ignore it
           if (referrerUrlObj.origin !== shellUrlObj.origin && !referrerUrlObj.hostname.includes('shell')) {
             referrerUrl = null // Invalid referrer, will be replaced
@@ -46,44 +51,9 @@ export default function PurchaseCatchAll() {
         }
       }
       
-      // If no valid referrer, determine correct shell dashboard URL based on user role
       if (!referrerUrl) {
-        // Get user role to determine correct dashboard
-        let userRole = 'employee'
-        try {
-          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-          if (userStr) {
-            try {
-              const user = JSON.parse(userStr)
-              userRole = user.role || 'employee'
-            } catch {
-              userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-            }
-          } else {
-            userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-          }
-        } catch (error) {
-          console.error('Error getting user role:', error)
-        }
-        
-        // Determine dashboard based on role
-        const role = userRole.toLowerCase()
-        if (role === 'super-admin' || role === 'superadmin') {
-          const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-          if (adminMfeUrl && !adminMfeUrl.includes('$(') && !adminMfeUrl.includes('${')) {
-            referrerUrl = `${adminMfeUrl}/super-admin`
-          } else {
-            referrerUrl = `${SHELL_URL}/tenant-admin`
-          }
-        } else if (role === 'admin' || role === 'tenant-admin') {
-          referrerUrl = `${SHELL_URL}/tenant-admin`
-        } else {
-          // All employees go to unified dashboard
-          referrerUrl = `${SHELL_URL}/dashboard`
-        }
-        
+        referrerUrl = getShellReferrerForStoredSession(SHELL_URL ?? window.location.origin)
         sessionStorage.setItem('inventory_referrer', referrerUrl)
-        // Don't log URLs to prevent exposing sensitive environment variables
       }
 
       // Build the target URL (purchase routes go to inventory microservice)
@@ -101,8 +71,7 @@ export default function PurchaseCatchAll() {
       window.location.href = targetUrl
     } catch (err) {
       console.error('Error redirecting to Inventory:', err)
-      const SHELL_URL = getShellUrl()
-      window.location.href = `${SHELL_URL}/tenant-admin`
+      redirectShellHomeForUser(getShellUrl())
     }
   }, [pathname])
 

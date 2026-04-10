@@ -3,14 +3,20 @@
  */
 import React from 'react';
 import { PermissionResource, PermissionAction } from '../../lib/rbac';
-interface PermissionWrapperProps {
-    resource: PermissionResource;
-    action: PermissionAction;
-    /** Optional: any of these codes grants access (in addition to resource/action aliases). */
-    codes?: string[];
+type BasePermissionWrapperProps = {
     children: React.ReactNode;
     fallback?: React.ReactNode;
     showError?: boolean;
-}
-export declare function PermissionWrapper({ resource, action, codes, children, fallback, showError, }: PermissionWrapperProps): import("react/jsx-runtime").JSX.Element;
+};
+/** Prefer `codes` from the backend; legacy `resource` + `action` remains for migration. */
+export type PermissionWrapperProps = (BasePermissionWrapperProps & {
+    codes: string[];
+    resource?: never;
+    action?: never;
+}) | (BasePermissionWrapperProps & {
+    resource: PermissionResource;
+    action: PermissionAction;
+    codes?: string[];
+});
+export declare function PermissionWrapper(props: PermissionWrapperProps): import("react/jsx-runtime").JSX.Element;
 export {};

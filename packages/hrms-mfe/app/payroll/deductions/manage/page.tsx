@@ -10,9 +10,15 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { getUserRole } from '@/lib/auth-helpers'
 import { toDeptValue } from '@/lib/dept-utils'
-import { useAuth } from '@etelios/shared'
+import {
+  useAuth,
+  hasAnyPermission,
+  hasWildcard,
+  effectivePermissionSet,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+} from '@etelios/shared'
 import { 
   Plus, 
   Search, 
@@ -63,9 +69,15 @@ interface Store {
   location?: string
 }
 
+const PAYROLL_DEDUCTION_HINTS = [
+  'payroll:deductions:manage',
+  'payroll:manage',
+  'hr:payroll',
+  'route:/payroll/deductions',
+] as const
+
 export default function DeductionManagementPage() {
   const router = useRouter()
-  // getUserRole is now imported from auth-helpers (uses Zustand store)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deductions, setDeductions] = useState<Deduction[]>([])
@@ -75,70 +87,26 @@ export default function DeductionManagementPage() {
   const [loadingEmployees, setLoadingEmployees] = useState(false)
   const [isRealtimeConnected, setIsRealtimeConnected] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
-  const [userRole, setUserRole] = useState<string | null>(null)
-  const { user, isReady } = useAuth()
+  const { user, isReady, isAuthenticated: userIsAuthenticated } = useAuth()
   const [hasAccess, setHasAccess] = useState(false)
-  
-  // Check role-based access (using Zustand store)
+
   useEffect(() => {
     if (!isReady) return
-    
-    // Get role from store (replaces all localStorage checks)
-    const role = user?.role || getUserRole()
-    
-    setUserRole(role)
-    
-    // Comprehensive list of allowed roles and variations
-    const allowedRoles = [
-      // Admin roles
-      'admin', 'administrator', 'adm', 'admins',
-      'super-admin', 'super_admin', 'superadmin', 'super admin',
-      'tenant-admin', 'tenant_admin', 'tenantadmin', 'tenant admin',
-      'sub-admin', 'sub_admin', 'subadmin', 'sub admin',
-      // HR roles
-      'hr_manager', 'hr-manager', 'hr manager', 'hrmanager',
-      'hr-head', 'hr_head', 'hr head', 'hrhead',
-      'hr-staff', 'hr_staff', 'hr staff', 'hrstaff',
-      'hr', 'human resources',
-      // ASM roles
-      'asm', 'ASM', 'area sales manager', 'area-sales-manager',
-      // Manager roles
-      'store-manager', 'store_manager', 'store manager', 'storemanager',
-      'manager', 'mgr', 'managers',
-      // Other admin-like roles
-      'system-admin', 'system_admin', 'systemadmin',
-      'platform-admin', 'platform_admin', 'platformadmin'
-    ]
-    
-    if (!role) {
+    if (!user) {
       setHasAccess(false)
       return
     }
-    
-    const roleLower = role.toLowerCase().trim()
-    
-    // Check if role matches any allowed role (case-insensitive)
-    const access = allowedRoles.some(allowedRole => {
-      const allowedLower = allowedRole.toLowerCase().trim()
-      // Exact match
-      if (roleLower === allowedLower) return true
-      // Contains match (e.g., "admin" in "super-admin")
-      if (roleLower.includes(allowedLower) || allowedLower.includes(roleLower)) return true
-      // Handle spaces and hyphens
-      const normalizedRole = roleLower.replace(/[-_\s]/g, '')
-      const normalizedAllowed = allowedLower.replace(/[-_\s]/g, '')
-      if (normalizedRole === normalizedAllowed) return true
-      if (normalizedRole.includes(normalizedAllowed) || normalizedAllowed.includes(normalizedRole)) return true
-      return false
-    })
-    
+    const u = user as { permissions?: string[] }
+    const access =
+      hasWildcard(effectivePermissionSet(u)) ||
+      hasAnyPermission(u, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]) ||
+      hasAnyPermission(u, [...TENANT_ADMIN_AREA_PERMISSION_CODES]) ||
+      hasAnyPermission(u, [...PAYROLL_DEDUCTION_HINTS])
     setHasAccess(access)
-    
-    // Debug logging for development
     if (process.env.NODE_ENV === 'development') {
-      console.log('[Deductions] Role detection:', { role, hasAccess: access })
+      console.log('[Deductions] Permission gate:', { hasAccess: access })
     }
-  }, [isReady, user?.role])
+  }, [isReady, user])
   
   // Filters
   const [searchTerm, setSearchTerm] = useState('')
@@ -460,16 +428,24 @@ export default function DeductionManagementPage() {
 
   const totalDeductions = filteredDeductions.reduce((sum, d) => sum + d.amount, 0)
 
-  // Show unauthorized message if user doesn't have access
-  // Allow access if user appears to be logged in (has token) even if role not detected
   const isDevelopment = process.env.NODE_ENV === 'development'
-  // Check if user is authenticated (from store)
-  const { isAuthenticated: userIsAuthenticated } = useAuth()
-  
-  // If user is authenticated but no role detected, allow access (they're logged in)
-  const effectiveHasAccess = hasAccess || (userIsAuthenticated && !userRole)
-  const shouldShowAccessDenied = !effectiveHasAccess && (!isDevelopment || userRole !== null)
-  
+  const permPreview =
+    user && (user as { permissions?: string[] }).permissions?.length
+      ? (user as { permissions?: string[] }).permissions!.slice(0, 8).join(', ')
+      : null
+
+  if (!isReady) {
+    return (
+      <AppLayout>
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 flex justify-center py-24">
+          <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
+        </div>
+      </AppLayout>
+    )
+  }
+
+  const shouldShowAccessDenied = !hasAccess
+
   if (shouldShowAccessDenied) {
     return (
       <AppLayout>
@@ -485,16 +461,17 @@ export default function DeductionManagementPage() {
                   You don't have permission to access this page.
                 </p>
                 <p className="text-sm text-gray-500 dark:text-gray-500 mb-4">
-                  This page is restricted to Admin, ASM, HR, and Manager roles only.
+                  This page requires payroll or admin permissions from the backend.
                 </p>
-                {userRole && (
+                {permPreview && (
                   <p className="text-xs text-gray-400 dark:text-gray-500 mb-4 p-2 bg-gray-100 dark:bg-gray-700 rounded">
-                    Detected Role: <span className="font-mono font-semibold">{userRole}</span>
+                    Permission hints (first few codes):{' '}
+                    <span className="font-mono font-semibold">{permPreview}</span>
                   </p>
                 )}
-                {!userRole && (
+                {!permPreview && userIsAuthenticated && (
                   <p className="text-xs text-yellow-600 dark:text-yellow-400 mb-4 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded">
-                    No user role detected. Please ensure you are logged in.
+                    No permission codes on profile. Access requires payroll or admin capabilities from the backend.
                   </p>
                 )}
                 <div className="flex gap-3">

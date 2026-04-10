@@ -11,8 +11,15 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { Building2, Plus, Users, Store, TrendingUp, MoreHorizontal, Edit, Trash2, Eye, AlertCircle, FileText } from 'lucide-react'
+import { legacyResourceActionPermissionAliases } from '@etelios/shared'
 import { PermissionWrapper } from '@etelios/shared/components/auth/PermissionWrapper'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
+
+const COMPANY_ADMIN_PAGE_CODES = [
+  ...legacyResourceActionPermissionAliases('settings', 'admin'),
+  'manage_permission_matrix',
+  'manage_companies',
+]
 
 interface Company {
   id: string
@@ -307,7 +314,7 @@ export default function CompanyManagement() {
   }
 
   return (
-    <PermissionWrapper resource="settings" action="admin">
+    <PermissionWrapper codes={COMPANY_ADMIN_PAGE_CODES}>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

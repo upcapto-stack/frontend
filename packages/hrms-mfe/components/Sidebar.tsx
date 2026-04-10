@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { LucideIcon } from 'lucide-react'
-import { useAuthStore } from '@etelios/shared'
+import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 import { getDisplayName } from '@/lib/auth-helpers'
 import { getNavTier, canSeeNavItem, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { 
@@ -320,7 +320,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const displayName = hydrated ? getDisplayName(user ?? null) : 'User'
   const displayEmail = hydrated ? user?.email || '' : ''
 
-  const navTier = hydrated ? getNavTier(user?.role ?? null) : 'employee'
+  const navTier = hydrated
+    ? getNavTier({ permissions: coalesceEffectivePermissionStrings(user ?? null) })
+    : 'employee'
   // Render a deterministic placeholder nav until hydration completes.
   const navigationItems = useMemo((): NavItem[] => {
     return hydrated ? filterNavForTier(SIDEBAR_SOURCE, navTier) : []

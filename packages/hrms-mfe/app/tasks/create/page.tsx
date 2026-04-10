@@ -12,12 +12,17 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { jtsClient } from '@/lib/api/jts-client'
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 import { getAuthHeaders } from '@/lib/api-auth'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { jtsToast } from '@/lib/jts-notify'
+import { coalesceEffectivePermissionStrings, useAuthStore, usePermissions } from '@etelios/shared'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+
+/** Avoid broad `tasks:read`-style aliases so managers are not classified as employees. */
+const TASK_EMPLOYEE_HINT_CODES = ['tasks:self', 'task:self', 'jts:employee', 'employee_tasks']
+const TASK_MANAGER_HINT_CODES = ['tasks:assign', 'task:assign', 'jts:manager', 'tasks:approve']
 
 type EmployeeOption = {
   /** HR employee document id (`_id` / `id`) — preferred for JTS `assignedToEmployeeId`. */
@@ -134,7 +139,8 @@ function CreateTaskPageContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const tasksListPath = '/tasks?view=employee'
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const { hasAny } = usePermissions()
+  const authUser = useAuthStore((s) => s.user)
   /** Avoid hydration mismatch: role/tier only applied after mount (SSR has no auth store). */
   const [mounted, setMounted] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -159,15 +165,21 @@ function CreateTaskPageContent() {
   const [loadingParentTasks, setLoadingParentTasks] = useState(false)
   const [dependencyTaskQuery, setDependencyTaskQuery] = useState('')
   const [selectedDependencyTasks, setSelectedDependencyTasks] = useState<ParentTaskOption[]>([])
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
-  const isManager = userRole?.toLowerCase() === 'manager'
+  const roleEffective = (authUser?.role ?? '').toString().toLowerCase()
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(TASK_EMPLOYEE_HINT_CODES) ||
+    roleEffective === 'employee'
+  const isManager =
+    hasAny(TASK_MANAGER_HINT_CODES) ||
+    roleEffective === 'manager' ||
+    (roleEffective.includes('manager') && roleEffective !== 'employee')
   /** No AppLayout / sidebar: frontline + managers. HR & admin keep full chrome. */
-  const navTier = userRole ? getNavTier(userRole) : null
+  const navTier = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
   const useMinimalTaskShell =
     viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'
 
   useEffect(() => {
-    setUserRole(getUserRole())
     try {
       const raw = localStorage.getItem('user')
       if (raw) {

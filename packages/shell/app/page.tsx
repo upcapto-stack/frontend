@@ -5,7 +5,14 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Building2, Users, Shield, BarChart3, FileText, Calendar, Brain, Zap, Target, Sun, Moon, Monitor, ArrowRight, DollarSign, ShoppingCart, Package, Cpu, TrendingUp, Activity, Clock, CheckCircle, AlertTriangle, ArrowUpRight, ArrowDownRight, Bell, Settings, Search, Bell as BellIcon, FileText as FileTextIcon, UserPlus, Store, Warehouse, Truck, CreditCard, Receipt, PieChart, LineChart } from 'lucide-react'
 import { useTheme } from '@/contexts/ThemeContext'
-import { useAuthClient as useAuth } from '@etelios/shared'
+import {
+  useAuthClient as useAuth,
+  coalesceEffectivePermissionStrings,
+  hasAnyPermission,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  resolvePostLoginShellPath,
+} from '@etelios/shared'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,6 +21,10 @@ import { getHRMSUrl, getFinancialUrl, getShellUrl } from '@/lib/microservice-url
 export default function Home() {
   const { theme, setTheme } = useTheme()
   const { user, isAuthenticated, loading } = useAuth()
+  const hrmsNavTierForSdk =
+    user && isAuthenticated
+      ? getNavTier({ permissions: coalesceEffectivePermissionStrings(user as { permissions?: unknown }) })
+      : 'employee'
   const router = useRouter()
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [showDashboard, setShowDashboard] = useState(false)
@@ -57,35 +68,21 @@ export default function Home() {
     }
   }, [loading])
 
-  // Route to appropriate dashboard based on user role (only for authenticated users)
-  // Only redirect if user explicitly navigates (not on initial landing page load)
+  // Route by effective permissions (only for authenticated users). Only redirect if user skips landing.
   useEffect(() => {
-    // Check if user wants to skip landing page (via query param or session flag)
     if (typeof window === 'undefined') return
     const skipLanding = new URLSearchParams(window.location.search).get('skipLanding') === 'true'
     const hasSeenLanding = sessionStorage.getItem('hasSeenLanding') === 'true'
-    
-    // Only auto-redirect if user has seen landing page or explicitly wants to skip
-    if (user?.role && isAuthenticated && (skipLanding || hasSeenLanding)) {
-      const role = user.role.toLowerCase()
-      
-      // Super-admin → Dedicated super-admin route (which redirects to Admin MFE)
-      if (role === 'super-admin' || role === 'superadmin') {
+
+    if (user && isAuthenticated && (skipLanding || hasSeenLanding)) {
+      const u = user as { permissions?: string[] }
+      if (hasAnyPermission(u, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
         router.push('/super-admin')
         return
       }
-      // Admin/Tenant-admin → Unified dashboard (consistent with login redirect)
-      else if (role === 'admin' || role === 'tenant-admin') {
-        router.push('/dashboard')
-        return
-      }
-      // All other employees → Unified /dashboard with dynamic widgets
-      else {
-        router.push('/dashboard')
-        return
-      }
+      router.push(resolvePostLoginShellPath(u))
     }
-  }, [user?.role, isAuthenticated, router])
+  }, [user?.permissions, user?.id, isAuthenticated, router])
 
   const features = [
     {
@@ -348,25 +345,12 @@ export default function Home() {
                         try {
                           // USE NAVIGATION SDK FOR PROPER CONTEXT PASSING
                           const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
-                          
-                          // Get user role for context
-                          let userRole = 'employee'
-                          try {
-                            const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-                            if (userStr) {
-                              const user = JSON.parse(userStr)
-                              userRole = user.role || 'employee'
-                            } else {
-                              userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-                            }
-                          } catch {}
-                          
-                          // Navigate using SDK - this preserves ACTUAL source URL
+
                           await ShellNavigationCoordinator.navigateToMFE(
                             'hrms',
                             '/',
                             {
-                              userRole,
+                              userRole: hrmsNavTierForSdk,
                               metadata: {
                                 source: 'home_page_quick_access_button',
                                 buttonType: 'hrms_quick_access',
@@ -508,27 +492,13 @@ export default function Home() {
                           const HRMS_URL = getHRMSUrl()
                           if (HRMS_URL) {
                             try {
-                              // USE NAVIGATION SDK FOR PROPER CONTEXT PASSING
                               const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
-                              
-                              // Get user role for context
-                              let userRole = 'employee'
-                              try {
-                                const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-                                if (userStr) {
-                                  const user = JSON.parse(userStr)
-                                  userRole = user.role || 'employee'
-                                } else {
-                                  userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-                                }
-                              } catch {}
-                              
-                              // Navigate using SDK - this preserves ACTUAL source URL
+
                               await ShellNavigationCoordinator.navigateToMFE(
                                 'hrms',
                                 '/',
                                 {
-                                  userRole,
+                                  userRole: hrmsNavTierForSdk,
                                   metadata: {
                                     source: 'home_page_feature_card',
                                     featureName: feature.name,
@@ -702,27 +672,19 @@ export default function Home() {
               <button 
                 onClick={() => {
                   if (isAuthenticated) {
-                    // If already logged in, set flag and redirect to dashboard
                     sessionStorage.setItem('showDashboard', 'true')
                     sessionStorage.setItem('hasSeenLanding', 'true')
-                    if (user?.role) {
-                      const role = user.role.toLowerCase()
-                      // Super-admin → Admin MFE (separate dashboard)
-                      if (role === 'super-admin' || role === 'superadmin') {
-                        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-                        if (adminMfeUrl) {
-                          window.location.href = `${adminMfeUrl}/super-admin`
+                    if (user) {
+                      if (hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+                        const raw = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+                        const clean = raw?.replace(/\/+$/, '')
+                        if (clean && !clean.includes('$(') && !clean.includes('${')) {
+                          window.location.href = `${clean}/super-admin`
                         } else {
-                          router.push('/dashboard')
+                          router.push('/super-admin')
                         }
-                      }
-                      // Admin/Tenant-admin → Unified dashboard (consistent with login redirect)
-                      else if (role === 'admin' || role === 'tenant-admin') {
-                        router.push('/dashboard')
-                      }
-                      // All other employees → Unified /dashboard
-                      else {
-                        router.push('/dashboard')
+                      } else {
+                        router.push(resolvePostLoginShellPath(user as any))
                       }
                     } else {
                       router.push('/dashboard')

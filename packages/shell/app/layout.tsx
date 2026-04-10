@@ -8,6 +8,7 @@ import { NotificationProvider } from '@/context/NotificationContext'
 import { QueryProvider } from './providers/QueryProvider'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
+import { ShellProviders } from '@/components/ShellProviders'
 
 // Shell is an authenticated app; pages and API routes depend on request cookies/headers.
 // Marking the root layout as dynamic prevents Next.js from attempting static generation
@@ -62,14 +63,16 @@ export default function RootLayout({
         <ServiceWorkerRegistration />
         <ErrorBoundary>
           <TenantProvider allowSuperAdminWithoutTenant={true}>
-            <QueryProvider>
-              <ThemeProvider>
-                <NotificationProvider>
-                  <HiddenAdminAccess />
-                  {children}
-                </NotificationProvider>
-              </ThemeProvider>
-            </QueryProvider>
+            <ShellProviders>
+              <QueryProvider>
+                <ThemeProvider>
+                  <NotificationProvider>
+                    <HiddenAdminAccess />
+                    {children}
+                  </NotificationProvider>
+                </ThemeProvider>
+              </QueryProvider>
+            </ShellProviders>
           </TenantProvider>
         </ErrorBoundary>
       </body>

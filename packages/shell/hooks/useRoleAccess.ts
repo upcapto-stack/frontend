@@ -82,6 +82,11 @@ export function useRoleAccess(): RoleAccessState {
 
   const canManageUser = (targetUserRole: UserRole): boolean => {
     if (!user) return false
+    const strings = coalesceEffectivePermissionStrings(user as { permissions?: unknown })
+    const synth = { permissions: strings }
+    if (hasWildcard(effectivePermissionSet(synth))) return true
+    if (hasEffectiveCode(synth, 'manage_users')) return true
+    if (hasEffectiveCode(synth, 'user_management')) return true
     const userRole = user.role as UserRole
     const userLevel = ROLE_HIERARCHY[userRole]
     const targetLevel = ROLE_HIERARCHY[targetUserRole]

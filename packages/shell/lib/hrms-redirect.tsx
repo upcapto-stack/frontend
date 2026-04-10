@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { resolveShellReferrerUrl } from '@etelios/shared/lib/shell-referrer-from-permissions'
 
 interface HRMSRedirectProps {
   route?: string // Optional specific route, otherwise uses current pathname
@@ -75,17 +76,22 @@ export default function HRMSRedirect({ route }: HRMSRedirectProps) {
           try {
             const referrerUrlObj = new URL(document.referrer)
             const shellUrlObj = new URL(SHELL_URL)
-            // If referrer is from shell, use it
             if (referrerUrlObj.origin === shellUrlObj.origin || referrerUrlObj.hostname.includes('shell')) {
               referrerUrl = document.referrer
             }
           } catch {
-            // Invalid referrer URL, continue to fallback
+            /* invalid */
           }
         }
-        // Fallback to current location if no valid referrer found
         if (!referrerUrl) {
-          referrerUrl = window.location.href
+          let userLike = null
+          try {
+            const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+            if (userStr) userLike = JSON.parse(userStr)
+          } catch {
+            /* ignore */
+          }
+          referrerUrl = resolveShellReferrerUrl(SHELL_URL, userLike)
         }
         sessionStorage.setItem('hrms_referrer', referrerUrl)
       }

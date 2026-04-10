@@ -54,9 +54,18 @@ export function flattenCatalog(raw: unknown): PermissionEntry[] {
     for (const g of b.groups) {
       if (!g || typeof g !== 'object') continue
       const gid = typeof (g as { id?: string }).id === 'string' ? (g as { id: string }).id : undefined
-      const perms = (g as { permissions?: unknown[] }).permissions
+      const go = g as { permissions?: unknown[]; items?: unknown[] }
+      const perms = Array.isArray(go.permissions) ? go.permissions : go.items
       if (Array.isArray(perms)) perms.forEach((p) => pushPerm(p, gid))
     }
+    return out
+  }
+
+  /** Backend catalog may expose top-level `flat` only */
+  if (Array.isArray(b.flat)) {
+    b.flat.forEach((code) => {
+      if (typeof code === 'string' && code.trim()) pushPerm({ id: code.trim() })
+    })
     return out
   }
 
@@ -68,8 +77,15 @@ export async function getPermissionCatalog(): Promise<unknown> {
   return res.data
 }
 
-export async function getPermissionUsers(): Promise<unknown> {
-  const res = await apiClient.get('/api/permission/users')
+export type PermissionUsersQuery = {
+  page?: number
+  limit?: number
+  department?: string
+  band_level?: string
+}
+
+export async function getPermissionUsers(params?: PermissionUsersQuery): Promise<unknown> {
+  const res = await apiClient.get('/api/permission/users', { params })
   return res.data
 }
 
@@ -158,7 +174,12 @@ export function parseEscalationPreviewAllowed(raw: unknown): { allowed: boolean;
     if (d.allowed === false) return { allowed: false, message: readMsg() }
     if (d.allowed === true) return { allowed: true }
   }
-  return { allowed: true }
+  return {
+    allowed: false,
+    message:
+      readMsg() ||
+      'Escalation preview response was unclear; save is blocked until the API returns an explicit allowed flag.',
+  }
 }
 
 export async function patchUserOverrides(
@@ -170,6 +191,15 @@ export async function patchUserOverrides(
   const res = await apiClient.patch(`/api/permission/user/${id}/overrides`, body, {
     headers: { 'If-Match': ifMatch },
   })
+  return res.data
+}
+
+/** POST /api/permission/user/:id/reset — clears overrides; send If-Match when backend requires it. */
+export async function postUserPermissionReset(userId: string, ifMatch?: string): Promise<unknown> {
+  const id = encodeURIComponent(userId.trim())
+  const headers: Record<string, string> = {}
+  if (ifMatch?.trim()) headers['If-Match'] = ifMatch.trim()
+  const res = await apiClient.post(`/api/permission/user/${id}/reset`, {}, { headers })
   return res.data
 }
 

@@ -8,6 +8,8 @@ import {
   hasAnyPermission,
   hasWildcard,
   moduleResourceActionPermissionAliases,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared'
 import { canAccessRouteForUser } from '../utils/routeAccess'
 
@@ -251,28 +253,20 @@ export class RBACService {
   }
 
   /**
-   * Get user's dashboard based on role
-   * Super-admin and Admin have separate dashboards
-   * All other employees use unified /dashboard with dynamic widgets
+   * Post-login dashboard target from effective permission codes (not role strings).
    */
   static getUserDashboard(user: User): string {
-    // Super-admin → Admin MFE (separate dashboard)
-    if (user.role === 'super-admin') {
-      const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-      if (adminMfeUrl) {
-        return `${adminMfeUrl}/super-admin`
-      }
-      // Fallback if admin MFE not configured
-      return '/dashboard'
+    const synth = { permissions: user.permissions as string[] }
+    if (hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+      const base = process.env.NEXT_PUBLIC_ADMIN_MFE_URL?.replace(/\/+$/, '')
+      if (base) return `${base}/super-admin`
     }
-
-    // Admin/Tenant-admin → Separate tenant-admin dashboard
-    if (user.role === 'tenant-admin' || user.role === 'admin') {
+    if (
+      hasWildcard(effectivePermissionSet(synth)) ||
+      hasAnyPermission(synth, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
+    ) {
       return '/tenant-admin'
     }
-
-    // All other employees (hr-head, finance-head, manager, employee, etc.)
-    // → Unified /dashboard with dynamic widgets based on permissions
     return '/dashboard'
   }
 

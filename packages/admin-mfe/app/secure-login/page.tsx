@@ -2,6 +2,12 @@
 
 import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import React, { useEffect, useState } from 'react'
+import {
+  hasAnyPermission,
+  mergePermissionsFromJwtPayload,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  resolvePostLoginShellPath,
+} from '@etelios/shared'
 
 export default function SecureLoginPage() {
   const [status, setStatus] = useState<'checking' | 'success' | 'failed' | 'idle'>('idle')
@@ -44,17 +50,27 @@ export default function SecureLoginPage() {
           if (refreshToken) localStorage.setItem('refresh_token', refreshToken)
           const user = data.user || (userParam ? JSON.parse(decodeURIComponent(userParam)) : null)
           if (user) localStorage.setItem('user_data', JSON.stringify(user))
-          // Also set legacy keys
-          if (user?.role) localStorage.setItem('user_role', user.role)
         } catch (e) {
           // ignore storage errors
         }
 
         setStatus('success')
 
-        // Navigate to super-admin dashboard
         setTimeout(() => {
-          window.location.href = '/super-admin'
+          try {
+            const user = data.user || (userParam ? JSON.parse(decodeURIComponent(userParam)) : null)
+            const merged = user
+              ? mergePermissionsFromJwtPayload(user as { permissions?: string[] }, token)
+              : null
+            if (merged && hasAnyPermission(merged, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+              window.location.href = '/super-admin'
+              return
+            }
+            const shell = (process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000').replace(/\/$/, '')
+            window.location.href = merged ? `${shell}${resolvePostLoginShellPath(merged)}` : `${shell}/auth/login`
+          } catch {
+            window.location.href = '/super-admin'
+          }
         }, 600)
       } catch (e: any) {
         setMessage(e?.message || 'Unexpected error')

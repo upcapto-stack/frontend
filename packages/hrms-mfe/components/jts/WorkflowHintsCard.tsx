@@ -22,20 +22,21 @@ import {
   canTransition,
   isActionAllowed,
 } from '@etelios/shared/lib/jts'
-import { mapAppRoleToJtsRole, toJtsTaskStatus } from '@/lib/jts-role-map'
+import { toJtsTaskStatus } from '@/lib/jts-role-map'
+import type { JtsRbacRole } from '@etelios/shared/lib/jts'
 import { jtsToast } from '@/lib/jts-notify'
 import { PromptActionModal } from './PromptActionModal'
 
 export function WorkflowHintsCard({
   task,
-  userRole,
+  actorJtsRole,
   onTaskUpdated,
 }: {
   task: Task
-  userRole: string | null
+  actorJtsRole: JtsRbacRole
   onTaskUpdated: (t: Task) => void
 }) {
-  const jtsRole = mapAppRoleToJtsRole(userRole)
+  const jtsRole = actorJtsRole
   const from = toJtsTaskStatus(task.status)
   const next = getAllowedNextStatuses(from, { actorRole: jtsRole })
   const canReopen =

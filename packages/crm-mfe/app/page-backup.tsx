@@ -1,6 +1,13 @@
 'use client'
 
 import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
+import {
+  hasAnyPermission,
+  mergePermissionsFromJwtPayload,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+  resolvePostLoginShellPath,
+} from '@etelios/shared'
 import { useEffect, useState } from 'react'
 import { RefreshCw, Users, UserCheck, UserPlus, Crown, TrendingUp, DollarSign, Star, MessageSquare, Gift, BarChart3, Activity } from 'lucide-react'
 
@@ -29,8 +36,23 @@ interface RecentActivity {
   points?: number
 }
 
+function readStoredUserAndToken(): {
+  user: { permissions?: string[]; role?: string | null } | null
+  token: string | null
+} {
+  if (typeof window === 'undefined') return { user: null, token: null }
+  try {
+    const token = localStorage.getItem('access_token') || localStorage.getItem('auth-token')
+    const raw = localStorage.getItem('user_data') || localStorage.getItem('user')
+    if (!raw) return { user: null, token }
+    const user = JSON.parse(raw) as { permissions?: string[]; role?: string | null }
+    return { user, token }
+  } catch {
+    return { user: null, token: null }
+  }
+}
+
 export default function CRMDashboard() {
-  const [userRole, setUserRole] = useState('super-admin')
   const [dashboardUrl, setDashboardUrl] = useState('http://localhost:3000/admin/super-admin')
   const [stats, setStats] = useState<CustomerStats>({
     totalCustomers: 5250,
@@ -58,25 +80,22 @@ export default function CRMDashboard() {
 
   // Initial data load
   useEffect(() => {
-    const role = localStorage.getItem('userRole') || 'super-admin'
-    setUserRole(role)
-    
-    switch (role) {
-      case 'super-admin':
-        setDashboardUrl('http://localhost:3000/admin/super-admin')
-        break
-      case 'admin':
-        setDashboardUrl('http://localhost:3000/admin/dashboard')
-        break
-      case 'hr-manager':
-        setDashboardUrl('http://localhost:3000/hr/dashboard')
-        break
-      case 'employee':
-        setDashboardUrl('http://localhost:3000/employee/dashboard')
-        break
-      default:
-        setDashboardUrl('http://localhost:3000/admin/super-admin')
+    const shellBase = (process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000').replace(/\/$/, '')
+    const { user: stored, token } = readStoredUserAndToken()
+    const merged =
+      stored && token ? mergePermissionsFromJwtPayload(stored, token) : stored
+
+    let nextUrl: string
+    if (merged && hasAnyPermission(merged, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+      nextUrl = `${shellBase}/admin/super-admin`
+    } else if (merged && hasAnyPermission(merged, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) {
+      nextUrl = `${shellBase}/tenant-admin`
+    } else if (merged) {
+      nextUrl = `${shellBase}${resolvePostLoginShellPath(merged)}`
+    } else {
+      nextUrl = `${shellBase}/admin/super-admin`
     }
+    setDashboardUrl(nextUrl)
 
     fetchCustomerStats()
     fetchRecentActivities()

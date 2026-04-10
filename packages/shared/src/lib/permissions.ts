@@ -1,6 +1,6 @@
 /**
  * Backend-driven effective permissions only. No role→permission matrix.
- * Codes come from JWT claims and/or GET /api/permission/user/:id (merged into user.permissions).
+ * Codes come from JWT claims and/or GET /api/permission/user/:id (authoritative replace, not role matrix).
  */
 
 function unwrapData<T>(raw: unknown): T {
@@ -10,22 +10,45 @@ function unwrapData<T>(raw: unknown): T {
   return raw as T
 }
 
-/** Collect permission code strings from API / JWT shapes (not effective computation — passthrough). */
-export function parseEffectiveCodesFromPermissionPayload(raw: unknown): string[] {
+/** Ordered keys: first property present on the payload as an array wins (including `[]`). */
+const EFFECTIVE_PERMISSION_KEYS = [
+  'effectivePermissions',
+  'effective_permissions',
+  'permissions',
+  'grantedPermissions',
+  'granted_permissions',
+] as const
+
+/**
+ * Passthrough of backend/JWT effective codes. Returns `null` when no known list property exists.
+ * Empty array is valid (explicit “no permissions”).
+ */
+export function parseEffectiveCodesFromPermissionPayload(raw: unknown): string[] | null {
   const body = unwrapData<Record<string, unknown>>(raw)
-  const candidates: unknown[] = [
-    body.effectivePermissions,
-    body.effective_permissions,
-    body.permissions,
-    body.grantedPermissions,
-    body.granted_permissions,
-  ]
-  for (const c of candidates) {
-    if (Array.isArray(c) && c.length > 0) {
+  for (const key of EFFECTIVE_PERMISSION_KEYS) {
+    if (!Object.prototype.hasOwnProperty.call(body, key)) continue
+    const c = body[key]
+    if (Array.isArray(c)) {
       return [...new Set(c.map(String).filter(Boolean))]
     }
   }
-  return []
+  return null
+}
+
+/** Parse permRev / permissionsRevision from GET /api/permission/user/:id (or JWT-shaped body). */
+export function parsePermRevFromPermissionPayload(raw: unknown): number | undefined {
+  const body = unwrapData<Record<string, unknown>>(raw)
+  const rev =
+    body.permRev ??
+    body.permissionsRevision ??
+    body.permissions_revision ??
+    body.permission_revision
+  if (typeof rev === 'number' && Number.isFinite(rev)) return rev
+  if (rev != null && String(rev).trim() !== '') {
+    const n = Number(rev)
+    return Number.isFinite(n) ? n : undefined
+  }
+  return undefined
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
@@ -39,7 +62,18 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
-/** Merge permission codes from JWT into user.permissions (union). */
+/** Convenience: JWT string → same rules as API payload. */
+export function parseEffectiveCodesFromJwtToken(accessToken: string | null | undefined): string[] | null {
+  if (!accessToken) return null
+  const payload = decodeJwtPayload(accessToken)
+  if (!payload) return null
+  return parseEffectiveCodesFromPermissionPayload(payload)
+}
+
+/**
+ * Apply JWT permission claims when present: **replaces** `user.permissions` with the JWT list
+ * (including `[]`). If the JWT has no explicit list property, leaves `permissions` unchanged.
+ */
 export function mergePermissionsFromJwtPayload<T extends { permissions?: string[] }>(
   user: T,
   accessToken: string | null | undefined
@@ -48,10 +82,16 @@ export function mergePermissionsFromJwtPayload<T extends { permissions?: string[
   const payload = decodeJwtPayload(accessToken)
   if (!payload) return user
   const fromJwt = parseEffectiveCodesFromPermissionPayload(payload)
-  if (fromJwt.length === 0) return user
-  const existing = Array.isArray(user.permissions) ? user.permissions : []
-  const merged = [...new Set([...existing, ...fromJwt])]
-  return { ...user, permissions: merged }
+  const permRev = parsePermRevFromPermissionPayload(payload)
+  if (fromJwt === null) {
+    if (permRev == null) return user
+    return { ...user, permRev }
+  }
+  return {
+    ...user,
+    permissions: fromJwt,
+    ...(permRev != null ? { permRev } : {}),
+  }
 }
 
 export function effectivePermissionSet(user: { permissions?: string[] | null } | null | undefined): Set<string> {
@@ -213,20 +253,104 @@ export function userCanAccessRouteByPermissions(
 }
 
 /**
- * Route gate: `*` / `route:*` from backend; if JWT includes any `route:` code, only those match paths;
- * otherwise fall back to role-based route lists (navigation until backend emits route: codes).
+ * Route gate: wildcard or `route:*` / `route:/path` codes from the backend only (no role map).
+ * @deprecated Third parameter ignored; kept for call-site compatibility.
  */
 export function canAccessRouteWithUserPermissions(
   user: { role?: string | null; permissions?: unknown } | null | undefined,
   path: string,
-  canAccessRouteByRole: (role: string | null | undefined, path: string) => boolean
+  _canAccessRouteByRole?: (role: string | null | undefined, path: string) => boolean
 ): boolean {
+  void _canAccessRouteByRole
   if (!user) return false
   const strings = coalesceEffectivePermissionStrings(user)
   const synth = { permissions: strings }
   if (hasWildcard(effectivePermissionSet(synth))) return true
-  if (strings.some((s) => s.startsWith('route:'))) {
-    return userCanAccessRouteByPermissions(synth, path)
+  return userCanAccessRouteByPermissions(synth, path)
+}
+
+/** Permission hints for tenant-admin / admin dashboard (backend may emit any of these). */
+export const TENANT_ADMIN_AREA_PERMISSION_CODES = [
+  'route:/tenant-admin',
+  'route:/admin',
+  'view_admin_dashboard',
+  'view_tenant_admin',
+  'manage_permission_matrix',
+  'admin_settings',
+] as const
+
+/** Platform / cross-tenant super-admin MFE (backend must grant one of these). */
+export const PLATFORM_SUPER_ADMIN_PERMISSION_CODES = [
+  'platform:super_admin',
+  'super_admin',
+  'admin:platform',
+  'route:/admin/super-admin',
+  'route:/super-admin',
+] as const
+
+/** Tenant-company admin role strings → /tenant-admin when capability codes omit route:* (see resolvePostLoginShellPath). */
+function roleSuggestsTenantAdminDashboard(role: unknown): boolean {
+  const r = String(role ?? '')
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .trim()
+  if (!r) return false
+  if (r === 'tenant-admin' || r === 'tenantadmin') return true
+  if (r.includes('tenant') && r.includes('admin')) return true
+  if (r === 'admin' || r === 'administrator') return true
+  // Backends often send org_admin, company_admin, department_admin → org-admin, etc. (not plain "admin")
+  if (r.endsWith('-admin')) return true
+  if (r.startsWith('admin-')) return true
+  return false
+}
+
+/**
+ * Tenant-admin shell area — matches {@link resolvePostLoginShellPath}: permissions first, then admin role fallback.
+ */
+export function canAccessTenantAdminArea(
+  user: { role?: string | null; permissions?: string[] | null } | null | undefined
+): boolean {
+  if (!user) return false
+  if (hasWildcard(effectivePermissionSet(user))) return true
+  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) return true
+  if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) return true
+  if (roleSuggestsTenantAdminDashboard(user.role)) return true
+  return false
+}
+
+/** Default shell path after login. Super-admin full MFE URL is chosen in LoginForm when needed. */
+export function resolvePostLoginShellPath(
+  user: { role?: string | null; permissions?: string[] | null } | null | undefined
+): string {
+  if (!user) return '/dashboard'
+  if (hasWildcard(effectivePermissionSet(user))) return '/tenant-admin'
+  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) return '/tenant-admin'
+  if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) return '/tenant-admin'
+  // JWT often lists capability codes but not route:/tenant-admin — company admin role still lands here.
+  if (roleSuggestsTenantAdminDashboard(user.role)) {
+    return '/tenant-admin'
   }
-  return canAccessRouteByRole(user.role ?? null, path)
+  return '/dashboard'
+}
+
+/** Shell store dashboard — backend may emit route or capability hints. */
+export const STORE_DASHBOARD_ROUTE_PERMISSION_CODES = [
+  'route:/store-dashboard',
+  'view_store_dashboard',
+  'manage_store',
+  'store_manager',
+  'store_staff',
+] as const
+
+/**
+ * Store dashboard page: store-facing roles **or** admins with wildcard / tenant / platform access.
+ */
+export function canAccessStoreDashboard(
+  user: { role?: string | null; permissions?: string[] | null } | null | undefined
+): boolean {
+  if (!user) return false
+  if (hasWildcard(effectivePermissionSet(user))) return true
+  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) return true
+  if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) return true
+  return hasAnyPermission(user, [...STORE_DASHBOARD_ROUTE_PERMISSION_CODES])
 }

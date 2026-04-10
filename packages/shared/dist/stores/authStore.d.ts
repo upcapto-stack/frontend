@@ -32,6 +32,8 @@ export interface User {
     modules?: Array<string | {
         id?: string;
     }>;
+    /** Backend permission revision (JWT or GET /api/permission/user/:id) */
+    permRev?: number;
 }
 interface AuthState {
     user: User | null;
@@ -72,6 +74,11 @@ export declare const useAuthStore: import("zustand").UseBoundStore<Omit<import("
         }, unknown>>;
     };
 }>;
+/**
+ * Hydrate Zustand from tokenManager keys when the initial module bootstrap ran before `user_data` / token existed
+ * (e.g. MFE NavigationContextHandler writes storage asynchronously). Safe to call repeatedly.
+ */
+export declare function syncAuthFromBrowserStorageIfNeeded(): void;
 export declare function useAuth(): {
     user: User | null;
     token: string | null;

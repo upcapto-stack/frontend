@@ -27,6 +27,7 @@ import {
   useRecentActivities,
   useSystemHealth
 } from '@/hooks/useApi'
+import { tokenAllowsSuperAdminAccess } from '@/lib/platform-super-admin-token'
 
 // Import tab components
 import OverviewTab from './overview-tab'
@@ -129,14 +130,6 @@ export default function SuperAdminDashboard() {
     const token = match ? decodeURIComponent(match[1]) : null
     if (token && token.length > 20 && !token.includes('mock')) {
       localStorage.setItem('access_token', token)
-      try {
-        const payload = token.split('.')[1]
-        if (payload) {
-          const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
-          const role = decoded.role || decoded.userRole
-          if (role) localStorage.setItem('userRole', role)
-        }
-      } catch (_) { /* ignore decode errors */ }
       return token
     }
     return null
@@ -147,19 +140,15 @@ export default function SuperAdminDashboard() {
     const checkAuth = () => {
       const token = syncTokenFromCookie()
       // Normalize role naming: use 'super-admin' (with hyphen) consistently
-      const userRole = localStorage.getItem('userRole') || localStorage.getItem('user_role')
-      const normalizedRole = userRole?.toLowerCase().replace(/_/g, '-')
-      
-      // Require proper authentication - no demo credentials (accept super-admin and superadmin)
-      const isSuperAdmin = normalizedRole === 'super-admin' || normalizedRole === 'superadmin'
+      const isSuperAdmin = tokenAllowsSuperAdminAccess(token)
       if (!token || !isSuperAdmin) {
         console.error('⚠️ Admin MFE: Authentication required')
         setAuthChecked(true)
         // Redirect to login or show error
         return
       }
-      
-      console.log('✅ Admin MFE: Authentication verified', { userRole: normalizedRole })
+
+      console.log('✅ Admin MFE: Authentication verified (platform permissions in JWT)')
       setAuthChecked(true)
     }
     

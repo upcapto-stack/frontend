@@ -4,15 +4,15 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task } from '@/lib/types/task.types'
-import { mapAppRoleToJtsRole } from '@/lib/jts-role-map'
 import { canUseAction, canUseElevatedLifecycleActions, isExecutionBlocked } from '@/lib/jts-lifecycle'
+import type { JtsRbacRole } from '@etelios/shared/lib/jts'
 import { jtsToast } from '@/lib/jts-notify'
 import { PromptActionModal } from '@/components/jts/PromptActionModal'
 import type { TaskViewerPerspective } from '@/lib/jts-task-viewer'
 
 export type TaskLifecycleActionsProps = {
   task: Task
-  userRole: string | null
+  actorJtsRole: JtsRbacRole
   onTaskUpdated: (t: Task) => void
   /** Managers / HR / admin surfaces — reopen, cancel. */
   showElevatedActions?: boolean
@@ -23,13 +23,13 @@ export type TaskLifecycleActionsProps = {
 
 export function TaskLifecycleActions({
   task,
-  userRole,
+  actorJtsRole,
   onTaskUpdated,
   showElevatedActions = false,
   viewerPerspective,
   className = '',
 }: TaskLifecycleActionsProps) {
-  const jtsRole = mapAppRoleToJtsRole(userRole)
+  const jtsRole = actorJtsRole
   const blocked = isExecutionBlocked(task)
   const isAssignee = viewerPerspective === 'assignee'
   const [rejectOpen, setRejectOpen] = useState(false)

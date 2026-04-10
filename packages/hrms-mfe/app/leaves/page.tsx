@@ -28,11 +28,14 @@ import {
 } from 'lucide-react'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 
-// Helper function to get user role
-// Import auth helpers (replaces localStorage reads)
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { useAuthStore, usePermissions } from '@etelios/shared'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { toDeptValue } from '@/lib/dept-utils'
 import { TokenHandler } from '@/components/TokenHandler'
+
+const LEAVES_SELF_VIEW_CODES = ['leaves:self', 'my_leaves', 'leave:self', 'self_service_leaves']
+const LEAVES_TEAM_VIEW_CODES = ['leaves:approve', 'leaves:team', 'hr:leaves', 'leave:approve']
 
 interface LeaveRequest {
   id: string
@@ -57,7 +60,14 @@ function LeavesPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const { hasAny } = usePermissions()
+  const authUserForTier = useAuthStore((s) => s.user)
+  const navTier = getNavTier(authUserForTier ?? null)
+  const leavesIsManagerLike =
+    hasAny(LEAVES_TEAM_VIEW_CODES) ||
+    navTier === 'manager' ||
+    navTier === 'hr' ||
+    navTier === 'admin'
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [leaves, setLeaves] = useState<LeaveRequest[]>([])
   const [filteredLeaves, setFilteredLeaves] = useState<LeaveRequest[]>([])
@@ -65,8 +75,10 @@ function LeavesPageContent() {
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [leaveFetchError, setLeaveFetchError] = useState<string | null>(null)
   
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(LEAVES_SELF_VIEW_CODES) ||
+    (navTier === 'employee' && !leavesIsManagerLike)
   
   // Filters
   const [searchTerm, setSearchTerm] = useState('')
@@ -82,9 +94,7 @@ function LeavesPageContent() {
   const pageSize = 10
 
   useEffect(() => {
-    const role = getUserRole()
     const empId = getCurrentEmployeeId()
-    setUserRole(role)
     setEmployeeId(empId)
   }, [])
 

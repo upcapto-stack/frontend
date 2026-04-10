@@ -3,7 +3,7 @@
  * Handles redirecting back to shell dashboard with proper referrer handling
  */
 
-import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
+import { resolveShellReferrerUrlFromBrowserStorage } from '@etelios/shared'
 
 /**
  * Get the shell URL from environment variable or current origin
@@ -51,57 +51,13 @@ function getShellUrl(): string {
 }
 
 /**
- * Get the correct dashboard URL based on user role
- * This ensures we always have a valid dashboard URL to navigate to
+ * Shell home URL from effective permissions (JWT + stored user), same as shell iframe referrers.
  */
 function getDashboardUrl(shellUrl: string): string {
   try {
-    const shellUrlObj = new URL(shellUrl)
-    
-    // Get user role to determine correct dashboard
-    let userRole = 'employee'
-    try {
-      const userStr =
-        readUserDataJson() ||
-        (typeof window !== 'undefined'
-          ? localStorage.getItem('user') || sessionStorage.getItem('user')
-          : null)
-      if (userStr) {
-        try {
-          const user = JSON.parse(userStr)
-          userRole = user.role || 'employee'
-        } catch {
-          userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-        }
-      } else {
-        userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-      }
-    } catch (error) {
-      console.error('Error getting user role:', error)
-    }
-    
-    // Determine dashboard based on role
-    const role = userRole.toLowerCase()
-    let dashboardUrl: string
-    
-    if (role === 'super-admin' || role === 'superadmin') {
-      const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-      if (adminMfeUrl && !adminMfeUrl.includes('$(') && !adminMfeUrl.includes('${')) {
-        dashboardUrl = `${adminMfeUrl}/super-admin`
-      } else {
-        dashboardUrl = `${shellUrlObj.origin}/tenant-admin`
-      }
-    } else if (role === 'admin' || role === 'tenant-admin') {
-      dashboardUrl = `${shellUrlObj.origin}/tenant-admin`
-    } else {
-      // All employees (employee, manager, hr, etc.) go to unified dashboard
-      dashboardUrl = `${shellUrlObj.origin}/dashboard`
-    }
-    
-    return dashboardUrl
+    return resolveShellReferrerUrlFromBrowserStorage(shellUrl)
   } catch (error) {
     console.error('Error getting dashboard URL:', error)
-    // Fallback to /dashboard
     try {
       const shellUrlObj = new URL(shellUrl)
       return `${shellUrlObj.origin}/dashboard`
@@ -164,7 +120,7 @@ function isShellUrl(url: string): boolean {
  * Priority:
  * 1. Check sessionStorage for stored referrer (e.g., 'hrms_referrer', 'crm_referrer') - VALIDATE IT
  * 2. Check document.referrer if it's from shell - VALIDATE IT
- * 3. Fallback to shell dashboard based on user role - ALWAYS VALID
+ * 3. Fallback to shell dashboard from effective permissions - ALWAYS VALID
  * 
  * @param referrerKey - The sessionStorage key to check for stored referrer (e.g., 'hrms_referrer', 'crm_referrer')
  */
@@ -232,7 +188,7 @@ export function handleBackToShell(referrerKey: string = 'shell_referrer'): void 
     }
   }
 
-  // Third priority: Determine dashboard based on user role
+  // Third priority: Shell home from stored user + JWT-derived permissions
   // This is ALWAYS valid and will work
   if (shellUrlValid && shellUrlObj) {
     const dashboardUrl = getDashboardUrl(SHELL_URL)

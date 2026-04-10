@@ -5,8 +5,9 @@ import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, Store, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import { canAccessRouteForUser, filterMenuItems } from '../../utils/routeAccess'
+import { canAccessRouteForUser } from '../../utils/routeAccess'
 import { buildShellJtsMenuItems } from '../../utils/jts-shell-nav'
+import { coalesceEffectivePermissionStrings } from '@etelios/shared'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
 // Removed: buildHRMSUrlWithToken - now using Navigation SDK with clean paths
@@ -143,20 +144,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
     
     const updateMenuItems = () => {
-      // Get base menu items
-      const baseMenuItems = user?.role === 'store-staff' || user?.role === 'store-manager'
-        ? getStoreMenuItems()
-        : user?.role === 'admin' || user?.role === 'tenant-admin' || user?.role === 'super-admin' || user?.role === 'superadmin'
-        ? getAdminMenuItems()
-        : getEmployeeMenuItems()
-      
-      // Update with tokens
+      const baseMenuItems = getAdminMenuItems()
       const updatedMenuItems = updateMenuItemsWithTokens(baseMenuItems)
       setMenuItems(updatedMenuItems)
       console.log('✅ [Shell Sidebar] Menu items updated with tokens:', {
         menuItemsCount: updatedMenuItems.length,
         hasToken: !!readAccessToken(),
-        userRole: user?.role
       })
     }
     
@@ -186,7 +179,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       window.removeEventListener('storage', handleStorageChange)
       window.removeEventListener('tokenUpdated', handleTokenUpdate)
     }
-  }, [user?.role])
+  }, [user?.id, user?.permissions])
 
   // Set mounted after first client paint to avoid hydration mismatch (server and initial client both render empty nav)
   useEffect(() => {
@@ -223,108 +216,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   }, [isOpen, onClose])
 
-  // Get store menu items for store roles
-  const getStoreMenuItems = (): MenuItem[] => [
-    {
-      id: 'store-dashboard',
-      label: 'Store Dashboard',
-      icon: Store,
-      href: '/store-dashboard'
-    },
-    {
-      id: 'attendance',
-      label: 'Attendance',
-      icon: Clock,
-      href: `${HRMS_URL}/attendance`,
-      mfeRoute: '/attendance'
-    },
-    {
-      id: 'leaves',
-      label: 'Leaves',
-      icon: Calendar,
-      href: `${HRMS_URL}/leaves`,
-      mfeRoute: '/leaves'
-    },
-    {
-      id: 'store',
-      label: 'Store Management',
-      icon: Store,
-      children: [
-        { id: 'store-dashboard', label: 'Store Dashboard', icon: BarChart3, href: '/store-dashboard' },
-        { id: 'store-management', label: 'Store Management', icon: Building2, href: '/store-management' },
-        { id: 'store-details', label: 'Store Details', icon: Store, href: '/store-details' },
-        { id: 'store-inventory', label: 'Store Inventory', icon: Package, href: buildMicroserviceUrl(INVENTORY_URL, '/inventory') },
-        { id: 'store-staff', label: 'Store Staff', icon: Users, href: `${HRMS_URL}/stores`, mfeRoute: '/stores' }
-      ]
-    }
-  ]
-
-  // Get employee-specific menu items
-  const getEmployeeMenuItems = (): MenuItem[] => [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: Home,
-      href: '/dashboard'
-    },
-    {
-      id: 'attendance',
-      label: 'Attendance',
-      icon: Clock,
-      href: `${HRMS_URL}/attendance?view=employee`,
-      mfeRoute: '/attendance?view=employee'
-    },
-    {
-      id: 'leaves',
-      label: 'Leaves',
-      icon: Calendar,
-      href: `${HRMS_URL}/leaves?view=employee`,
-      mfeRoute: '/leaves?view=employee'
-    },
-    {
-      id: 'jts',
-      label: 'JTS - Jobs & Performance',
-      icon: Target,
-      children: buildShellJtsMenuItems(HRMS_URL, getNavTier(user?.role), true),
-    },
-    {
-      id: 'payroll',
-      label: 'Payroll',
-      icon: DollarSign,
-      children: [
-        { id: 'payroll-dashboard', label: 'Payroll Dashboard', icon: BarChart3, href: `${HRMS_URL}/payroll?view=employee`, mfeRoute: '/payroll?view=employee' },
-        { id: 'payslips', label: 'My Payslips', icon: FileText, href: `${HRMS_URL}/payroll/payslips?view=employee`, mfeRoute: '/payroll/payslips?view=employee' },
-        { id: 'expenses', label: 'Expenses', icon: Receipt, href: buildMicroserviceUrl(FINANCIAL_URL, '/expenses?view=employee') }
-      ]
-    },
-    {
-      id: 'training',
-      label: 'Training',
-      icon: GraduationCap,
-      href: `${HRMS_URL}/training?view=employee`,
-      mfeRoute: '/training?view=employee'
-    },
-    {
-      id: 'documents',
-      label: 'Documents',
-      icon: FileText,
-      href: '/documents?view=employee'
-    },
-    {
-      id: 'notifications',
-      label: 'Notifications',
-      icon: Bell,
-      href: '/notifications'
-    }
-  ]
-
-  // Get admin/manager menu items (existing full menu)
+  // Full menu superset; each link is shown only when the user has matching `route:*` (or wildcard) codes.
   const getAdminMenuItems = (): MenuItem[] => [
     {
       id: 'dashboard',
       label: 'Dashboard',
       icon: Home,
-      href: '/admin/super-admin'
+      href: '/dashboard'
     },
     {
       id: 'hr',
@@ -351,7 +249,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       id: 'jts',
       label: 'JTS - Jobs & Performance',
       icon: Target,
-      children: buildShellJtsMenuItems(HRMS_URL, getNavTier(user?.role), false),
+      children: buildShellJtsMenuItems(
+        HRMS_URL,
+        getNavTier({ permissions: coalesceEffectivePermissionStrings(user ?? null) }),
+        false
+      ),
     },
     {
       id: 'crm',
@@ -534,17 +436,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   ]
 
-  // Avoid hydration mismatch: render consistent empty menu until mounted, then role-based menu.
-  // (Server and first client paint both use []; after mount we show real items.)
-  const displayMenuItems = !mounted
-    ? []
-    : menuItems.length > 0
-      ? menuItems
-      : user?.role === 'employee'
-        ? getEmployeeMenuItems()
-        : user?.role === 'store-manager' || user?.role === 'store-staff'
-          ? getStoreMenuItems()
-          : getAdminMenuItems()
+  // Avoid hydration mismatch: empty until mounted, then permission-filtered items from state or full superset.
+  const displayMenuItems = !mounted ? [] : menuItems.length > 0 ? menuItems : getAdminMenuItems()
 
   const toggleExpanded = (itemId: string) => {
     setExpandedItems(prev => 
@@ -602,15 +495,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   // Import Navigation SDK
                   const { ShellNavigationCoordinator } = require('@etelios/shared/lib/navigation-sdk')
                   
-                  // Get user role for context
+                  // Navigation context: tier from effective permissions (not raw role string)
                   let userRole = 'employee'
                   try {
                     const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
                     if (userStr) {
-                      const user = JSON.parse(userStr)
-                      userRole = user.role || 'employee'
-                    } else {
-                      userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
+                      const parsed = JSON.parse(userStr) as { permissions?: unknown }
+                      userRole = getNavTier({ permissions: coalesceEffectivePermissionStrings(parsed) })
                     }
                   } catch {}
                   

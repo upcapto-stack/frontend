@@ -3,6 +3,7 @@ import { Suspense, useState, useEffect } from 'react'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { NavigationContextHandler } from '@/components/NavigationContextHandler'
 import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
+import { PermissionProvider } from '@etelios/shared'
 import {
   Menu, X, Home, Package, BarChart3, Search, Settings, User,
   Building, Truck, ShoppingCart, Wrench, Smartphone, ChevronDown, ChevronRight, Sun, Moon
@@ -182,6 +183,7 @@ export default function InventoryClientLayout({ children }: { children: React.Re
         <NavigationContextHandler />
       </Suspense>
       <TenantProvider allowSuperAdminWithoutTenant={false}>
+        <PermissionProvider>
         <HiddenAdminAccess />
         <div className="min-h-screen flex">
           <div className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-[60] w-64 sm:w-80 bg-white dark:bg-gray-800 shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:relative lg:z-[55]`}>
@@ -271,6 +273,7 @@ export default function InventoryClientLayout({ children }: { children: React.Re
         {sidebarOpen && (
           <div className="fixed inset-0 z-[55] bg-gray-900 bg-opacity-50 dark:bg-gray-900 dark:bg-opacity-75 lg:hidden transition-opacity duration-300" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar" />
         )}
+        </PermissionProvider>
       </TenantProvider>
     </>
   )

@@ -23,7 +23,7 @@ import {
   flattenBoardTasks,
 } from '@/lib/jts-board-utils'
 import { validateBoardMove } from '@/lib/jts-lifecycle'
-import { mapAppRoleToJtsRole } from '@/lib/jts-role-map'
+import { mapAppRoleToJtsRole, navTierToJtsRbacRole } from '@/lib/jts-role-map'
 import { safeFetch } from '@/lib/api-utils'
 import type { CreateTaskDto, Task, TaskStatus } from '@/lib/types/task.types'
 import { handleBackToShell } from '@/lib/navigation-helpers'
@@ -52,13 +52,17 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import Link from 'next/link'
-import { useAuthStore } from '@etelios/shared'
+import {
+  coalesceEffectivePermissionStrings,
+  mergePermissionsFromJwtPayload,
+  parseEffectiveCodesFromPermissionPayload,
+  parseEffectiveCodesFromJwtToken,
+  useAuthStore,
+  usePermissions,
+} from '@etelios/shared'
 import { toDeptValue } from '@/lib/dept-utils'
 import { getWorkflowRisks } from '@/lib/jts-lifecycle'
 
-// Helper function to get user role
-// Import auth helpers (replaces localStorage reads)
-import { getRoleFromAccessToken, getUserRole } from '@/lib/auth-helpers'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 
 const BOARD_COLUMN_META: {
@@ -79,6 +83,9 @@ const BOARD_COLUMN_META: {
 
 const MOVE_COLUMN_OPTIONS = BOARD_COLUMN_META.map(({ key, title }) => ({ value: key, label: title }))
 
+const TASK_EMPLOYEE_HINT_CODES = ['tasks:self', 'task:self', 'jts:employee', 'employee_tasks']
+const TASK_MANAGER_HINT_CODES = ['tasks:assign', 'task:assign', 'jts:manager', 'tasks:approve']
+
 interface Employee {
   id: string
   name: string
@@ -89,9 +96,8 @@ interface Employee {
 
 function TaskBoardContent() {
   const token = useAuthStore((s) => s.token)
-  const userRole = useAuthStore((s) => s.user?.role ?? null)
-  /** JWT wins over persisted store so manager+token URL is not stuck in employee mode. */
-  const effectiveRole = useMemo(() => getRoleFromAccessToken(token) ?? userRole, [token, userRole])
+  const authUser = useAuthStore((s) => s.user)
+  const { hasAny } = usePermissions()
   const [searchTerm, setSearchTerm] = useState('')
   const [filterPriority, setFilterPriority] = useState('all')
   const [filterEmployeeId, setFilterEmployeeId] = useState('all')
@@ -113,8 +119,46 @@ function TaskBoardContent() {
   const [departments, setDepartments] = useState<string[]>([])
   const [loadingEmployees, setLoadingEmployees] = useState(false)
 
-  /** My-tasks board + minimal shell: only real employee tier. `?view=employee` must not turn managers into employee mode. */
-  const isEmployee = effectiveRole != null && getNavTier(effectiveRole) === 'employee'
+  const jwtPermCodes = useMemo(() => parseEffectiveCodesFromJwtToken(token), [token])
+  const navUser = useMemo(() => {
+    if (authUser) {
+      const perms = authUser.permissions?.length ? authUser.permissions : jwtPermCodes ?? []
+      return mergePermissionsFromJwtPayload(
+        { ...authUser, permissions: perms },
+        token
+      ) as { permissions?: string[]; role?: string | null }
+    }
+    if (!token) return null
+    try {
+      const parts = token.split('.')
+      if (parts.length !== 3) return null
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')))
+      const fromPayload = parseEffectiveCodesFromPermissionPayload(payload)
+      const codes = (fromPayload && fromPayload.length > 0 ? fromPayload : jwtPermCodes) ?? []
+      if (codes.length === 0) return null
+      const synth = { permissions: codes, role: null as string | null }
+      return mergePermissionsFromJwtPayload(synth, token) as { permissions?: string[]; role?: string | null }
+    } catch {
+      return null
+    }
+  }, [authUser, token, jwtPermCodes])
+  const tier = navUser
+    ? getNavTier({ permissions: coalesceEffectivePermissionStrings(navUser) })
+    : null
+  const boardActorJtsRole = useMemo(
+    () => (navUser ? navTierToJtsRbacRole(tier) : mapAppRoleToJtsRole(null)),
+    [navUser, tier]
+  )
+  const isManagerLike =
+    hasAny(TASK_MANAGER_HINT_CODES) ||
+    tier === 'manager' ||
+    tier === 'hr' ||
+    tier === 'admin'
+  /** My-tasks board: self-service when not manager/HR/admin tier and hints or tier say employee. */
+  const isEmployee =
+    navUser != null &&
+    !isManagerLike &&
+    (hasAny(TASK_EMPLOYEE_HINT_CODES) || tier === 'employee')
 
   type NewTaskFormState = Omit<CreateTaskDto, 'estimatedHours' | 'dueAt'> & {
     assigneeName?: string
@@ -363,7 +407,7 @@ function TaskBoardContent() {
       const apiStatus = (BOARD_COLUMN_API_STATUS[col] || moveTaskStatus.toUpperCase()) as TaskStatus
       const moved = (flattenBoardTasks(tasks) as Task[]).find((t) => t.id === showMoveModal)
       if (moved) {
-        const guard = validateBoardMove(String(moved.status), col, mapAppRoleToJtsRole(getUserRole()))
+        const guard = validateBoardMove(String(moved.status), col, boardActorJtsRole)
         if (!guard.allowed) {
           jtsToast.error(guard.reason || 'Move not allowed')
           return

@@ -303,6 +303,50 @@ export const useAuthStore = create()(persist((set, get) => {
         }
     },
 }));
+/**
+ * Hydrate Zustand from tokenManager keys when the initial module bootstrap ran before `user_data` / token existed
+ * (e.g. MFE NavigationContextHandler writes storage asynchronously). Safe to call repeatedly.
+ */
+export function syncAuthFromBrowserStorageIfNeeded() {
+    if (typeof window === 'undefined')
+        return;
+    try {
+        const { user, token, isAuthenticated } = useAuthStore.getState();
+        if (user && token && isAuthenticated)
+            return;
+        const storedToken = getAccessToken();
+        const storedRefreshToken = getRefreshToken() || '';
+        const storedUser = readUserDataJson();
+        if (!storedToken || !storedUser)
+            return;
+        const userFromStorage = JSON.parse(storedUser);
+        if (!userFromStorage?.id || userFromStorage.id === '1')
+            return;
+        const tenantInfo = resolveTenantSafe(storedToken);
+        const rawTenant = tenantInfo?.tenantId ||
+            (typeof userFromStorage.tenantId === 'string' ? userFromStorage.tenantId : '');
+        if (!rawTenant || typeof rawTenant !== 'string' || !rawTenant.trim())
+            return;
+        const draft = {
+            id: String(userFromStorage.id),
+            email: String(userFromStorage.email ?? tenantInfo?.userEmail ?? ''),
+            name: String(userFromStorage.name ?? ''),
+            role: String(userFromStorage.role ?? ''),
+            permissions: Array.isArray(userFromStorage.permissions)
+                ? userFromStorage.permissions
+                : [],
+            tenantId: rawTenant.trim(),
+            avatar: userFromStorage.avatar,
+            lastLogin: userFromStorage.lastLogin,
+            employeeId: (userFromStorage.employeeId ?? userFromStorage.employee_id),
+            storeId: (userFromStorage.storeId ?? userFromStorage.store_id),
+        };
+        useAuthStore.getState().setAuth(draft, storedToken, storedRefreshToken);
+    }
+    catch (e) {
+        console.warn('[authStore] syncAuthFromBrowserStorageIfNeeded:', e);
+    }
+}
 // Helper hook for backward compatibility
 export function useAuth() {
     const store = useAuthStore();

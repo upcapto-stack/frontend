@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { jtsToast } from '@/lib/jts-notify'
 import { jtsClient } from '@/lib/api/jts-client'
-import { getUserRole } from '@/lib/auth-helpers'
+import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { ArrowLeft } from 'lucide-react'
 
@@ -28,7 +28,7 @@ function CreateSelfTaskContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams?.get('view')
   const queryClient = useQueryClient()
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const authUser = useAuthStore((s) => s.user)
   const [mounted, setMounted] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -39,11 +39,12 @@ function CreateSelfTaskContent() {
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    setUserRole(getUserRole())
     setMounted(true)
   }, [])
 
-  const navTier = userRole ? getNavTier(userRole) : null
+  const navTier = authUser
+    ? getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser) })
+    : null
   const useMinimalTaskShell =
     viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'
   const tasksListPath = useMinimalTaskShell ? '/tasks?view=employee' : '/tasks'

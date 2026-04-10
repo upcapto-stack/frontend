@@ -1,130 +1,32 @@
 'use client'
 
-import { ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
-import { effectivePermissionSet, hasAnyPermission, hasWildcard } from '@etelios/shared'
-import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
-import { Button } from '@etelios/shared/components/ui'
-import { Shield, Lock, ArrowLeft } from 'lucide-react'
+import {
+  ProtectedByPermissions,
+  type ProtectedByPermissionsProps,
+} from '@etelios/shared'
 
-interface ProtectedComponentProps {
-  children: ReactNode
-  requiredPermissions?: string[]
+type LegacyProps = {
+  /** @deprecated Ignored. */
   userRole?: string
-  userPermissions?: string[]
-  fallback?: ReactNode
   redirectTo?: string
+  userPermissions?: string[]
 }
+
+export type ProtectedComponentProps = ProtectedByPermissionsProps & LegacyProps
 
 export default function ProtectedComponent({
-  children,
-  requiredPermissions = [],
-  userRole,
-  userPermissions = [],
-  fallback,
-  redirectTo = '/unauthorized'
+  userRole: _userRole,
+  redirectTo,
+  userPermissions,
+  ...rest
 }: ProtectedComponentProps) {
-  const router = useRouter()
-
-  const synth = { permissions: userPermissions || [] }
-  const isAuthorized =
-    !requiredPermissions?.length ||
-    hasWildcard(effectivePermissionSet(synth)) ||
-    hasAnyPermission(synth, requiredPermissions)
-
-  if (!isAuthorized) {
-    if (fallback) {
-      return <>{fallback}</>
-    }
-
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 text-center">
-          <div className="flex justify-center mb-6">
-            <div className="h-16 w-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center">
-              <Shield className="h-8 w-8 text-red-600 dark:text-red-400" />
-            </div>
-          </div>
-          
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-            Access Denied
-          </h2>
-          
-              <p className="text-gray-600 dark:text-gray-400 mb-6">
-                You don't have the required permissions to access this resource.
-              </p>
-          
-          <div className="space-y-3">
-            <Button
-              onClick={() => router.back()}
-              variant="outline"
-              className="w-full"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Go Back
-            </Button>
-            
-            <Button
-              onClick={() => router.push('/dashboard')}
-              className="w-full"
-            >
-              <Lock className="h-4 w-4 mr-2" />
-              Return to Dashboard
-            </Button>
-          </div>
-          
-          <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Required permissions: {requiredPermissions?.join(', ') ?? 'None'}
-            </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Your role: {userRole || 'Unknown'}
-            </p>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  return <>{children}</>
-}
-
-/** Local helper; use @etelios/shared `usePermissions` for app-wide effective permissions. */
-export function useProtectedComponentGate() {
-  const checkPermission = (permissions: string[], _role?: string, userPerms?: string[]) => {
-    const u = { permissions: userPerms || [] }
-    if (hasWildcard(effectivePermissionSet(u))) return true
-    return hasAnyPermission(u, permissions)
-  }
-
-  const parseStoredUser = (): { permissions?: string[]; role?: string } | null => {
-    if (typeof window === 'undefined') return null
-    try {
-      const raw = readUserDataJson()
-      if (raw) return JSON.parse(raw) as { permissions?: string[]; role?: string }
-      const legacy = localStorage.getItem('user')
-      if (legacy) return JSON.parse(legacy) as { permissions?: string[]; role?: string }
-    } catch {
-      /* ignore */
-    }
-    return null
-  }
-
-  const getUserPermissions = () => {
-    const user = parseStoredUser()
-    return user?.permissions ?? []
-  }
-
-  const getUserRole = () => {
-    const user = parseStoredUser()
-    return user?.role ?? null
-  }
-
-  return {
-    checkPermission,
-    getUserPermissions,
-    getUserRole,
-    hasPermission: (permissions: string[]) =>
-      checkPermission(permissions, getUserRole() ?? undefined, getUserPermissions()),
-  }
+  void _userRole
+  return (
+    <ProtectedByPermissions
+      {...rest}
+      extraPermissionStrings={userPermissions}
+      dashboardHref={redirectTo}
+      loading={null}
+    />
+  )
 }

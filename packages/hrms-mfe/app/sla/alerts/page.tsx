@@ -24,7 +24,8 @@ import {
   ArrowLeft,
   Settings
 } from 'lucide-react'
-import { getCurrentEmployeeId, getCurrentEmployeeIdStrict, getUserRole } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId, getCurrentEmployeeIdStrict } from '@/lib/auth-helpers'
+import { useAuthStore } from '@etelios/shared'
 import { jtsClient } from '@/lib/api/jts-client'
 import {
   mapSlaAlertList,
@@ -36,6 +37,7 @@ import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 function SLAAlertsContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
+  const authUser = useAuthStore((s) => s.user)
   const [navTier, setNavTier] = useState<NavTier>('employee')
   const [searchTerm, setSearchTerm] = useState('')
   const [filterSeverity, setFilterSeverity] = useState('all')
@@ -53,8 +55,8 @@ function SLAAlertsContent() {
   const [acknowledgingLogId, setAcknowledgingLogId] = useState<string | null>(null)
 
   useEffect(() => {
-    setNavTier(getNavTier(getUserRole()))
-  }, [])
+    setNavTier(getNavTier(authUser ?? null))
+  }, [authUser])
 
   const isEmployee = viewParam === 'employee' || navTier === 'employee'
   const isCompanyOversight = navTier === 'admin' || navTier === 'hr' || navTier === 'manager'

@@ -1,7 +1,10 @@
 /**
- * HRMS / Shell JTS visibility by app role (from auth store `user.role`).
- * Tiers: employee < manager < hr < admin.
+ * HRMS / Shell navigation tier hints.
+ * Tier is permission-driven for user objects (effective permission codes from backend/JWT).
+ * Legacy {@link getNavTierFromRole} remains for callers that map free-text role strings explicitly.
  */
+
+import { effectivePermissionSet, hasAnyPermission, hasWildcard } from './permissions'
 
 export type NavTier = 'employee' | 'manager' | 'hr' | 'admin'
 
@@ -12,10 +15,45 @@ const TIER_RANK: Record<NavTier, number> = {
   admin: 4,
 }
 
+const NAV_ADMIN_HINT_CODES = [
+  'route:/tenant-admin',
+  'route:/admin',
+  '*',
+  '**',
+  'ALL',
+  'manage_permission_matrix',
+  'view_admin_dashboard',
+  'view_tenant_admin',
+] as const
+
+const NAV_HR_ROUTE_CODES = ['route:/sla/config', 'route:/tasks/founder-console'] as const
+const NAV_MANAGER_ROUTE_CODES = [
+  'route:/tasks/review-queue',
+  'route:/tasks/approvals',
+  'route:/tasks/analytics',
+  'route:/workforce/workday',
+  'route:/tasks/policy',
+] as const
+
+export type NavUserLike = { role?: string | null; permissions?: string[] | null } | null | undefined
+
+function tierFromPermissionsOnly(user: NavUserLike): NavTier {
+  if (!user) return 'employee'
+  const set = effectivePermissionSet(user)
+  if (hasWildcard(set)) return 'admin'
+  if (hasAnyPermission(user, [...NAV_ADMIN_HINT_CODES])) return 'admin'
+  if (hasAnyPermission(user, [...NAV_HR_ROUTE_CODES])) return 'hr'
+  if (hasAnyPermission(user, [...NAV_MANAGER_ROUTE_CODES])) return 'manager'
+  // JWT often has capability codes but not route:/tenant-admin — use role for header/sidebar tier.
+  const fromRole = getNavTierFromRole(user.role)
+  if (fromRole !== 'employee') return fromRole
+  return 'employee'
+}
+
 /**
- * Map free-text role from JWT/backend to a navigation tier.
+ * Map free-text role to a navigation tier (legacy helper; prefer permission-driven UI).
  */
-export function getNavTier(role: string | null | undefined): NavTier {
+export function getNavTierFromRole(role: string | null | undefined): NavTier {
   const r = (role || '').toLowerCase().trim()
   if (!r) return 'employee'
 
@@ -39,6 +77,17 @@ export function getNavTier(role: string | null | undefined): NavTier {
   }
   if (r === 'employee' || r === 'staff' || r.includes('associate')) {
     return 'employee'
+  }
+  return 'employee'
+}
+
+/**
+ * Navigation tier from a user object (permissions only) or `'employee'` for non-object inputs.
+ * String arguments do not elevate via role mapping — use {@link getNavTierFromRole} if needed.
+ */
+export function getNavTier(roleOrUser: string | null | undefined | NavUserLike): NavTier {
+  if (roleOrUser != null && typeof roleOrUser === 'object' && !Array.isArray(roleOrUser)) {
+    return tierFromPermissionsOnly(roleOrUser as NavUserLike)
   }
   return 'employee'
 }

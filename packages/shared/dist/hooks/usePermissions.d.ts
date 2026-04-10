@@ -5,4 +5,5 @@ export declare function usePermissions(options?: {
     hasAny: (codes: readonly string[]) => boolean;
     permissions: Set<string>;
     user: import("..").User | null;
+    refresh: () => Promise<void>;
 };

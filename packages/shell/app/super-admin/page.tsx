@@ -2,12 +2,19 @@
 export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
-import { useAuthClient as useAuth } from '@etelios/shared'
-import { AlertCircle, ExternalLink, Loader2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import {
+  useAuthClient as useAuth,
+  hasAnyPermission,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  resolvePostLoginShellPath,
+} from '@etelios/shared'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import { Button } from '@etelios/shared/components/ui'
 import Layout from '@/components/layout/Layout'
 
 export default function SuperAdminDashboard() {
+  const router = useRouter()
   const { user, isAuthenticated, loading: authLoading, isReady } = useAuth()
   const [redirectError, setRedirectError] = useState<string | null>(null)
   const [isRedirecting, setIsRedirecting] = useState(true)
@@ -18,15 +25,14 @@ export default function SuperAdminDashboard() {
       window.location.href = '/auth/login'
       return
     }
-
-    // Check if user is super-admin
-    if (!authLoading && user && user.role !== 'super-admin' && user.role !== 'super_admin') {
-      // Not a super-admin, redirect to appropriate dashboard
-      if (user.role === 'admin' || user.role === 'tenant-admin' || user.role === 'tenant_admin') {
-        window.location.href = '/tenant-admin'
-      } else {
-        window.location.href = '/dashboard'
-      }
+    if (authLoading || !isReady) {
+      return
+    }
+    if (!user) {
+      return
+    }
+    if (!hasAnyPermission(user as any, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+      router.replace(resolvePostLoginShellPath(user as any))
       return
     }
 
@@ -112,11 +118,13 @@ export default function SuperAdminDashboard() {
                 </div>
                 <div className="flex gap-3">
                   <Button
-                    onClick={() => window.location.href = '/tenant-admin'}
+                    onClick={() =>
+                      router.replace(resolvePostLoginShellPath(user as { permissions?: string[] | null }))
+                    }
                     variant="outline"
                     className="flex-1"
                   >
-                    Go to Tenant Admin
+                    Go to home
                   </Button>
                   <Button
                     onClick={() => window.location.reload()}

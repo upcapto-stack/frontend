@@ -61,7 +61,8 @@ function TaskSummaryCards({
 
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
 import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 
 const ALLOWED_SLA = new Set(['OK', 'PRE_SLA', 'BREACH', 'EXTRA_DELAY'])
@@ -176,7 +177,7 @@ function MyTasksPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const authUser = useAuthStore((s) => s.user)
   const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -200,13 +201,13 @@ function MyTasksPageContent() {
   }, [searchParams])
 
   /** Minimal chrome (no AppLayout): employee + manager tiers; HR/admin keep full shell. */
-  const navTier = userRole ? getNavTier(userRole) : null
+  const navTier = authUser
+    ? getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser) })
+    : null
   const useMinimalTaskShell =
     viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'
 
   useEffect(() => {
-    const role = getUserRole()
-    setUserRole(role)
     setMounted(true)
   }, [])
 
@@ -371,7 +372,7 @@ function MyTasksPageContent() {
 
         <TaskSummaryCards summary={effectiveSummary} />
 
-        <JtsHubNav tier={getNavTier(userRole)} />
+        <JtsHubNav tier={navTier ?? 'employee'} />
 
         {/* Filter Bar */}
         <Card className="mb-6">
@@ -625,7 +626,7 @@ function MyTasksPageContent() {
 
         <TaskSummaryCards summary={effectiveSummary} />
 
-        <JtsHubNav tier={getNavTier(userRole)} />
+        <JtsHubNav tier={navTier ?? 'employee'} />
 
         {/* Filter Bar */}
         <Card className="mb-6">

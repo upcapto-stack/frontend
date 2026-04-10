@@ -33,9 +33,12 @@ import {
   Calendar
 } from 'lucide-react'
 import { handleBackToShell } from '@/lib/navigation-helpers'
-import { apiClient } from '@etelios/shared'
-// Import auth helpers (replaces localStorage reads)
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { apiClient, useAuthStore, usePermissions } from '@etelios/shared'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+
+const PAYSLIPS_SELF_VIEW_CODES = ['payroll:self', 'my_payslips', 'payslips:self', 'self_service_payroll']
+const PAYSLIPS_TEAM_VIEW_CODES = ['payroll:manage', 'payroll:approve', 'hr:payroll', 'payslips:manage']
 import { toDeptValue } from '@/lib/dept-utils'
 
 interface GeneratedPayslip {
@@ -57,7 +60,14 @@ interface Employee {
 function PayslipGenerationContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const { hasAny } = usePermissions()
+  const authUserForTier = useAuthStore((s) => s.user)
+  const navTier = getNavTier(authUserForTier ?? null)
+  const payslipsIsManagerLike =
+    hasAny(PAYSLIPS_TEAM_VIEW_CODES) ||
+    navTier === 'manager' ||
+    navTier === 'hr' ||
+    navTier === 'admin'
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [payslips, setPayslips] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -71,15 +81,15 @@ function PayslipGenerationContent() {
   const [template, setTemplate] = useState('Standard Payslip Template')
   const [format, setFormat] = useState('pdf')
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(PAYSLIPS_SELF_VIEW_CODES) ||
+    (navTier === 'employee' && !payslipsIsManagerLike)
 
   useEffect(() => {
-    const role = getUserRole()
     const empId = getCurrentEmployeeId()
-    setUserRole(role)
     setEmployeeId(empId)
-    
+
     if (isEmployee && empId) {
       fetchEmployeePayslips(empId)
     }

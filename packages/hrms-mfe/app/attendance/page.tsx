@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
-import { apiUtils, useAuthReady, useAuthStore } from '@etelios/shared'
+import { apiUtils, useAuthReady, useAuthStore, usePermissions } from '@etelios/shared'
 import { getCodeFromUrl, exchangeCodeForToken, removeCodeFromUrl } from '@etelios/shared'
 import { toDisplayTime, toDisplayLocation } from '@etelios/shared/lib/format-attendance'
 import { getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
@@ -18,8 +18,9 @@ import { Modal } from '@/components/ui/Modal'
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, AlertTriangle, UserCheck, UserX, Plus, Edit, Settings, BarChart3, Search, Filter, Download, Mail, Bell, MapPin, Calendar, Eye, CalendarDays, Timer, DollarSign, LogIn, LogOut, TrendingUp, Camera, X, RotateCcw } from 'lucide-react'
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 import { handleBackToShell } from '@/lib/navigation-helpers'
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { toDeptValue } from '@/lib/dept-utils'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import {
   ATTENDANCE_GEO_OPTIONS,
   attachStreamToVideo,
@@ -27,13 +28,34 @@ import {
   waitForVideoElement,
 } from '@/lib/attendance-camera'
 
+/** Narrow codes so HR/managers with broad `attendance:read` are not forced into self-service UI. */
+const ATTENDANCE_SELF_VIEW_CODES = [
+  'attendance:self',
+  'my_attendance',
+  'clock_in_self',
+  'self_service_attendance',
+]
+const ATTENDANCE_TEAM_VIEW_CODES = [
+  'attendance:team',
+  'attendance:approve',
+  'attendance:manage',
+  'hr:attendance',
+]
+
 function AttendanceDashboardContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
   const isAuthReady = useAuthReady()
+  const { hasAny } = usePermissions()
+  const authUserForTier = useAuthStore((s) => s.user)
+  const navTier = getNavTier(authUserForTier ?? null)
+  const attendanceIsManagerLike =
+    hasAny(ATTENDANCE_TEAM_VIEW_CODES) ||
+    navTier === 'manager' ||
+    navTier === 'hr' ||
+    navTier === 'admin'
   const { setAuth } = useAuthStore()
   const [tokenAvailable, setTokenAvailable] = useState(false)
-  const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7))
@@ -74,8 +96,11 @@ function AttendanceDashboardContent() {
   const streamRef = useRef<MediaStream | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  // Employee self-service view: query param, self-service permission hints, or nav tier (permission-first).
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(ATTENDANCE_SELF_VIEW_CODES) ||
+    (navTier === 'employee' && !attendanceIsManagerLike)
 
   // CRITICAL: Process code/token from URL first so clock in/out works when opening via app.etelios.com/hrms/attendance?code=etelios_auth_...
   useLayoutEffect(() => {
@@ -128,9 +153,7 @@ function AttendanceDashboardContent() {
 
   useEffect(() => {
     if (!isAuthReady && !tokenAvailable) return
-    const role = getUserRole()
     const empId = getCurrentEmployeeId()
-    setUserRole(role)
     setEmployeeId(empId)
     if (empId) getCurrentLocation()
   }, [isAuthReady, tokenAvailable])

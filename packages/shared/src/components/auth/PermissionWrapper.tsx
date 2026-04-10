@@ -1,32 +1,23 @@
 /**
- * Renders children when effective permissions (user.permissions / JWT) allow the gate.
+ * Renders children when effective permissions match `codes` (backend-driven).
  */
 
 'use client'
 
 import React from 'react'
 import { useAuthStore } from '../../stores/authStore'
-import { canAccess, PermissionResource, PermissionAction } from '../../lib/rbac'
 import { hasAnyPermission } from '../../lib/permissions'
 
-interface PermissionWrapperProps {
-  resource: PermissionResource
-  action: PermissionAction
-  /** Optional: any of these codes grants access (in addition to resource/action aliases). */
-  codes?: string[]
+type PermissionWrapperProps = {
   children: React.ReactNode
+  /** Required: one or more permission codes from the backend. */
+  codes: string[]
   fallback?: React.ReactNode
   showError?: boolean
 }
 
-export function PermissionWrapper({
-  resource,
-  action,
-  codes,
-  children,
-  fallback = null,
-  showError = false,
-}: PermissionWrapperProps) {
+export function PermissionWrapper(props: PermissionWrapperProps) {
+  const { children, codes, fallback = null, showError = false } = props
   const { user, isReady } = useAuthStore()
 
   if (!isReady) {
@@ -37,9 +28,7 @@ export function PermissionWrapper({
     )
   }
 
-  const legacyGate = canAccess(user, resource, action)
-  const codesGate = codes?.length ? hasAnyPermission(user, codes) : false
-  const hasAccess = legacyGate || codesGate
+  const hasAccess = Array.isArray(codes) && codes.length > 0 && hasAnyPermission(user, codes)
 
   if (!hasAccess) {
     if (showError) {
@@ -57,3 +46,4 @@ export function PermissionWrapper({
   return <>{children}</>
 }
 
+export type { PermissionWrapperProps }

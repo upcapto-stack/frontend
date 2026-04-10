@@ -7,16 +7,18 @@ import {
   hasAnyPermission,
   hasPermission as hasPermissionCode,
 } from '../lib/permissions'
-import { refreshEffectivePermissionsFromBackend } from '../lib/permission-sync'
+import { ensureEffectivePermissionsLoaded, refreshEffectivePermissionsFromBackend } from '../lib/permission-sync'
 
 export function usePermissions(options?: { fetchIfEmpty?: boolean }) {
   const user = useAuthStore((s) => s.user)
+  const token = useAuthStore((s) => s.token)
+  const isReady = useAuthStore((s) => s.isReady)
   const fetchIfEmpty = options?.fetchIfEmpty !== false
   const fetchedForUserId = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!user?.id) {
-      fetchedForUserId.current = null
+    if (!user?.id || !token || !isReady) {
+      if (!user?.id) fetchedForUserId.current = null
       return
     }
     if (!fetchIfEmpty) return
@@ -24,8 +26,8 @@ export function usePermissions(options?: { fetchIfEmpty?: boolean }) {
     if (Array.isArray(perms) && perms.length > 0) return
     if (fetchedForUserId.current === user.id) return
     fetchedForUserId.current = user.id
-    void refreshEffectivePermissionsFromBackend()
-  }, [fetchIfEmpty, user?.id, user?.permissions?.length])
+    void ensureEffectivePermissionsLoaded()
+  }, [fetchIfEmpty, user?.id, user?.permissions?.length, token, isReady])
 
   const permissions = useMemo(() => effectivePermissionSet(user), [user])
 
@@ -36,5 +38,9 @@ export function usePermissions(options?: { fetchIfEmpty?: boolean }) {
     [user]
   )
 
-  return { hasPermission, hasAny, permissions, user }
+  const refresh = useCallback(async () => {
+    await refreshEffectivePermissionsFromBackend()
+  }, [])
+
+  return { hasPermission, hasAny, permissions, user, refresh }
 }

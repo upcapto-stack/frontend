@@ -126,6 +126,7 @@ export default function UserManagementPage() {
     const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                         user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
                         user.id.includes(searchTerm)
+    // display filter only — not route ACL
     const matchesRole = selectedRole === 'All Roles' || user.role === selectedRole
     const matchesStore = selectedStore === 'All Stores' || user.store === selectedStore
     const matchesStatus = selectedStatus === 'All Status' || user.status === selectedStatus

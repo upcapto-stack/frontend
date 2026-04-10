@@ -32,6 +32,7 @@
     "analyze": "ANALYZE=true turbo run build",
     "seed:superadmin": "node scripts/seed-superadmin.js",
     "e2e:setup": "node scripts/e2e-setup-login-and-punch.js",
+    "check:permissions": "node scripts/check-shell-permissions.mjs",
     "tunnel": "bash scripts/start-cloudflare-tunnel.sh",
     "tunnel:setup": "bash scripts/setup-cloudflare-tunnel.sh",
     "tunnel:quick": "bash scripts/start-quick-tunnels.sh",

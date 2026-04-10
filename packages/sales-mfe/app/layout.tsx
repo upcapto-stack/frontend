@@ -7,6 +7,7 @@ import { GlobalThemeProvider } from '@/components/GlobalThemeProvider'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { NavigationContextHandler } from '@/components/NavigationContextHandler'
 import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
+import { PermissionProvider } from '@etelios/shared'
 
 export const metadata: Metadata = {
   title: 'Etelios ERP - SALES Module',
@@ -27,10 +28,12 @@ export default function RootLayout({
           <NavigationContextHandler />
         </Suspense>
         <TenantProvider allowSuperAdminWithoutTenant={false}>
-          <GlobalThemeProvider>
-            <HiddenAdminAccess />
-            {children}
-          </GlobalThemeProvider>
+          <PermissionProvider>
+            <GlobalThemeProvider>
+              <HiddenAdminAccess />
+              {children}
+            </GlobalThemeProvider>
+          </PermissionProvider>
         </TenantProvider>
       </body>
     </html>

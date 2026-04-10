@@ -17,9 +17,13 @@ import { Eye,
   Key,
   Check} from 'lucide-react'
 import {
-  refreshEffectivePermissionsFromBackend,
+  ensureEffectivePermissionsLoaded,
+  resolvePostLoginShellPath,
   transferTokenToMFE,
   useAuthStore,
+  parseEffectiveCodesFromJwtToken,
+  hasAnyPermission,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
 } from '@etelios/shared'
 import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
@@ -117,7 +121,7 @@ export function LoginForm() {
         
         if (user && accessToken) {
           setAuth(user, accessToken, refreshToken || '')
-          void refreshEffectivePermissionsFromBackend()
+          await ensureEffectivePermissionsLoaded()
           const hrmsUrl = getHRMSUrl()
           if (hrmsUrl) {
             try {
@@ -148,22 +152,34 @@ export function LoginForm() {
           return
         }
 
-        const userRole = user?.role?.toLowerCase()
-        if (userRole === 'superadmin' || userRole === 'super-admin') {
-          const adminMfeUrl = getAdminUrl() || 'http://localhost:3006'
-          const superAdminUrl = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
-          try {
-            setUserDataJson(JSON.stringify(user))
-          } catch (e) {
-            console.error('Failed to store user data:', e)
-          }
-          if (accessToken) {
+        if (accessToken) {
+          const codes = parseEffectiveCodesFromJwtToken(accessToken)
+          const synth = { permissions: codes ?? [] }
+          if (
+            codes &&
+            codes.length > 0 &&
+            hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])
+          ) {
+            const adminMfeUrl = getAdminUrl() || 'http://localhost:3006'
+            const superAdminUrl = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
+            try {
+              setUserDataJson(JSON.stringify(user))
+            } catch (e) {
+              console.error('Failed to store user data:', e)
+            }
             window.location.href = `${superAdminUrl}?_auth_code=${encodeURIComponent(accessToken)}`
             return
           }
         }
         
-        let redirectUrl = data.redirectPath || '/dashboard'
+        const postAuthUser = useAuthStore.getState().user
+        const clientShellPath = resolvePostLoginShellPath(
+          postAuthUser ?? (user as Record<string, unknown> | null)
+        )
+        const serverRedirect = (data.redirectPath || data.data?.redirectPath || '').trim()
+        // API often returns /dashboard for every user; prefer RBAC+role-based shell path unless server sends a specific non-default route.
+        let redirectUrl =
+          serverRedirect && serverRedirect !== '/dashboard' ? serverRedirect : clientShellPath
         const currentOrigin = window.location.origin
         let shouldPassToken = false
         

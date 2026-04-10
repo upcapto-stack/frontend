@@ -36,6 +36,9 @@ export function buildShellUpstreamAuth(request: NextRequest): {
   if (!tenantId && jwtRaw) {
     tenantId = getTenantFromJwt(jwtRaw)
   }
+  if (tenantId) {
+    tenantId = String(tenantId).trim().toLowerCase()
+  }
   return { authHeader, tenantId }
 }
 
@@ -44,10 +47,11 @@ export function shellJsonUpstreamHeaders(
   extra?: Record<string, string>
 ): Record<string, string> {
   const { authHeader, tenantId } = buildShellUpstreamAuth(request)
+  const tid = tenantId ? String(tenantId).trim().toLowerCase() : null
   return {
     'Content-Type': 'application/json',
     ...(authHeader ? { Authorization: authHeader } : {}),
-    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+    ...(tid ? { 'X-Tenant-Id': tid } : {}),
     ...extra,
   }
 }

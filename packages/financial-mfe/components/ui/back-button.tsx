@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
+import { mergePermissionsFromJwtPayload, resolvePostLoginShellPath } from '@etelios/shared'
 
 interface BackButtonProps {
   href?: string
@@ -91,21 +92,32 @@ export default function BackButton({
         }
       }
       
-      // Fallback to tenant-admin dashboard
       try {
         const SHELL_URL = getShellUrl()
         if (SHELL_URL && !SHELL_URL.includes('$(') && !SHELL_URL.includes('${')) {
           const shellUrlObj = new URL(SHELL_URL)
-          window.location.href = `${shellUrlObj.origin}/tenant-admin`
+          let u: { role?: string | null; permissions?: string[] } | null = null
+          try {
+            const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+            const token = localStorage.getItem('access_token')
+            if (userStr) {
+              const raw = JSON.parse(userStr) as { role?: string; permissions?: unknown }
+              const perms = Array.isArray(raw.permissions) ? (raw.permissions as string[]) : []
+              u = mergePermissionsFromJwtPayload({ ...raw, permissions: perms }, token)
+            }
+          } catch {
+            /* ignore */
+          }
+          const path = resolvePostLoginShellPath(u)
+          window.location.href = `${shellUrlObj.origin}${path}`
           return
         }
       } catch (error) {
         console.error('Error constructing shell URL:', error)
       }
 
-      // Last resort
       try {
-        window.location.href = '/tenant-admin'
+        window.location.href = '/dashboard'
       } catch (error) {
         console.error('Error navigating back to dashboard:', error)
       }

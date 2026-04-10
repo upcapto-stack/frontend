@@ -1,9 +1,31 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import {
+  mergePermissionsFromJwtPayload,
+  hasAnyPermission,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+  resolvePostLoginShellPath,
+} from '@etelios/shared'
+
+function readStoredUserAndToken(): {
+  user: { permissions?: string[]; role?: string | null } | null
+  token: string | null
+} {
+  if (typeof window === 'undefined') return { user: null, token: null }
+  try {
+    const token = localStorage.getItem('access_token') || localStorage.getItem('auth-token')
+    const raw = localStorage.getItem('user_data') || localStorage.getItem('user')
+    if (!raw) return { user: null, token }
+    const user = JSON.parse(raw) as { permissions?: string[]; role?: string | null }
+    return { user, token }
+  } catch {
+    return { user: null, token: null }
+  }
+}
 
 export default function AdminDashboard() {
-  const [userRole, setUserRole] = useState('super-admin')
   // Initialize with environment variable or safe default - this ensures server and client match
   const getDefaultShellUrl = () => {
     if (process.env.NODE_ENV === 'production') {
@@ -30,29 +52,20 @@ export default function AdminDashboard() {
       }
     }
     
-    // Get user role from localStorage or session
-    // Normalize role naming: use 'super-admin' (with hyphen) consistently
-    const role = localStorage.getItem('userRole') || 'super-admin'
-    const normalizedRole = role.toLowerCase().replace('_', '-')
-    setUserRole(normalizedRole)
-    
-    // Build the dashboard URL
+    const shellBase = SHELL_URL.replace(/\/$/, '')
+    const { user: stored, token } = readStoredUserAndToken()
+    const merged =
+      stored && token ? mergePermissionsFromJwtPayload(stored, token) : stored
+
     let newDashboardUrl: string
-    switch (normalizedRole) {
-      case 'super-admin':
-        newDashboardUrl = `${SHELL_URL}/admin/super-admin`
-        break
-      case 'admin':
-        newDashboardUrl = `${SHELL_URL}/admin/dashboard`
-        break
-      case 'hr-manager':
-        newDashboardUrl = `${SHELL_URL}/hr/dashboard`
-        break
-      case 'employee':
-        newDashboardUrl = `${SHELL_URL}/employee/dashboard`
-        break
-      default:
-        newDashboardUrl = `${SHELL_URL}/admin/super-admin`
+    if (merged && hasAnyPermission(merged, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+      newDashboardUrl = `${shellBase}/admin/super-admin`
+    } else if (merged && hasAnyPermission(merged, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) {
+      newDashboardUrl = `${shellBase}/tenant-admin`
+    } else if (merged) {
+      newDashboardUrl = `${shellBase}${resolvePostLoginShellPath(merged)}`
+    } else {
+      newDashboardUrl = `${shellBase}/admin/super-admin`
     }
     
     // Only update if the URL actually changed (to avoid unnecessary re-renders)

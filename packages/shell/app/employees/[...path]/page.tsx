@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { getHRMSUrl, buildMicroserviceUrl, getShellUrl } from '@/lib/microservice-urls'
+import { getShellDashboardUrlForStoredUser } from '@/lib/permission-redirect'
 
 export default function EmployeesCatchAll() {
   const pathname = usePathname()
@@ -10,13 +11,17 @@ export default function EmployeesCatchAll() {
   useEffect(() => {
     if (typeof window === 'undefined') return
 
+    const redirectShellHomeForUser = (shellUrl: string) => {
+      window.location.href = getShellDashboardUrlForStoredUser(shellUrl)
+    }
+
     try {
       const HRMS_URL = getHRMSUrl()
       const SHELL_URL = getShellUrl()
 
       if (!HRMS_URL || HRMS_URL.trim() === '') {
         console.error('❌ HRMS URL not configured properly:', HRMS_URL)
-        window.location.href = `${SHELL_URL}/tenant-admin`
+        redirectShellHomeForUser(SHELL_URL)
         return
       }
 
@@ -47,8 +52,7 @@ export default function EmployeesCatchAll() {
       window.location.href = targetUrl
     } catch (err) {
       console.error('Error redirecting to HRMS:', err)
-      const SHELL_URL = getShellUrl()
-      window.location.href = `${SHELL_URL}/tenant-admin`
+      redirectShellHomeForUser(getShellUrl())
     }
   }, [pathname])
 

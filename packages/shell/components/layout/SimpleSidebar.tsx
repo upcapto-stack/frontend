@@ -5,6 +5,8 @@ import { useRouter, usePathname } from 'next/navigation'
 import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, Settings, Building2, Building, Heart, Target, Activity, FileText, Shield, Crown, Globe, Mail, X, ChevronRight, ChevronDown, User, X as XIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Mail as MailIcon, Shield as ShieldIcon, Crown as CrownIcon, Target as TargetIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, LayoutDashboard as LayoutDashboardIcon, Clock, Calculator, UserPlus, Home, Calendar, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserCheck, BookOpen, Award, TrendingUp, TrendingDown, BarChart, LineChart, Layers, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, UserCircle, UsersRound, ClipboardList, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck, Bell, Monitor, ScanLine, Database, Server, Briefcase } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
+import { coalesceEffectivePermissionStrings } from '@etelios/shared'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { canAccessRouteForUser, filterMenuItems } from '../../utils/routeAccess'
 import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 
@@ -656,15 +658,13 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       try {
         const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
         
-        // Get user role
-        let userRole = 'employee'
-        try {
-          const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-          if (userStr) {
-            const user = JSON.parse(userStr)
-            userRole = user.role || 'employee'
-          }
-        } catch {}
+        const permUser = user
+          ? {
+              role: user.role,
+              permissions: coalesceEffectivePermissionStrings(user),
+            }
+          : null
+        const userRole = permUser ? getNavTier(permUser) : 'employee'
         
         // Extract clean path from microserviceUrl
         const urlObj = new URL(microserviceUrl)
@@ -710,7 +710,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
     onClose()
   }
 
-  // Filter menu items based on user role - only show items user has access to
+  // Filter menu items by effective `route:*` permissions
   // Use isMounted to prevent hydration mismatch (user comes from localStorage)
   const filteredMenuItems = filterMenuItems(
     menuItems as unknown as Parameters<typeof filterMenuItems>[0],
@@ -820,7 +820,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
                   <div className="ml-6 space-y-1 border-l-2 border-gray-200 dark:border-gray-700 pl-4">
                     {item.items
                       .filter((subItem: any) => {
-                        // Filter sub-items based on user role access
+                        // Filter sub-items by route permissions
                         if (!subItem.path) return false
                         return canAccessRouteForUser(user ?? null, subItem.path)
                       })

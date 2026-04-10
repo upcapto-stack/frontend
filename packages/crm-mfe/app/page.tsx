@@ -36,6 +36,7 @@ import {
   CheckCircle,
   ArrowLeft
 } from 'lucide-react'
+import { resolveShellReferrerUrl } from '@etelios/shared'
 
 // Helper function to get shell URL with proper fallback
 const getShellUrl = (): string => {
@@ -79,6 +80,19 @@ const getShellUrl = (): string => {
   }
 
   return window.location.origin
+}
+
+function shellFallbackFromPermissions(): string {
+  const shell = getShellUrl()
+  if (!shell || shell.includes('$(') || shell.includes('${')) return '/dashboard'
+  let userLike: Record<string, unknown> | null = null
+  try {
+    const s = typeof window !== 'undefined' ? localStorage.getItem('user') || sessionStorage.getItem('user') : null
+    if (s) userLike = JSON.parse(s) as Record<string, unknown>
+  } catch {
+    /* ignore */
+  }
+  return resolveShellReferrerUrl(shell, userLike)
 }
 
 export default function CRMDashboard() {
@@ -472,21 +486,8 @@ export default function CRMDashboard() {
                     }
                   }
                   
-                  // Fallback to tenant-admin dashboard
                   try {
-                    const SHELL_URL = getShellUrl()
-                    if (SHELL_URL && !SHELL_URL.includes('$(') && !SHELL_URL.includes('${')) {
-                      const shellUrlObj = new URL(SHELL_URL)
-                      window.location.href = `${shellUrlObj.origin}/tenant-admin`
-                      return
-                    }
-                  } catch (error) {
-                    console.error('Error constructing shell URL:', error)
-                  }
-
-                  // Last resort
-                  try {
-                    window.location.href = '/tenant-admin'
+                    window.location.href = shellFallbackFromPermissions()
                   } catch (error) {
                     console.error('Error navigating back to dashboard:', error)
                   }

@@ -5,6 +5,14 @@
  * Platform Admin operates WITHOUT tenant context by default.
  * Tenant context should only be added explicitly when viewing a specific company (READ-ONLY).
  */
+import {
+  effectivePermissionSet,
+  hasAnyPermission,
+  hasWildcard,
+  parseEffectiveCodesFromJwtToken,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+} from '@etelios/shared'
+
 function readAccessToken(): string | null {
   if (typeof window === 'undefined') return null
   try {
@@ -59,12 +67,38 @@ export function getUserRole(request?: Request): string | null {
   return null
 }
 
+function platformSuperFromToken(token: string | null): boolean {
+  if (!token || token.length < 20) return false
+  const codes = parseEffectiveCodesFromJwtToken(token)
+  if (!codes?.length) return false
+  const synth = { permissions: codes }
+  return (
+    hasWildcard(effectivePermissionSet(synth)) ||
+    hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])
+  )
+}
+
 /**
- * Check if user is Platform Admin (super-admin)
+ * Platform admin: JWT / stored user must include platform permission codes (no role-string gate).
  */
 export function isPlatformAdmin(request?: Request): boolean {
-  const role = getUserRole(request)
-  return role === 'super-admin'
+  const token = getAuthToken(request)
+  if (platformSuperFromToken(token)) return true
+
+  if (!request && typeof window !== 'undefined') {
+    try {
+      const raw = localStorage.getItem('user') || sessionStorage.getItem('user')
+      if (raw) {
+        const u = JSON.parse(raw) as { permissions?: string[] | null }
+        if (hasAnyPermission(u, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) return true
+      }
+    } catch {
+      /* ignore */
+    }
+    if (platformSuperFromToken(readAccessToken())) return true
+  }
+
+  return false
 }
 
 /**

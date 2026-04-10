@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 import { getErrorMessage } from '@/lib/api-utils'
-import { apiUtils } from '@etelios/shared'
+import { apiUtils, useAuthStore, usePermissions } from '@etelios/shared'
 import { toDisplayTime, toDisplayLocation } from '@etelios/shared/lib/format-attendance'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -14,8 +14,9 @@ import { Modal } from '@/components/ui/Modal'
 import { ArrowLeft, Users, CheckCircle, XCircle, Clock, AlertTriangle, UserCheck, UserX, Plus, Edit, Settings, BarChart3, Search, Filter, Download, Mail, Bell, MapPin, Calendar, Eye, CalendarDays, Timer, DollarSign, LogIn, LogOut, TrendingUp, Camera, X, RotateCcw } from 'lucide-react'
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 import { handleBackToShell } from '@/lib/navigation-helpers'
-import { getUserRole, getCurrentEmployeeId } from '@/lib/auth-helpers'
+import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { toDeptValue } from '@/lib/dept-utils'
+import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
 import {
   ATTENDANCE_GEO_OPTIONS,
   attachStreamToVideo,
@@ -23,10 +24,30 @@ import {
   waitForVideoElement,
 } from '@/lib/attendance-camera'
 
+const ATTENDANCE_SELF_VIEW_CODES = [
+  'attendance:self',
+  'my_attendance',
+  'clock_in_self',
+  'self_service_attendance',
+]
+const ATTENDANCE_TEAM_VIEW_CODES = [
+  'attendance:team',
+  'attendance:approve',
+  'attendance:manage',
+  'hr:attendance',
+]
+
 export default function AttendanceDashboardContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
   const viewParam = searchParams?.get('view')
-  const [userRole, setUserRole] = useState<string | null>(null)
+  const { hasAny } = usePermissions()
+  const authUserForTier = useAuthStore((s) => s.user)
+  const navTier = getNavTier(authUserForTier ?? null)
+  const attendanceIsManagerLike =
+    hasAny(ATTENDANCE_TEAM_VIEW_CODES) ||
+    navTier === 'manager' ||
+    navTier === 'hr' ||
+    navTier === 'admin'
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7))
@@ -67,8 +88,10 @@ export default function AttendanceDashboardContent() {
   const streamRef = useRef<MediaStream | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const isEmployee =
+    viewParam === 'employee' ||
+    hasAny(ATTENDANCE_SELF_VIEW_CODES) ||
+    (navTier === 'employee' && !attendanceIsManagerLike)
 
   // Avoid hydration mismatch: only show client-only UI (e.g. badges) after mount
   useEffect(() => {
@@ -76,9 +99,7 @@ export default function AttendanceDashboardContent() {
   }, [])
 
   useEffect(() => {
-    const role = getUserRole()
     const empId = getCurrentEmployeeId()
-    setUserRole(role)
     setEmployeeId(empId)
     if (empId) {
       getCurrentLocation()

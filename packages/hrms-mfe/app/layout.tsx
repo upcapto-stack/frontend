@@ -7,6 +7,7 @@ import { QueryProvider } from './providers/QueryProvider'
 import { HiddenAdminAccess } from '@etelios/shared/components/HiddenAdminAccess'
 import { NavigationContextHandler } from '@/components/NavigationContextHandler'
 import { TenantProvider } from '@etelios/shared/contexts/TenantContext'
+import { PermissionProvider } from '@etelios/shared'
 
 // Note: Layout is dynamic by default when it contains client components
 // Removing force-dynamic to prevent RSC payload fetch errors
@@ -30,14 +31,16 @@ export default function RootLayout({
           <NavigationContextHandler />
         </Suspense>
         <TenantProvider allowSuperAdminWithoutTenant={false}>
-          <QueryProvider>
-            <GlobalThemeProvider>
-              <ThemeProvider>
-                <HiddenAdminAccess />
-                {children}
-              </ThemeProvider>
-            </GlobalThemeProvider>
-          </QueryProvider>
+          <PermissionProvider>
+            <QueryProvider>
+              <GlobalThemeProvider>
+                <ThemeProvider>
+                  <HiddenAdminAccess />
+                  {children}
+                </ThemeProvider>
+              </GlobalThemeProvider>
+            </QueryProvider>
+          </PermissionProvider>
         </TenantProvider>
       </body>
     </html>

@@ -3,7 +3,14 @@
 export const dynamic = 'force-dynamic'
 export const dynamicParams = true
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import {
+  hasAnyPermission,
+  mergePermissionsFromJwtPayload,
+  effectivePermissionSet,
+  hasWildcard,
+  resolveShellReferrerUrl,
+} from '@etelios/shared';
 import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -43,21 +50,6 @@ import {
   Eye
 } from 'lucide-react';
 
-// Helper function to get user role
-function getUserRole(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const userData = localStorage.getItem('user') || sessionStorage.getItem('user')
-    if (userData) {
-      const user = JSON.parse(userData)
-      return user.role || null
-    }
-  } catch (e) {
-    console.warn('Error getting user role:', e)
-  }
-  return null
-}
-
 // Helper function to get current employee ID
 function getCurrentEmployeeId(): string | null {
   if (typeof window === 'undefined') return null
@@ -71,6 +63,33 @@ function getCurrentEmployeeId(): string | null {
     console.warn('Error getting employee ID:', e)
   }
   return null
+}
+
+const EXPENSE_SELF_HINT_CODES = ['expenses:self', 'my_expenses', 'expense:self']
+const EXPENSE_MGR_HINT_CODES = [
+  'expenses:team',
+  'expenses:approve',
+  'expenses:admin',
+  'financial:expenses:manage',
+]
+
+function readNavUserFromBrowserStorage(): { role?: string | null; permissions?: string[] } | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
+    const token = localStorage.getItem('access_token')
+    if (!userStr) return null
+    const user = JSON.parse(userStr) as { role?: string; permissions?: unknown }
+    const perms = Array.isArray(user.permissions) ? (user.permissions as string[]) : []
+    return mergePermissionsFromJwtPayload({ ...user, permissions: perms }, token)
+  } catch {
+    return null
+  }
+}
+
+function buildShellFallbackDashboardUrl(shellUrlObj: URL): string {
+  const u = readNavUserFromBrowserStorage()
+  return resolveShellReferrerUrl(shellUrlObj.origin, u)
 }
 
 // Helper function to navigate back to shell
@@ -114,36 +133,7 @@ function handleBackToShell(referrerKey: string = 'shell_referrer'): void {
     
     if (SHELL_URL && !SHELL_URL.includes('$(') && !SHELL_URL.includes('${')) {
       const shellUrlObj = new URL(SHELL_URL)
-      let userRole = 'employee'
-      try {
-        const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
-        if (userStr) {
-          try {
-            const user = JSON.parse(userStr)
-            userRole = user.role || 'employee'
-          } catch {
-            userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-          }
-        } else {
-          userRole = localStorage.getItem('userRole') || sessionStorage.getItem('userRole') || 'employee'
-        }
-      } catch (error) {
-        console.error('Error getting user role:', error)
-      }
-      
-      const role = userRole.toLowerCase()
-      let dashboardUrl: string
-      
-      if (role === 'super-admin' || role === 'superadmin') {
-        const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-        dashboardUrl = adminMfeUrl ? `${adminMfeUrl}/super-admin` : `${shellUrlObj.origin}/tenant-admin`
-      } else if (role === 'admin' || role === 'tenant-admin') {
-        dashboardUrl = `${shellUrlObj.origin}/tenant-admin`
-      } else {
-        dashboardUrl = `${shellUrlObj.origin}/dashboard`
-      }
-      
-      window.location.href = dashboardUrl
+      window.location.href = buildShellFallbackDashboardUrl(shellUrlObj)
       return
     }
   } catch (error) {
@@ -182,7 +172,6 @@ interface CategoryBreakdown {
 function ExpenseDashboardContent() {
   const searchParams = useSearchParams()
   const viewParam = searchParams ? searchParams.get('view') : null
-  const [userRole, setUserRole] = useState<string | null>(null)
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [expenses, setExpenses] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -199,19 +188,23 @@ function ExpenseDashboardContent() {
     totalAmount: '₹0'
   });
 
-  // Force employee view if view=employee query parameter is present
-  const isEmployee = viewParam === 'employee' || userRole?.toLowerCase() === 'employee'
+  const isEmployee = useMemo(() => {
+    if (viewParam === 'employee') return true
+    const u = typeof window !== 'undefined' ? readNavUserFromBrowserStorage() : null
+    if (!u) return true
+    if (hasAnyPermission(u, EXPENSE_SELF_HINT_CODES)) return true
+    if (hasWildcard(effectivePermissionSet(u))) return false
+    if (hasAnyPermission(u, EXPENSE_MGR_HINT_CODES)) return false
+    return true
+  }, [viewParam])
 
   useEffect(() => {
-    const role = getUserRole()
     const empId = getCurrentEmployeeId()
-    setUserRole(role)
     setEmployeeId(empId)
-    
     if (isEmployee && empId) {
       fetchEmployeeExpenses(empId)
     }
-  }, [isEmployee, employeeId])
+  }, [isEmployee])
 
   const fetchEmployeeExpenses = async (empId: string) => {
     setLoading(true)

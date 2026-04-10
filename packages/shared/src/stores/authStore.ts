@@ -23,7 +23,14 @@ import {
   setRefreshToken as persistRefreshToken,
   setUserDataJson,
 } from '../lib/auth/tokenManager'
-import { mergePermissionsFromJwtPayload } from '../lib/permissions'
+import {
+  mergePermissionsFromJwtPayload,
+  parseEffectiveCodesFromPermissionPayload,
+  effectivePermissionSet,
+  hasAnyPermission,
+  hasWildcard,
+  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+} from '../lib/permissions'
 
 /** Compare tenant ids case-insensitively (backend / JWT casing may differ). */
 function tenantKeysMatch(a: unknown, b: unknown): boolean {
@@ -50,6 +57,8 @@ export interface User {
   companyName?: string
   /** Enabled module ids for shell navigation / access checks */
   modules?: Array<string | { id?: string }>
+  /** Backend permission revision (JWT or GET /api/permission/user/:id) */
+  permRev?: number
 }
 
 interface AuthState {
@@ -304,21 +313,29 @@ export const useAuthStore = create<AuthState>()(
             const tenantInfo = resolveTenantSafe(state.token)
             
             if (!tenantInfo) {
-              // Try to decode token manually to check if it's a super-admin
-              let isSuperAdmin = false
+              let platformSuperWithoutTenant = false
               try {
                 const parts = state.token.split('.')
                 if (parts.length === 3) {
-                  const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')))
-                  const role = payload.role?.toLowerCase().replace(/[-_]/g, '')
-                  isSuperAdmin = role === 'superadmin' || role === 'platformowner'
+                  const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) as Record<
+                    string,
+                    unknown
+                  >
+                  const codes = parseEffectiveCodesFromPermissionPayload(payload) ?? []
+                  const synth = { permissions: codes }
+                  if (
+                    codes.length > 0 &&
+                    (hasWildcard(effectivePermissionSet(synth)) ||
+                      hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]))
+                  ) {
+                    platformSuperWithoutTenant = true
+                  }
                 }
-              } catch (e) {
-                // Token decode failed, continue with normal error handling
+              } catch {
+                /* ignore */
               }
-              
-              if (isSuperAdmin && state.user.role?.toLowerCase().includes('super')) {
-                // Super-admin without tenantId - expected for platform admins (no console spam)
+
+              if (platformSuperWithoutTenant) {
                 state.isReady = true
               } else {
                 // Token has no tenantId - use persisted user.tenantId as fallback so session still works
@@ -375,6 +392,51 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 )
+
+/**
+ * Hydrate Zustand from tokenManager keys when the initial module bootstrap ran before `user_data` / token existed
+ * (e.g. MFE NavigationContextHandler writes storage asynchronously). Safe to call repeatedly.
+ */
+export function syncAuthFromBrowserStorageIfNeeded(): void {
+  if (typeof window === 'undefined') return
+  try {
+    const { user, token, isAuthenticated } = useAuthStore.getState()
+    if (user && token && isAuthenticated) return
+
+    const storedToken = getAccessToken()
+    const storedRefreshToken = getRefreshToken() || ''
+    const storedUser = readUserDataJson()
+    if (!storedToken || !storedUser) return
+
+    const userFromStorage = JSON.parse(storedUser) as Record<string, unknown>
+    if (!userFromStorage?.id || userFromStorage.id === '1') return
+
+    const tenantInfo = resolveTenantSafe(storedToken)
+    const rawTenant =
+      tenantInfo?.tenantId ||
+      (typeof userFromStorage.tenantId === 'string' ? userFromStorage.tenantId : '')
+    if (!rawTenant || typeof rawTenant !== 'string' || !rawTenant.trim()) return
+
+    const draft: User = {
+      id: String(userFromStorage.id),
+      email: String(userFromStorage.email ?? tenantInfo?.userEmail ?? ''),
+      name: String(userFromStorage.name ?? ''),
+      role: String(userFromStorage.role ?? ''),
+      permissions: Array.isArray(userFromStorage.permissions)
+        ? (userFromStorage.permissions as string[])
+        : [],
+      tenantId: rawTenant.trim(),
+      avatar: userFromStorage.avatar as string | undefined,
+      lastLogin: userFromStorage.lastLogin as string | undefined,
+      employeeId: (userFromStorage.employeeId ?? userFromStorage.employee_id) as string | undefined,
+      storeId: (userFromStorage.storeId ?? userFromStorage.store_id) as string | undefined,
+    }
+
+    useAuthStore.getState().setAuth(draft, storedToken, storedRefreshToken)
+  } catch (e) {
+    console.warn('[authStore] syncAuthFromBrowserStorageIfNeeded:', e)
+  }
+}
 
 // Helper hook for backward compatibility
 export function useAuth() {
