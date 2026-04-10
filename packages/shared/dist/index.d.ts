@@ -17,6 +17,7 @@ export { getModuleUrl, buildModuleUrl, navigateToModule, getModuleReferrer, navi
 export type { ModuleType } from './lib/cross-module-navigation';
 export * from './config/routes';
 export * from './lib/permissions';
+export { resolveShellReferrerUrl, resolveShellReferrerUrlFromBrowserStorage, hydrateUserPermissionsFromBrowserStorage, type BrowserStoredUser, } from './lib/shell-referrer-from-permissions';
 export * from './lib/rbac';
 export { refreshEffectivePermissionsFromBackend, ensureEffectivePermissionsLoaded, } from './lib/permission-sync';
 export { PermissionProvider } from './providers/PermissionProvider';

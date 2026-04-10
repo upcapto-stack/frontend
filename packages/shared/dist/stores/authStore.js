@@ -14,7 +14,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { resolveTenantSafe } from '../lib/tenant-resolver';
 import { clearTokens as clearAllAuthStorage, getAccessToken, getRefreshToken, readUserDataJson, setAccessToken, setRefreshToken as persistRefreshToken, setUserDataJson, } from '../lib/auth/tokenManager';
-import { mergePermissionsFromJwtPayload } from '../lib/permissions';
+import { mergePermissionsFromJwtPayload, parseEffectiveCodesFromPermissionPayload, effectivePermissionSet, hasAnyPermission, hasWildcard, PLATFORM_SUPER_ADMIN_PERMISSION_CODES, } from '../lib/permissions';
 /** Compare tenant ids case-insensitively (backend / JWT casing may differ). */
 function tenantKeysMatch(a, b) {
     return String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
@@ -231,21 +231,24 @@ export const useAuthStore = create()(persist((set, get) => {
             if (state.token && state.user) {
                 const tenantInfo = resolveTenantSafe(state.token);
                 if (!tenantInfo) {
-                    // Try to decode token manually to check if it's a super-admin
-                    let isSuperAdmin = false;
+                    let platformSuperWithoutTenant = false;
                     try {
                         const parts = state.token.split('.');
                         if (parts.length === 3) {
                             const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-                            const role = payload.role?.toLowerCase().replace(/[-_]/g, '');
-                            isSuperAdmin = role === 'superadmin' || role === 'platformowner';
+                            const codes = parseEffectiveCodesFromPermissionPayload(payload) ?? [];
+                            const synth = { permissions: codes };
+                            if (codes.length > 0 &&
+                                (hasWildcard(effectivePermissionSet(synth)) ||
+                                    hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]))) {
+                                platformSuperWithoutTenant = true;
+                            }
                         }
                     }
-                    catch (e) {
-                        // Token decode failed, continue with normal error handling
+                    catch {
+                        /* ignore */
                     }
-                    if (isSuperAdmin && state.user.role?.toLowerCase().includes('super')) {
-                        // Super-admin without tenantId - expected for platform admins (no console spam)
+                    if (platformSuperWithoutTenant) {
                         state.isReady = true;
                     }
                     else {

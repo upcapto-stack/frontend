@@ -1,6 +1,7 @@
 /**
  * HRMS / Shell navigation tier hints.
- * Prefers effective permission codes from backend; falls back to role string for migration.
+ * Tier is permission-driven for user objects (effective permission codes from backend/JWT).
+ * Legacy {@link getNavTierFromRole} remains for callers that map free-text role strings explicitly.
  */
 import { effectivePermissionSet, hasAnyPermission, hasWildcard } from './permissions';
 const TIER_RANK = {
@@ -19,18 +20,34 @@ const NAV_ADMIN_HINT_CODES = [
     'view_admin_dashboard',
     'view_tenant_admin',
 ];
-function tierFromPermissions(user) {
+const NAV_HR_ROUTE_CODES = ['route:/sla/config', 'route:/tasks/founder-console'];
+const NAV_MANAGER_ROUTE_CODES = [
+    'route:/tasks/review-queue',
+    'route:/tasks/approvals',
+    'route:/tasks/analytics',
+    'route:/workforce/workday',
+    'route:/tasks/policy',
+];
+function tierFromPermissionsOnly(user) {
     if (!user)
-        return null;
+        return 'employee';
     const set = effectivePermissionSet(user);
     if (hasWildcard(set))
         return 'admin';
     if (hasAnyPermission(user, [...NAV_ADMIN_HINT_CODES]))
         return 'admin';
-    return null;
+    if (hasAnyPermission(user, [...NAV_HR_ROUTE_CODES]))
+        return 'hr';
+    if (hasAnyPermission(user, [...NAV_MANAGER_ROUTE_CODES]))
+        return 'manager';
+    // JWT often has capability codes but not route:/tenant-admin — use role for header/sidebar tier.
+    const fromRole = getNavTierFromRole(user.role);
+    if (fromRole !== 'employee')
+        return fromRole;
+    return 'employee';
 }
 /**
- * Map free-text role from JWT/backend to a navigation tier (fallback when permissions are silent).
+ * Map free-text role to a navigation tier (legacy helper; prefer permission-driven UI).
  */
 export function getNavTierFromRole(role) {
     const r = (role || '').toLowerCase().trim();
@@ -60,16 +77,14 @@ export function getNavTierFromRole(role) {
     return 'employee';
 }
 /**
- * Navigation tier: permission codes first, then role heuristics (temporary migration).
+ * Navigation tier from a user object (permissions only) or `'employee'` for non-object inputs.
+ * String arguments do not elevate via role mapping — use {@link getNavTierFromRole} if needed.
  */
 export function getNavTier(roleOrUser) {
-    if (roleOrUser != null && typeof roleOrUser === 'object') {
-        const fromPerm = tierFromPermissions(roleOrUser);
-        if (fromPerm)
-            return fromPerm;
-        return getNavTierFromRole(roleOrUser.role ?? null);
+    if (roleOrUser != null && typeof roleOrUser === 'object' && !Array.isArray(roleOrUser)) {
+        return tierFromPermissionsOnly(roleOrUser);
     }
-    return getNavTierFromRole(roleOrUser);
+    return 'employee';
 }
 /** User can see items that require at most their tier (higher tiers see more). */
 export function canSeeNavItem(userTier, itemMinTier) {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, use } from 'react'
 import Link from 'next/link'
 import { Card, CardContent } from '../../../../components/ui/card'
 import { Button } from '../../../../components/ui/button'
@@ -8,14 +8,15 @@ import { Badge } from '../../../../components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../../components/ui/tabs'
 import { Star, ShoppingCart, Heart, Share2, Truck, RotateCcw, Shield, Plus, Minus, Check, ChevronLeft, Key, Info, Plus as PlusIcon, Minus as MinusIcon, ShoppingCart as ShoppingCartIcon, Shield as ShieldIcon, Key as KeyIcon, Star as StarIcon, Heart as HeartIcon, ChevronLeft as ChevronLeftIcon, Info as InfoIcon, Check as CheckIcon, Save, Share } from 'lucide-react'
 
-export default function ProductDetailPage({ params }: { params: { id: string } }) {
+export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id: productId } = use(params)
   const [selectedVariant, setSelectedVariant] = useState('gold')
   const [quantity, setQuantity] = useState(1)
   const [selectedImage, setSelectedImage] = useState(0)
 
   // Mock product data
   const product = {
-    id: params.id,
+    id: productId,
     name: 'Aviator Classic Sunglasses',
     sku: 'SUN-AVI-001',
     price: 2999,

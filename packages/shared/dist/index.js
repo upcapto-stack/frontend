@@ -28,6 +28,7 @@ export { getModuleUrl, buildModuleUrl, navigateToModule, getModuleReferrer, navi
 export * from './config/routes';
 // Export RBAC & backend permission codes
 export * from './lib/permissions';
+export { resolveShellReferrerUrl, resolveShellReferrerUrlFromBrowserStorage, hydrateUserPermissionsFromBrowserStorage, } from './lib/shell-referrer-from-permissions';
 export * from './lib/rbac';
 export { refreshEffectivePermissionsFromBackend, ensureEffectivePermissionsLoaded, } from './lib/permission-sync';
 export { PermissionProvider } from './providers/PermissionProvider';

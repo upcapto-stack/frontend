@@ -3,7 +3,7 @@
  */
 import { apiClient } from './api-client';
 import { setUserDataJson } from './auth/tokenManager';
-import { mergePermissionsFromJwtPayload, parseEffectiveCodesFromPermissionPayload, parsePermRevFromPermissionPayload, } from './permissions';
+import { mergePermissionsFromJwtPayload, parseEffectiveCodesFromJwtToken, parseEffectiveCodesFromPermissionPayload, parsePermRevFromPermissionPayload, } from './permissions';
 import { useAuthStore } from '../stores/authStore';
 export async function refreshEffectivePermissionsFromBackend() {
     const { user, token } = useAuthStore.getState();
@@ -14,11 +14,25 @@ export async function refreshEffectivePermissionsFromBackend() {
         const res = await apiClient.get(`/api/permission/user/${id}`);
         const codes = parseEffectiveCodesFromPermissionPayload(res.data);
         const permRev = parsePermRevFromPermissionPayload(res.data);
-        const existing = Array.isArray(user.permissions) ? user.permissions : [];
-        const mergedCodes = codes.length > 0 ? [...new Set([...existing, ...codes])] : existing;
+        if (codes === null) {
+            const nextPartial = {
+                ...user,
+                ...(permRev != null ? { permRev } : {}),
+            };
+            useAuthStore.setState({ user: nextPartial });
+            if (typeof window !== 'undefined') {
+                try {
+                    setUserDataJson(JSON.stringify(nextPartial));
+                }
+                catch {
+                    /* ignore */
+                }
+            }
+            return true;
+        }
         const next = {
             ...user,
-            permissions: mergedCodes,
+            permissions: codes,
             ...(permRev != null ? { permRev } : {}),
         };
         useAuthStore.setState({ user: next });
@@ -59,8 +73,14 @@ export async function ensureEffectivePermissionsLoaded() {
     const u = useAuthStore.getState().user;
     if (!u)
         return false;
-    const hasList = Array.isArray(u.permissions) && u.permissions.length > 0;
-    if (hasList)
+    const jwtExplicitList = parseEffectiveCodesFromJwtToken(token);
+    // Only skip GET /api/permission/user when JWT already has a non-empty effective list.
+    // If JWT has `permissions: []` or no list key, load from backend (source of truth).
+    if (jwtExplicitList !== null && jwtExplicitList.length > 0) {
         return true;
+    }
+    if (Array.isArray(u.permissions) && u.permissions.length > 0) {
+        return true;
+    }
     return refreshEffectivePermissionsFromBackend();
 }

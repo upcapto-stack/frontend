@@ -10,7 +10,7 @@ function AccessDeniedContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   /** Set by middleware when redirecting (role-appropriate home; admins → /tenant-admin). */
-  const dashboardPath = searchParams.get('home')?.trim() || '/dashboard'
+  const dashboardPath = searchParams?.get('home')?.trim() || '/dashboard'
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-slate-50 to-zinc-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-4">

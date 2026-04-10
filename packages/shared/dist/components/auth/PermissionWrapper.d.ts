@@ -1,22 +1,13 @@
 /**
- * Renders children when effective permissions (user.permissions / JWT) allow the gate.
+ * Renders children when effective permissions match `codes` (backend-driven).
  */
 import React from 'react';
-import { PermissionResource, PermissionAction } from '../../lib/rbac';
-type BasePermissionWrapperProps = {
+type PermissionWrapperProps = {
     children: React.ReactNode;
+    /** Required: one or more permission codes from the backend. */
+    codes: string[];
     fallback?: React.ReactNode;
     showError?: boolean;
 };
-/** Prefer `codes` from the backend; legacy `resource` + `action` remains for migration. */
-export type PermissionWrapperProps = (BasePermissionWrapperProps & {
-    codes: string[];
-    resource?: never;
-    action?: never;
-}) | (BasePermissionWrapperProps & {
-    resource: PermissionResource;
-    action: PermissionAction;
-    codes?: string[];
-});
 export declare function PermissionWrapper(props: PermissionWrapperProps): import("react/jsx-runtime").JSX.Element;
-export {};
+export type { PermissionWrapperProps };

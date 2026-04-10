@@ -1,12 +1,20 @@
 /**
  * Backend-driven effective permissions only. No role→permission matrix.
- * Codes come from JWT claims and/or GET /api/permission/user/:id (merged into user.permissions).
+ * Codes come from JWT claims and/or GET /api/permission/user/:id (authoritative replace, not role matrix).
  */
-/** Collect permission code strings from API / JWT shapes (not effective computation — passthrough). */
-export declare function parseEffectiveCodesFromPermissionPayload(raw: unknown): string[];
+/**
+ * Passthrough of backend/JWT effective codes. Returns `null` when no known list property exists.
+ * Empty array is valid (explicit “no permissions”).
+ */
+export declare function parseEffectiveCodesFromPermissionPayload(raw: unknown): string[] | null;
 /** Parse permRev / permissionsRevision from GET /api/permission/user/:id (or JWT-shaped body). */
 export declare function parsePermRevFromPermissionPayload(raw: unknown): number | undefined;
-/** Merge permission codes from JWT into user.permissions (union). */
+/** Convenience: JWT string → same rules as API payload. */
+export declare function parseEffectiveCodesFromJwtToken(accessToken: string | null | undefined): string[] | null;
+/**
+ * Apply JWT permission claims when present: **replaces** `user.permissions` with the JWT list
+ * (including `[]`). If the JWT has no explicit list property, leaves `permissions` unchanged.
+ */
 export declare function mergePermissionsFromJwtPayload<T extends {
     permissions?: string[];
 }>(user: T, accessToken: string | null | undefined): T;
@@ -45,26 +53,35 @@ export declare function userCanAccessRouteByPermissions(user: {
     permissions?: string[] | null;
 } | null | undefined, path: string): boolean;
 /**
- * Route gate: `*` / `route:*` from backend; if JWT includes any `route:` code, only those match paths;
- * otherwise fall back to role-based route lists (navigation until backend emits route: codes).
+ * Route gate: wildcard or `route:*` / `route:/path` codes from the backend only (no role map).
+ * @deprecated Third parameter ignored; kept for call-site compatibility.
  */
 export declare function canAccessRouteWithUserPermissions(user: {
     role?: string | null;
     permissions?: unknown;
-} | null | undefined, path: string, canAccessRouteByRole: (role: string | null | undefined, path: string) => boolean): boolean;
+} | null | undefined, path: string, _canAccessRouteByRole?: (role: string | null | undefined, path: string) => boolean): boolean;
 /** Permission hints for tenant-admin / admin dashboard (backend may emit any of these). */
 export declare const TENANT_ADMIN_AREA_PERMISSION_CODES: readonly ["route:/tenant-admin", "route:/admin", "view_admin_dashboard", "view_tenant_admin", "manage_permission_matrix", "admin_settings"];
+/** Platform / cross-tenant super-admin MFE (backend must grant one of these). */
+export declare const PLATFORM_SUPER_ADMIN_PERMISSION_CODES: readonly ["platform:super_admin", "super_admin", "admin:platform", "route:/admin/super-admin", "route:/super-admin"];
 /**
- * Tenant-admin shell area: effective permissions first, then role (temporary migration fallback).
+ * Tenant-admin shell area — matches {@link resolvePostLoginShellPath}: permissions first, then admin role fallback.
  */
 export declare function canAccessTenantAdminArea(user: {
     role?: string | null;
     permissions?: string[] | null;
 } | null | undefined): boolean;
-/**
- * Default shell path after login (excludes external super-admin MFE — handle that in login UI).
- */
+/** Default shell path after login. Super-admin full MFE URL is chosen in LoginForm when needed. */
 export declare function resolvePostLoginShellPath(user: {
     role?: string | null;
     permissions?: string[] | null;
 } | null | undefined): string;
+/** Shell store dashboard — backend may emit route or capability hints. */
+export declare const STORE_DASHBOARD_ROUTE_PERMISSION_CODES: readonly ["route:/store-dashboard", "view_store_dashboard", "manage_store", "store_manager", "store_staff"];
+/**
+ * Store dashboard page: store-facing roles **or** admins with wildcard / tenant / platform access.
+ */
+export declare function canAccessStoreDashboard(user: {
+    role?: string | null;
+    permissions?: string[] | null;
+} | null | undefined): boolean;
