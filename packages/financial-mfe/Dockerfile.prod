@@ -71,6 +71,10 @@ ARG NEXT_PUBLIC_SHELL_URL
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# Passed from CodeBuild (`docker build --build-arg`); only present during image build, not at ECS runtime.
+ARG CODEBUILD_BUILD_ID=""
+ENV CODEBUILD_BUILD_ID=${CODEBUILD_BUILD_ID}
+
 # Set build-time environment variables (required for Next.js build)
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
 ENV NEXT_PUBLIC_CRM_URL=${NEXT_PUBLIC_CRM_URL}

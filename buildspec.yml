@@ -48,6 +48,8 @@ phases:
         DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_FINANCIAL_MFE_URL=$NEXT_PUBLIC_FINANCIAL_MFE_URL"
         DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_SALES_MFE_URL=$NEXT_PUBLIC_SALES_MFE_URL"
         DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg NEXT_PUBLIC_ADMIN_MFE_URL=$NEXT_PUBLIC_ADMIN_MFE_URL"
+        # Financial MFE: middleware skips auth during `next build` when this is set (see packages/financial-mfe/Dockerfile.prod).
+        DOCKER_BUILD_ARGS="$DOCKER_BUILD_ARGS --build-arg CODEBUILD_BUILD_ID=${CODEBUILD_BUILD_ID:-}"
       - echo "Building shell..."
       - docker build -f packages/shell/Dockerfile.prod $DOCKER_BUILD_ARGS -t $ECR_URI_SHELL:$IMAGE_TAG .
       - docker push $ECR_URI_SHELL:$IMAGE_TAG

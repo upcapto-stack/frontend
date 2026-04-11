@@ -1,6 +1,37 @@
-import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+
+/** Edge bundlers often inline `process.env.NEXT_PHASE` as undefined — use runtime lookup. */
+function getNextPhase(): string | undefined {
+  try {
+    const env = process?.env as Record<string, string | undefined> | undefined
+    if (!env) return undefined
+    const k = ['NEXT', 'PHASE'].join('_')
+    return env[k]
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * CodeBuild exports CODEBUILD_BUILD_ID; buildspec passes it into `docker build`.
+ * Use a computed env key so the Edge bundle does not inline a literal from compile-time env.
+ */
+function hasCodeBuildJobId(): boolean {
+  try {
+    const env = process?.env as Record<string, string | undefined> | undefined
+    if (!env) return false
+    const key = ['CODEBUILD', 'BUILD_ID'].join('_')
+    const id = env[key]
+    return typeof id === 'string' && id.length > 0
+  } catch {
+    return false
+  }
+}
+
+function shouldSkipAuthDuringNextBuild(): boolean {
+  return getNextPhase() === 'phase-production-build' || hasCodeBuildJobId()
+}
 
 /**
  * PRODUCTION-SAFE Middleware for Financial MFE
@@ -74,9 +105,9 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
  */
 export async function middleware(request: NextRequest) {
   // During `next build`, prerender invokes middleware without a session. Auth redirects
-  // point at the shell URL; resolving/following those can stall for minutes in CI (Docker)
-  // and trip the default static-generation timeout. Skip auth entirely for this phase.
-  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) {
+  // point at the shell URL; resolving/following those can stall for minutes in CI (Docker).
+  // Use dynamic env reads (Edge strips direct `process.env.NEXT_PHASE`) + CodeBuild id from Docker build-arg.
+  if (shouldSkipAuthDuringNextBuild()) {
     return NextResponse.next()
   }
 
