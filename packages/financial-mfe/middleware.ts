@@ -1,3 +1,4 @@
+import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -72,6 +73,13 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
  * Validates authentication token and redirects to Shell login if invalid
  */
 export async function middleware(request: NextRequest) {
+  // During `next build`, prerender invokes middleware without a session. Auth redirects
+  // point at the shell URL; resolving/following those can stall for minutes in CI (Docker)
+  // and trip the default static-generation timeout. Skip auth entirely for this phase.
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) {
+    return NextResponse.next()
+  }
+
   const { pathname } = request.nextUrl
   
   // CRITICAL: Early return for static files and assets

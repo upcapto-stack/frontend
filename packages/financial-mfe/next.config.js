@@ -27,6 +27,8 @@ const nextConfig = {
   output: 'standalone',
   basePath,
   assetPrefix: basePath,
+  // Default 60s per static page can fail when CI is memory-bound; large MFEs also spike here.
+  staticPageGenerationTimeout: 300,
   eslint: {
     ignoreDuringBuilds: true,
   },
