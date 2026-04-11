@@ -302,6 +302,16 @@ function mapAnalyticsParams(params?: Record<string, string>): Record<string, str
   return mapped
 }
 
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+}
+
+function analyticsQueryString(params?: Record<string, string>): string {
+  const mapped = mapAnalyticsParams(params)
+  if (!mapped || Object.keys(mapped).length === 0) return ''
+  return `?${new URLSearchParams(mapped).toString()}`
+}
+
 function appendDefinedParams(
   params: URLSearchParams,
   values?: Record<string, string | number | boolean | null | undefined>
@@ -332,6 +342,112 @@ function normalizeTaskSummary(body: unknown): {
     pending: num(s.pending ?? s.open),
     slaBreached: num(s.slaBreached ?? s.sla_breached ?? s.breached),
   }
+}
+
+/** Matches `POST /jts/tasks/bulk` — max 50 IDs per request. */
+export type JtsBulkTaskAction =
+  | 'complete'
+  | 'force_complete'
+  | 'accept'
+  | 'reject'
+  | 'start'
+  | 'cancel'
+
+export type JtsBulkTasksResult = {
+  succeeded: { taskId: string; task?: Task }[]
+  failed: { taskId: string; code: string }[]
+}
+
+function normalizeBulkTasksResponse(raw: unknown): JtsBulkTasksResult {
+  const payload = unwrapJtsData<{ succeeded?: unknown[]; failed?: unknown[] }>(raw)
+  const succeededIn = Array.isArray(payload?.succeeded)
+    ? payload.succeeded
+    : isRecord(raw) && Array.isArray((raw as Record<string, unknown>).succeeded)
+      ? ((raw as Record<string, unknown>).succeeded as unknown[])
+      : []
+  const failedIn = Array.isArray(payload?.failed)
+    ? payload.failed
+    : isRecord(raw) && Array.isArray((raw as Record<string, unknown>).failed)
+      ? ((raw as Record<string, unknown>).failed as unknown[])
+      : []
+
+  const succeeded: JtsBulkTasksResult['succeeded'] = []
+  for (const item of succeededIn) {
+    if (!isRecord(item)) continue
+    const taskId = String(item.taskId ?? item.id ?? '').trim()
+    if (!taskId) continue
+    let task: Task | undefined
+    if (item.task != null) {
+      try {
+        task = normalizeTask(item.task)
+      } catch {
+        task = undefined
+      }
+    }
+    succeeded.push({ taskId, task })
+  }
+
+  const failed: JtsBulkTasksResult['failed'] = []
+  for (const item of failedIn) {
+    if (!isRecord(item)) continue
+    const taskId = String(item.taskId ?? item.id ?? '').trim()
+    const code = String(item.code ?? item.message ?? item.error ?? 'UNKNOWN').trim() || 'UNKNOWN'
+    if (taskId) failed.push({ taskId, code })
+  }
+
+  return { succeeded, failed }
+}
+
+async function createJtsExtensionRequest(
+  taskId: string,
+  body: {
+    newDueAt?: string
+    dueAt?: string
+    due_at?: string
+    extensionMinutes?: number
+    extendMinutes?: number
+    reason?: string
+    notes?: string
+    approverEmployeeId?: string | null
+    approver_employee_id?: string | null
+  }
+): Promise<TaskApproval> {
+  const due =
+    body.newDueAt?.trim() ||
+    body.dueAt?.trim() ||
+    body.due_at?.trim() ||
+    undefined
+  const extMin =
+    body.extensionMinutes != null && Number.isFinite(body.extensionMinutes)
+      ? body.extensionMinutes
+      : body.extendMinutes != null && Number.isFinite(body.extendMinutes)
+        ? body.extendMinutes
+        : undefined
+  if (!due && extMin == null) {
+    throw new Error('Extension request requires newDueAt (or dueAt/due_at) or extensionMinutes.')
+  }
+  const payload: Record<string, unknown> = {}
+  if (due) {
+    payload.newDueAt = due
+    payload.dueAt = due
+    payload.due_at = due
+  }
+  if (extMin != null) {
+    payload.extensionMinutes = extMin
+    payload.extendMinutes = extMin
+  }
+  if (body.reason?.trim()) payload.reason = body.reason.trim()
+  if (body.notes?.trim()) payload.notes = body.notes.trim()
+  const appr = body.approverEmployeeId?.trim() || body.approver_employee_id?.trim()
+  if (appr) {
+    payload.approverEmployeeId = appr
+    payload.approver_employee_id = appr
+  }
+  const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/extension-requests`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return normalizeApproval(raw)
 }
 
 export type SLAAlertsQuery = {
@@ -708,8 +824,17 @@ export const jtsClient = {
     return normalizeTask(raw)
   },
 
-  async forceCompleteTask(): Promise<Task> {
-    throw new Error('Force complete is not available in backend v1. Use completeTask instead.')
+  /**
+   * Manager / privileged override — skips checklist & timer gates; does not queue `PENDING_REVIEW` when `requires_review`.
+   * Non-privileged callers get `JTS_FORCE_COMPLETE_FORBIDDEN` (403).
+   */
+  async forceCompleteTask(id: string, body?: { notes?: string }): Promise<Task> {
+    const notes = body?.notes?.trim()
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(id)}/force-complete`, {
+      method: 'POST',
+      body: JSON.stringify(notes ? { notes } : {}),
+    })
+    return normalizeTask(raw)
   },
 
   async getTaskTimeline(id: string): Promise<JtsTimelineEvent[]> {
@@ -717,10 +842,22 @@ export const jtsClient = {
     return normalizeTimelineArray(raw)
   },
 
-  async requestTaskExtension(
+  /**
+   * Recommended: `POST /jts/tasks/:id/extension-requests` — at least one of new due / extension minutes.
+   * Omit `approverEmployeeId` when the task already has a default approver on the backend.
+   */
+  async createExtensionRequest(
+    taskId: string,
+    body: Parameters<typeof createJtsExtensionRequest>[1]
+  ): Promise<TaskApproval> {
+    return createJtsExtensionRequest(taskId, body)
+  },
+
+  /** Legacy collaboration route — `POST /jts/tasks/:id/approvals` with `EXTENSION_APPROVAL`. */
+  async createExtensionApproval(
     id: string,
     body: { requestedDueAt: string; reason: string; approverEmployeeId?: string | null }
-  ): Promise<void> {
+  ): Promise<TaskApproval> {
     const reqBody: Record<string, unknown> = {
       approvalType: 'EXTENSION_APPROVAL',
       approval_type: 'EXTENSION_APPROVAL',
@@ -734,9 +871,21 @@ export const jtsClient = {
       reqBody.approverEmployeeId = eid
       reqBody.approver_employee_id = eid
     }
-    await fetchJson(`/jts/tasks/${encodeURIComponent(id)}/approvals`, {
+    const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(id)}/approvals`, {
       method: 'POST',
       body: JSON.stringify(reqBody),
+    })
+    return normalizeApproval(raw)
+  },
+
+  async requestTaskExtension(
+    id: string,
+    body: { requestedDueAt: string; reason: string; approverEmployeeId?: string | null }
+  ): Promise<TaskApproval> {
+    return createJtsExtensionRequest(id, {
+      newDueAt: body.requestedDueAt,
+      reason: body.reason,
+      approverEmployeeId: body.approverEmployeeId,
     })
   },
 
@@ -777,13 +926,22 @@ export const jtsClient = {
   },
 
   async bulkTasks(body: {
-    action: string
+    action: JtsBulkTaskAction | string
     taskIds: string[]
     payload?: Record<string, unknown>
-  }): Promise<{ updated?: number; tasks?: Task[] }> {
-    throw new Error(
-      `Bulk actions are out of scope in backend v1 (requested action: ${body.action || 'unknown'}).`
-    )
+  }): Promise<JtsBulkTasksResult> {
+    const ids = body.taskIds.map((x) => String(x).trim()).filter(Boolean)
+    if (ids.length === 0) throw new Error('Bulk actions require at least one task ID.')
+    if (ids.length > 50) throw new Error('Bulk actions are limited to 50 task IDs per request.')
+    const raw = await fetchJson('/jts/tasks/bulk', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: body.action,
+        taskIds: ids,
+        ...(body.payload && Object.keys(body.payload).length > 0 ? { payload: body.payload } : {}),
+      }),
+    })
+    return normalizeBulkTasksResponse(raw)
   },
 
   /** GET current timer document for a task (if backend exposes). */
@@ -955,20 +1113,20 @@ export const jtsClient = {
     return normalizeTask(raw)
   },
 
-  async getAnalyticsOverview(): Promise<unknown | null> {
-    return fetchJsonOptional('/jts/analytics/overview')
+  async getAnalyticsOverview(params?: Record<string, string>): Promise<unknown | null> {
+    return fetchJsonOptional(`/jts/analytics/overview${analyticsQueryString(params)}`)
   },
 
-  async getAnalyticsByEmployee(): Promise<unknown | null> {
-    return fetchJsonOptional('/jts/analytics/by-employee')
+  async getAnalyticsByEmployee(params?: Record<string, string>): Promise<unknown | null> {
+    return fetchJsonOptional(`/jts/analytics/by-employee${analyticsQueryString(params)}`)
   },
 
-  async getAnalyticsByTeam(): Promise<unknown | null> {
-    return fetchJsonOptional('/jts/analytics/by-team')
+  async getAnalyticsByTeam(params?: Record<string, string>): Promise<unknown | null> {
+    return fetchJsonOptional(`/jts/analytics/by-team${analyticsQueryString(params)}`)
   },
 
-  async getAnalyticsByTaskType(): Promise<unknown | null> {
-    return fetchJsonOptional('/jts/analytics/by-task-type')
+  async getAnalyticsByTaskType(params?: Record<string, string>): Promise<unknown | null> {
+    return fetchJsonOptional(`/jts/analytics/by-task-type${analyticsQueryString(params)}`)
   },
 
   // -------- Catalog/Admin domain --------

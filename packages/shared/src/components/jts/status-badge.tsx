@@ -14,6 +14,7 @@ export type TaskStatus =
   | 'BLOCKED'
   | 'PENDING_REVIEW'
   | 'COMPLETED'
+  | 'REOPENED'
   | 'REJECTED'
   | 'CANCELLED'
   | 'ARCHIVED'
@@ -57,6 +58,7 @@ function getStatusColors(status: TaskStatus): { bg: string; text: string; darkBg
     BLOCKED: { darkBg: 'dark:bg-rose-900/50', darkText: 'dark:text-rose-200' },
     PENDING_REVIEW: { darkBg: 'dark:bg-sky-900/50', darkText: 'dark:text-sky-200' },
     COMPLETED: { darkBg: 'dark:bg-emerald-900/50', darkText: 'dark:text-emerald-200' },
+    REOPENED: { darkBg: 'dark:bg-orange-900/50', darkText: 'dark:text-orange-200' },
     REJECTED: { darkBg: 'dark:bg-red-900/50', darkText: 'dark:text-red-200' },
     CANCELLED: { darkBg: 'dark:bg-gray-800', darkText: 'dark:text-gray-200' },
     ARCHIVED: { darkBg: 'dark:bg-slate-800', darkText: 'dark:text-slate-200' },

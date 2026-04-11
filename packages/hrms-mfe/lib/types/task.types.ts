@@ -12,6 +12,7 @@ export type TaskStatus =
   | 'BLOCKED'
   | 'PENDING_REVIEW'
   | 'COMPLETED'
+  | 'REOPENED'
   | 'REJECTED'
   | 'CANCELLED'
   | 'ARCHIVED'
@@ -62,6 +63,8 @@ export interface Task {
   // Approval (for self-tasks)
   requiresApproval: boolean
   approval?: TaskApproval
+  /** Default approver for extension / closure when backend sets it on the task */
+  approverEmployeeId?: string
   /** Policy flags (backend-driven) */
   requiresReview?: boolean
   requiresEvidence?: boolean

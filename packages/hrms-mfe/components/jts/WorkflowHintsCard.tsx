@@ -16,7 +16,6 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task } from '@/lib/types/task.types'
-import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import {
   getAllowedNextStatuses,
   canTransition,
@@ -39,9 +38,10 @@ export function WorkflowHintsCard({
   const jtsRole = actorJtsRole
   const from = toJtsTaskStatus(task.status)
   const next = getAllowedNextStatuses(from, { actorRole: jtsRole })
+  const reopenFrom = toJtsTaskStatus(task.status)
   const canReopen =
-    task.status === 'COMPLETED' &&
-    canTransition('COMPLETED', 'IN_PROGRESS', { actorRole: jtsRole }) &&
+    (task.status === 'COMPLETED' || task.status === 'REOPENED') &&
+    canTransition(reopenFrom, 'IN_PROGRESS', { actorRole: jtsRole }) &&
     isActionAllowed(jtsRole, 'REOPEN')
   const canCancel =
     canTransition(from, 'CANCELLED', { actorRole: jtsRole }) && isActionAllowed(jtsRole, 'CANCEL')
@@ -83,7 +83,7 @@ export function WorkflowHintsCard({
           <div className="flex flex-col gap-2">
             {canReopen && (
               <Button size="sm" variant="secondary" className="w-full justify-start" onClick={() => setReopenOpen(true)}>
-                Reopen task
+                {task.status === 'REOPENED' ? 'Resume to in progress' : 'Reopen task'}
               </Button>
             )}
             {canCancel && (
@@ -112,10 +112,12 @@ export function WorkflowHintsCard({
           try {
             const t = await jtsClient.reopenTask(task.id, reason.trim() ? { reason: reason.trim() } : undefined)
             onTaskUpdated(t)
-            jtsToast.success('Task reopened.')
+            jtsToast.success(
+              t.status === 'IN_PROGRESS' ? 'Task is now in progress.' : 'Task reopened.'
+            )
             setReopenOpen(false)
           } catch {
-            jtsToast.error('Reopen failed — backend may not implement POST /reopen yet.')
+            jtsToast.error('Reopen failed.')
           }
         }}
       />
@@ -178,7 +180,7 @@ export function WorkflowHintsCard({
                   await jtsClient.requestTaskExtension(task.id, {
                     requestedDueAt: due.toISOString(),
                     reason: extendReason.trim() || 'Extension requested',
-                    approverEmployeeId: getCurrentEmployeeId(),
+                    approverEmployeeId: task.approverEmployeeId?.trim() || undefined,
                   })
                   try {
                     const fresh = await jtsClient.getTask(task.id)
@@ -189,7 +191,7 @@ export function WorkflowHintsCard({
                   jtsToast.success('Extension request submitted.')
                   setExtendOpen(false)
                 } catch {
-                  jtsToast.error('Extension request failed — backend may not accept EXTENSION_APPROVAL payload yet.')
+                  jtsToast.error('Extension request failed.')
                 } finally {
                   setExtendLoading(false)
                 }

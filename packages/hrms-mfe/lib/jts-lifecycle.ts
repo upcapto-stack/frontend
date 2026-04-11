@@ -97,6 +97,42 @@ export function canUseElevatedLifecycleActions(role: JtsRbacRole): boolean {
   return ELEVATED_ROLES.includes(role)
 }
 
+/** Matches jts-service privileged force-complete roles (JWT / catalog strings). */
+const FORCE_COMPLETE_APP_ROLE_MARKERS = [
+  'MANAGER',
+  'STORE_MANAGER',
+  'CLUSTER_MANAGER',
+  'COUNTRY_OPS',
+  'TENANT_ADMIN',
+  'HOD',
+  'SUPERADMIN',
+  'ADMIN',
+] as const
+
+/**
+ * Who may call `POST /tasks/:id/force-complete` / bulk `force_complete`.
+ * Uses matrix role first, then raw app role (e.g. STORE_MANAGER) when JWT carries it.
+ */
+export function canUseForceCompleteAction(jtsRole: JtsRbacRole, appRole?: string | null): boolean {
+  if (canUseElevatedLifecycleActions(jtsRole)) return true
+  const r = (appRole || '').toUpperCase().replace(/\s+/g, '_')
+  if (!r) return false
+  return FORCE_COMPLETE_APP_ROLE_MARKERS.some((m) => r === m || r.includes(m))
+}
+
+/** Task statuses where force-complete is meaningful (non-terminal work states). */
+export function taskEligibleForForceComplete(status: string): boolean {
+  return [
+    'ASSIGNED',
+    'ACCEPTED',
+    'IN_PROGRESS',
+    'ON_HOLD',
+    'BLOCKED',
+    'PENDING_REVIEW',
+    'PENDING_APPROVAL',
+  ].includes(String(status || '').toUpperCase())
+}
+
 /** Best-effort guard before board column move (shared matrix; backend remains authoritative). */
 export function validateBoardMove(
   currentStatus: string,

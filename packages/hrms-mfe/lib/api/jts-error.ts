@@ -58,6 +58,11 @@ export function parseJtsApiErrorBody(raw: unknown): ParsedJtsApiError | null {
 export function formatJtsApiErrorMessage(status: number, raw: unknown, isProd: boolean): string {
   const parsed = parseJtsApiErrorBody(raw)
   const codeUpper = (parsed?.code || '').toUpperCase()
+  if (codeUpper === 'JTS_FORCE_COMPLETE_FORBIDDEN') {
+    return isProd
+      ? 'You do not have permission to force-complete tasks. This action is limited to managers and administrators.'
+      : `${parsed?.message || 'JTS_FORCE_COMPLETE_FORBIDDEN'} — Only privileged roles may force-complete.`
+  }
   if (
     codeUpper === 'JTS_ACTOR_EMPLOYEE_NOT_RESOLVED' ||
     /ACTOR_EMPLOYEE_NOT_RESOLVED/i.test(parsed?.message || '')

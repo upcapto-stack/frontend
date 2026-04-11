@@ -4,7 +4,13 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task } from '@/lib/types/task.types'
-import { canUseAction, canUseElevatedLifecycleActions, isExecutionBlocked } from '@/lib/jts-lifecycle'
+import {
+  canUseAction,
+  canUseElevatedLifecycleActions,
+  canUseForceCompleteAction,
+  isExecutionBlocked,
+  taskEligibleForForceComplete,
+} from '@/lib/jts-lifecycle'
 import type { JtsRbacRole } from '@etelios/shared/lib/jts'
 import { jtsToast } from '@/lib/jts-notify'
 import { PromptActionModal } from '@/components/jts/PromptActionModal'
@@ -18,6 +24,8 @@ export type TaskLifecycleActionsProps = {
   showElevatedActions?: boolean
   /** Accept / reject / start work apply to the assignee only. */
   viewerPerspective: TaskViewerPerspective
+  /** Raw JWT / profile role (e.g. STORE_MANAGER) for force-complete eligibility. */
+  appRole?: string | null
   className?: string
 }
 
@@ -27,6 +35,7 @@ export function TaskLifecycleActions({
   onTaskUpdated,
   showElevatedActions = false,
   viewerPerspective,
+  appRole = null,
   className = '',
 }: TaskLifecycleActionsProps) {
   const jtsRole = actorJtsRole
@@ -35,10 +44,13 @@ export function TaskLifecycleActions({
   const [rejectOpen, setRejectOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
+  const [forceCompleteOpen, setForceCompleteOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const canRejectAssign = canUseAction(task, jtsRole, 'REJECT_ASSIGNMENT', 'REJECTED')
   const elevated = showElevatedActions && canUseElevatedLifecycleActions(jtsRole)
+  const showForceComplete =
+    canUseForceCompleteAction(jtsRole, appRole) && taskEligibleForForceComplete(task.status)
 
   const run = async (fn: () => Promise<Task>): Promise<boolean> => {
     setBusy(true)
@@ -98,9 +110,9 @@ export function TaskLifecycleActions({
         </Button>
       )}
 
-      {elevated && task.status === 'COMPLETED' && (
+      {elevated && ['COMPLETED', 'REOPENED'].includes(task.status) && (
         <Button size="sm" variant="outline" disabled={busy} onClick={() => setReopenOpen(true)}>
-          Reopen
+          {task.status === 'REOPENED' ? 'Resume to in progress' : 'Reopen'}
         </Button>
       )}
 
@@ -116,6 +128,19 @@ export function TaskLifecycleActions({
             Cancel task
           </Button>
         )}
+
+      {showForceComplete && (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          className="border-amber-300/80 text-amber-950 dark:text-amber-100"
+          title="Override checklist / review gates (manager or admin only)"
+          onClick={() => setForceCompleteOpen(true)}
+        >
+          Force close
+        </Button>
+      )}
 
       <PromptActionModal
         open={rejectOpen}
@@ -166,6 +191,27 @@ export function TaskLifecycleActions({
             )
           )
             setReopenOpen(false)
+        }}
+      />
+
+      <PromptActionModal
+        open={forceCompleteOpen}
+        onOpenChange={setForceCompleteOpen}
+        title="Force close task"
+        description="Completes the task even if checklist, timer, or review would normally block it. Optional note for audit."
+        placeholder="Note (optional)"
+        confirmLabel="Force close"
+        variant="destructive"
+        required={false}
+        multiline
+        loading={busy}
+        onConfirm={async (note) => {
+          if (
+            await run(() =>
+              jtsClient.forceCompleteTask(task.id, note.trim() ? { notes: note.trim() } : undefined)
+            )
+          )
+            setForceCompleteOpen(false)
         }}
       />
     </div>

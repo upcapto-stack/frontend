@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { jtsClient } from '@/lib/api/jts-client'
 import { jtsToast } from '@/lib/jts-notify'
 import { ConfirmActionModal } from '@/components/jts/ConfirmActionModal'
+import { PromptActionModal } from '@/components/jts/PromptActionModal'
 import {
   type BoardColumnKey,
   BOARD_COLUMN_KEYS,
@@ -22,7 +23,11 @@ import {
   groupTasksForBoard,
   flattenBoardTasks,
 } from '@/lib/jts-board-utils'
-import { validateBoardMove } from '@/lib/jts-lifecycle'
+import {
+  validateBoardMove,
+  canUseForceCompleteAction,
+  taskEligibleForForceComplete,
+} from '@/lib/jts-lifecycle'
 import { mapAppRoleToJtsRole, navTierToJtsRbacRole } from '@/lib/jts-role-map'
 import { safeFetch } from '@/lib/api-utils'
 import type { CreateTaskDto, Task, TaskStatus } from '@/lib/types/task.types'
@@ -115,6 +120,12 @@ function TaskBoardContent() {
   const [isMoving, setIsMoving] = useState(false)
   const [editTaskData, setEditTaskData] = useState<any>(null)
   const [moveTaskStatus, setMoveTaskStatus] = useState<string>('')
+  const [boardSelectMode, setBoardSelectMode] = useState(false)
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([])
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [bulkForceConfirmOpen, setBulkForceConfirmOpen] = useState(false)
+  const [singleForceTask, setSingleForceTask] = useState<Task | null>(null)
+  const [singleForceBusy, setSingleForceBusy] = useState(false)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [departments, setDepartments] = useState<string[]>([])
   const [loadingEmployees, setLoadingEmployees] = useState(false)
@@ -514,6 +525,69 @@ function TaskBoardContent() {
     }
   }
 
+  const toggleTaskSelected = useCallback((id: string) => {
+    setSelectedTaskIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return [...next]
+    })
+  }, [])
+
+  const runBulkComplete = async () => {
+    const ids = [...new Set(selectedTaskIds.map((x) => String(x).trim()).filter(Boolean))]
+    if (ids.length === 0) return
+    setBulkBusy(true)
+    try {
+      let ok = 0
+      let bad = 0
+      const errSamples: string[] = []
+      for (let i = 0; i < ids.length; i += 50) {
+        const slice = ids.slice(i, i + 50)
+        const res = await jtsClient.bulkTasks({ action: 'complete', taskIds: slice })
+        ok += res.succeeded.length
+        bad += res.failed.length
+        for (const f of res.failed) {
+          if (errSamples.length < 4) errSamples.push(f.code)
+        }
+      }
+      const hint = errSamples.length ? ` (${errSamples.join('; ')})` : ''
+      jtsToast.success(`Bulk complete: ${ok} succeeded${bad ? `, ${bad} failed${hint}` : '.'}`)
+      setSelectedTaskIds([])
+      setBoardSelectMode(false)
+      await loadBoardTasks()
+    } catch (e) {
+      jtsToast.error(e instanceof Error ? e.message : 'Bulk complete failed')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const runBulkForceComplete = async () => {
+    const ids = [...new Set(selectedTaskIds.map((x) => String(x).trim()).filter(Boolean))]
+    if (ids.length === 0) return
+    setBulkBusy(true)
+    setBulkForceConfirmOpen(false)
+    try {
+      let ok = 0
+      let bad = 0
+      for (let i = 0; i < ids.length; i += 50) {
+        const slice = ids.slice(i, i + 50)
+        const res = await jtsClient.bulkTasks({ action: 'force_complete', taskIds: slice })
+        ok += res.succeeded.length
+        bad += res.failed.length
+      }
+      jtsToast.success(`Bulk force complete: ${ok} succeeded${bad ? `, ${bad} failed` : '.'}`)
+      setSelectedTaskIds([])
+      setBoardSelectMode(false)
+      await loadBoardTasks()
+    } catch (e) {
+      jtsToast.error(e instanceof Error ? e.message : 'Bulk force complete failed')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case 'CRITICAL':
@@ -542,11 +616,16 @@ function TaskBoardContent() {
 
   const TaskCard = ({ task }: { task: any }) => {
     const handleTaskClick = () => {
+      if (boardSelectMode && isManagerLike) return
       window.location.href = `/tasks/${task.id}`
     }
     const assigneeName = task.assignedToEmployee?.name || task.assignee || '—'
     const assigneeDept = toDeptValue(task.assignedToEmployee?.department) || employeeDeptMap.get(String(task.assignedToEmployeeId || ''))
     const dueDate = task.dueAt || task.dueDate
+    const showForceInMenu =
+      isManagerLike &&
+      taskEligibleForForceComplete(String(task.status || '')) &&
+      canUseForceCompleteAction(boardActorJtsRole, authUser?.role ?? null)
 
     return (
       <div className="relative">
@@ -555,7 +634,21 @@ function TaskBoardContent() {
           onClick={handleTaskClick}
         >
           <CardContent className="p-4">
-            <div className="flex items-start justify-between gap-2 mb-2 min-w-0">
+            <div className="flex items-start gap-2 mb-2 min-w-0">
+              {boardSelectMode && isManagerLike && (
+                <input
+                  type="checkbox"
+                  className="mt-1.5 h-4 w-4 shrink-0 rounded border-gray-300"
+                  checked={selectedTaskIds.includes(task.id)}
+                  onChange={(e) => {
+                    e.stopPropagation()
+                    toggleTaskSelected(task.id)
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label="Select task for bulk action"
+                />
+              )}
+              <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
               <h4 className="min-w-0 flex-1 font-semibold text-sm text-gray-900 dark:text-white break-words line-clamp-2">{task.title}</h4>
               <Button
                 variant="ghost"
@@ -565,6 +658,7 @@ function TaskBoardContent() {
               >
                 <MoreVertical className="h-4 w-4" />
               </Button>
+              </div>
             </div>
         <p className="text-xs text-gray-600 dark:text-gray-300 mb-3 break-words line-clamp-3">{task.description}</p>
         
@@ -638,6 +732,19 @@ function TaskBoardContent() {
               <Move className="h-4 w-4" />
               Move
             </button>
+            {showForceInMenu && (
+              <button
+                className="w-full px-4 py-2 text-left text-sm text-amber-800 dark:text-amber-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowTaskMenu(null)
+                  setSingleForceTask(task as Task)
+                }}
+              >
+                <AlertTriangle className="h-4 w-4" />
+                Force close
+              </button>
+            )}
             <button
               className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-300 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
               onClick={(e) => {
@@ -1281,7 +1388,22 @@ function TaskBoardContent() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              {isManagerLike && (
+                <Button
+                  variant={boardSelectMode ? 'secondary' : 'outline'}
+                  size="sm"
+                  onClick={() => {
+                    setBoardSelectMode((v) => {
+                      const next = !v
+                      if (!next) setSelectedTaskIds([])
+                      return next
+                    })
+                  }}
+                >
+                  {boardSelectMode ? 'Exit selection' : 'Select tasks'}
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={handleFilter}>
                 <Filter className="h-4 w-4 mr-2" />
                 Filter
@@ -1294,6 +1416,38 @@ function TaskBoardContent() {
           </div>
 
           {renderBoardControls('admin')}
+
+          {isManagerLike && boardSelectMode && selectedTaskIds.length > 0 && (
+            <Card className="mt-4 border-amber-200/90 dark:border-amber-900/70 bg-amber-50/40 dark:bg-amber-950/20">
+              <CardContent className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <span className="text-sm font-medium text-foreground">
+                  {selectedTaskIds.length} task(s) selected (max 50 per API call; larger sets are split automatically)
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    disabled={bulkBusy}
+                    className="gap-2"
+                    onClick={() => void runBulkComplete()}
+                  >
+                    {bulkBusy ? <Loader2 className="h-4 w-4 animate-spin shrink-0" /> : null}
+                    Bulk complete
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={bulkBusy}
+                    onClick={() => setBulkForceConfirmOpen(true)}
+                  >
+                    Bulk force complete
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => setSelectedTaskIds([])}>
+                    Clear
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Kanban Board */}
@@ -1744,6 +1898,49 @@ function TaskBoardContent() {
           variant="destructive"
           loading={deleteLoading}
           onConfirm={confirmDeleteTask}
+        />
+        <ConfirmActionModal
+          open={bulkForceConfirmOpen}
+          onOpenChange={(open) => {
+            if (!bulkBusy) setBulkForceConfirmOpen(open)
+          }}
+          title="Bulk force complete?"
+          description={`This will force-complete ${selectedTaskIds.length} selected task(s), skipping checklist and review gates where the API allows. Failures are reported per task.`}
+          confirmLabel="Force complete"
+          variant="destructive"
+          loading={bulkBusy}
+          onConfirm={() => void runBulkForceComplete()}
+        />
+        <PromptActionModal
+          open={!!singleForceTask}
+          onOpenChange={(open) => {
+            if (!open && !singleForceBusy) setSingleForceTask(null)
+          }}
+          title="Force close task"
+          description="Override checklist, timer, and review gates for this task. Optional note for audit."
+          placeholder="Note (optional)"
+          confirmLabel="Force close"
+          variant="destructive"
+          required={false}
+          multiline
+          loading={singleForceBusy}
+          onConfirm={async (note) => {
+            if (!singleForceTask) return
+            setSingleForceBusy(true)
+            try {
+              await jtsClient.forceCompleteTask(
+                singleForceTask.id,
+                note.trim() ? { notes: note.trim() } : undefined
+              )
+              jtsToast.success('Task force-completed.')
+              setSingleForceTask(null)
+              await loadBoardTasks()
+            } catch (e) {
+              jtsToast.error(e instanceof Error ? e.message : 'Force close failed')
+            } finally {
+              setSingleForceBusy(false)
+            }
+          }}
         />
       </div>
     </AppLayout>

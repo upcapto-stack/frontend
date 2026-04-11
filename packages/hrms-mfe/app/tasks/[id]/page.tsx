@@ -358,6 +358,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                   onTaskUpdated={setTask}
                   showElevatedActions={canUseElevatedLifecycleActions(workflowJtsRole)}
                   viewerPerspective={uiPerspective}
+                  appRole={authUser?.role ?? null}
                 />
               </CardContent>
             </Card>
@@ -682,6 +683,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
                   onTaskUpdated={setTask}
                   showElevatedActions={canUseElevatedLifecycleActions(workflowJtsRole)}
                   viewerPerspective={uiPerspective}
+                  appRole={authUser?.role ?? null}
                 />
               </CardContent>
             </Card>

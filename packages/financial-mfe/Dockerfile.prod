@@ -1,5 +1,9 @@
 # Production Dockerfile for Financial Micro Frontend
 # Use ECR Public to avoid Docker Hub rate limit (429) in CodeBuild
+#
+# Build context MUST be the monorepo root (where package.json lives), e.g.:
+#   docker build -f packages/financial-mfe/Dockerfile.prod -t financial:prod .
+# Using ".." or a subfolder as context will fail COPY steps.
 FROM public.ecr.aws/docker/library/node:18-alpine AS base
 
 # Install dependencies only when needed
@@ -80,10 +84,18 @@ ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
 # Build the application
 # Change to package directory and run build
 # pnpm will resolve workspace dependencies from root (/app)
-# Increase Node.js heap memory limit to prevent out of memory errors
-ENV NODE_OPTIONS=--max-old-space-size=8192
+# Heap: align with other MFE Dockerfiles; very large heaps can OOM small CodeBuild runners
+ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /app/packages/financial-mfe
+# Fresh Next build in CI (avoid stale .next from dev machines if ever copied)
+RUN rm -rf .next/cache .next/static 2>/dev/null || true
 RUN pnpm run build
+# Fail fast with a clear message if standalone output is missing (breaks runner stage COPY)
+RUN if [ ! -d ".next/standalone" ]; then \
+      echo "ERROR: .next/standalone not found after next build. Is output: 'standalone' set in next.config.js?" && \
+      ls -la .next 2>/dev/null || true && \
+      exit 1; \
+    fi
 
 # Production image, copy all the files and run next
 FROM base AS runner
