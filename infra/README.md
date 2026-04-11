@@ -158,3 +158,9 @@ Frontend **Shell** sab API calls (login, attendance, etc.) **backend** ko proxy 
    Agar backend URL change karke 503 aaya hai to:
    - CodeBuild project me `NEXT_PUBLIC_API_BASE_URL` ko sahi (working) backend URL pe set karo (Console ya Parameter Store).
    - **Nayi build** chalao, phir `./scripts/ecs-force-deploy-all.sh` se ECS redeploy karo taaki nayi image run ho.
+
+---
+
+## CodeBuild — ek push par ek build
+
+Push se EventBridge rule already `etelios-frontend-build` start karti hai. **Push ke baad manual `aws codebuild start-build` mat chalao** — warna do parallel builds dikhengi. Detail: [CODEBUILD_TRIGGERS.md](./CODEBUILD_TRIGGERS.md).

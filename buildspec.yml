@@ -2,6 +2,9 @@
 # Builds all 7 Docker images and pushes to ECR.
 # Env vars come from CodeBuild project → Parameter Store (see infra/codebuild-project.yaml).
 #
+# Trigger: CodeCommit push → EventBridge starts this project (see infra/CODEBUILD_TRIGGERS.md).
+# Do not also run `aws codebuild start-build` after the same push — that creates a duplicate build.
+#
 # Required (Parameter Store /etelios/frontend/*):
 #   NEXT_PUBLIC_SHELL_URL, NEXT_PUBLIC_CRM_URL, NEXT_PUBLIC_HRMS_URL,
 #   NEXT_PUBLIC_INVENTORY_URL, NEXT_PUBLIC_FINANCIAL_URL, NEXT_PUBLIC_SALES_URL,
