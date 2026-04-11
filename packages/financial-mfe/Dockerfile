@@ -36,6 +36,9 @@ COPY packages/shared ./packages/shared
 # Copy financial-mfe package
 COPY packages/financial-mfe ./packages/financial-mfe
 
+COPY scripts/fix-types-symlinks.js ./scripts/
+RUN pnpm install --frozen-lockfile --prod=false
+
 # Change to financial-mfe directory for build
 WORKDIR /app/packages/financial-mfe
 

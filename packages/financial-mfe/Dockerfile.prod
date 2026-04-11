@@ -43,8 +43,14 @@ COPY --from=deps /app/turbo.json ./turbo.json
 
 # Copy source code
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* turbo.json ./
+COPY scripts/fix-types-symlinks.js ./scripts/
 COPY packages/shared ./packages/shared
 COPY packages/financial-mfe ./packages/financial-mfe
+
+# Replacing packages/* with full source drops per-package node_modules from the deps stage.
+# Without re-linking, pnpm warns "package.json exists, but node_modules missing" and Next can fail in "Generating static pages".
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --prod=false
 
 # Accept build arguments for environment variables
 # These are required at build time for Next.js NEXT_PUBLIC_* variables
