@@ -41,6 +41,8 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: '2mb',
     },
+    /** One static page at a time — lowers peak RAM during `next build` (CodeBuild MEDIUM ~7GB). */
+    staticGenerationMaxConcurrency: 1,
   },
   
   // Skip problematic pages from static generation

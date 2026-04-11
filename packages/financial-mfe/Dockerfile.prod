@@ -84,8 +84,8 @@ ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
 # Build the application
 # Change to package directory and run build
 # pnpm will resolve workspace dependencies from root (/app)
-# Heap: align with other MFE Dockerfiles; very large heaps can OOM small CodeBuild runners
-ENV NODE_OPTIONS=--max-old-space-size=4096
+# Heap: financial-mfe is large; 8GB exceeds BUILD_GENERAL1_MEDIUM (~7GB RAM) and can OOM. 6GB fits CI.
+ENV NODE_OPTIONS=--max-old-space-size=6144
 WORKDIR /app/packages/financial-mfe
 # Fresh Next build in CI (avoid stale .next from dev machines if ever copied)
 RUN rm -rf .next/cache .next/static 2>/dev/null || true
