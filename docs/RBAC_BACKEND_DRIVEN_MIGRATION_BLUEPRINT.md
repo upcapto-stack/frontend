@@ -56,6 +56,7 @@ This document is the **single reference** for backend-driven RBAC. **Section 2**
 | GET | `/api/permission/catalog` | Catalog |
 | GET | `/api/permission/user/:id` | Effective state + revision |
 | GET | `/api/permission/users` | Matrix picker |
+
 | POST | `/api/permission/user/:id/escalation-preview` | Validate before save |
 | PATCH | `/api/permission/user/:id/overrides` | Apply overrides + **If-Match** |
 | POST | `/api/permission/user/:id/reset` | Reset overrides |
