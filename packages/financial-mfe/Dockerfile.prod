@@ -107,6 +107,8 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# Middleware reads this at runtime only (not set in builder) so `next build` can finish static generation.
+ENV FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=1
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs

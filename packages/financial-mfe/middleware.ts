@@ -1,45 +1,24 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-/** Edge bundlers often inline `process.env.NEXT_PHASE` as undefined — use runtime lookup. */
-function getNextPhase(): string | undefined {
-  try {
-    const env = process?.env as Record<string, string | undefined> | undefined
-    if (!env) return undefined
-    const k = ['NEXT', 'PHASE'].join('_')
-    return env[k]
-  } catch {
-    return undefined
-  }
-}
-
 /**
- * CodeBuild exports CODEBUILD_BUILD_ID; buildspec passes it into `docker build`.
- * Use a computed env key so the Edge bundle does not inline a literal from compile-time env.
+ * Enforce JWT checks in middleware only when this runtime env is `1`.
+ * It must NOT be set during `next build` (Docker builder stage) so static generation does not
+ * hit auth redirects; production images set it in Dockerfile.prod runner (and docker-compose).
+ * Use a computed key so the Edge bundle does not bake in a build-time literal.
  */
-function hasCodeBuildJobId(): boolean {
+function shouldEnforceMiddlewareAuth(): boolean {
   try {
     const env = process?.env as Record<string, string | undefined> | undefined
-    if (!env) return false
-    const key = ['CODEBUILD', 'BUILD_ID'].join('_')
-    const id = env[key]
-    return typeof id === 'string' && id.length > 0
+    if (!env) return true
+    if (env.NODE_ENV !== 'production') {
+      return true
+    }
+    const k = ['FINANCIAL', 'ENFORCE', 'MIDDLEWARE', 'AUTH'].join('_')
+    return env[k] === '1'
   } catch {
-    return false
+    return true
   }
-}
-
-/** Inlined via `next.config.js` `env` when CODEBUILD_BUILD_ID is set at build time (Docker/CodeBuild). */
-function hasInlinedCiBuildMarker(): boolean {
-  return process.env.NEXT_PUBLIC_FINANCIAL_MW_CI_BUILD === '1'
-}
-
-function shouldSkipAuthDuringNextBuild(): boolean {
-  return (
-    getNextPhase() === 'phase-production-build' ||
-    hasCodeBuildJobId() ||
-    hasInlinedCiBuildMarker()
-  )
 }
 
 /**
@@ -113,10 +92,7 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
  * Validates authentication token and redirects to Shell login if invalid
  */
 export async function middleware(request: NextRequest) {
-  // During `next build`, prerender invokes middleware without a session. Auth redirects
-  // point at the shell URL; resolving/following those can stall for minutes in CI (Docker).
-  // Use dynamic env reads (Edge strips direct `process.env.NEXT_PHASE`) + CodeBuild id from Docker build-arg.
-  if (shouldSkipAuthDuringNextBuild()) {
+  if (!shouldEnforceMiddlewareAuth()) {
     return NextResponse.next()
   }
 
