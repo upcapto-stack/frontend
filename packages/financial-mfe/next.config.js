@@ -27,6 +27,14 @@ const nextConfig = {
   output: 'standalone',
   basePath,
   assetPrefix: basePath,
+  /**
+   * Edge middleware only reliably inlines env vars that are available to the client bundle.
+   * `CODEBUILD_BUILD_ID` from Docker is not visible in Edge at runtime; this flag is set at
+   * config-eval time so middleware can skip auth during `next build` in CI (see middleware.ts).
+   */
+  env: {
+    NEXT_PUBLIC_FINANCIAL_MW_CI_BUILD: process.env.CODEBUILD_BUILD_ID ? '1' : '',
+  },
   // Default 60s per static page can fail when CI is memory-bound; large MFEs also spike here.
   staticPageGenerationTimeout: 300,
   eslint: {

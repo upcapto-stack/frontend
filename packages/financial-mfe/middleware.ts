@@ -29,8 +29,17 @@ function hasCodeBuildJobId(): boolean {
   }
 }
 
+/** Inlined via `next.config.js` `env` when CODEBUILD_BUILD_ID is set at build time (Docker/CodeBuild). */
+function hasInlinedCiBuildMarker(): boolean {
+  return process.env.NEXT_PUBLIC_FINANCIAL_MW_CI_BUILD === '1'
+}
+
 function shouldSkipAuthDuringNextBuild(): boolean {
-  return getNextPhase() === 'phase-production-build' || hasCodeBuildJobId()
+  return (
+    getNextPhase() === 'phase-production-build' ||
+    hasCodeBuildJobId() ||
+    hasInlinedCiBuildMarker()
+  )
 }
 
 /**
