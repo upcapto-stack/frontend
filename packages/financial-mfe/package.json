@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "npx next dev -p 3004",
     "build": "npx next build",
+    "build:debug-memory": "npx next build --experimental-debug-memory-usage",
+    "build:debug-prerender": "npx next build --debug-prerender",
     "start": "FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=1 npx next start -p 3004",
     "lint": "npx next lint"
   },

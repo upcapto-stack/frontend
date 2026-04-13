@@ -27,6 +27,12 @@ const nextConfig = {
   output: 'standalone',
   basePath,
   assetPrefix: basePath,
+  // Tree-shake lucide icons (default barrel import pulls huge module graph → high webpack/RSC memory at build).
+  modularizeImports: {
+    'lucide-react': {
+      transform: 'lucide-react/dist/esm/icons/{{kebabCase member}}',
+    },
+  },
   // Default 60s per static page can fail when CI is memory-bound; large MFEs also spike here.
   staticPageGenerationTimeout: 300,
   eslint: {
