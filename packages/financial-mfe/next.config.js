@@ -47,6 +47,8 @@ const nextConfig = {
     staticGenerationMaxConcurrency: 1,
     /** Fewer parallel workers keeps peak RSS below ~7GB when heap is large (avoids opaque SSG / trace OOM). */
     cpus: 1,
+    /** Next 15: lowers webpack peak RSS during compile (helps before SSG on memory-bound CI). */
+    webpackMemoryOptimizations: true,
   },
   
   // Skip problematic pages from static generation

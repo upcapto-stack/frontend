@@ -90,9 +90,9 @@ ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
 # Build the application
 # Change to package directory and run build
 # pnpm will resolve workspace dependencies from root (/app)
-# Heap: `package.json` used to force NODE_OPTIONS=6144, overriding this ENV and OOMing CodeBuild MEDIUM (~7GB RSS).
-# 5632MB keeps V8 under the old-space limit for this app while leaving headroom vs 6144 for workers + libc.
-ENV NODE_OPTIONS=--max-old-space-size=5632
+# Heap: must exceed peak during "Generating static pages" (~5.6GB+ in CI). 5632 caused V8 "Reached heap limit" OOM.
+# ~7GB CodeBuild host: 6144 old-space + native RSS is tight; if the build is SIGKILL'd with no JS stack, use LARGE compute.
+ENV NODE_OPTIONS=--max-old-space-size=6144
 ENV UV_THREADPOOL_SIZE=2
 # Belt-and-suspenders: builder must not enforce middleware auth (runner stage sets FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=1).
 ENV FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=0
