@@ -45,6 +45,8 @@ const nextConfig = {
     },
     /** One static page at a time — lowers peak RAM during `next build` (CodeBuild MEDIUM ~7GB). */
     staticGenerationMaxConcurrency: 1,
+    /** Fewer parallel workers keeps peak RSS below ~7GB when heap is large (avoids opaque SSG / trace OOM). */
+    cpus: 1,
   },
   
   // Skip problematic pages from static generation

@@ -1,3 +1,4 @@
+import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -92,6 +93,11 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
  * Validates authentication token and redirects to Shell login if invalid
  */
 export async function middleware(request: NextRequest) {
+  // Never run auth redirects during `next build` (SSG / prerender), even if prod env leaks into the builder.
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) {
+    return NextResponse.next()
+  }
+
   if (!shouldEnforceMiddlewareAuth()) {
     return NextResponse.next()
   }
