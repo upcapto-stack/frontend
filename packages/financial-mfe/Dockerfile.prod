@@ -70,6 +70,8 @@ ARG NEXT_PUBLIC_SHELL_URL
 # Set production environment
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# Next respects this in CI (fewer parallel workers in some code paths)
+ENV CI=true
 
 # Passed from CodeBuild (`docker build --build-arg`); only present during image build, not at ECS runtime.
 ARG CODEBUILD_BUILD_ID=""
@@ -88,13 +90,16 @@ ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
 # Build the application
 # Change to package directory and run build
 # pnpm will resolve workspace dependencies from root (/app)
-# Heap: leave headroom for Next workers + native allocators on BUILD_GENERAL1_MEDIUM (~7GB). 6GB heap + workers can OOM mid-SSG.
-ENV NODE_OPTIONS=--max-old-space-size=4096
+# Heap: `package.json` used to force NODE_OPTIONS=6144, overriding this ENV and OOMing CodeBuild MEDIUM (~7GB RSS).
+# 5632MB keeps V8 under the old-space limit for this app while leaving headroom vs 6144 for workers + libc.
+ENV NODE_OPTIONS=--max-old-space-size=5632
+ENV UV_THREADPOOL_SIZE=2
 # Belt-and-suspenders: builder must not enforce middleware auth (runner stage sets FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=1).
 ENV FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=0
 WORKDIR /app/packages/financial-mfe
 # Fresh Next build in CI (avoid stale .next from dev machines if ever copied)
 RUN rm -rf .next/cache .next/static 2>/dev/null || true
+# Explicit next build so Dockerfile ENV wins (pnpm `build` script is plain `npx next build`)
 RUN pnpm run build
 # Fail fast with a clear message if standalone output is missing (breaks runner stage COPY)
 RUN if [ ! -d ".next/standalone" ]; then \

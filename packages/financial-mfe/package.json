@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "npx next dev -p 3004",
-    "build": "NODE_OPTIONS=--max-old-space-size=6144 npx next build",
+    "build": "npx next build",
     "start": "FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=1 npx next start -p 3004",
     "lint": "npx next lint"
   },
