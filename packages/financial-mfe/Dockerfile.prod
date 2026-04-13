@@ -77,6 +77,10 @@ ENV CI=true
 ARG CODEBUILD_BUILD_ID=""
 ENV CODEBUILD_BUILD_ID=${CODEBUILD_BUILD_ID}
 
+# Optional: set to 1 to log memory when instrumentation registers (see instrumentation.ts + BUILD_OPTIMIZATION.md).
+ARG NEXT_BUILD_INSTRUMENT=0
+ENV NEXT_BUILD_INSTRUMENT=${NEXT_BUILD_INSTRUMENT}
+
 # Set build-time environment variables (required for Next.js build)
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
 ENV NEXT_PUBLIC_CRM_URL=${NEXT_PUBLIC_CRM_URL}

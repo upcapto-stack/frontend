@@ -162,7 +162,30 @@ const nextConfig = {
         console.warn('Module Federation plugin error (non-fatal):', error.message);
       }
     }
-    
+
+    // Phase 2: optional heap snapshot after webpack finishes (compile phase — before static generation).
+    if (process.env.NEXT_BUILD_INSTRUMENT === '1') {
+      config.plugins.push(
+        new (class {
+          apply(compiler) {
+            compiler.hooks.done.tap('FinancialMfeMemLog', () => {
+              if (globalThis.__financialMfeWebpackDoneLogged) return
+              globalThis.__financialMfeWebpackDoneLogged = true
+              const m = process.memoryUsage()
+              console.log(
+                '[financial-mfe webpack:done] ' +
+                  JSON.stringify({
+                    rssMB: Math.round(m.rss / 1048576),
+                    heapUsedMB: Math.round(m.heapUsed / 1048576),
+                    heapTotalMB: Math.round(m.heapTotal / 1048576),
+                  })
+              )
+            })
+          }
+        })()
+      )
+    }
+
     return config;
   },
   // Add error handling for chunk loading

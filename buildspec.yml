@@ -63,6 +63,7 @@ phases:
       - docker build -f packages/inventory-mfe/Dockerfile.prod $DOCKER_BUILD_ARGS -t $ECR_URI_INVENTORY:$IMAGE_TAG .
       - docker push $ECR_URI_INVENTORY:$IMAGE_TAG
       - echo "Building financial-mfe..."
+      # Optional memory diagnostics: add --build-arg NEXT_BUILD_INSTRUMENT=1 (see packages/financial-mfe/BUILD_OPTIMIZATION.md)
       - docker build -f packages/financial-mfe/Dockerfile.prod $DOCKER_BUILD_ARGS -t $ECR_URI_FINANCIAL:$IMAGE_TAG .
       - docker push $ECR_URI_FINANCIAL:$IMAGE_TAG
       - echo "Building sales-mfe..."
