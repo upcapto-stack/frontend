@@ -125,8 +125,11 @@ const nextConfig = {
       bodySizeLimit: '2mb',
     },
   },
-  // Ensure BUILD_ID is generated for production builds
+  // Stable id in dev avoids unnecessary cache churn; timestamp only for production builds.
   generateBuildId: async () => {
+    if (process.env.NODE_ENV !== 'production') {
+      return 'development';
+    }
     return `build-${Date.now()}`;
   },
 

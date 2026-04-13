@@ -279,10 +279,10 @@ async function tryFetchJson(paths: string[], options: RequestInit = {}): Promise
   throw new Error('Request failed')
 }
 
-/** Quickstart lists `/api/jts/catalog/...`; proxy may mount under `/api/v1/jts/catalog/...`. */
+/** Paths are relative to browser base (`…/api`), so use `/jts/catalog…` not `/api/jts/…`. */
 function catalogPathVariants(rest: string): string[] {
   const r = rest.startsWith('/') ? rest : `/${rest}`
-  return [`/api/jts/catalog${r}`, `/api/v1/jts/catalog${r}`]
+  return [`/jts/catalog${r}`, `/v1/jts/catalog${r}`]
 }
 
 async function fetchCatalogJson(rest: string, options: RequestInit = {}): Promise<unknown> {
@@ -304,6 +304,32 @@ function mapAnalyticsParams(params?: Record<string, string>): Record<string, str
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
+}
+
+const MONGO_OBJECT_ID_RE = /^[a-f0-9]{24}$/i
+
+/** JTS validates self-task `taskType` as a Mongo ObjectId; list rows from catalog endpoints. */
+function normalizeJtsTaskTypeRows(raw: unknown): Array<{ id: string; name: string; category?: string }> {
+  let inner = unwrapJtsData<unknown>(raw)
+  if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
+    const o = inner as Record<string, unknown>
+    if (Array.isArray(o.items)) inner = o.items
+    else if (Array.isArray(o.rows)) inner = o.rows
+    else if (Array.isArray(o.types)) inner = o.types
+    else if (Array.isArray(o.taskTypes)) inner = o.taskTypes
+  }
+  const arr = Array.isArray(inner) ? inner : []
+  const out: Array<{ id: string; name: string; category?: string }> = []
+  for (const row of arr) {
+    if (!row || typeof row !== 'object') continue
+    const r = row as Record<string, unknown>
+    const id = String(r.id ?? r._id ?? r.taskTypeId ?? '').trim()
+    if (!MONGO_OBJECT_ID_RE.test(id)) continue
+    const name = String(r.name ?? r.label ?? r.code ?? r.key ?? 'Unnamed').trim() || 'Unnamed'
+    const category = typeof r.category === 'string' ? r.category : undefined
+    out.push({ id, name, category })
+  }
+  return out
 }
 
 function analyticsQueryString(params?: Record<string, string>): string {
@@ -356,6 +382,52 @@ export type JtsBulkTaskAction =
 export type JtsBulkTasksResult = {
   succeeded: { taskId: string; task?: Task }[]
   failed: { taskId: string; code: string }[]
+}
+
+/** Unified `/jts/reviews/queue` may return a task list envelope or nested arrays. */
+function extractTasksFromReviewsQueuePayload(raw: unknown): Task[] {
+  const nl = normalizeTaskList(raw)
+  if (nl.data.length > 0) return nl.data
+
+  const inner = unwrapJtsData<unknown>(raw)
+  if (Array.isArray(inner)) {
+    const out: Task[] = []
+    for (const item of inner) {
+      try {
+        out.push(normalizeTask(item))
+      } catch {
+        /* not a task row */
+      }
+    }
+    return out
+  }
+
+  if (isRecord(inner)) {
+    const keys = ['tasks', 'data', 'pendingTasks', 'reviewQueue', 'items', 'rows'] as const
+    for (const k of keys) {
+      const v = inner[k]
+      if (Array.isArray(v)) {
+        const nested = extractTasksFromReviewsQueuePayload({ data: v })
+        if (nested.length > 0) return nested
+      }
+      if (isRecord(v) && Array.isArray(v.data)) {
+        const nested = normalizeTaskList(v).data
+        if (nested.length > 0) return nested
+      }
+    }
+  }
+  return []
+}
+
+/** Maps UI review decisions to `POST /tasks/:id/reviews` body (`REJECT` → `REWORK_REQUIRED`). */
+export function mapReviewDecisionToApiBody(
+  decision: 'APPROVE' | 'REJECT' | 'REQUEST_CHANGES',
+  notes?: string,
+  rating?: number
+): { status: string; notes?: string; remarks?: string; rating?: number } {
+  const status = decision === 'APPROVE' ? 'APPROVED' : 'REWORK_REQUIRED'
+  const noteText = notes?.trim() || undefined
+  return { status, notes: noteText, remarks: noteText, rating }
 }
 
 function normalizeBulkTasksResponse(raw: unknown): JtsBulkTasksResult {
@@ -458,6 +530,19 @@ export type SLAAlertsQuery = {
   limit?: number
 }
 
+/**
+ * `GET /jts/escalations/console` — proxied via `app/api/jts/escalations/console` (same upstream
+ * URL matrix as `/api/jts/tasks`, not the generic `[[...path]]` proxy).
+ */
+export async function getEscalationsConsole(
+  params?: Record<string, string | number | boolean>
+): Promise<unknown | null> {
+  const paramsQs = new URLSearchParams()
+  appendDefinedParams(paramsQs, params)
+  const qs = paramsQs.toString() ? `?${paramsQs.toString()}` : ''
+  return fetchJsonOptional(`/jts/escalations/console${qs}`)
+}
+
 export const jtsClient = {
   async getTasks(filters?: TaskFilters): Promise<TaskListResponse> {
     const params = new URLSearchParams()
@@ -472,6 +557,26 @@ export const jtsClient = {
   async getTask(id: string): Promise<Task> {
     const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(id)}`)
     return normalizeTask(raw)
+  },
+
+  /**
+   * Task types for self-task / create flows — backend expects 24-char hex `taskType` / `typeId`.
+   * Tries common JTS mount paths; returns [] if none respond (configure catalog in JTS).
+   */
+  async listJtsTaskTypes(): Promise<Array<{ id: string; name: string; category?: string }>> {
+    const paths = [
+      '/jts/task-types',
+      '/jts/catalog/task-types',
+      '/jts/types',
+      '/jts/catalog/types',
+    ]
+    for (const p of paths) {
+      const raw = await fetchJsonOptional(p)
+      if (raw == null) continue
+      const list = normalizeJtsTaskTypeRows(raw)
+      if (list.length > 0) return list
+    }
+    return []
   },
 
   async createTask(data: CreateTaskDto): Promise<Task> {
@@ -494,16 +599,17 @@ export const jtsClient = {
   async createSelfTask(body: {
     title: string
     description?: string
+    /** Mongo ObjectId of a catalog task type (not a display code like ADMIN). */
     taskType: string
+    typeId?: string
     [key: string]: unknown
   }): Promise<Task> {
-    const raw = await tryFetchJson([
-      '/jts/tasks/self-tasks',
-      '/jts/self-tasks',
-      '/jts/tasks/self',
-    ], {
+    const typeId = body.taskType?.trim() || body.typeId?.trim()
+    const payload = { ...body, taskType: typeId, typeId: body.typeId?.trim() || typeId }
+    // Prefer `/jts/self-tasks` first — `/jts/tasks/self*` used to match `tasks/[id]` and return 405.
+    const raw = await tryFetchJson(['/jts/self-tasks', '/jts/tasks/self', '/jts/tasks/self-tasks'], {
       method: 'POST',
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
     })
     return normalizeTask(raw)
   },
@@ -774,6 +880,37 @@ export const jtsClient = {
     const qs = params.toString()
     return fetchJson(`/jts/reviews${qs ? `?${qs}` : ''}`)
   },
+
+  /**
+   * HRMS compat: `GET /jts/reviews/queue` — performance reviews + pending approvals (shape varies by backend).
+   * Returns normalized `Task[]`; empty if route missing or payload has no task rows.
+   */
+  async getReviewsQueue(params?: Record<string, string | number | boolean>): Promise<Task[]> {
+    const paramsQs = new URLSearchParams()
+    appendDefinedParams(paramsQs, params)
+    const qs = paramsQs.toString() ? `?${paramsQs.toString()}` : ''
+    const raw = await fetchJsonOptional(`/jts/reviews/queue${qs}`)
+    if (raw == null) return []
+    return extractTasksFromReviewsQueuePayload(raw)
+  },
+
+  /** `GET /jts/sla-policies` — read-only compat alias of catalog SLA rules (manager+ RBAC on service). */
+  async listSlaPolicies(): Promise<unknown> {
+    const raw = await fetchJsonOptional('/jts/sla-policies')
+    return raw ?? []
+  },
+
+  async getSlaPolicyById(policyId: string): Promise<unknown | null> {
+    const id = encodeURIComponent(String(policyId).trim())
+    if (!id) return null
+    return fetchJsonOptional(`/jts/sla-policies/${id}`)
+  },
+
+  /**
+   * `GET /jts/escalations/console` — compat ops snapshot (RBAC on service).
+   * Unauthenticated calls typically get `AUTH_REQUIRED` (401), not `ROUTE_NOT_FOUND` — confirms route is mounted.
+   */
+  getEscalationsConsole,
 
   async getSelfTasksMy(filters?: Record<string, string | number | boolean>): Promise<TaskListResponse> {
     const params = new URLSearchParams()
@@ -1096,19 +1233,10 @@ export const jtsClient = {
     taskId: string,
     body: { decision: 'APPROVE' | 'REJECT' | 'REQUEST_CHANGES'; notes?: string; rating?: number }
   ): Promise<Task> {
-    const status =
-      body.decision === 'APPROVE'
-        ? 'APPROVED'
-        : 'REWORK_REQUIRED'
-    const noteText = body.notes?.trim() || undefined
+    const payload = mapReviewDecisionToApiBody(body.decision, body.notes, body.rating)
     const raw = await fetchJson(`/jts/tasks/${encodeURIComponent(taskId)}/reviews`, {
       method: 'POST',
-      body: JSON.stringify({
-        status,
-        notes: noteText,
-        remarks: noteText,
-        rating: body.rating,
-      }),
+      body: JSON.stringify(payload),
     })
     return normalizeTask(raw)
   },
@@ -1202,138 +1330,175 @@ export const jtsClient = {
     await fetchCatalogJson(`/employees/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
-  // -------- Recurrence rules --------
+  // -------- Recurrence rules (same-origin proxy: `/api/jts/recurrence-rules` via `[[...path]]`) --------
   async getRecurrenceRules(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/jts/recurrence-rules${qs}`)
+    return fetchJson(`/jts/recurrence-rules${qs}`)
   },
   async createRecurrenceRule(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/recurrence-rules', { method: 'POST', body: JSON.stringify(body) })
+    return fetchJson('/jts/recurrence-rules', { method: 'POST', body: JSON.stringify(body) })
   },
   async getRecurrenceRule(id: string): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/recurrence-rules/${encodeURIComponent(id)}`)
+    return fetchJson(`/jts/recurrence-rules/${encodeURIComponent(id)}`)
   },
   async patchRecurrenceRule(id: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/recurrence-rules/${encodeURIComponent(id)}`, {
+    return fetchJson(`/jts/recurrence-rules/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   },
   async deleteRecurrenceRule(id: string): Promise<void> {
-    await fetchJson(`/api/v1/jts/recurrence-rules/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await fetchJson(`/jts/recurrence-rules/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
   // -------- Performance --------
   async getPerformanceMetrics(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/jts/performance/metrics${qs}`)
+    return fetchJson(`/jts/performance/metrics${qs}`)
   },
   async getPerformanceScores(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/jts/performance/scores${qs}`)
+    return fetchJson(`/jts/performance/scores${qs}`)
   },
   async calculateDailyPerformance(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/performance/calculate-daily', {
+    return fetchJson('/jts/performance/calculate-daily', {
       method: 'POST',
       body: JSON.stringify(body),
     })
   },
   async getPerformanceReviews(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/jts/performance/reviews${qs}`)
+    return fetchJson(`/jts/performance/reviews${qs}`)
   },
   async createPerformanceReview(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/performance/reviews', { method: 'POST', body: JSON.stringify(body) })
+    return fetchJson('/jts/performance/reviews', { method: 'POST', body: JSON.stringify(body) })
   },
   async patchPerformanceReview(id: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(id)}`, {
+    return fetchJson(`/jts/performance/reviews/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   },
   async deletePerformanceReview(id: string): Promise<void> {
-    await fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    await fetchJson(`/jts/performance/reviews/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
   async createPerformanceGoal(reviewId: string, body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(reviewId)}/goals`, {
+    return fetchJson(`/jts/performance/reviews/${encodeURIComponent(reviewId)}/goals`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   },
   async getPerformanceGoals(reviewId: string): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(reviewId)}/goals`)
+    return fetchJson(`/jts/performance/reviews/${encodeURIComponent(reviewId)}/goals`)
   },
   async acknowledgePerformanceReview(reviewId: string, body?: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/performance/reviews/${encodeURIComponent(reviewId)}/acknowledge`, {
+    return fetchJson(`/jts/performance/reviews/${encodeURIComponent(reviewId)}/acknowledge`, {
       method: 'POST',
       body: JSON.stringify(body ?? {}),
     })
   },
   async getPerformanceAlerts(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/jts/performance/alerts${qs}`)
+    return fetchJson(`/jts/performance/alerts${qs}`)
   },
   async createPerformanceAlert(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/jts/performance/alerts', { method: 'POST', body: JSON.stringify(body) })
+    return fetchJson('/jts/performance/alerts', { method: 'POST', body: JSON.stringify(body) })
   },
   async resolvePerformanceAlert(id: string, body?: Record<string, unknown>): Promise<unknown> {
-    return fetchJson(`/api/v1/jts/performance/alerts/${encodeURIComponent(id)}/resolve`, {
+    return fetchJson(`/jts/performance/alerts/${encodeURIComponent(id)}/resolve`, {
       method: 'PATCH',
       body: JSON.stringify(body ?? {}),
     })
   },
 
-  // -------- Notifications --------
+  // -------- Notifications (base is …/api — use /v1/notifications/* not /api/v1/…) --------
   async getNotifications(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/notifications${qs}`)
+    return fetchJson(`/v1/notifications${qs}`)
   },
   async getNotificationsHealth(): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/health')
+    return fetchJson('/v1/notifications/health')
   },
   async getMyNotifications(params?: Record<string, string>): Promise<unknown> {
     const qs = params ? `?${new URLSearchParams(params).toString()}` : ''
-    return fetchJson(`/api/v1/notifications/me${qs}`)
+    return fetchJson(`/v1/notifications/me${qs}`)
   },
   async markNotificationRead(id: string): Promise<unknown> {
-    return fetchJson(`/api/v1/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' })
+    return fetchJson(`/v1/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' })
   },
   async markAllNotificationsRead(): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/me/read-all', { method: 'PATCH' })
+    return fetchJson('/v1/notifications/me/read-all', { method: 'PATCH' })
   },
   async getNotificationPreferencesMe(): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/preferences/me')
+    return fetchJson('/v1/notifications/preferences/me')
   },
   async putNotificationPreferencesMe(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/preferences/me', {
+    return fetchJson('/v1/notifications/preferences/me', {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   },
   async dispatchNotification(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/dispatch', {
+    return fetchJson('/v1/notifications/dispatch', {
       method: 'POST',
       body: JSON.stringify(body),
     })
   },
   async processNotificationQueues(body?: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/process-queues', {
+    return fetchJson('/v1/notifications/process-queues', {
       method: 'POST',
       body: JSON.stringify(body ?? {}),
     })
   },
   async getNotificationProvidersHealth(): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/providers/health')
+    return fetchJson('/v1/notifications/providers/health')
   },
   async sendNotificationTestEmail(body: Record<string, unknown>): Promise<unknown> {
-    return fetchJson('/api/v1/notifications/test-email', {
+    return fetchJson('/v1/notifications/test-email', {
       method: 'POST',
       body: JSON.stringify(body),
     })
   },
 
-  // -------- Internal analytics --------
+  // -------- Internal analytics (browser use discouraged; kept for tooling) --------
   async getInternalTenantAnalytics(): Promise<unknown> {
-    return fetchJson('/api/jts/internal/tenant-analytics')
+    return fetchJson('/jts/internal/tenant-analytics')
   },
 }
+
+/** Doc-friendly alias of `jtsClient.postTaskReviewDecision`. */
+export function submitTaskReview(
+  taskId: string,
+  body: Parameters<typeof jtsClient.postTaskReviewDecision>[1]
+): ReturnType<typeof jtsClient.postTaskReviewDecision> {
+  return jtsClient.postTaskReviewDecision(taskId, body)
+}
+
+export const listPendingApprovals = (
+  approverId: string,
+  options?: Parameters<typeof jtsClient.getPendingApprovals>[1]
+): ReturnType<typeof jtsClient.getPendingApprovals> => jtsClient.getPendingApprovals(approverId, options)
+
+export const approveApproval = (approvalId: string, notes?: string): ReturnType<typeof jtsClient.approveTask> =>
+  jtsClient.approveTask(approvalId, notes)
+
+export const rejectApproval = (
+  approvalId: string,
+  reason: string
+): ReturnType<typeof jtsClient.rejectTaskApproval> => jtsClient.rejectTaskApproval(approvalId, reason)
+
+export const listPerformanceReviews = (
+  filters?: Record<string, string | number | boolean>
+): ReturnType<typeof jtsClient.getReviews> => jtsClient.getReviews(filters)
+
+export const getTaskSummaryMe = (date?: string): ReturnType<typeof jtsClient.getTaskSummary> =>
+  jtsClient.getTaskSummary(undefined, date)
+
+export const getTaskSummaryForEmployee = (
+  employeeId: string,
+  date?: string
+): ReturnType<typeof jtsClient.getTaskSummary> => jtsClient.getTaskSummary(employeeId, date)
+
+/** Doc name `getActiveTimers` — returns a single active timer doc or null. */
+export const getActiveTimers = (employeeId?: string): ReturnType<typeof jtsClient.getActiveTimer> =>
+  jtsClient.getActiveTimer(employeeId)

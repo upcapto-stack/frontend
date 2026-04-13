@@ -30,7 +30,7 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 
 import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { useAuthStore, usePermissions } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { toDeptValue } from '@/lib/dept-utils'
 import { TokenHandler } from '@/components/TokenHandler'
 
@@ -62,7 +62,7 @@ function LeavesPageContent() {
   const viewParam = searchParams?.get('view')
   const { hasAny } = usePermissions()
   const authUserForTier = useAuthStore((s) => s.user)
-  const navTier = getNavTier(authUserForTier ?? null)
+  const navTier = getNavTierForUser(authUserForTier ?? null)
   const leavesIsManagerLike =
     hasAny(LEAVES_TEAM_VIEW_CODES) ||
     navTier === 'manager' ||

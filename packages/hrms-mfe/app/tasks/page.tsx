@@ -62,8 +62,8 @@ function TaskSummaryCards({
 // Helper function to get user role
 // Import auth helpers (replaces localStorage reads)
 import { getCurrentEmployeeId } from '@/lib/auth-helpers'
-import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { useAuthStore } from '@etelios/shared'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 
 const ALLOWED_SLA = new Set(['OK', 'PRE_SLA', 'BREACH', 'EXTRA_DELAY'])
 const ALLOWED_TASK_STATUS = new Set([
@@ -202,7 +202,7 @@ function MyTasksPageContent() {
 
   /** Minimal chrome (no AppLayout): employee + manager tiers; HR/admin keep full shell. */
   const navTier = authUser
-    ? getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser) })
+    ? getNavTierForUser(authUser)
     : null
   const useMinimalTaskShell =
     viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'

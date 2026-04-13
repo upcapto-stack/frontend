@@ -94,6 +94,10 @@ export declare const statusColorMap: {
         readonly bg: "bg-emerald-100";
         readonly text: "text-emerald-800";
     };
+    readonly REOPENED: {
+        readonly bg: "bg-orange-100";
+        readonly text: "text-orange-900";
+    };
     readonly REJECTED: {
         readonly bg: "bg-red-100";
         readonly text: "text-red-800";

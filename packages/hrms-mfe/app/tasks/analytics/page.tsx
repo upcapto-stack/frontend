@@ -20,9 +20,9 @@ import {
   Award,
 } from 'lucide-react'
 import { emptyAnalyticsV1, normalizeJtsAnalyticsV1 } from '@/lib/jts-analytics-v1'
-import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { getCurrentEmployeeId, getCurrentEmployeeIdStrict } from '@/lib/auth-helpers'
-import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
+import { useAuthStore } from '@etelios/shared'
 
 type ManagerAnalyticsTab = 'self' | 'team'
 
@@ -39,7 +39,7 @@ export default function JTSPerformanceAnalyticsPage() {
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
 
   useEffect(() => {
-    setNavTier(getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) }))
+    setNavTier(getNavTierForUser(authUser ?? null))
   }, [authUser])
 
   const loadAnalytics = useCallback(async () => {

@@ -1,110 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { resolveJtsBaseUrl } from '@etelios/shared/lib/jts'
-import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
-import { getAuthHeader, resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
 import { formatJtsApiErrorMessage } from '@/lib/api/jts-error'
-
-/** Match forwarded Bearer token so JTS gets tenant when browser omits X-Tenant-Id header. */
-function resolveTenantForJtsProxy(request: NextRequest): string | null {
-  const fromHeader =
-    request.headers.get('x-tenant-id')?.trim() || request.headers.get('X-Tenant-Id')?.trim()
-  if (fromHeader) return fromHeader
-
-  const auth = resolveAuthorizationForUpstream(request) || getAuthHeader(request)
-  if (!auth) return null
-  try {
-    const token = auth.replace(/^Bearer\s+/i, '')
-    const payloadBase64 = token.split('.')[1]
-    if (!payloadBase64) return null
-    const payloadStr = Buffer.from(
-      payloadBase64.replace(/-/g, '+').replace(/_/g, '/'),
-      'base64'
-    ).toString()
-    const payload = JSON.parse(payloadStr) as Record<string, unknown>
-    const tid =
-      payload.tenantId ?? payload.tenant_id ?? payload.organizationId ?? payload.companyId
-    return typeof tid === 'string' && tid.trim() ? tid.trim() : null
-  } catch {
-    return null
-  }
-}
-
-function jtsUpstreamHeaders(request: NextRequest): Record<string, string> {
-  const authHeader = resolveAuthorizationForUpstream(request) || ''
-  const tenantId = resolveTenantForJtsProxy(request)
-  return {
-    'Content-Type': 'application/json',
-    ...(authHeader ? { Authorization: authHeader } : {}),
-    ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
-  }
-}
-
-/** Optional dedicated JTS upstream (when JTS is not on the same host as `API_BASE_URL`). */
-function getExplicitJtsUpstreamBases(): string[] {
-  const raw =
-    process.env.JTS_API_URL?.trim() ||
-    process.env.NEXT_PUBLIC_JTS_API_URL?.trim() ||
-    ''
-  if (!raw) return []
-  const normalized = resolveJtsBaseUrl(raw).replace(/\/+$/, '')
-  if (!normalized || normalized.includes('undefined')) return []
-  const bases = new Set<string>([normalized])
-  if (!normalized.endsWith('/api')) {
-    bases.add(`${normalized}/api`)
-  }
-  return [...bases]
-}
+import { collectJtsUpstreamUrlsForSubpath } from '@/lib/jts-collect-upstream-urls'
+import { jtsUpstreamHeaders } from '@/lib/jts-upstream-proxy-shared'
 
 /**
  * Unique upstream URLs for GET/POST `/jts/tasks`.
  * When `NEXT_PUBLIC_API_BASE_URL` already ends with `/api`, avoid `/api/api/jts/...` (404 from gateway).
  */
 function collectJtsTaskUrls(querySuffix: string): string[] {
-  const backend = getBackendApiUrl().replace(/\/+$/, '')
-  const root = getApiBaseUrl().replace(/\/+$/, '')
-  const q = querySuffix.startsWith('?') ? querySuffix : querySuffix ? `?${querySuffix}` : ''
-  const withApi = root.endsWith('/api') ? root : `${root}/api`
-  const out = new Set<string>()
-
-  const add = (pathNoQuery: string) => {
-    if (!pathNoQuery || pathNoQuery.includes('undefined')) return
-    out.add(`${pathNoQuery}${q}`)
-  }
-
-  const addStandardJtsTaskPaths = (base: string) => {
-    if (!base || base.includes('undefined')) return
-    add(`${base}/jts/tasks`)
-    add(`${base}/v1/jts/tasks`)
-    // Some gateways version the task resource as `/v1/tasks` (see docs/JTS_FRONTEND_API_IMPLEMENTATION_AUDIT).
-    add(`${base}/v1/tasks`)
-    add(`${base}/task/tasks`)
-    if (!base.endsWith('/api')) {
-      add(`${base}/api/jts/tasks`)
-      add(`${base}/api/v1/jts/tasks`)
-      add(`${base}/api/v1/tasks`)
-    }
-  }
-
-  for (const b of getExplicitJtsUpstreamBases()) {
-    addStandardJtsTaskPaths(b)
-  }
-
-  if (backend) {
-    addStandardJtsTaskPaths(backend)
-  }
-  if (withApi && withApi !== backend) {
-    add(`${withApi}/jts/tasks`)
-    add(`${withApi}/v1/jts/tasks`)
-    add(`${withApi}/v1/tasks`)
-  }
-  if (root && !root.endsWith('/api')) {
-    add(`${withApi}/task/tasks`)
-  } else if (root.endsWith('/api')) {
-    add(`${root}/task/tasks`)
-  }
-
-  return [...out]
+  return collectJtsUpstreamUrlsForSubpath('tasks', querySuffix)
 }
 
 // GET /api/jts/tasks - Get all tasks
@@ -376,7 +281,7 @@ export async function POST(request: NextRequest) {
           success: false,
           error: 'JTS create task endpoint not found',
           message:
-            'No matching JTS POST route on the configured backend. Set API_BASE_URL to the API gateway that mounts JTS, or set JTS_API_URL / NEXT_PUBLIC_JTS_API_URL to the JTS base. Confirm jts-service exposes POST /api/jts/tasks, /jts/tasks, or /v1/tasks.',
+            'No matching JTS POST route on the configured backend. Set NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_API_URL to the API gateway that mounts JTS, or set JTS_API_URL / NEXT_PUBLIC_JTS_API_URL to the JTS base. Confirm jts-service exposes POST /api/jts/tasks, /jts/tasks, /hrms/jts/tasks, or /v1/tasks.',
         },
         { status: 502 }
       )

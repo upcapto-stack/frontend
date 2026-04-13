@@ -32,7 +32,7 @@ import {
   formatSlaExecutiveSummaryRows,
   type SlaAlertRow,
 } from '@/lib/jts-sla-alerts-map'
-import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 
 function SLAAlertsContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
@@ -55,7 +55,7 @@ function SLAAlertsContent() {
   const [acknowledgingLogId, setAcknowledgingLogId] = useState<string | null>(null)
 
   useEffect(() => {
-    setNavTier(getNavTier(authUser ?? null))
+    setNavTier(getNavTierForUser(authUser ?? null))
   }, [authUser])
 
   const isEmployee = viewParam === 'employee' || navTier === 'employee'

@@ -58,7 +58,6 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import {
-  coalesceEffectivePermissionStrings,
   mergePermissionsFromJwtPayload,
   parseEffectiveCodesFromPermissionPayload,
   parseEffectiveCodesFromJwtToken,
@@ -68,7 +67,7 @@ import {
 import { toDeptValue } from '@/lib/dept-utils'
 import { getWorkflowRisks } from '@/lib/jts-lifecycle'
 
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 
 const BOARD_COLUMN_META: {
   key: BoardColumnKey
@@ -153,9 +152,7 @@ function TaskBoardContent() {
       return null
     }
   }, [authUser, token, jwtPermCodes])
-  const tier = navUser
-    ? getNavTier({ permissions: coalesceEffectivePermissionStrings(navUser) })
-    : null
+  const tier = navUser ? getNavTierForUser(navUser) : null
   const boardActorJtsRole = useMemo(
     () => (navUser ? navTierToJtsRbacRole(tier) : mapAppRoleToJtsRole(null)),
     [navUser, tier]
@@ -775,8 +772,11 @@ function TaskBoardContent() {
             </div>
           </div>
           <div className="space-y-2">
-            {tasks[key].map((task: { id: string }) => (
-              <TaskCard key={task.id} task={task} />
+            {tasks[key].map((task: Task, index: number) => (
+              <TaskCard
+                key={`${key}-${task.id || 'task'}-${index}`}
+                task={task}
+              />
             ))}
           </div>
         </div>

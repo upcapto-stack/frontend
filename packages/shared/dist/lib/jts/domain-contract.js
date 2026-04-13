@@ -14,6 +14,7 @@ export const JTS_TASK_STATUSES = [
     'BLOCKED',
     'PENDING_REVIEW',
     'COMPLETED',
+    'REOPENED',
     'REJECTED',
     'CANCELLED',
     'ARCHIVED',

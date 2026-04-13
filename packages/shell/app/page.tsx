@@ -7,12 +7,11 @@ import { Building2, Users, Shield, BarChart3, FileText, Calendar, Brain, Zap, Ta
 import { useTheme } from '@/contexts/ThemeContext'
 import {
   useAuthClient as useAuth,
-  coalesceEffectivePermissionStrings,
   hasAnyPermission,
   PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
   resolvePostLoginShellPath,
 } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -23,7 +22,7 @@ export default function Home() {
   const { user, isAuthenticated, loading } = useAuth()
   const hrmsNavTierForSdk =
     user && isAuthenticated
-      ? getNavTier({ permissions: coalesceEffectivePermissionStrings(user as { permissions?: unknown }) })
+      ? getNavTierForUser(user as { role?: string | null; permissions?: unknown })
       : 'employee'
   const router = useRouter()
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)

@@ -17,5 +17,15 @@ export declare function getNavTierFromRole(role: string | null | undefined): Nav
  * String arguments do not elevate via role mapping — use {@link getNavTierFromRole} if needed.
  */
 export declare function getNavTier(roleOrUser: string | null | undefined | NavUserLike): NavTier;
+/**
+ * Resolves nav tier from a session/API user: coerces structured permissions to strings **and**
+ * passes `role` so admins/managers still resolve when JWT lacks `route:/tenant-admin` style hints.
+ *
+ * Prefer this over `getNavTier({ permissions: coalesceEffectivePermissionStrings(user) })` (role was dropped).
+ */
+export declare function getNavTierForUser(user: {
+    role?: string | null;
+    permissions?: unknown;
+} | null | undefined): NavTier;
 /** User can see items that require at most their tier (higher tiers see more). */
 export declare function canSeeNavItem(userTier: NavTier, itemMinTier: NavTier): boolean;

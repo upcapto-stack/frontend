@@ -9,8 +9,7 @@ import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, H
 import { useGlobalTheme } from '@shared/hooks/useGlobalTheme'
 import { toDeptValue } from '@/lib/dept-utils'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
-import { coalesceEffectivePermissionStrings } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 
 interface AdminNavbarProps {
   onMenuToggle: () => void
@@ -598,12 +597,7 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
                     {userMounted ? (user?.name || 'Admin User') : 'Admin User'}
                   </p>
                   <p className="text-xs text-gray-600 dark:text-gray-300">
-                    {userMounted && user
-                      ? getNavTier({
-                          role: user.role,
-                          permissions: coalesceEffectivePermissionStrings(user),
-                        }).toUpperCase()
-                      : 'USER'}
+                    {userMounted && user ? getNavTierForUser(user).toUpperCase() : 'USER'}
                   </p>
                 </div>
               </Button>

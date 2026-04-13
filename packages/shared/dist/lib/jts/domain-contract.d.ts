@@ -4,7 +4,7 @@
  * @module @etelios/shared/lib/jts/domain-contract
  */
 /** Aligns with HRMS `TaskStatus` — single source for guards and filters. */
-export declare const JTS_TASK_STATUSES: readonly ["DRAFT", "PENDING_APPROVAL", "ASSIGNED", "ACCEPTED", "IN_PROGRESS", "ON_HOLD", "BLOCKED", "PENDING_REVIEW", "COMPLETED", "REJECTED", "CANCELLED", "ARCHIVED"];
+export declare const JTS_TASK_STATUSES: readonly ["DRAFT", "PENDING_APPROVAL", "ASSIGNED", "ACCEPTED", "IN_PROGRESS", "ON_HOLD", "BLOCKED", "PENDING_REVIEW", "COMPLETED", "REOPENED", "REJECTED", "CANCELLED", "ARCHIVED"];
 export type JtsTaskStatus = (typeof JTS_TASK_STATUSES)[number];
 export declare const JTS_TASK_PRIORITIES: readonly ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 export type JtsTaskPriority = (typeof JTS_TASK_PRIORITIES)[number];

@@ -16,7 +16,7 @@ import { CrossModuleLink } from '@etelios/shared/components/navigation'
 import { handleBackToShell } from '@/lib/navigation-helpers'
 import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { toDeptValue } from '@/lib/dept-utils'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import {
   ATTENDANCE_GEO_OPTIONS,
   attachStreamToVideo,
@@ -42,7 +42,7 @@ export default function AttendanceDashboardContent() {
   const viewParam = searchParams?.get('view')
   const { hasAny } = usePermissions()
   const authUserForTier = useAuthStore((s) => s.user)
-  const navTier = getNavTier(authUserForTier ?? null)
+  const navTier = getNavTierForUser(authUserForTier ?? null)
   const attendanceIsManagerLike =
     hasAny(ATTENDANCE_TEAM_VIEW_CODES) ||
     navTier === 'manager' ||

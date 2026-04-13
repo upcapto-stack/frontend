@@ -22,6 +22,7 @@ export const JTS_DEFAULT_TRANSITION_MATRIX = [
     { from: 'PENDING_REVIEW', to: 'IN_PROGRESS', actorRoles: ['REVIEWER', 'MANAGER'], requiresApproval: false, automatic: false, notes: 'Send back for rework' },
     { from: 'IN_PROGRESS', to: 'COMPLETED', actorRoles: ['EMPLOYEE', 'MANAGER'], requiresApproval: false, automatic: false, notes: 'Direct complete if no review required' },
     { from: 'COMPLETED', to: 'IN_PROGRESS', actorRoles: ['MANAGER', 'ADMIN', 'SUPERADMIN', 'FOUNDER_OFFICE'], requiresApproval: false, automatic: false, notes: 'Reopen' },
+    { from: 'REOPENED', to: 'IN_PROGRESS', actorRoles: ['MANAGER', 'ADMIN', 'SUPERADMIN', 'FOUNDER_OFFICE'], requiresApproval: false, automatic: false, notes: 'Resume after reopen' },
     { from: 'COMPLETED', to: 'ARCHIVED', actorRoles: ['MANAGER', 'ADMIN', 'SUPERADMIN'], requiresApproval: false, automatic: true, notes: 'May be scheduled' },
     { from: 'ASSIGNED', to: 'CANCELLED', actorRoles: ['MANAGER', 'ADMIN', 'SUPERADMIN'], requiresApproval: false, automatic: false },
     { from: 'ACCEPTED', to: 'CANCELLED', actorRoles: ['MANAGER', 'ADMIN', 'SUPERADMIN'], requiresApproval: false, automatic: false },

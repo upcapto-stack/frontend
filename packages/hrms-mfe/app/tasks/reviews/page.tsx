@@ -28,8 +28,8 @@ import {
   getCurrentEmployeeIdStrict,
   getCurrentEmployeeName,
 } from '@/lib/auth-helpers'
-import { apiClient, coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
-import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { apiClient, useAuthStore } from '@etelios/shared'
+import { getNavTierForUser, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { parseReviewsFromApi, type JtsReviewRow } from '@/lib/jts-reviews-map'
 
 type ManagerTeamState = { status: 'na' } | { status: 'loading' } | { status: 'ready'; ids: Set<string> }
@@ -125,7 +125,7 @@ function JTSPerformanceReviewsContent() {
   const [reviewsError, setReviewsError] = useState<string | null>(null)
 
   useEffect(() => {
-    const t = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
+    const t = getNavTierForUser(authUser ?? null)
     setNavTier(t)
     if (t === 'manager') {
       setManagerTeam({ status: 'loading' })

@@ -6,8 +6,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
 import { jtsClient } from '@/lib/api/jts-client'
-import type { Task, SLAStatus, JtsTaskComment, JtsTaskAttachment, TaskTimerSession } from '@/lib/types/task.types'
+import type {
+  Task,
+  SLAStatus,
+  JtsTaskComment,
+  JtsTaskAttachment,
+  TaskTimerSession,
+  JtsTaskReview,
+  TaskApproval,
+} from '@/lib/types/task.types'
 import { formatDueAt, formatIsoShort } from '@/lib/jts-formatters'
 import type { JtsTimelineEvent, JtsSubtask } from '@etelios/shared/lib/jts'
 import {
@@ -22,6 +31,9 @@ import {
   Pause,
   CheckCircle,
   ShieldAlert,
+  ScrollText,
+  Inbox,
+  Download,
 } from 'lucide-react'
 import { JtsEmptyState, JtsErrorState } from './jts-states'
 import { jtsToast } from '@/lib/jts-notify'
@@ -130,6 +142,15 @@ export function TaskDetailTabs({
   const [sessLoading, setSessLoading] = useState(false)
   const [sessErr, setSessErr] = useState<string | null>(null)
 
+  const [reviews, setReviews] = useState<JtsTaskReview[]>([])
+  const [revLoading, setRevLoading] = useState(false)
+  const [revErr, setRevErr] = useState<string | null>(null)
+  const [taskApprovals, setTaskApprovals] = useState<TaskApproval[]>([])
+  const [appLoading, setAppLoading] = useState(false)
+  const [appErr, setAppErr] = useState<string | null>(null)
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState('')
+  const [subtaskBusy, setSubtaskBusy] = useState(false)
+
   const loadComments = useCallback(async () => {
     setCommentsLoading(true)
     setCommentsErr(null)
@@ -192,12 +213,89 @@ export function TaskDetailTabs({
     }
   }, [task.id])
 
+  const loadReviews = useCallback(async () => {
+    setRevLoading(true)
+    setRevErr(null)
+    try {
+      const list = await jtsClient.getTaskReviews(task.id)
+      setReviews(list)
+    } catch (e) {
+      setReviews([])
+      setRevErr(e instanceof Error ? e.message : 'Reviews unavailable.')
+    } finally {
+      setRevLoading(false)
+    }
+  }, [task.id])
+
+  const loadTaskApprovals = useCallback(async () => {
+    setAppLoading(true)
+    setAppErr(null)
+    try {
+      const list = await jtsClient.getTaskApprovals(task.id)
+      setTaskApprovals(list)
+    } catch (e) {
+      setTaskApprovals([])
+      setAppErr(e instanceof Error ? e.message : 'Approvals unavailable.')
+    } finally {
+      setAppLoading(false)
+    }
+  }, [task.id])
+
   useEffect(() => {
     if (tab === 'comments') void loadComments()
     if (tab === 'attachments') void loadAttachments()
     if (tab === 'checklist') void loadSubtasks()
     if (tab === 'timer') void loadSessions()
-  }, [tab, loadComments, loadAttachments, loadSubtasks, loadSessions])
+    if (tab === 'reviews') {
+      void loadReviews()
+      void loadTaskApprovals()
+    }
+  }, [tab, loadComments, loadAttachments, loadSubtasks, loadSessions, loadReviews, loadTaskApprovals])
+
+  const downloadAttachment = async (a: JtsTaskAttachment) => {
+    try {
+      if (a.fileUrl) {
+        window.open(a.fileUrl, '_blank', 'noopener,noreferrer')
+        return
+      }
+      const presign = await jtsClient.presignTaskAttachmentDownload(task.id, a.id)
+      const url = presign.downloadUrl || presign.url
+      if (url) window.open(url, '_blank', 'noopener,noreferrer')
+      else jtsToast.error('No download URL returned.')
+    } catch {
+      jtsToast.error('Download failed.')
+    }
+  }
+
+  const addSubtask = async () => {
+    const title = newSubtaskTitle.trim()
+    if (!title) return
+    setSubtaskBusy(true)
+    try {
+      await jtsClient.createTaskSubtask(task.id, { title })
+      setNewSubtaskTitle('')
+      await loadSubtasks()
+      jtsToast.success('Subtask added.')
+    } catch {
+      jtsToast.error('Could not add subtask.')
+    } finally {
+      setSubtaskBusy(false)
+    }
+  }
+
+  const patchSubtaskDone = async (sub: JtsSubtask, completed: boolean) => {
+    setSubtaskBusy(true)
+    try {
+      await jtsClient.patchTaskSubtaskStatus(task.id, sub.id, {
+        status: completed ? 'COMPLETED' : 'OPEN',
+      })
+      await loadSubtasks()
+    } catch {
+      jtsToast.error('Could not update subtask status.')
+    } finally {
+      setSubtaskBusy(false)
+    }
+  }
 
   const submitComment = async () => {
     const body = newComment.trim()
@@ -247,6 +345,10 @@ export function TaskDetailTabs({
             <TabsTrigger value="attachments" className="text-xs sm:text-sm">
               <Paperclip className="h-3 w-3 mr-1 hidden sm:inline" />
               Files
+            </TabsTrigger>
+            <TabsTrigger value="reviews" className="text-xs sm:text-sm">
+              <ScrollText className="h-3 w-3 mr-1 hidden sm:inline" />
+              Reviews
             </TabsTrigger>
             <TabsTrigger value="sla" className="text-xs sm:text-sm">
               <Gauge className="h-3 w-3 mr-1 hidden sm:inline" />
@@ -397,24 +499,47 @@ export function TaskDetailTabs({
             )}
           </TabsContent>
 
-          <TabsContent value="checklist" className="mt-4">
+          <TabsContent value="checklist" className="mt-4 space-y-3">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                placeholder="New checklist item title"
+                value={newSubtaskTitle}
+                onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                disabled={subtaskBusy}
+                className="flex-1"
+              />
+              <Button size="sm" disabled={subtaskBusy || !newSubtaskTitle.trim()} onClick={() => void addSubtask()}>
+                Add item
+              </Button>
+            </div>
             {subLoading ? (
               <p className="text-sm text-muted-foreground">Loading checklist…</p>
             ) : subErr ? (
               <JtsErrorState message={subErr} />
             ) : subtasks.length === 0 ? (
-              <JtsEmptyState title="No subtasks" hint="When the API returns checklist items, they appear here." />
+              <JtsEmptyState title="No subtasks" hint="Add items above or wait for API checklist rows." />
             ) : (
               <ul className="space-y-2">
                 {subtasks.map((s, idx) => (
                   <li
                     key={makeStableListKey('subtask', idx, s.id, s.title)}
-                    className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm"
                   >
                     <span>{s.title}</span>
-                    <Badge variant={s.completed ? 'default' : 'secondary'} className="text-xs">
-                      {s.completed ? 'Done' : 'Open'}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={s.completed ? 'default' : 'secondary'} className="text-xs">
+                        {s.completed ? 'Done' : 'Open'}
+                      </Badge>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        disabled={subtaskBusy}
+                        onClick={() => void patchSubtaskDone(s, !s.completed)}
+                      >
+                        {s.completed ? 'Reopen' : 'Mark done'}
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -467,15 +592,19 @@ export function TaskDetailTabs({
                     className="flex items-center justify-between rounded-md border px-3 py-2 text-sm"
                   >
                     <span className="truncate">{a.fileName}</span>
-                    {a.fileUrl ? (
-                      <Button size="sm" variant="outline" asChild>
-                        <a href={a.fileUrl} target="_blank" rel="noreferrer">
-                          Open
-                        </a>
+                    <div className="flex gap-1 shrink-0">
+                      {a.fileUrl ? (
+                        <Button size="sm" variant="outline" asChild>
+                          <a href={a.fileUrl} target="_blank" rel="noreferrer">
+                            Open
+                          </a>
+                        </Button>
+                      ) : null}
+                      <Button size="sm" variant="secondary" onClick={() => void downloadAttachment(a)}>
+                        <Download className="h-3.5 w-3.5 mr-1" />
+                        Get link
                       </Button>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">No URL</span>
-                    )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -494,8 +623,78 @@ export function TaskDetailTabs({
               </div>
             )}
             {!attLoading && attachments.length === 0 && (!task.attachments || task.attachments.length === 0) && !attErr && (
-              <JtsEmptyState title="No attachments" hint="Presign upload can be wired when backend exposes it." />
+              <JtsEmptyState title="No attachments" hint="Use Get link for presigned download when files exist without a public URL." />
             )}
+          </TabsContent>
+
+          <TabsContent value="reviews" className="mt-4 space-y-6">
+            <div>
+              <p className="text-sm font-medium flex items-center gap-2 mb-2">
+                <ScrollText className="h-4 w-4" />
+                Review history
+              </p>
+              {revLoading ? (
+                <p className="text-xs text-muted-foreground">Loading…</p>
+              ) : revErr ? (
+                <JtsErrorState message={revErr} />
+              ) : reviews.length === 0 ? (
+                <JtsEmptyState title="No review records" />
+              ) : (
+                <ul className="space-y-2 text-sm max-h-56 overflow-y-auto">
+                  {reviews.map((r, idx) => (
+                    <li
+                      key={makeStableListKey('rev', idx, r.id, r.createdAt, r.status)}
+                      className="rounded-md border border-border px-3 py-2"
+                    >
+                      <div className="flex justify-between gap-2">
+                        <span className="font-medium">{r.status ?? '—'}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {r.createdAt ? formatIsoShort(r.createdAt) : '—'}
+                        </span>
+                      </div>
+                      {(r.notes || r.remarks) && (
+                        <p className="text-muted-foreground mt-1 whitespace-pre-wrap">{r.notes || r.remarks}</p>
+                      )}
+                      {typeof r.rating === 'number' && (
+                        <p className="text-xs text-muted-foreground mt-1">Rating: {r.rating}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <p className="text-sm font-medium flex items-center gap-2 mb-2">
+                <Inbox className="h-4 w-4" />
+                Task-level approvals
+              </p>
+              {appLoading ? (
+                <p className="text-xs text-muted-foreground">Loading…</p>
+              ) : appErr ? (
+                <JtsErrorState message={appErr} />
+              ) : taskApprovals.length === 0 ? (
+                <JtsEmptyState title="No approvals on this task" />
+              ) : (
+                <ul className="space-y-2 text-sm max-h-56 overflow-y-auto">
+                  {taskApprovals.map((ap, idx) => (
+                    <li
+                      key={makeStableListKey('appr', idx, ap.id, ap.status, ap.approvalType)}
+                      className="rounded-md border border-border px-3 py-2"
+                    >
+                      <div className="flex justify-between gap-2">
+                        <Badge variant="outline" className="text-xs">
+                          {ap.status}
+                        </Badge>
+                        {ap.approvalType && (
+                          <span className="text-xs text-muted-foreground">{ap.approvalType}</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1 font-mono truncate">{ap.id}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="sla" className="mt-4">

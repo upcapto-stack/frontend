@@ -17,8 +17,8 @@ import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
 import { getAuthHeaders } from '@/lib/api-auth'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { jtsToast } from '@/lib/jts-notify'
-import { coalesceEffectivePermissionStrings, useAuthStore, usePermissions } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { useAuthStore, usePermissions } from '@etelios/shared'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 
 /** Avoid broad `tasks:read`-style aliases so managers are not classified as employees. */
 const TASK_EMPLOYEE_HINT_CODES = ['tasks:self', 'task:self', 'jts:employee', 'employee_tasks']
@@ -175,7 +175,7 @@ function CreateTaskPageContent() {
     roleEffective === 'manager' ||
     (roleEffective.includes('manager') && roleEffective !== 'employee')
   /** No AppLayout / sidebar: frontline + managers. HR & admin keep full chrome. */
-  const navTier = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
+  const navTier = getNavTierForUser(authUser ?? null)
   const useMinimalTaskShell =
     viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'
 

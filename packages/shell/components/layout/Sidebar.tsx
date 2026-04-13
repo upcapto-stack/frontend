@@ -8,7 +8,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { canAccessRouteForUser } from '../../utils/routeAccess'
 import { buildShellJtsMenuItems } from '../../utils/jts-shell-nav'
 import { coalesceEffectivePermissionStrings } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
 // Removed: buildHRMSUrlWithToken - now using Navigation SDK with clean paths
 
@@ -251,7 +251,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       icon: Target,
       children: buildShellJtsMenuItems(
         HRMS_URL,
-        getNavTier({ permissions: coalesceEffectivePermissionStrings(user ?? null) }),
+        getNavTierForUser(user ?? null),
         false
       ),
     },
@@ -500,8 +500,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                   try {
                     const userStr = localStorage.getItem('user') || sessionStorage.getItem('user')
                     if (userStr) {
-                      const parsed = JSON.parse(userStr) as { permissions?: unknown }
-                      userRole = getNavTier({ permissions: coalesceEffectivePermissionStrings(parsed) })
+                      const parsed = JSON.parse(userStr) as {
+                        role?: string | null
+                        permissions?: unknown
+                      }
+                      userRole = getNavTierForUser(parsed)
                     }
                   } catch {}
                   

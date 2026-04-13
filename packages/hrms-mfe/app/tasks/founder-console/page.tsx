@@ -8,7 +8,7 @@ import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { jtsClient } from '@/lib/api/jts-client'
+import { getEscalationsConsole, jtsClient } from '@/lib/api/jts-client'
 import { formatSlaExecutiveSummaryRows } from '@/lib/jts-sla-alerts-map'
 import type { Task, TaskFilters } from '@/lib/types/task.types'
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react'
@@ -48,6 +48,7 @@ export default function FounderConsolePage() {
   const [alerts, setAlerts] = useState<Task[]>([])
   const [critical, setCritical] = useState<Task[]>([])
   const [execSummary, setExecSummary] = useState<unknown | null>(null)
+  const [escalationSnapshot, setEscalationSnapshot] = useState<unknown | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -55,12 +56,14 @@ export default function FounderConsolePage() {
       setLoading(true)
       try {
         const filters: TaskFilters = { priority: 'CRITICAL', limit: 200 }
-        const [slaTasks, taskRes, exec] = await Promise.all([
+        const [slaTasks, taskRes, exec, esc] = await Promise.all([
           jtsClient.getSLAAlerts({ limit: 50 }).catch(() => [] as Task[]),
           jtsClient.getTasks(filters).catch(() => ({ data: [] as Task[] })),
           jtsClient.getSlaExecutiveSummary().catch(() => null),
+          getEscalationsConsole().catch(() => null),
         ])
         setExecSummary(exec)
+        setEscalationSnapshot(esc)
         const criticalList = taskRes.data ?? []
         const fromApi = Array.isArray(slaTasks) ? slaTasks : []
         let alertTasks =
@@ -92,7 +95,8 @@ export default function FounderConsolePage() {
             <p className="text-sm text-muted-foreground mt-1">
               SLA breach and at-risk tasks from <code className="text-xs">getSLAAlerts</code> (limit 50; fallback from
               critical <code className="text-xs">getTasks</code> when the alerts list is empty), optional{' '}
-              <code className="text-xs">getSlaExecutiveSummary</code>, plus all critical-priority tasks.
+              <code className="text-xs">getSlaExecutiveSummary</code>, <code className="text-xs">getEscalationsConsole</code>{' '}
+              (<code className="text-xs">GET /jts/escalations/console</code>), plus all critical-priority tasks.
             </p>
           </div>
           <Button variant="outline" size="sm" asChild>
@@ -136,6 +140,26 @@ export default function FounderConsolePage() {
                   <p className="text-muted-foreground">Blocked</p>
                   <p className="text-xl font-semibold text-foreground">{critical.filter((t) => t.isBlocked || t.status === 'BLOCKED').length}</p>
                 </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Escalations console (API)</CardTitle>
+                <p className="text-sm text-muted-foreground font-normal mt-1">
+                  <code className="text-xs">GET /api/jts/escalations/console</code> — empty panel if the call fails (auth,
+                  RBAC, or <code className="text-xs">ROUTE_NOT_FOUND</code> on older builds).
+                </p>
+              </CardHeader>
+              <CardContent>
+                {escalationSnapshot != null ? (
+                  <pre className="text-xs overflow-x-auto max-h-64 overflow-y-auto rounded-md border border-border p-3 bg-muted/30">
+                    {JSON.stringify(escalationSnapshot, null, 2)}
+                  </pre>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No data loaded (endpoint unreachable, 403/404, or not returned for this tenant).
+                  </p>
+                )}
               </CardContent>
             </Card>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

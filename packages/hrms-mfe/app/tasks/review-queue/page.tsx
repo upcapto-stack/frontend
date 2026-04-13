@@ -10,14 +10,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TaskTable, type TaskRow } from '@etelios/shared/components/jts'
-import { apiClient, coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
+import { apiClient, useAuthStore } from '@etelios/shared'
 import { jtsClient } from '@/lib/api/jts-client'
 import {
   getCurrentEmployeeId,
   getCurrentEmployeeIdStrict,
   getCurrentEmployeeName,
 } from '@/lib/auth-helpers'
-import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import type { Task } from '@/lib/types/task.types'
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react'
 
@@ -53,6 +53,24 @@ function extractHrEmployeesForTeam(raw: unknown): { employeeId: string; reportin
     .filter((e) => e.employeeId)
 }
 
+function dedupeTasksById(tasks: Task[]): Task[] {
+  const seen = new Set<string>()
+  return tasks.filter((t) => {
+    if (!t?.id || seen.has(t.id)) return false
+    seen.add(t.id)
+    return true
+  })
+}
+
+function reviewerMatchesTask(task: Task, reviewerId: string): boolean {
+  const candidates = [
+    task.reviewerEmployeeId,
+    task.reviewerEmployee?.employeeId,
+    task.reviewerEmployee?.id,
+  ].filter(Boolean) as string[]
+  return candidates.some((c) => idsMatch(c, reviewerId))
+}
+
 async function fetchManagerTeamEmployeeIds(): Promise<string[]> {
   const myId = getCurrentEmployeeIdStrict() ?? getCurrentEmployeeId()
   if (!myId) return []
@@ -79,6 +97,26 @@ async function fetchManagerTeamEmployeeIds(): Promise<string[]> {
 }
 
 async function fetchPendingReviewTasks(filters: { reviewerEmployeeId?: string }): Promise<Task[]> {
+  const qParams: Record<string, string | number | boolean> = {}
+  if (filters.reviewerEmployeeId) qParams.reviewerEmployeeId = filters.reviewerEmployeeId
+
+  try {
+    const fromUnified = await jtsClient.getReviewsQueue(
+      Object.keys(qParams).length > 0 ? qParams : undefined
+    )
+    if (fromUnified.length > 0) {
+      let tasks = fromUnified.filter((t) => t.status === 'PENDING_REVIEW')
+      if (tasks.length === 0) tasks = [...fromUnified]
+      if (filters.reviewerEmployeeId) {
+        tasks = tasks.filter((t) => reviewerMatchesTask(t, filters.reviewerEmployeeId!))
+      }
+      tasks = dedupeTasksById(tasks)
+      if (tasks.length > 0) return tasks
+    }
+  } catch {
+    /* use paginated fallback */
+  }
+
   const all: Task[] = []
   const limit = 100
   for (let page = 1; page <= 15; page += 1) {
@@ -92,7 +130,7 @@ async function fetchPendingReviewTasks(filters: { reviewerEmployeeId?: string })
     all.push(...chunk)
     if (chunk.length < limit) break
   }
-  return all
+  return dedupeTasksById(all)
 }
 
 function taskToRow(t: Task): TaskRow {
@@ -148,7 +186,7 @@ export default function ReviewQueuePage() {
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
-    const t = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
+    const t = getNavTierForUser(authUser ?? null)
     setNavTier(t)
     if (t === 'manager') {
       setManagerTeam({ status: 'loading' })

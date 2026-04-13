@@ -68,7 +68,7 @@ import {
   PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared';
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access';
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access';
 import type { User, UserRole } from '@/lib/rbac';
 
 // Dynamic import for WidgetRenderer (employee-tier dashboard with interactive widgets)
@@ -162,7 +162,7 @@ export default function DynamicDashboard({ user, widgets: propsWidgets }: Dashbo
     hasWildcard(effectivePermissionSet(permSynth)) ||
     hasAnyPermission(permSynth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]) ||
     hasAnyPermission(permSynth, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
-  const navTier = getNavTier({ permissions: permStrings })
+  const navTier = getNavTierForUser(user)
   const isEmployeeRole = !isPlatformOrTenantAdminArea && navTier === 'employee'
 
   useEffect(() => {

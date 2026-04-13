@@ -7,6 +7,7 @@ import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, BookOpen, LayoutGrid, FileText } from 'lucide-react'
+import { PolicyApiPanels } from './PolicyApiPanels'
 
 export default function JtsPolicyPage() {
   return (
@@ -115,6 +116,19 @@ export default function JtsPolicyPage() {
               which analytics query params (`range`, `from`, `to`) you support. Full table in{' '}
               <code className="text-xs">docs/JTS_BACKEND_DEVELOPER_REQUIREMENTS.md</code>.
             </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Live API probes</CardTitle>
+            <p className="text-sm text-muted-foreground font-normal">
+              On-demand calls through <code className="text-xs">jtsClient</code> (RBAC applies). Use for integration
+              checks, not as end-user workflows.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <PolicyApiPanels />
           </CardContent>
         </Card>
       </div>

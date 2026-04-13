@@ -13,8 +13,8 @@ import { StatusBadge, SLAChip } from '@etelios/shared/components/jts'
 import { jtsClient } from '@/lib/api/jts-client'
 import type { Task, SLAStatus } from '@/lib/types/task.types'
 import type { JtsTimelineEvent } from '@etelios/shared/lib/jts'
-import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { useAuthStore } from '@etelios/shared'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import {
   getCurrentUserEmployeeKeys,
   resolveTaskViewerPerspective,
@@ -23,9 +23,14 @@ import {
 import { TaskDetailTabs } from '@/components/jts/TaskDetailTabs'
 import { WorkflowHintsCard } from '@/components/jts/WorkflowHintsCard'
 import { TaskLifecycleActions } from '@/components/jts/TaskLifecycleActions'
+import { TaskManagerExtrasCard } from '@/components/jts/TaskManagerExtrasCard'
 import { ConfirmActionModal } from '@/components/jts/ConfirmActionModal'
 import { jtsToast } from '@/lib/jts-notify'
-import { canCompleteTask, canUseElevatedLifecycleActions, hasDependencyHints } from '@/lib/jts-lifecycle'
+import {
+  canCompleteTask,
+  canUseElevatedLifecycleActions,
+  hasDependencyHints,
+} from '@/lib/jts-lifecycle'
 import { navTierToJtsRbacRole } from '@/lib/jts-role-map'
 import { ArrowLeft, User, Target, AlertCircle, Loader2, ShieldAlert, GitBranch } from 'lucide-react'
 
@@ -67,7 +72,7 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
     () => (task ? resolveTaskViewerPerspective(task, meKeys) : null),
     [task, meKeys]
   )
-  const navTier = getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) })
+  const navTier = getNavTierForUser(authUser ?? null)
   const workflowJtsRole = navTierToJtsRbacRole(navTier)
   /** Minimal chrome (no AppLayout): only the real assignee in an “employee” nav context. `?view=employee` alone must not force this for managers. */
   const useMinimalShell =
@@ -548,15 +553,21 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
             </Card>
 
             <WorkflowHintsCard task={task} actorJtsRole={workflowJtsRole} onTaskUpdated={setTask} />
-            
+
+            <TaskManagerExtrasCard
+              task={task}
+              show={canUseElevatedLifecycleActions(workflowJtsRole)}
+              onTaskUpdated={setTask}
+            />
+
             <Card>
               <CardHeader>
                 <CardTitle>Collaboration</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  Add notes and files from the <strong>Comments</strong> and <strong>Files</strong> tabs. Assignment
-                  changes are available on the board or through your admin tooling when the API supports them.
+                  Comments, files, checklist, reviews, and approvals live in <strong>Task workspace</strong> tabs.
+                  Managers can reassign and rate from <strong>Manager tools</strong> when visible.
                 </p>
               </CardContent>
             </Card>
@@ -873,15 +884,21 @@ function TaskDetailContent({ params }: { params: Promise<{ id: string }> }) {
             </Card>
 
             <WorkflowHintsCard task={task} actorJtsRole={workflowJtsRole} onTaskUpdated={setTask} />
-            
+
+            <TaskManagerExtrasCard
+              task={task}
+              show={canUseElevatedLifecycleActions(workflowJtsRole)}
+              onTaskUpdated={setTask}
+            />
+
             <Card>
               <CardHeader>
                 <CardTitle>Collaboration</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground">
-                  Add notes and files from the <strong>Comments</strong> and <strong>Files</strong> tabs. Assignment
-                  changes are available on the board or through your admin tooling when the API supports them.
+                  Comments, files, checklist, reviews, and approvals live in <strong>Task workspace</strong> tabs.
+                  Managers can reassign and rate from <strong>Manager tools</strong> when visible.
                 </p>
               </CardContent>
             </Card>

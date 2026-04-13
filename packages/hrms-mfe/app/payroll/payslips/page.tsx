@@ -35,7 +35,7 @@ import {
 import { handleBackToShell } from '@/lib/navigation-helpers'
 import { apiClient, useAuthStore, usePermissions } from '@etelios/shared'
 import { getCurrentEmployeeId } from '@/lib/auth-helpers'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 
 const PAYSLIPS_SELF_VIEW_CODES = ['payroll:self', 'my_payslips', 'payslips:self', 'self_service_payroll']
 const PAYSLIPS_TEAM_VIEW_CODES = ['payroll:manage', 'payroll:approve', 'hr:payroll', 'payslips:manage']
@@ -62,7 +62,7 @@ function PayslipGenerationContent() {
   const viewParam = searchParams?.get('view')
   const { hasAny } = usePermissions()
   const authUserForTier = useAuthStore((s) => s.user)
-  const navTier = getNavTier(authUserForTier ?? null)
+  const navTier = getNavTierForUser(authUserForTier ?? null)
   const payslipsIsManagerLike =
     hasAny(PAYSLIPS_TEAM_VIEW_CODES) ||
     navTier === 'manager' ||

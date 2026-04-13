@@ -12,10 +12,13 @@
 export function getApiBaseUrl(): string {
   const apiBaseUrl =
     process.env.API_BASE_URL ||
-    process.env.NEXT_PUBLIC_API_BASE_URL
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    /** docker-compose / some envs only set this (origin, may or may not include `/api`) */
+    process.env.NEXT_PUBLIC_API_URL
 
   if (!apiBaseUrl || apiBaseUrl.trim() === '') {
-    const errorMsg = 'API_BASE_URL / NEXT_PUBLIC_API_BASE_URL is not set'
+    const errorMsg =
+      'API_BASE_URL / NEXT_PUBLIC_API_BASE_URL / NEXT_PUBLIC_API_URL is not set'
     console.error(`❌ [api-config] ${errorMsg}. Dashboard stats and HR APIs will fail.`)
     console.error('   AWS: Set SSM Parameter /etelios/frontend/NEXT_PUBLIC_API_BASE_URL to backend URL (e.g. k8s ALB).')
     console.error('   Or set API_BASE_URL in ECS task definition for runtime override.')
@@ -24,7 +27,8 @@ export function getApiBaseUrl(): string {
       // Don't throw - return placeholder so route can return 200 with zeros and _debug hint
       return ''
     }
-    return 'http://localhost:3000'
+    /** Local dev: prefer API gateway port; :3000 is usually the shell, not the REST API. */
+    return 'http://localhost:8000'
   }
 
   return apiBaseUrl.trim()

@@ -4,7 +4,12 @@
  * Legacy {@link getNavTierFromRole} remains for callers that map free-text role strings explicitly.
  */
 
-import { effectivePermissionSet, hasAnyPermission, hasWildcard } from './permissions'
+import {
+  coalesceEffectivePermissionStrings,
+  effectivePermissionSet,
+  hasAnyPermission,
+  hasWildcard,
+} from './permissions'
 
 export type NavTier = 'employee' | 'manager' | 'hr' | 'admin'
 
@@ -90,6 +95,22 @@ export function getNavTier(roleOrUser: string | null | undefined | NavUserLike):
     return tierFromPermissionsOnly(roleOrUser as NavUserLike)
   }
   return 'employee'
+}
+
+/**
+ * Resolves nav tier from a session/API user: coerces structured permissions to strings **and**
+ * passes `role` so admins/managers still resolve when JWT lacks `route:/tenant-admin` style hints.
+ *
+ * Prefer this over `getNavTier({ permissions: coalesceEffectivePermissionStrings(user) })` (role was dropped).
+ */
+export function getNavTierForUser(
+  user: { role?: string | null; permissions?: unknown } | null | undefined
+): NavTier {
+  if (!user) return 'employee'
+  return getNavTier({
+    role: user.role ?? null,
+    permissions: coalesceEffectivePermissionStrings(user),
+  })
 }
 
 /** User can see items that require at most their tier (higher tiers see more). */

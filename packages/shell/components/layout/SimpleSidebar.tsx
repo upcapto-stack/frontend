@@ -5,8 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { LayoutDashboard, Users, Package, ShoppingCart, DollarSign, BarChart3, Settings, Building2, Building, Heart, Target, Activity, FileText, Shield, Crown, Globe, Mail, X, ChevronRight, ChevronDown, User, X as XIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, Package as PackageIcon, ShoppingCart as ShoppingCartIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Mail as MailIcon, Shield as ShieldIcon, Crown as CrownIcon, Target as TargetIcon, Heart as HeartIcon, Globe as GlobeIcon, FileText as FileTextIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, LayoutDashboard as LayoutDashboardIcon, Clock, Calculator, UserPlus, Home, Calendar, Receipt, CreditCard, Wallet, Banknote, Store, Warehouse, Truck, Box, ShoppingBag, UserCheck, BookOpen, Award, TrendingUp, TrendingDown, BarChart, LineChart, Layers, Archive, Search, Filter, Percent, MapPin, AlertCircle, ArrowRightLeft, Stethoscope, Eye, ActivitySquare, UserCircle, UsersRound, ClipboardList, UtensilsCrossed, ShoppingBasket, Grid3x3, ClipboardCheck, Bell, Monitor, ScanLine, Database, Server, Briefcase } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { useAuth } from '../../hooks/useAuth'
-import { coalesceEffectivePermissionStrings } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { canAccessRouteForUser, filterMenuItems } from '../../utils/routeAccess'
 import { buildMicroserviceUrl, getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl } from '../../lib/microservice-urls'
 
@@ -658,13 +657,7 @@ export default function SimpleSidebar({ isOpen, onClose }: SimpleSidebarProps) {
       try {
         const { ShellNavigationCoordinator } = await import('@etelios/shared/lib/navigation-sdk')
         
-        const permUser = user
-          ? {
-              role: user.role,
-              permissions: coalesceEffectivePermissionStrings(user),
-            }
-          : null
-        const userRole = permUser ? getNavTier(permUser) : 'employee'
+        const userRole = user ? getNavTierForUser(user) : 'employee'
         
         // Extract clean path from microserviceUrl
         const urlObj = new URL(microserviceUrl)

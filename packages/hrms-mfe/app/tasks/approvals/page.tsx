@@ -23,12 +23,12 @@ import {
 import { jtsClient } from '@/lib/api/jts-client'
 import type { TaskApproval } from '@/lib/types/task.types'
 import { JTS_APPROVAL_TYPES } from '@etelios/shared/lib/jts'
-import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { jtsToast } from '@/lib/jts-notify'
 import { PromptActionModal } from '@/components/jts/PromptActionModal'
 import { summarizeApprovalPayload } from '@/lib/jts-approval-payload'
 import { getJtsApproverObjectId } from '@/lib/auth-helpers'
-import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
+import { useAuthStore } from '@etelios/shared'
 
 function safeDisplayDate(value: string): string {
   if (!value || value === '—') return '—'
@@ -149,7 +149,7 @@ export default function TaskApprovalsPage() {
   const [rejectLoading, setRejectLoading] = useState(false)
 
   useEffect(() => {
-    setNavTier(getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser ?? null) }))
+    setNavTier(getNavTierForUser(authUser ?? null))
   }, [authUser])
 
   const isElevated = navTier === 'admin' || navTier === 'hr'

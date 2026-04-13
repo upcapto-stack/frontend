@@ -3,25 +3,17 @@
 import { Suspense, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import AppLayout from '@/components/AppLayout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { jtsToast } from '@/lib/jts-notify'
 import { jtsClient } from '@/lib/api/jts-client'
-import { coalesceEffectivePermissionStrings, useAuthStore } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { useAuthStore } from '@etelios/shared'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { ArrowLeft } from 'lucide-react'
 
-const SELF_TASK_TYPES = [
-  { value: 'GENERAL', label: 'General' },
-  { value: 'ADHOC', label: 'Ad hoc' },
-  { value: 'CORRECTION', label: 'Correction / fix' },
-  { value: 'IMPROVEMENT', label: 'Improvement' },
-  { value: 'ADMIN', label: 'Administrative' },
-  { value: 'TRAINING', label: 'Training' },
-  { value: 'OTHER', label: 'Other' },
-] as const
+const MONGO_OBJECT_ID_RE = /^[a-f0-9]{24}$/i
 
 function CreateSelfTaskContent() {
   const router = useRouter()
@@ -33,17 +25,35 @@ function CreateSelfTaskContent() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [reason, setReason] = useState('')
-  const [taskType, setTaskType] = useState<string>('GENERAL')
+  /** Catalog task type Mongo id (JTS requires 24 hex chars, not codes like ADMIN). */
+  const [taskTypeId, setTaskTypeId] = useState('')
+  const [manualTaskTypeId, setManualTaskTypeId] = useState('')
   const [priority, setPriority] = useState<string>('MEDIUM')
   const [dueDate, setDueDate] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const {
+    data: taskTypes = [],
+    isLoading: taskTypesLoading,
+    isError: taskTypesError,
+  } = useQuery({
+    queryKey: ['jts', 'task-types'],
+    queryFn: () => jtsClient.listJtsTaskTypes(),
+    staleTime: 60_000,
+  })
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
+  useEffect(() => {
+    if (taskTypes.length > 0 && !taskTypeId) {
+      setTaskTypeId(taskTypes[0].id)
+    }
+  }, [taskTypes, taskTypeId])
+
   const navTier = authUser
-    ? getNavTier({ permissions: coalesceEffectivePermissionStrings(authUser) })
+    ? getNavTierForUser(authUser)
     : null
   const useMinimalTaskShell =
     viewParam === 'employee' || navTier === 'employee' || navTier === 'manager'
@@ -58,15 +68,25 @@ function CreateSelfTaskContent() {
       jtsToast.error('Title is required')
       return
     }
-    if (!taskType.trim()) {
+    if (taskTypesLoading) {
+      jtsToast.error('Still loading task types…')
+      return
+    }
+    const resolvedType =
+      taskTypes.length > 0 ? taskTypeId.trim() : manualTaskTypeId.trim()
+    if (!resolvedType) {
       jtsToast.error('Task type is required')
+      return
+    }
+    if (!MONGO_OBJECT_ID_RE.test(resolvedType)) {
+      jtsToast.error('Task type must be a valid catalog id (24 hex characters).')
       return
     }
     setSubmitting(true)
     try {
       const body: Parameters<typeof jtsClient.createSelfTask>[0] = {
         title: title.trim(),
-        taskType: taskType.trim(),
+        taskType: resolvedType,
         description: description.trim() || undefined,
         reason: reason.trim() || undefined,
         priority: priority !== 'MEDIUM' ? priority : undefined,
@@ -114,18 +134,53 @@ function CreateSelfTaskContent() {
           </div>
           <div>
             <label className="text-sm font-medium">Task type</label>
-            <select
-              className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm"
-              value={taskType}
-              onChange={(e) => setTaskType(e.target.value)}
-              required
-            >
-              {SELF_TASK_TYPES.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            {taskTypesLoading ? (
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Loading task types…</p>
+            ) : taskTypesError ? (
+              <div className="mt-1 space-y-2">
+                <p className="text-sm text-amber-700 dark:text-amber-400">
+                  Could not load task types. Enter a catalog task type ObjectId if you have one.
+                </p>
+                <input
+                  className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-mono"
+                  value={manualTaskTypeId}
+                  onChange={(e) => setManualTaskTypeId(e.target.value.trim())}
+                  placeholder="24-character hex Mongo id"
+                  pattern="[a-fA-F0-9]{24}"
+                  title="Mongo ObjectId"
+                  required
+                />
+              </div>
+            ) : taskTypes.length > 0 ? (
+              <select
+                className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm"
+                value={taskTypeId}
+                onChange={(e) => setTaskTypeId(e.target.value)}
+                required
+              >
+                {taskTypes.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.category ? `${opt.name} (${opt.category})` : opt.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div className="mt-1 space-y-2">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  No task types returned from JTS. Ask an admin to seed catalog task types, or paste a
+                  known task type ObjectId.
+                </p>
+                <input
+                  className="w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-mono"
+                  value={manualTaskTypeId}
+                  onChange={(e) => setManualTaskTypeId(e.target.value.trim())}
+                  placeholder="24-character hex Mongo id"
+                  pattern="[a-fA-F0-9]{24}"
+                  title="Mongo ObjectId"
+                  required
+                />
+              </div>
+            )}
           </div>
           <div>
             <label className="text-sm font-medium">Reason / justification</label>
@@ -170,7 +225,7 @@ function CreateSelfTaskContent() {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" disabled={submitting || taskTypesLoading}>
               {submitting ? 'Submitting...' : 'Submit for approval'}
             </Button>
             <Button type="button" variant="outline" asChild>

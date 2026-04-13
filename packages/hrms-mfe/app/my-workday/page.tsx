@@ -30,7 +30,7 @@ import {
 import { jtsClient } from '@/lib/api/jts-client'
 import { getCurrentEmployeeId, getCurrentEmployeeIdStrict } from '@/lib/auth-helpers'
 import { useAuthStore } from '@etelios/shared'
-import { getNavTier, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
 import { WorkdayOversightPanel } from './WorkdayOversightPanel'
 
 interface RosterEntry {
@@ -1013,7 +1013,7 @@ export default function MyWorkdayPage() {
 
   useEffect(() => {
     setMounted(true)
-    setTier(getNavTier(authUser ?? null))
+    setTier(getNavTierForUser(authUser ?? null))
   }, [authUser])
 
   if (!mounted) {

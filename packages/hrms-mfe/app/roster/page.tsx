@@ -43,7 +43,7 @@ import {
 import { CrossModuleLink } from '@etelios/shared/components/navigation'
 
 import { getCurrentEmployeeId } from '@/lib/auth-helpers'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 
 const ROSTER_SELF_VIEW_CODES = ['roster:self', 'my_roster', 'self_service_roster']
 const ROSTER_TEAM_VIEW_CODES = ['roster:team', 'roster:manage', 'hr:roster', 'roster:approve']
@@ -115,7 +115,7 @@ function RosterManagementContent() {
   const viewParam = searchParams?.get('view')
   const { hasAny } = usePermissions()
   const authUserForTier = useAuthStore((s) => s.user)
-  const navTier = getNavTier(authUserForTier ?? null)
+  const navTier = getNavTierForUser(authUserForTier ?? null)
   const rosterIsManagerLike =
     hasAny(ROSTER_TEAM_VIEW_CODES) ||
     navTier === 'manager' ||

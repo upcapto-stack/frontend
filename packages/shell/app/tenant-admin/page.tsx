@@ -8,8 +8,8 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
-import { apiUtils, coalesceEffectivePermissionStrings, useAuthClient as useAuth } from '@etelios/shared'
-import { getNavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { apiUtils, useAuthClient as useAuth } from '@etelios/shared'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { Building2,
   Users,
   Settings,
@@ -217,12 +217,7 @@ export default function TenantAdminDashboard() {
 
   const router = useRouter()
   const { user: authUser } = useAuth()
-  const hrmsNavTierForSdk = authUser
-    ? getNavTier({
-        role: (authUser as { role?: string }).role,
-        permissions: coalesceEffectivePermissionStrings(authUser as { permissions?: unknown }),
-      })
-    : 'employee'
+  const hrmsNavTierForSdk = authUser ? getNavTierForUser(authUser as { role?: string | null; permissions?: unknown }) : 'employee'
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedPeriod, setSelectedPeriod] = useState('monthly')
