@@ -64,6 +64,26 @@ interface Employee {
   doj?: string
 }
 
+const LAST_EMPLOYEE_CONTEXT_KEY = 'hrms:lastEmployeeContext'
+
+const resolveEmployeeRouteId = (row: any): string => {
+  const candidates = [row?.id, row?._id, row?.employeeId, row?.employee_id, row?.code]
+  for (const candidate of candidates) {
+    if (candidate != null && String(candidate).trim()) return String(candidate).trim()
+  }
+  return ''
+}
+
+const normalizeEmployeeRow = (row: any): Employee | null => {
+  const routeId = resolveEmployeeRouteId(row)
+  if (!routeId) return null
+  return {
+    ...row,
+    id: routeId,
+    employeeId: String(row?.employeeId ?? row?.employee_id ?? row?.code ?? routeId),
+  } as Employee
+}
+
 // Helper function to validate token
 const isValidToken = (token: string | null | undefined): boolean => {
   if (!token) return false
@@ -75,6 +95,7 @@ const isValidToken = (token: string | null | undefined): boolean => {
 export default function EmployeeManagementPage() {
   const isAuthReady = useAuthReady() // Wait for auth store to be ready
   const { setAuth } = useAuthStore()
+  const currentTenantId = useAuthStore((s) => s.user?.tenantId)
   
   // State to track if token is available
   const [tokenAvailable, setTokenAvailable] = useState(false)
@@ -403,7 +424,10 @@ export default function EmployeeManagementPage() {
             employeesList = []
           }
           
-          setEmployees(employeesList)
+          const normalizedEmployees = employeesList
+            .map((row: any) => normalizeEmployeeRow(row))
+            .filter(Boolean) as Employee[]
+          setEmployees(normalizedEmployees)
           
           // Check if pagination is in result (not in result.data)
           if (!paginationData && (result as any).pagination) {
@@ -429,7 +453,7 @@ export default function EmployeeManagementPage() {
             
             console.log('📊 [Pagination] Backend metadata analysis:', {
               totalCount,
-              employeesListLength: employeesList.length,
+              employeesListLength: normalizedEmployees.length,
               currentPage,
               pageLimit,
               hasBackendTotal: !!totalCount,
@@ -437,13 +461,13 @@ export default function EmployeeManagementPage() {
               rawPaginationData: paginationData
             })
             
-            let finalTotalRecords = actualTotalRecords || totalCount || employeesList.length
+            let finalTotalRecords = actualTotalRecords || totalCount || normalizedEmployees.length
             
             // CRITICAL: Only fetch actual count on page 1 if not already fetched
             if (!actualTotalRecords && currentPage === 1) {
               // Detect suspicious pagination
               const suspectIncorrectTotal = totalCount === pageLimit && 
-                                           employeesList.length === pageLimit && 
+                                           normalizedEmployees.length === pageLimit &&
                                            paginationData.pages === 1 && 
                                            paginationData.hasNext === false
               
@@ -522,8 +546,8 @@ export default function EmployeeManagementPage() {
             console.log('⚠️ No pagination metadata, fetching total count...')
             
             // Strategy: If we got exactly 10 items, fetch with a large limit to get total count
-            let totalCount = employeesList.length
-            const hasMore = employeesList.length === 10
+            let totalCount = normalizedEmployees.length
+            const hasMore = normalizedEmployees.length === 10
             
             if (hasMore) {
               // We have exactly 10 items, so there might be more - fetch with large limit to get total
@@ -580,9 +604,9 @@ export default function EmployeeManagementPage() {
             }
             
             // Calculate estimated total
-            const estimatedTotal = hasMore && totalCount === employeesList.length 
+            const estimatedTotal = hasMore && totalCount === normalizedEmployees.length
               ? (currentPage * 10) + 1 // If totalCount equals current page count and we have 10, estimate more
-              : Math.max(totalCount, employeesList.length)
+              : Math.max(totalCount, normalizedEmployees.length)
             
             const totalPagesValue = Math.ceil(estimatedTotal / 10)
             const calculatedHasNext = currentPage < totalPagesValue
@@ -602,7 +626,7 @@ export default function EmployeeManagementPage() {
               estimatedTotal,
               hasMore,
               calculatedHasNext,
-              employeesListLength: employeesList.length,
+              employeesListLength: normalizedEmployees.length,
               finalHasNext: hasMore || calculatedHasNext
             })
             
@@ -610,7 +634,7 @@ export default function EmployeeManagementPage() {
               totalCount,
               estimatedTotal,
               hasMore,
-              employeesListLength: employeesList.length
+              employeesListLength: normalizedEmployees.length
             })
           }
       } catch (error: any) {
@@ -707,7 +731,10 @@ export default function EmployeeManagementPage() {
         })
         const refreshResult = refreshResponse.data
         const employeesList = Array.isArray(refreshResult) ? refreshResult : (refreshResult?.data || refreshResult?.employees || [])
-        setEmployees(employeesList)
+        const normalizedEmployees = employeesList
+          .map((row: any) => normalizeEmployeeRow(row))
+          .filter(Boolean) as Employee[]
+        setEmployees(normalizedEmployees)
       } else {
         alert(response.data?.error || 'Failed to activate employees')
       }
@@ -756,7 +783,10 @@ export default function EmployeeManagementPage() {
         })
         const refreshResult = refreshResponse.data
         const employeesList = Array.isArray(refreshResult) ? refreshResult : (refreshResult?.data || refreshResult?.employees || [])
-        setEmployees(employeesList)
+        const normalizedEmployees = employeesList
+          .map((row: any) => normalizeEmployeeRow(row))
+          .filter(Boolean) as Employee[]
+        setEmployees(normalizedEmployees)
       } else {
         alert(response.data?.error || 'Failed to deactivate employees')
       }
@@ -914,6 +944,23 @@ export default function EmployeeManagementPage() {
       }
     }
   }
+
+  const handleOpenEmployeeDetail = useCallback(
+    (employee: Employee) => {
+      if (typeof window === 'undefined') return
+      try {
+        const payload = {
+          employeeId: employee.id,
+          tenantId: currentTenantId || null,
+          ts: Date.now(),
+        }
+        sessionStorage.setItem(LAST_EMPLOYEE_CONTEXT_KEY, JSON.stringify(payload))
+      } catch (e) {
+        console.warn('[employees] Failed to persist detail context:', e)
+      }
+    },
+    [currentTenantId]
+  )
 
   return (
     <AppLayout>
@@ -1201,6 +1248,7 @@ export default function EmployeeManagementPage() {
           selectedEmployees={selectedEmployees}
           onSelectAll={handleSelectAll}
           onSelectEmployee={handleSelectEmployee}
+          onOpenEmployeeDetail={handleOpenEmployeeDetail}
           onDelete={handleDeleteEmployee}
           renderStatusBadge={getStatusBadge}
         />

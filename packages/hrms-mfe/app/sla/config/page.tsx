@@ -18,8 +18,13 @@ import {
   AlertTriangle,
   CheckCircle2
 } from 'lucide-react'
+import { useAuthStore } from '@etelios/shared'
+import { getNavTierForUser, canSeeNavItem } from '@etelios/shared/lib/hrms-nav-access'
 
 export default function SLAConfigPage() {
+  const authUser = useAuthStore((s) => s.user)
+  const tier = getNavTierForUser(authUser ?? null)
+  const canAccessSlaConfig = canSeeNavItem(tier, 'hr')
   const [slaRules, setSlaRules] = useState([
     {
       id: '1',
@@ -97,6 +102,23 @@ export default function SLAConfigPage() {
       setSlaRules(slaRules.filter(rule => rule.id !== showDeleteConfirm))
       setShowDeleteConfirm(null)
     }
+  }
+
+  if (!canAccessSlaConfig) {
+    return (
+      <AppLayout>
+        <div className="max-w-3xl mx-auto py-10">
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Restricted</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              SLA Configuration is available for HR tier and above.
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    )
   }
 
   return (

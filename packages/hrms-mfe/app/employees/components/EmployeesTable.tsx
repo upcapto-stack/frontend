@@ -27,6 +27,7 @@ interface EmployeesTableProps {
   selectedEmployees: string[]
   onSelectAll: (checked: boolean | 'indeterminate') => void
   onSelectEmployee: (id: string) => void
+  onOpenEmployeeDetail?: (employee: EmployeeRow) => void
   onDelete: (id: string) => void
   renderStatusBadge: (status: string) => ReactNode
 }
@@ -41,6 +42,7 @@ export function EmployeesTable({
   selectedEmployees,
   onSelectAll,
   onSelectEmployee,
+  onOpenEmployeeDetail,
   onDelete,
   renderStatusBadge,
 }: EmployeesTableProps) {
@@ -125,7 +127,7 @@ export function EmployeesTable({
                       <td className="py-2 sm:py-4 px-2 sm:px-4">{renderStatusBadge(employee.status)}</td>
                       <td className="py-2 sm:py-4 px-2 sm:px-4">
                         <div className="flex space-x-1 sm:space-x-2">
-                          <Link href={`/employees/${employee.id}`}>
+                          <Link href={`/employees/${employee.id}`} onClick={() => onOpenEmployeeDetail?.(employee)}>
                             <Button variant="outline" size="sm" className="h-8 w-8 sm:h-9 sm:w-9 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95">
                               <Eye className="h-3 w-3 sm:h-4 sm:w-4" />
                             </Button>
@@ -168,7 +170,7 @@ export function EmployeesTable({
                         </div>
                       </div>
                       <div className="flex space-x-2">
-                        <Link href={`/employees/${employee.id}`}>
+                        <Link href={`/employees/${employee.id}`} onClick={() => onOpenEmployeeDetail?.(employee)}>
                           <Button variant="outline" size="sm" className="h-8 w-8 p-0 shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95">
                             <Eye className="h-4 w-4" />
                           </Button>

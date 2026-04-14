@@ -197,6 +197,52 @@ const publicRoutes = [
   '/manifest.json',
 ]
 
+function buildAuthBaseCandidates(): string[] {
+  const apiBaseRaw = process.env.NEXT_PUBLIC_API_BASE_URL || ''
+  const apiBase = apiBaseRaw.replace(/\/+$/, '')
+  if (!apiBase) return []
+  const backendApi = apiBase.endsWith('/api') ? apiBase : `${apiBase}/api`
+  return [...new Set([`${backendApi}/auth/refresh-token`, `${backendApi}/auth/refresh`])]
+}
+
+async function refreshAccessTokenViaRefreshToken(refreshToken: string): Promise<{
+  accessToken: string
+  refreshToken?: string
+} | null> {
+  const endpoints = buildAuthBaseCandidates()
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          refreshToken,
+          refresh_token: refreshToken,
+        }),
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!response.ok) continue
+      const result = (await response.json()) as Record<string, unknown>
+      const data =
+        (result.data && typeof result.data === 'object' ? result.data : result) as Record<string, unknown>
+      const accessToken = (data.accessToken ?? data.access_token) as string | undefined
+      const nextRefreshToken = (data.refreshToken ?? data.refresh_token) as string | undefined
+      if (typeof accessToken === 'string' && accessToken.trim() !== '') {
+        return {
+          accessToken: accessToken.trim(),
+          refreshToken:
+            typeof nextRefreshToken === 'string' && nextRefreshToken.trim() !== ''
+              ? nextRefreshToken.trim()
+              : undefined,
+        }
+      }
+    } catch {
+      continue
+    }
+  }
+  return null
+}
+
 async function validateJWTToken(token: string): Promise<any> {
   try {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || ''
@@ -304,10 +350,31 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  const accessToken = request.cookies.get('access_token')?.value
+  let accessToken = request.cookies.get('access_token')?.value
+  const refreshToken = request.cookies.get('refresh_token')?.value
+  let refreshedTokens: { accessToken: string; refreshToken?: string } | null = null
+
+  if (!accessToken && refreshToken) {
+    refreshedTokens = await refreshAccessTokenViaRefreshToken(refreshToken)
+    if (refreshedTokens?.accessToken) {
+      accessToken = refreshedTokens.accessToken
+    }
+  }
+
+  if (!accessToken && refreshToken) {
+    // Avoid login redirect loop when access_token cookie gets dropped (commonly oversized cookie on localhost).
+    // Client-side refresh flow can still recover a valid access token using refresh_token.
+    const response = NextResponse.next()
+    response.headers.set('x-auth-needs-refresh', '1')
+    return response
+  }
 
   if (!accessToken) {
-    return NextResponse.redirect(new URL('/auth/login', request.url))
+    const loginUrl = new URL('/auth/login', request.url)
+    if (pathname !== '/auth/login') {
+      loginUrl.searchParams.set('returnUrl', request.url)
+    }
+    return NextResponse.redirect(loginUrl)
   }
 
   if (accessToken.startsWith('mock_access_token_')) {
@@ -376,6 +443,29 @@ export async function middleware(request: NextRequest) {
     }
 
     const response = NextResponse.next()
+    if (refreshedTokens?.accessToken) {
+      const host = request.headers.get('host') || ''
+      const isLocalhost = host.includes('localhost') || host.includes('127.0.0.1')
+      const isProduction = process.env.NEXT_PUBLIC_APP_ENV === 'production'
+      const isSecure = (process.env.NEXT_PUBLIC_COOKIE_SECURE === 'true' || isProduction) && !isLocalhost
+      const sameSite: 'lax' | 'strict' = isLocalhost ? 'lax' : 'strict'
+      response.cookies.set('access_token', refreshedTokens.accessToken, {
+        path: '/',
+        httpOnly: true,
+        secure: isSecure,
+        sameSite,
+        maxAge: 7 * 24 * 60 * 60,
+      })
+      if (refreshedTokens.refreshToken) {
+        response.cookies.set('refresh_token', refreshedTokens.refreshToken, {
+          path: '/',
+          httpOnly: true,
+          secure: isSecure,
+          sameSite,
+          maxAge: 30 * 24 * 60 * 60,
+        })
+      }
+    }
     response.headers.set('x-user-id', String(user.id ?? ''))
     response.headers.set('x-user-role', String(user.role ?? ''))
     response.headers.set('x-user-email', String(user.email ?? ''))

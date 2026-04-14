@@ -31,7 +31,7 @@ export { storeTokenWithCode, exchangeCodeForToken, removeCodeFromUrl, hasCodeInU
 export type { ClassifiedError } from './lib/api-error-classifier';
 export { getAuthToken, getUser, getRefreshToken, isAuthenticated, waitForAuthReady } from './lib/migration-helpers';
 export * from './components/layout';
-export { resolveTenantFromToken, resolveTenantSafe, TenantResolverError, TenantResolutionError } from './lib/tenant-resolver';
+export { resolveTenantFromToken, resolveTenantSafe, normalizeTenantIdForUpstream, normalizeTenantIdValue, extractTenantIdFromClaims, TenantResolverError, TenantResolutionError } from './lib/tenant-resolver';
 export type { TenantInfo } from './lib/tenant-resolver';
 export { TenantProvider, useTenantContext, useTenantId, useTenantIdSafe } from './contexts/TenantContext';
 export { toDisplayTime, toDisplayLocation, safeAttendanceDisplay } from './lib/format-attendance';

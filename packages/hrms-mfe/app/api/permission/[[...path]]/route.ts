@@ -13,6 +13,15 @@ export const runtime = 'nodejs'
 
 const TIMEOUT_MS = 28_000
 
+function buildPermissionUrl(base: string, tail: string, search: string): string {
+  const normalizedBase = base.replace(/\/+$/, '')
+  const withApiSuffix =
+    normalizedBase.endsWith('/api') || normalizedBase.endsWith('/api/')
+      ? normalizedBase.replace(/\/+$/, '')
+      : `${normalizedBase}/api`
+  return `${withApiSuffix}/permission/${tail}${search}`
+}
+
 function forwardHeaders(req: NextRequest, method: string): Record<string, string> {
   const h: Record<string, string> = {}
   const m = method.toUpperCase()
@@ -46,11 +55,10 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
 
   const candidates: string[] = []
   if (BACKEND) {
-    candidates.push(`${BACKEND}/permission/${tail}${search}`)
-    candidates.push(`${BACKEND}/api/permission/${tail}${search}`)
+    candidates.push(buildPermissionUrl(BACKEND, tail, search))
   }
   if (API_BASE) {
-    candidates.push(`${API_BASE}/api/permission/${tail}${search}`)
+    candidates.push(buildPermissionUrl(API_BASE, tail, search))
   }
 
   if (candidates.length === 0) {

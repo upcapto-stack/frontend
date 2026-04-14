@@ -13,6 +13,7 @@ import { getMicroserviceUrlForServer } from '@/lib/microservice-urls'
 const API_BASE_URL = getBackendApiBaseUrl()
 const BACKEND_API_URL = getBackendApiUrl()
 const AUTH_API_URL = `${BACKEND_API_URL}/auth`
+const MAX_SAFE_COOKIE_VALUE_BYTES = 3800
 
 // Login backend URL (from env): NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL
 // Hit URL: <BACKEND_API_URL>/auth/login e.g. <base>/api/auth/login
@@ -333,7 +334,28 @@ export async function POST(request: NextRequest) {
             cookieOptions.domain = cookieDomain
           }
           
-          jsonResponse.cookies.set('access_token', authResponse.accessToken, cookieOptions)
+          const accessTokenForCookie =
+            typeof authResponse.accessToken === 'string' ? authResponse.accessToken : ''
+          const canSetAccessCookie =
+            accessTokenForCookie.length > 0 && accessTokenForCookie.length <= MAX_SAFE_COOKIE_VALUE_BYTES
+
+          if (canSetAccessCookie) {
+            jsonResponse.cookies.set('access_token', accessTokenForCookie, cookieOptions)
+          } else {
+            // Avoid silent browser drops when token is too large for a cookie (~4KB browser limit).
+            jsonResponse.cookies.set('access_token', '', {
+              path: '/',
+              maxAge: 0,
+              sameSite: sameSite as 'lax' | 'strict' | 'none',
+              secure: isSecure,
+              httpOnly: true,
+            })
+            jsonResponse.headers.set('x-auth-cookie-skipped', 'access_token_too_large')
+            console.warn('⚠️ access_token cookie skipped: value too large', {
+              tokenLength: accessTokenForCookie.length,
+              safeLimit: MAX_SAFE_COOKIE_VALUE_BYTES,
+            })
+          }
           
           // CRITICAL: Also set a non-HttpOnly cookie for client-side verification
           // This helps debug if HttpOnly cookie is not being set
@@ -363,7 +385,9 @@ export async function POST(request: NextRequest) {
           console.log('🍪 Cookie set verification:', {
             cookieSet: !!cookieValue,
             cookieLength: cookieValue?.length || 0,
-            cookiePreview: cookieValue?.substring(0, 20) + '...' || 'null'
+            cookiePreview: cookieValue?.substring(0, 20) + '...' || 'null',
+            skippedAsTooLarge: !canSetAccessCookie,
+            tokenLength: accessTokenForCookie.length,
           })
           
           console.log('🍪 Set HttpOnly cookies and returning redirect path:', redirectPath, {

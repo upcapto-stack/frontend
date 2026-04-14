@@ -4,7 +4,7 @@
  */
 import { getAccessToken } from './auth/tokenManager';
 import { useAuthStore } from '../stores/authStore';
-import { resolveTenantSafe } from './tenant-resolver';
+import { normalizeTenantIdForUpstream, resolveTenantSafe } from './tenant-resolver';
 function getTokenFromDocumentCookie() {
     if (typeof document === 'undefined')
         return '';
@@ -26,23 +26,27 @@ export function getBrowserApiHeaders() {
     const headers = {
         Authorization: `Bearer ${token}`,
     };
+    /** JWT tenant first — matches gateway filter; store/header can be stale (e.g. "lenstrack."). */
+    let tid = '';
     try {
-        const tid = useAuthStore.getState().user?.tenantId?.trim();
-        if (tid)
-            headers['X-Tenant-Id'] = tid;
+        const fromJwt = resolveTenantSafe(token);
+        if (fromJwt?.tenantId)
+            tid = normalizeTenantIdForUpstream(fromJwt.tenantId);
     }
     catch {
         /* ignore */
     }
-    if (!headers['X-Tenant-Id']) {
+    if (!tid) {
         try {
-            const t = resolveTenantSafe(token);
-            if (t?.tenantId)
-                headers['X-Tenant-Id'] = t.tenantId;
+            const s = useAuthStore.getState().user?.tenantId;
+            if (s)
+                tid = normalizeTenantIdForUpstream(s);
         }
         catch {
             /* ignore */
         }
     }
+    if (tid)
+        headers['X-Tenant-Id'] = tid;
     return headers;
 }

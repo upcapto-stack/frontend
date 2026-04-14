@@ -33,6 +33,13 @@ export declare class TenantResolverError extends Error {
     code: TenantResolutionError;
     constructor(code: TenantResolutionError, message: string);
 }
+/** Normalize a single claim value to a non-empty tenant id string. */
+export declare function normalizeTenantIdValue(raw: unknown): string | undefined;
+/**
+ * Extract tenant id from JWT payload or any API/user object that mirrors claim shapes.
+ * Handles nested `tenant` / `organization` / `company` objects (common in login JSON).
+ */
+export declare function extractTenantIdFromClaims(payload: Record<string, unknown> | null | undefined): string | undefined;
 /**
  * Resolve tenant information from JWT token
  *
@@ -49,3 +56,8 @@ export declare function resolveTenantFromToken(token: string | null | undefined,
  * Use only for non-critical flows
  */
 export declare function resolveTenantSafe(token: string | null | undefined): TenantInfo | null;
+/**
+ * Gateway expects lowercase tenant slugs; strip accidental trailing punctuation
+ * (e.g. "acme." pasted from a sentence). Prefer this before sending X-Tenant-Id.
+ */
+export declare function normalizeTenantIdForUpstream(raw: string | null | undefined): string;

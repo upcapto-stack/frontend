@@ -1,17 +1,44 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, use, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2, CreditCard, Briefcase, Home } from 'lucide-react'
+import { ArrowLeft, Edit, Mail, Phone, MapPin, Calendar, User, Building, Award, Clock, DollarSign, Heart, Shield, FileText, Download, Share2, CreditCard, Briefcase, Home, Key, Save, RotateCcw } from 'lucide-react'
 import { apiUtils } from '@etelios/shared'
 import { toDeptValue } from '@/lib/dept-utils'
 import { WORK_MODE_LABELS, ATTENDANCE_POLICY_LABELS } from '@etelios/shared/utils'
+import {
+  buildIfMatch,
+  flattenCatalog,
+  getPermissionCatalog,
+  getPermissionUser,
+  parseEscalationPreviewAllowed,
+  patchUserOverrides,
+  postEscalationPreview,
+  postUserPermissionReset,
+  type PermissionEntry,
+  type UserPermissionState,
+} from '@/lib/permission-matrix-api'
+import { readUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
+
+type ApiErrorLike = {
+  response?: {
+    status?: number
+    data?: {
+      message?: string
+      error?: string
+    }
+  }
+}
+
+const LAST_EMPLOYEE_CONTEXT_KEY = 'hrms:lastEmployeeContext'
 
 export default function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -19,6 +46,64 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
   const [employee, setEmployee] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [errorStatus, setErrorStatus] = useState<number | null>(null)
+  const [permissionOptions, setPermissionOptions] = useState<PermissionEntry[]>([])
+  const [customPermissions, setCustomPermissions] = useState<string[]>([])
+  const [deniedPermissions, setDeniedPermissions] = useState<string[]>([])
+  const [permissionState, setPermissionState] = useState<UserPermissionState | null>(null)
+  const [permissionEtag, setPermissionEtag] = useState<string | undefined>(undefined)
+  const [permissionsLoading, setPermissionsLoading] = useState(false)
+  const [permissionsSaving, setPermissionsSaving] = useState(false)
+  const [permissionError, setPermissionError] = useState<string | null>(null)
+  const permissionRaw = (permissionState?.raw ?? {}) as Record<string, unknown>
+  const rolePermissionSet = useMemo(
+    () =>
+      new Set(
+        Array.isArray(permissionRaw?.role_permissions)
+          ? (permissionRaw.role_permissions as string[])
+          : Array.isArray(permissionRaw?.rolePermissions)
+            ? (permissionRaw.rolePermissions as string[])
+            : []
+      ),
+    [permissionRaw]
+  )
+  const effectivePermissionSet = useMemo(
+    () =>
+      new Set(
+        Array.isArray(permissionRaw?.effective_permissions)
+          ? (permissionRaw.effective_permissions as string[])
+          : Array.isArray(permissionRaw?.effectivePermissions)
+            ? (permissionRaw.effectivePermissions as string[])
+            : []
+      ),
+    [permissionRaw]
+  )
+
+  const normalizePermissionsFromApi = (raw: unknown): string[] => {
+    if (!Array.isArray(raw)) return []
+    const out = new Set<string>()
+    for (const item of raw) {
+      if (typeof item === 'string' && item.trim()) {
+        out.add(item.trim())
+        continue
+      }
+      if (!item || typeof item !== 'object') continue
+      const p = item as Record<string, unknown>
+      const direct = p.code ?? p.name ?? p.id
+      if (typeof direct === 'string' && direct.trim()) {
+        out.add(direct.trim())
+        continue
+      }
+      const module = typeof p.module === 'string' ? p.module.trim() : ''
+      const resource = typeof p.resource === 'string' ? p.resource.trim() : ''
+      const action = typeof p.action === 'string' ? p.action.trim() : ''
+      if (module && action) {
+        if (resource && resource !== '*') out.add(`${module}.${resource}.${action}`)
+        else out.add(`${module}.${action}`)
+      }
+    }
+    return [...out]
+  }
 
   useEffect(() => {
     // Fetch employee data from API
@@ -26,6 +111,35 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
       try {
         setLoading(true)
         setError(null)
+        setErrorStatus(null)
+
+        if (typeof window !== 'undefined') {
+          try {
+            const raw = sessionStorage.getItem(LAST_EMPLOYEE_CONTEXT_KEY)
+            if (raw) {
+              const parsed = JSON.parse(raw) as {
+                employeeId?: string
+                tenantId?: string | null
+                ts?: number
+              }
+              const currentUserRaw = readUserDataJson()
+              const currentTenantId = currentUserRaw ? (JSON.parse(currentUserRaw)?.tenantId as string | undefined) : undefined
+              const hasTenantDrift =
+                parsed?.tenantId &&
+                currentTenantId &&
+                String(parsed.tenantId).trim().toLowerCase() !== String(currentTenantId).trim().toLowerCase()
+              const isVeryOldLink = typeof parsed?.ts === 'number' && Date.now() - parsed.ts > 1000 * 60 * 60 * 12
+              if (hasTenantDrift || isVeryOldLink) {
+                setErrorStatus(404)
+                setError('Employee context is stale. Please open employee detail from the latest employee list.')
+                setLoading(false)
+                return
+              }
+            }
+          } catch (ctxErr) {
+            console.warn('[employee-detail] Failed to validate detail context', ctxErr)
+          }
+        }
         
         const apiUrl = `/api/hr/employees/${resolvedParams.id}`
         const response = (await apiUtils.get(apiUrl)) as { data: unknown }
@@ -45,7 +159,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
           const orNa = (v: any) => (v != null && v !== '' ? v : 'N/A')
 
           const transformedEmployee = {
-            id: apiEmployee.id || resolvedParams.id,
+            id: apiEmployee.id || apiEmployee._id || apiEmployee.employeeId || apiEmployee.employee_id || resolvedParams.id,
             employeeId: orNa(apiEmployee.employeeId ?? apiEmployee.employee_id),
             code: orNa(apiEmployee.code ?? apiEmployee.employeeId ?? apiEmployee.employee_id),
             fullName: orNa(apiEmployee.fullName ?? apiEmployee.full_name ?? `${apiEmployee.firstName ?? apiEmployee.first_name ?? ''} ${apiEmployee.lastName ?? apiEmployee.last_name ?? ''}`.trim()),
@@ -142,6 +256,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
 
             // Documents
             documents: apiEmployee.documents || [],
+            permissions: normalizePermissionsFromApi(apiEmployee.permissions),
 
             // Legacy
             performance: apiEmployee.performance ?? 4.3,
@@ -156,7 +271,19 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         }
       } catch (err) {
         console.error('Error fetching employee:', err)
-        setError('Failed to fetch employee details')
+        const apiErr = err as ApiErrorLike
+        const status = apiErr?.response?.status
+        const message = apiErr?.response?.data?.message || apiErr?.response?.data?.error
+        if (status === 404) {
+          setErrorStatus(404)
+          setError(message || 'Employee not found or no longer available.')
+        } else if (status === 401 || status === 403) {
+          setErrorStatus(status || 403)
+          setError('You do not have access to view this employee.')
+        } else {
+          setErrorStatus(status || 500)
+          setError(message || 'Failed to fetch employee details')
+        }
       } finally {
         setLoading(false)
       }
@@ -166,6 +293,161 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
       fetchEmployee()
     }
   }, [resolvedParams.id])
+
+  useEffect(() => {
+    if (errorStatus !== 404) return
+    const timeout = window.setTimeout(() => {
+      router.push('/employees')
+    }, 3000)
+    return () => clearTimeout(timeout)
+  }, [errorStatus, router])
+
+  useEffect(() => {
+    const fetchPermissionOptions = async () => {
+      if (!employee?.id) return
+      try {
+        setPermissionsLoading(true)
+        setPermissionError(null)
+        const catalogRaw = await getPermissionCatalog()
+        const options = flattenCatalog(catalogRaw)
+        if (options.length > 0) {
+          setPermissionOptions(options)
+        } else {
+          setPermissionOptions([])
+        }
+
+        const { state, etag } = await getPermissionUser(employee.id)
+        setPermissionState(state)
+        setPermissionEtag(etag)
+        setCustomPermissions(state.custom_permissions || [])
+        setDeniedPermissions(state.permission_denials || [])
+      } catch (e) {
+        console.error('Failed to load permission catalog', e)
+        const fromEmployee = Array.isArray(employee?.permissions) ? employee.permissions : []
+        if (fromEmployee.length > 0) {
+          setPermissionOptions(fromEmployee.map((code: string) => ({ id: code, label: code })))
+          setCustomPermissions(fromEmployee)
+          setDeniedPermissions([])
+          setPermissionError('Permission APIs unavailable, showing employee current effective permissions only.')
+        } else {
+          setPermissionError('Unable to load permission catalog')
+        }
+      } finally {
+        setPermissionsLoading(false)
+      }
+    }
+
+    void fetchPermissionOptions()
+  }, [employee?.id, employee?.permissions])
+
+  const toggleGrantPermission = (permissionCode: string, checked: boolean) => {
+    setCustomPermissions((prev) => {
+      const next = checked ? (prev.includes(permissionCode) ? prev : [...prev, permissionCode]) : prev.filter((x) => x !== permissionCode)
+      return next
+    })
+    if (checked) {
+      setDeniedPermissions((prev) => prev.filter((x) => x !== permissionCode))
+    }
+  }
+
+  const toggleDenyPermission = (permissionCode: string, checked: boolean) => {
+    setDeniedPermissions((prev) => {
+      const next = checked ? (prev.includes(permissionCode) ? prev : [...prev, permissionCode]) : prev.filter((x) => x !== permissionCode)
+      return next
+    })
+    if (checked) {
+      setCustomPermissions((prev) => prev.filter((x) => x !== permissionCode))
+    }
+  }
+
+  const saveEmployeePermissions = async () => {
+    if (!employee?.id) return
+    try {
+      setPermissionsSaving(true)
+      setPermissionError(null)
+      const body = {
+        custom_permissions: [...new Set(customPermissions)],
+        permission_denials: [...new Set(deniedPermissions)],
+      }
+
+      const overlap = body.custom_permissions.filter((x) => body.permission_denials.includes(x))
+      if (overlap.length > 0) {
+        throw new Error(`Same permission cannot be both grant and deny: ${overlap.slice(0, 5).join(', ')}`)
+      }
+
+      const previewRaw = await postEscalationPreview(employee.id, body)
+      const preview = parseEscalationPreviewAllowed(previewRaw)
+      if (!preview.allowed) {
+        throw new Error(preview.message || 'Escalation preview rejected the requested permission changes')
+      }
+
+      const ifMatch = permissionState ? buildIfMatch(permissionState, permissionEtag) : undefined
+      if (!ifMatch) {
+        throw new Error('Permission revision/ETag missing. Reload employee and try again.')
+      }
+
+      await patchUserOverrides(employee.id, body, ifMatch)
+
+      const { state, etag } = await getPermissionUser(employee.id)
+      setPermissionState(state)
+      setPermissionEtag(etag)
+      setCustomPermissions(state.custom_permissions || [])
+      setDeniedPermissions(state.permission_denials || [])
+    } catch (e) {
+      console.error('Failed to update employee permissions', e)
+      const apiErr = e as ApiErrorLike
+      if (apiErr?.response?.status === 412) {
+        setPermissionError('Permission revision conflict detected. Reloading latest permissions...')
+        try {
+          const { state, etag } = await getPermissionUser(employee.id)
+          setPermissionState(state)
+          setPermissionEtag(etag)
+          setCustomPermissions(state.custom_permissions || [])
+          setDeniedPermissions(state.permission_denials || [])
+        } catch (reloadErr) {
+          console.error('Failed to reload permissions after 412 conflict', reloadErr)
+        }
+      } else {
+        setPermissionError(e instanceof Error ? e.message : 'Failed to update permissions')
+      }
+    } finally {
+      setPermissionsSaving(false)
+    }
+  }
+
+  const resetEmployeePermissions = async () => {
+    if (!employee?.id) return
+    try {
+      setPermissionsSaving(true)
+      setPermissionError(null)
+      const ifMatch = permissionState ? buildIfMatch(permissionState, permissionEtag) : undefined
+      await postUserPermissionReset(employee.id, ifMatch)
+      const { state, etag } = await getPermissionUser(employee.id)
+      setPermissionState(state)
+      setPermissionEtag(etag)
+      setCustomPermissions(state.custom_permissions || [])
+      setDeniedPermissions(state.permission_denials || [])
+      toast.success('Permission overrides reset for this employee')
+    } catch (e) {
+      const apiErr = e as ApiErrorLike
+      if (apiErr?.response?.status === 412) {
+        setPermissionError('Permission revision conflict detected. Reloading latest permissions...')
+        try {
+          const { state, etag } = await getPermissionUser(employee.id)
+          setPermissionState(state)
+          setPermissionEtag(etag)
+          setCustomPermissions(state.custom_permissions || [])
+          setDeniedPermissions(state.permission_denials || [])
+        } catch (reloadErr) {
+          console.error('Failed to reload permissions after reset conflict', reloadErr)
+        }
+      } else {
+        setPermissionError(e instanceof Error ? e.message : 'Failed to reset permissions')
+      }
+    } finally {
+      setPermissionsSaving(false)
+    }
+  }
 
   const handleBack = () => {
     router.push('/employees')
@@ -205,14 +487,26 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
     return (
       <AppLayout>
         <div className="text-center py-8 sm:py-12 px-4">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4">Employee Not Found</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4">
+            {errorStatus === 404 ? 'Employee Not Found' : 'Unable to Load Employee'}
+          </h2>
           <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-6">
             {error || "The employee you're looking for doesn't exist."}
           </p>
-          <Button onClick={handleBack} variant="outline" className="w-full sm:w-auto">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Go Back
-          </Button>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+            <Button onClick={handleBack} variant="outline" className="w-full sm:w-auto">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Employees
+            </Button>
+            {errorStatus === 404 && (
+              <Button onClick={() => router.push('/employees')} className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700">
+                Refresh Employee List
+              </Button>
+            )}
+          </div>
+          {errorStatus === 404 && (
+            <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Redirecting to employee list in 3 seconds…</p>
+          )}
         </div>
       </AppLayout>
     )
@@ -306,12 +600,13 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
 
         {/* Tabs */}
         <Tabs defaultValue="overview" className="space-y-4 sm:space-y-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 sm:gap-2">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1 sm:gap-2">
             <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
             <TabsTrigger value="work" className="text-xs sm:text-sm">Work Details</TabsTrigger>
             <TabsTrigger value="statutory" className="text-xs sm:text-sm">Statutory</TabsTrigger>
             <TabsTrigger value="bank" className="text-xs sm:text-sm">Bank Details</TabsTrigger>
             <TabsTrigger value="documents" className="text-xs sm:text-sm">Documents</TabsTrigger>
+            <TabsTrigger value="permissions" className="text-xs sm:text-sm">Permissions</TabsTrigger>
             <TabsTrigger value="benefits" className="text-xs sm:text-sm">Benefits</TabsTrigger>
           </TabsList>
 
@@ -708,6 +1003,111 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
                 ) : (
                   <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-8">No documents uploaded</p>
                 )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Permissions Tab */}
+          <TabsContent value="permissions" className="space-y-4 sm:space-y-6">
+            <Card className="bg-white/70 dark:bg-slate-800/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-700/60 shadow-lg">
+              <CardHeader className="p-4 sm:p-6">
+                <CardTitle className="flex items-center space-x-2 text-base sm:text-lg">
+                  <Key className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Employee Permissions</span>
+                </CardTitle>
+                <CardDescription>
+                  View and manage route/capability permissions for this employee account.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 p-4 sm:p-6 pt-0">
+                <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                  <span className="font-medium">Employee User ID:</span> {employee.id}
+                </div>
+
+                {permissionError && (
+                  <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                    {permissionError}
+                  </div>
+                )}
+
+                {permissionsLoading ? (
+                  <div className="text-sm text-gray-500 dark:text-gray-400">Loading permissions...</div>
+                ) : permissionOptions.length === 0 ? (
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    No permission catalog found. Backend should expose `/api/permission/catalog`.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {permissionOptions.map((permission) => {
+                      const code = permission.id
+                      const grantChecked = customPermissions.includes(code)
+                      const denyChecked = deniedPermissions.includes(code)
+                      const fromRole = rolePermissionSet.has(code)
+                      const isEffective = effectivePermissionSet.has(code)
+                      return (
+                        <label
+                          key={code}
+                          className="flex items-start space-x-3 rounded-md border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/30"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium break-all">{permission.label || code}</div>
+                            {permission.description && (
+                              <div className="text-xs text-gray-500 dark:text-gray-400">{permission.description}</div>
+                            )}
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {fromRole && (
+                                <Badge variant="secondary" className="text-[10px]">Role default</Badge>
+                              )}
+                              {isEffective && (
+                                <Badge variant="outline" className="text-[10px]">Effective</Badge>
+                              )}
+                            </div>
+                            <div className="mt-2 flex items-center gap-4">
+                              <div className="flex items-center gap-2">
+                                <Checkbox
+                                  checked={grantChecked}
+                                  onCheckedChange={(value) => toggleGrantPermission(code, Boolean(value))}
+                                />
+                                <span className="text-xs text-green-700 dark:text-green-300">Grant</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Checkbox
+                                  checked={denyChecked}
+                                  onCheckedChange={(value) => toggleDenyPermission(code, Boolean(value))}
+                                />
+                                <span className="text-xs text-red-700 dark:text-red-300">Deny</span>
+                              </div>
+                            </div>
+                          </div>
+                        </label>
+                      )
+                    })}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pt-2">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    Grants: {customPermissions.length} | Denials: {deniedPermissions.length} | Effective: {effectivePermissionSet.size}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={resetEmployeePermissions}
+                      disabled={permissionsSaving || permissionsLoading || !employee?.id}
+                    >
+                      <RotateCcw className="w-4 h-4 mr-2" />
+                      Reset
+                    </Button>
+                    <Button
+                      onClick={saveEmployeePermissions}
+                      disabled={permissionsSaving || permissionsLoading || !employee?.id}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      <Save className="w-4 h-4 mr-2" />
+                      {permissionsSaving ? 'Saving...' : 'Save Permissions'}
+                    </Button>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>

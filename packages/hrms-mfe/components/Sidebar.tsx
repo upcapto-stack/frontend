@@ -103,11 +103,11 @@ const SIDEBAR_SOURCE: NavItem[] = [
     minTier: 'employee',
     children: [
       { name: 'My Tasks', href: '/tasks', icon: ListTodo, minTier: 'employee' },
-      { name: 'Create Task', href: '/tasks/create', icon: PlusCircle, minTier: 'employee' },
+      { name: 'Create Task', href: '/tasks/create', icon: PlusCircle, minTier: 'manager' },
       { name: 'Task Board', href: '/tasks/board', icon: Activity, minTier: 'employee' },
       { name: 'My Workday', href: '/my-workday', icon: Briefcase, minTier: 'employee' },
       { name: 'Performance Reviews', href: '/tasks/reviews', icon: FileText, minTier: 'employee' },
-      { name: 'Review Queue', href: '/tasks/review-queue', icon: ClipboardCheck, minTier: 'employee' },
+      { name: 'Review Queue', href: '/tasks/review-queue', icon: ClipboardCheck, minTier: 'manager' },
       { name: 'Task Approvals', href: '/tasks/approvals', icon: CheckCircle, minTier: 'manager' },
       { name: 'SLA Alerts', href: '/sla/alerts', icon: AlertTriangle, minTier: 'employee' },
       { name: 'Performance Analytics', href: '/tasks/analytics', icon: BarChart3, minTier: 'manager' },

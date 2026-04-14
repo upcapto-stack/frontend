@@ -14,6 +14,8 @@ import type { Task, TaskFilters } from '@/lib/types/task.types'
 import { ArrowLeft, Loader2, AlertTriangle } from 'lucide-react'
 import { formatDueAt } from '@/lib/jts-formatters'
 import { getWorkflowRisks } from '@/lib/jts-lifecycle'
+import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
+import { useAuthStore } from '@etelios/shared'
 
 type TaskWithSla = Task & { slaStatus?: string }
 
@@ -45,6 +47,9 @@ function dedupeTasksById(tasks: Task[]): Task[] {
 }
 
 export default function FounderConsolePage() {
+  const authUser = useAuthStore((s) => s.user)
+  const tier = getNavTierForUser(authUser ?? null)
+  const canAccessFounderConsole = tier === 'admin'
   const [alerts, setAlerts] = useState<Task[]>([])
   const [critical, setCritical] = useState<Task[]>([])
   const [execSummary, setExecSummary] = useState<unknown | null>(null)
@@ -52,6 +57,10 @@ export default function FounderConsolePage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (!canAccessFounderConsole) {
+      setLoading(false)
+      return
+    }
     const run = async () => {
       setLoading(true)
       try {
@@ -81,7 +90,24 @@ export default function FounderConsolePage() {
       }
     }
     void run()
-  }, [])
+  }, [canAccessFounderConsole])
+
+  if (!canAccessFounderConsole) {
+    return (
+      <AppLayout>
+        <div className="max-w-3xl mx-auto py-10">
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Restricted</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              Founder Console is available for admin tier only.
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    )
+  }
 
   return (
     <AppLayout>

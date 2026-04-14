@@ -5,11 +5,17 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
-import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse, Moon, Sun } from 'lucide-react'
+import { Search, Bell, MessageSquare, User, Settings, LogOut, Menu, Building2, HelpCircle, Users, DollarSign, Package, ShoppingCart, Clock, BarChart3, TrendingUp, FileText, Calendar, CreditCard, Store, Warehouse, Moon, Sun, Shield } from 'lucide-react'
 import { useGlobalTheme } from '@shared/hooks/useGlobalTheme'
 import { toDeptValue } from '@/lib/dept-utils'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
+import {
+  hasAnyPermission,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+  canAccessTenantAdminArea,
+} from '@etelios/shared'
+import { useNotificationContext } from '@/context/NotificationContext'
 
 interface AdminNavbarProps {
   onMenuToggle: () => void
@@ -26,9 +32,40 @@ interface SearchResult {
   metadata?: any
 }
 
+function formatNotificationTime(iso: string): string {
+  try {
+    const d = new Date(iso).getTime()
+    const diff = Date.now() - d
+    const minutes = Math.floor(diff / 60_000)
+    const hours = Math.floor(diff / 3_600_000)
+    const days = Math.floor(diff / 86_400_000)
+    if (minutes < 1) return 'Just now'
+    if (minutes < 60) return `${minutes} min ago`
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+    return `${days} day${days === 1 ? '' : 's'} ago`
+  } catch {
+    return ''
+  }
+}
+
 export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
   const router = useRouter()
   const { user } = useAuth()
+  const permUser = user as { permissions?: string[] | null; role?: string | null } | null | undefined
+  const canOpenPermissionAdminNav =
+    !!permUser &&
+    hasAnyPermission(permUser, [
+      'manage_permission_matrix',
+      'route:/admin/permissions',
+      ...TENANT_ADMIN_AREA_PERMISSION_CODES,
+    ])
+  const showPermissionManagement =
+    canOpenPermissionAdminNav || (!!permUser && canAccessTenantAdminArea(permUser))
+  const {
+    notifications: inboxNotifications,
+    unreadCount: inboxUnread,
+    markAsRead: markInboxRead,
+  } = useNotificationContext()
   const { toggleTheme, resolvedTheme, isMounted } = useGlobalTheme()
   const [userMounted, setUserMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -281,12 +318,6 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
     }
   }, [showSearchResults])
 
-  const notifications = [
-    { id: 1, message: 'New user registered', time: '2 min ago', unread: true },
-    { id: 2, message: 'Module updated', time: '1 hour ago', unread: true },
-    { id: 3, message: 'System backup completed', time: '3 hours ago', unread: false }
-  ]
-
   const messages = [
     { id: 1, sender: 'Rajesh Kumar', message: 'Can you review the new module?', time: '5 min ago', unread: true },
     { id: 2, sender: 'Priya Sharma', message: 'Meeting scheduled for tomorrow', time: '1 hour ago', unread: false }
@@ -493,9 +524,9 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
                 className="relative"
               >
                 <Bell className="h-4 w-4" />
-                {notifications.filter(n => n.unread).length > 0 && (
-                  <span className="absolute -top-1 -right-1 h-3 w-3 bg-red-400 rounded-full text-xs flex items-center justify-center text-white">
-                    {notifications.filter(n => n.unread).length}
+                {inboxUnread > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[0.75rem] h-3 px-0.5 bg-red-400 rounded-full text-[10px] flex items-center justify-center text-white">
+                    {inboxUnread > 9 ? '9+' : inboxUnread}
                   </span>
                 )}
               </Button>
@@ -506,20 +537,46 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Notifications</h3>
                   </div>
                   <div className="max-h-64 overflow-y-auto">
-                    {notifications.map((notification) => (
-                      <div
-                        key={notification.id}
-                        className={`p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 ${
-                          notification.unread ? 'bg-blue-50 dark:bg-blue-900/20' : ''
-                        }`}
-                      >
-                        <p className="text-sm font-medium text-gray-900 dark:text-white">{notification.message}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{notification.time}</p>
+                    {inboxNotifications.length === 0 ? (
+                      <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                        No notifications yet
                       </div>
-                    ))}
+                    ) : (
+                      inboxNotifications.slice(0, 20).map((notification) => (
+                        <button
+                          type="button"
+                          key={notification.id}
+                          onClick={() => markInboxRead(notification.id)}
+                          className={`w-full text-left p-4 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors ${
+                            !notification.read ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+                          }`}
+                        >
+                          <p className="text-sm font-medium text-gray-900 dark:text-white">
+                            {notification.title}
+                          </p>
+                          {notification.message ? (
+                            <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 line-clamp-2">
+                              {notification.message}
+                            </p>
+                          ) : null}
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            {formatNotificationTime(notification.timestamp)}
+                          </p>
+                        </button>
+                      ))
+                    )}
                   </div>
                   <div className="p-4 border-t border-white/20">
-                    <Button variant="outline" size="sm" className="w-full">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      type="button"
+                      onClick={() => {
+                        setShowNotifications(false)
+                        router.push('/notifications')
+                      }}
+                    >
                       View All Notifications
                     </Button>
                   </div>
@@ -638,6 +695,20 @@ export default function AdminNavbar({ onMenuToggle }: AdminNavbarProps) {
                       <Settings className="h-4 w-4 mr-3" />
                       Settings
                     </Button>
+                    {showPermissionManagement && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-start text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-white"
+                        onClick={() => {
+                          setShowUserMenu(false)
+                          router.push('/admin/permissions')
+                        }}
+                      >
+                        <Shield className="h-4 w-4 mr-3" />
+                        Permission Management
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"

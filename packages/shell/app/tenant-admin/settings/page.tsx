@@ -40,7 +40,7 @@ export default function TenantSettingsPage() {
         { name: 'All Users', path: '/tenant-admin/settings/users', icon: Users },
         { name: 'Create User', path: '/tenant-admin/settings/users/new', icon: Users },
         { name: 'User Roles', path: '/tenant-admin/settings/roles', icon: Shield },
-        { name: 'Permissions', path: '/tenant-admin/settings/permissions', icon: Lock }
+        { name: 'Permissions (RBAC matrix)', path: '/admin/permissions', icon: Lock }
       ]
     },
     {

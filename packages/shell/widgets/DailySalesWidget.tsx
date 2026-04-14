@@ -13,6 +13,7 @@ import { workforceApi } from '@/lib/api/workforceApi'
 import { SalesEntryForm } from '@/components/dashboard/SalesEntryForm'
 import type { SalesEntryData } from '@/types/daily-sales'
 import type { User } from '@/lib/rbac'
+import { hasAnyPermission } from '@etelios/shared'
 
 interface DailySalesWidgetProps {
   user: User
@@ -28,11 +29,21 @@ export default function DailySalesWidget({ user }: DailySalesWidgetProps) {
 
   const employeeId = (user as { employeeId?: string }).employeeId ?? user.id ?? ''
   const storeId = (user as { storeId?: string; store_id?: string }).storeId ?? (user as { storeId?: string; store_id?: string }).store_id ?? ''
+  const SALES_API_PERMISSION_CODES = [
+    'manage_sales',
+    'view_sales_data',
+    'view_sales_dashboard',
+    'create_sales_orders',
+    'update_sales_orders',
+  ]
+  const role = String((user as { role?: string } | null)?.role || '').toLowerCase()
+  const canUseSalesApi =
+    role.includes('sales') || hasAnyPermission(user as { permissions?: string[] }, SALES_API_PERMISSION_CODES)
 
   const { data: todayRes, isLoading, refetch } = useQuery({
     queryKey: ['today-sales', employeeId],
     queryFn: () => workforceApi.getTodaySales(),
-    enabled: !!employeeId,
+    enabled: !!employeeId && canUseSalesApi,
     staleTime: 30 * 1000,
   })
   const todaySales = todayRes?.success ? todayRes.data : null
@@ -78,7 +89,11 @@ export default function DailySalesWidget({ user }: DailySalesWidgetProps) {
               </button>
             </div>
           )}
-          {isLoading ? (
+          {!canUseSalesApi ? (
+            <div className="text-xs text-gray-500 dark:text-slate-400 py-3">
+              Daily sales is available for sales roles only.
+            </div>
+          ) : isLoading ? (
             <div className="flex items-center gap-2 text-gray-600 dark:text-slate-400 py-4">
               <Loader2 className="h-5 w-5 animate-spin" />
               <span>Loading...</span>

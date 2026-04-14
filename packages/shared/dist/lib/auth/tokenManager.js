@@ -3,9 +3,12 @@
  * All API layers should read/write tokens through this module to avoid Shell/MFE drift.
  */
 const ACCESS_KEYS = ['access_token', 'accessToken', 'token', 'auth_token', 'auth-token'];
+const CANONICAL_ACCESS_KEY = 'access_token';
 /** Exported for diagnostics / logging (same keys as getAccessToken scans) */
 export const ACCESS_TOKEN_STORAGE_KEYS = [...ACCESS_KEYS];
 const REFRESH_KEYS = ['refresh_token', 'refreshToken'];
+const CANONICAL_REFRESH_KEY = 'refresh_token';
+const CANONICAL_USER_KEY = 'user_data';
 function isMockToken(t) {
     return t.includes('mock') || t.startsWith('mock-');
 }
@@ -56,9 +59,14 @@ export function setAccessToken(token) {
     if (typeof window === 'undefined')
         return;
     try {
-        // Keep every key we read in getAccessToken() in sync (Shell/HRMS legacy drift)
+        // Write one canonical key; keep read-side backward-compatible via ACCESS_KEYS scan.
+        localStorage.setItem(CANONICAL_ACCESS_KEY, token);
+        sessionStorage.setItem(CANONICAL_ACCESS_KEY, token);
         for (const key of ACCESS_KEYS) {
-            localStorage.setItem(key, token);
+            if (key === CANONICAL_ACCESS_KEY)
+                continue;
+            localStorage.removeItem(key);
+            sessionStorage.removeItem(key);
         }
     }
     catch {
@@ -84,8 +92,14 @@ export function setRefreshToken(token) {
     if (typeof window === 'undefined')
         return;
     try {
-        localStorage.setItem('refresh_token', token);
-        localStorage.setItem('refreshToken', token);
+        localStorage.setItem(CANONICAL_REFRESH_KEY, token);
+        sessionStorage.setItem(CANONICAL_REFRESH_KEY, token);
+        for (const key of REFRESH_KEYS) {
+            if (key === CANONICAL_REFRESH_KEY)
+                continue;
+            localStorage.removeItem(key);
+            sessionStorage.removeItem(key);
+        }
     }
     catch {
         /* ignore */
@@ -105,8 +119,8 @@ export function setUserDataJson(json) {
     if (typeof window === 'undefined')
         return;
     try {
-        localStorage.setItem('user_data', json);
-        localStorage.setItem('userData', json);
+        localStorage.setItem(CANONICAL_USER_KEY, json);
+        localStorage.removeItem('userData');
     }
     catch {
         /* ignore */

@@ -1,13 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useLayoutEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Building2, Users, BarChart3, FileText, Calendar, CreditCard, Settings, Shield, Globe, Database, Mail, Bell, HelpCircle, ChevronDown, ChevronRight, Home, UserCheck, TrendingUp, DollarSign, Activity, AlertTriangle, Clock, X, User, Menu, Check, Target, UserPlus, GraduationCap, Heart, Package, ShoppingCart, Folder, TrendingDown, Receipt, Banknote, Calculator, MinusCircle, Store, X as XIcon, Menu as MenuIcon, Settings as SettingsIcon, User as UserIcon, Users as UsersIcon, Building2 as BuildingIcon, DollarSign as DollarIcon, BarChart3 as BarChartIcon, Activity as ActivityIcon, Clock as ClockIcon, Calendar as CalendarIcon, Bell as BellIcon, Mail as MailIcon, Shield as ShieldIcon, Database as DatabaseIcon, Globe as GlobeIcon, FileText as FileTextIcon, CreditCard as CreditCardIcon, ChevronRight as ChevronRightIcon, ChevronDown as ChevronDownIcon, Home as HomeIcon, HelpCircle as HelpCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import { canAccessRouteForUser } from '../../utils/routeAccess'
+import { canAccessRouteForUser, resolveShellNavUser } from '../../utils/routeAccess'
 import { buildShellJtsMenuItems } from '../../utils/jts-shell-nav'
 import { coalesceEffectivePermissionStrings } from '@etelios/shared'
+import { syncAuthFromBrowserStorageIfNeeded } from '@etelios/shared/stores'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '../../lib/microservice-urls'
 // Removed: buildHRMSUrlWithToken - now using Navigation SDK with clean paths
@@ -57,6 +58,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user } = useAuth()
+  const navUser = useMemo(() => resolveShellNavUser(user), [user])
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
   const [mounted, setMounted] = useState(false)
@@ -69,6 +71,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const SALES_URL = getSalesUrl()
   const ADMIN_URL = getAdminUrl()
   
+  useLayoutEffect(() => {
+    syncAuthFromBrowserStorageIfNeeded()
+  }, [])
+
   // Update menu items client-side: add auth to all MFE URLs (HRMS, CRM, Admin, Financial, etc.)
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -179,7 +185,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       window.removeEventListener('storage', handleStorageChange)
       window.removeEventListener('tokenUpdated', handleTokenUpdate)
     }
-  }, [user?.id, user?.permissions])
+  }, [user, navUser])
 
   // Set mounted after first client paint to avoid hydration mismatch (server and initial client both render empty nav)
   useEffect(() => {
@@ -251,7 +257,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       icon: Target,
       children: buildShellJtsMenuItems(
         HRMS_URL,
-        getNavTierForUser(user ?? null),
+        getNavTierForUser(navUser),
         false
       ),
     },
@@ -453,7 +459,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const renderMenuItem = (item: MenuItem, level = 0) => {
     // Check if user has access to this item
-    if (item.href && !canAccessRouteForUser(user ?? null, item.href)) {
+    if (item.href && !canAccessRouteForUser(navUser, item.href)) {
       return null
     }
     
@@ -463,7 +469,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
     // Filter children based on access
     const accessibleChildren = hasChildren 
-      ? item.children?.filter(child => !child.href || canAccessRouteForUser(user ?? null, child.href))
+      ? item.children?.filter(child => !child.href || canAccessRouteForUser(navUser, child.href))
       : []
 
     // Don't render if no accessible children and no direct access

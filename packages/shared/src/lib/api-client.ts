@@ -7,7 +7,7 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosError } from 'axios'
 import { useAuthStore } from '../stores/authStore'
 import { resolveTenantSafe } from './tenant-resolver'
-import { getAccessToken } from './auth/tokenManager'
+import { getAccessToken, clearTokenKeysOnly } from './auth/tokenManager'
 import { getHrmsAppBasePath } from './auth/hrmsAppBasePath'
 import { refreshAccessTokenSingleFlight, logoutTriggered } from './auth/refreshManager'
 
@@ -59,6 +59,67 @@ function hasNonExpiredAccessToken(token: string | null | undefined, skewSeconds 
   } catch {
     return false
   }
+}
+
+type JwtIdentity = { userId?: string; role?: string; tenantId?: string }
+
+function decodeJwtIdentity(token: string | null | undefined): JwtIdentity | null {
+  if (!token) return null
+  try {
+    const payloadPart = token.split('.')[1]
+    if (!payloadPart) return null
+    const payload = JSON.parse(atob(payloadPart.replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>
+    return {
+      userId:
+        (typeof payload.userId === 'string' && payload.userId) ||
+        (typeof payload.sub === 'string' && payload.sub) ||
+        (typeof payload.id === 'string' && payload.id) ||
+        undefined,
+      role:
+        (typeof payload.role === 'string' && payload.role) ||
+        (typeof payload.userRole === 'string' && payload.userRole) ||
+        undefined,
+      tenantId:
+        (typeof payload.tenantId === 'string' && payload.tenantId) ||
+        (typeof payload.tenant_id === 'string' && payload.tenant_id) ||
+        undefined,
+    }
+  } catch {
+    return null
+  }
+}
+
+function readBrowserCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null
+  const cookies = document.cookie ? document.cookie.split('; ') : []
+  for (const c of cookies) {
+    if (!c.startsWith(`${name}=`)) continue
+    const value = c.slice(name.length + 1)
+    if (value) return decodeURIComponent(value)
+  }
+  return null
+}
+
+function writeCookieBestEffort(name: string, value: string): void {
+  if (typeof document === 'undefined') return
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; SameSite=Lax${secure}`
+}
+
+function clearCookieBestEffort(name: string): void {
+  if (typeof document === 'undefined') return
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
+}
+
+function identitiesMismatch(a: JwtIdentity | null, b: JwtIdentity | null): boolean {
+  if (!a || !b) return false
+  const keys: Array<keyof JwtIdentity> = ['userId', 'role', 'tenantId']
+  return keys.some((k) => {
+    const av = String(a[k] ?? '').trim().toLowerCase()
+    const bv = String(b[k] ?? '').trim().toLowerCase()
+    return av && bv && av !== bv
+  })
 }
 
 // Create axios instance
@@ -152,6 +213,25 @@ apiClient.interceptors.request.use(
     
     // Add Authorization header if token exists
     if (token) {
+      // Detect identity split-brain (Authorization token vs access_token cookie).
+      // This prevents stale cookie identities from causing unpredictable RBAC on some services.
+      if (typeof window !== 'undefined') {
+        const cookieToken = readBrowserCookie('access_token')
+        if (cookieToken) {
+          const headerIdentity = decodeJwtIdentity(token)
+          const cookieIdentity = decodeJwtIdentity(cookieToken)
+          if (identitiesMismatch(headerIdentity, cookieIdentity)) {
+            console.warn('⚠️ [api-client] Session token mismatch detected. Preferring Authorization identity and resetting stale cookies.')
+            // Make cookies converge to the active bearer identity.
+            writeCookieBestEffort('access_token', token)
+            // Refresh token belongs to old identity often; clear to avoid refreshing wrong user.
+            clearCookieBestEffort('refresh_token')
+            clearTokenKeysOnly()
+            if (store.setToken) store.setToken(token)
+          }
+        }
+      }
+
       // CRITICAL: Ensure Authorization header is ALWAYS set
       if (!config.headers) {
         config.headers = {} as any
@@ -176,9 +256,10 @@ apiClient.interceptors.request.use(
       }
     }
     
-    // CRITICAL: Ensure withCredentials is ALWAYS true for cookie support
-    // This must be set even if it was set in axios.create, as some configs might override it
-    config.withCredentials = true
+    // IMPORTANT: when Authorization header is present, avoid also sending cookies.
+    // This enforces a single identity source per request and prevents stale cookie RBAC bleed-through.
+    // Keep cookies only for unauthenticated/refresh-style calls.
+    config.withCredentials = !token
     
     if (DEBUG_API) {
       const finalUrl = config.baseURL

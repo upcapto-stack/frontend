@@ -46,7 +46,7 @@ export { getAuthToken, getUser, getRefreshToken, isAuthenticated, waitForAuthRea
 // Export layout
 export * from './components/layout';
 // Export multi-tenant security utilities
-export { resolveTenantFromToken, resolveTenantSafe, TenantResolverError, TenantResolutionError } from './lib/tenant-resolver';
+export { resolveTenantFromToken, resolveTenantSafe, normalizeTenantIdForUpstream, normalizeTenantIdValue, extractTenantIdFromClaims, TenantResolverError, TenantResolutionError } from './lib/tenant-resolver';
 export { TenantProvider, useTenantContext, useTenantId, useTenantIdSafe } from './contexts/TenantContext';
 // Attendance display (safe string from API objects e.g. { time, location, selfie })
 export { toDisplayTime, toDisplayLocation, safeAttendanceDisplay } from './lib/format-attendance';

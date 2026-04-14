@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,7 +8,12 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import AdminLayout from '@/components/layout/AdminLayout'
 import { getHRMSUrl, getCRMUrl, getInventoryUrl, getFinancialUrl, getSalesUrl, getAdminUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
-import { apiUtils, useAuthClient as useAuth } from '@etelios/shared'
+import {
+  apiUtils,
+  useAuthClient as useAuth,
+  hasAnyPermission,
+  TENANT_ADMIN_AREA_PERMISSION_CODES,
+} from '@etelios/shared'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import { Building2,
   Users,
@@ -188,6 +193,73 @@ interface QuickAction {
   route: string
   color: string
 }
+
+const TENANT_ADMIN_QUICK_ACTIONS_BASE: QuickAction[] = [
+  {
+    id: '1',
+    title: 'Employee Management',
+    description: 'Manage employees, roles, and permissions',
+    icon: Users,
+    route: '/employees',
+    color: 'blue',
+  },
+  {
+    id: '2',
+    title: 'Department Setup',
+    description: 'Organize departments and teams',
+    icon: Building2,
+    route: '/hr/departments',
+    color: 'green',
+  },
+  {
+    id: '3',
+    title: 'Branch Management',
+    description: 'Manage stores, warehouses, and offices',
+    icon: Store,
+    route: '/tenant/branches',
+    color: 'indigo',
+  },
+  {
+    id: '4',
+    title: 'Financial Dashboard',
+    description: 'View financial dashboard',
+    icon: BarChart3,
+    route: '/financial',
+    color: 'purple',
+  },
+  {
+    id: '5',
+    title: 'Inventory Management',
+    description: 'Track products and stock levels',
+    icon: Package,
+    route: '/inventory/dashboard',
+    color: 'orange',
+  },
+  {
+    id: '6',
+    title: 'Sales Dashboard',
+    description: 'Monitor sales performance',
+    icon: ShoppingCart,
+    route: '/sales',
+    color: 'teal',
+  },
+  {
+    id: '7',
+    title: 'System Settings',
+    description: 'Configure company settings',
+    icon: Settings,
+    route: '/settings',
+    color: 'gray',
+  },
+  {
+    id: '8',
+    title: 'Attendance Management',
+    description: 'Track employee attendance and location',
+    icon: Clock,
+    route: '/attendance',
+    color: 'teal',
+  },
+]
 
 export default function TenantAdminDashboard() {
   const readAccessToken = (): string | null => {
@@ -611,72 +683,28 @@ export default function TenantAdminDashboard() {
     return colorMap[color] || 'text-gray-600 dark:text-gray-400'
   }
 
-  const quickActions: QuickAction[] = [
-    {
-      id: '1',
-      title: 'Employee Management',
-      description: 'Manage employees, roles, and permissions',
-      icon: Users,
-      route: '/employees', // HRMS: /employees
-      color: 'blue'
-    },
-    {
-      id: '2',
-      title: 'Department Setup',
-      description: 'Organize departments and teams',
-      icon: Building2,
-      route: '/hr/departments', // HRMS: /hr/departments
-      color: 'green'
-    },
-    {
-      id: '3',
-      title: 'Branch Management',
-      description: 'Manage stores, warehouses, and offices',
-      icon: Store,
-      route: '/tenant/branches', // Admin: /tenant/branches
-      color: 'indigo'
-    },
-    {
-      id: '4',
-      title: 'Financial Dashboard',
-      description: 'View financial dashboard',
-      icon: BarChart3,
-      route: '/financial', // Financial: /financial (dashboard)
-      color: 'purple'
-    },
-    {
-      id: '5',
-      title: 'Inventory Management',
-      description: 'Track products and stock levels',
-      icon: Package,
-      route: '/inventory/dashboard', // Inventory: /dashboard (via /inventory/dashboard)
-      color: 'orange'
-    },
-    {
-      id: '6',
-      title: 'Sales Dashboard',
-      description: 'Monitor sales performance',
-      icon: ShoppingCart,
-      route: '/sales', // Sales: /sales (dashboard)
-      color: 'teal'
-    },
-    {
-      id: '7',
-      title: 'System Settings',
-      description: 'Configure company settings',
-      icon: Settings,
-      route: '/settings', // Admin: /settings (not /admin/settings)
-      color: 'gray'
-    },
-    {
-      id: '8',
-      title: 'Attendance Management',
-      description: 'Track employee attendance and location',
-      icon: Clock,
-      route: '/attendance', // HRMS: /attendance
-      color: 'teal'
-    }
-  ]
+  const dashboardQuickActions = useMemo(() => {
+    const u = authUser as { permissions?: string[] | null } | null | undefined
+    const canOpenPermissionMatrix =
+      !!u &&
+      hasAnyPermission(u, [
+        'manage_permission_matrix',
+        'route:/admin/permissions',
+        ...TENANT_ADMIN_AREA_PERMISSION_CODES,
+      ])
+    if (!canOpenPermissionMatrix) return TENANT_ADMIN_QUICK_ACTIONS_BASE
+    return [
+      {
+        id: 'permission-matrix',
+        title: 'Permission matrix',
+        description: 'Tenant RBAC: pick user, allow/deny from catalog, save overrides',
+        icon: Shield,
+        route: '/admin/permissions',
+        color: 'red',
+      },
+      ...TENANT_ADMIN_QUICK_ACTIONS_BASE,
+    ]
+  }, [authUser])
 
   // Fetch data from backend API - Optimized with parallel calls and timeout
   useEffect(() => {
@@ -1187,7 +1215,7 @@ export default function TenantAdminDashboard() {
         <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 mb-4 sm:mb-6 lg:mb-8 transition-colors p-3 sm:p-4 md:p-6 hover:shadow-xl">
           <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-3 sm:mb-4">Quick Actions</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-            {quickActions.map((action) => (
+            {dashboardQuickActions.map((action) => (
               <Button
                 key={action.id}
                 onClick={() => handleRouteClick(action.route)}

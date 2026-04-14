@@ -27,7 +27,7 @@ export type JtsShellNavLeaf = {
 
 export const JTS_SHELL_NAV_LEAVES: JtsShellNavLeaf[] = [
   { id: 'jts-tasks', label: 'My Tasks', icon: CheckCircle, path: '/tasks', minTier: 'employee' },
-  { id: 'jts-create', label: 'Create Task', icon: PlusCircle, path: '/tasks/create', minTier: 'employee' },
+  { id: 'jts-create', label: 'Create Task', icon: PlusCircle, path: '/tasks/create', minTier: 'manager' },
   { id: 'jts-tasks-board', label: 'Task Board', icon: Activity, path: '/tasks/board', minTier: 'employee' },
   { id: 'jts-workday', label: 'My Workday', icon: Briefcase, path: '/my-workday', minTier: 'employee' },
   { id: 'jts-reviews', label: 'Performance Reviews', icon: FileText, path: '/tasks/reviews', minTier: 'employee' },

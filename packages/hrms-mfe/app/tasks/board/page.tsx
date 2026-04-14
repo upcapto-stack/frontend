@@ -262,6 +262,10 @@ function TaskBoardContent() {
   }, [showTaskMenu])
 
   const handleNewTask = () => {
+    if (!isManagerLike) {
+      jtsToast.error('Task creation from board is allowed for manager tier only.')
+      return
+    }
     setShowNewTaskModal(true)
   }
 
@@ -341,6 +345,10 @@ function TaskBoardContent() {
   }
 
   const handleEditTask = (taskId: string) => {
+    if (!isManagerLike) {
+      jtsToast.error('Edit action requires manager tier access.')
+      return
+    }
     setShowTaskMenu(null)
     const allTasks = flattenBoardTasks(tasks) as Task[]
     const selectedTask = allTasks.find((t) => t.id === taskId)
@@ -361,6 +369,10 @@ function TaskBoardContent() {
   }
 
   const handleSaveEdit = async () => {
+    if (!isManagerLike) {
+      jtsToast.error('Edit action requires manager tier access.')
+      return
+    }
     if (!editTaskData || !editTaskData.title || !editTaskData.description) {
       jtsToast.error('Please fill in all required fields')
       return
@@ -398,12 +410,20 @@ function TaskBoardContent() {
   }
 
   const handleMoveTask = (taskId: string) => {
+    if (!isManagerLike) {
+      jtsToast.error('Move action requires manager tier access.')
+      return
+    }
     setShowTaskMenu(null)
     setMoveTaskStatus('')
     setShowMoveModal(taskId)
   }
 
   const handleSaveMove = async () => {
+    if (!isManagerLike) {
+      jtsToast.error('Move action requires manager tier access.')
+      return
+    }
     if (!showMoveModal || !moveTaskStatus) {
       jtsToast.error('Please select a column')
       return
@@ -496,11 +516,19 @@ function TaskBoardContent() {
   }, [loadBoardTasks])
 
   const handleDeleteTask = (taskId: string) => {
+    if (!isManagerLike) {
+      jtsToast.error('Delete action requires manager tier access.')
+      return
+    }
     setShowTaskMenu(null)
     setDeleteTaskId(taskId)
   }
 
   const confirmDeleteTask = async () => {
+    if (!isManagerLike) {
+      jtsToast.error('Delete action requires manager tier access.')
+      return
+    }
     if (!deleteTaskId) return
     setDeleteLoading(true)
     try {
@@ -709,26 +737,30 @@ function TaskBoardContent() {
         {/* Task Menu Dropdown */}
         {showTaskMenu === task.id && (
           <div ref={menuRef} className="absolute right-0 top-8 z-50 bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg py-1 min-w-[150px]">
-            <button
-              className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleEditTask(task.id)
-              }}
-            >
-              <Edit className="h-4 w-4" />
-              Edit
-            </button>
-            <button
-              className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleMoveTask(task.id)
-              }}
-            >
-              <Move className="h-4 w-4" />
-              Move
-            </button>
+            {isManagerLike && (
+              <button
+                className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleEditTask(task.id)
+                }}
+              >
+                <Edit className="h-4 w-4" />
+                Edit
+              </button>
+            )}
+            {isManagerLike && (
+              <button
+                className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleMoveTask(task.id)
+                }}
+              >
+                <Move className="h-4 w-4" />
+                Move
+              </button>
+            )}
             {showForceInMenu && (
               <button
                 className="w-full px-4 py-2 text-left text-sm text-amber-800 dark:text-amber-200 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
@@ -742,16 +774,18 @@ function TaskBoardContent() {
                 Force close
               </button>
             )}
-            <button
-              className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-300 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleDeleteTask(task.id)
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete
-            </button>
+            {isManagerLike && (
+              <button
+                className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-300 hover:bg-gray-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleDeleteTask(task.id)
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -920,10 +954,12 @@ function TaskBoardContent() {
                   <Filter className="h-4 w-4 mr-2" />
                   Filter
                 </Button>
-                <Button size="sm" onClick={handleNewTask}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  New Task
-                </Button>
+                <Link href="/tasks/self-tasks">
+                  <Button size="sm" variant="outline">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Self Task
+                  </Button>
+                </Link>
               </div>
             </div>
 

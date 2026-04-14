@@ -1,1347 +1,725 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Textarea } from '@/components/ui/textarea'
+import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
-import { 
-  Shield, 
-  Users, 
-  Settings, 
-  Eye, 
-  Edit, 
-  Trash2, 
-  Plus, 
-  Search, 
-  Filter, 
-  Download, 
-  Upload, 
-  RefreshCw, 
-  Activity, 
-  AlertCircle, 
-  CheckCircle, 
-  X, 
-  Save, 
-  UserPlus, 
-  Key, 
-  Lock, 
-  Unlock, 
-  Crown, 
-  Building2, 
-  Target, 
-  BarChart3, 
-  FileText, 
-  Calendar, 
-  DollarSign, 
-  Package, 
-  TrendingUp, 
-  Users2, 
-  Briefcase, 
-  Home, 
-  Bell,
-  Menu
-} from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Badge } from '@/components/ui/badge'
+import { AlertTriangle, RefreshCw, Save, RotateCcw } from 'lucide-react'
 
-interface User {
+type PermissionItem = { id: string; label?: string; description?: string }
+type PermissionGroup = { key: string; label: string; items: PermissionItem[] }
+type PermissionUser = {
   id: string
-  name: string
-  email: string
-  role: string
-  status?: string
+  email?: string
+  name?: string
+  role?: string
 }
 
-interface Permission {
-  id: number
-  name: string
-  description: string
-  category: string
-  module: string
+type UserPermissionState = {
+  custom_permissions?: string[]
+  permission_denials?: string[]
+  effective_permissions?: string[]
+  effectivePermissions?: string[]
+  role_permissions?: string[]
+  rolePermissions?: string[]
+  permissionsRevision?: number
+  permRev?: number
 }
 
-interface Role {
-  id: number
-  name: string
-  description: string
-  userCount: number
-  permissions: number
-  color: string
+function normalizeId(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function uniqueSorted(values: string[]): string[] {
+  return [...new Set(values.map((v) => v.trim()).filter(Boolean))].sort()
+}
+
+function extractPermissionUsersList(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload
+  if (!payload || typeof payload !== 'object') return []
+  const p = payload as Record<string, unknown>
+  if (Array.isArray(p.data)) return p.data
+  if (Array.isArray(p.value)) return p.value
+  const nested = p.data
+  if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+    const d = nested as Record<string, unknown>
+    if (Array.isArray(d.users)) return d.users
+    if (Array.isArray(d.items)) return d.items
+    if (Array.isArray(d.rows)) return d.rows
+    if (Array.isArray(d.results)) return d.results
+    if (Array.isArray(d.records)) return d.records
+    if (Array.isArray(d.payload)) return d.payload
+    if (Array.isArray(d.data)) return d.data
+    if (Array.isArray(d.docs)) return d.docs
+    if (Array.isArray(d.list)) return d.list
+  }
+  if (Array.isArray(p.users)) return p.users
+  if (Array.isArray(p.items)) return p.items
+  if (Array.isArray(p.results)) return p.results
+  if (Array.isArray(p.payload)) return p.payload
+  if (Array.isArray(p.records)) return p.records
+  return []
+}
+
+function mapUnknownRowsToPickerUsers(rows: unknown[]): PermissionUser[] {
+  return rows
+    .map((u: any) => ({
+      id: normalizeId(u?.userId || u?._id || u?.id),
+      email: typeof u?.email === 'string' ? u.email : undefined,
+      name: typeof u?.name === 'string' ? u.name : typeof u?.fullName === 'string' ? u.fullName : undefined,
+      role: typeof u?.role === 'string' ? u.role : undefined,
+    }))
+    .filter((u: PermissionUser) => !!u.id)
+}
+
+function parseJsonBody(text: string): unknown {
+  if (!text.trim()) return {}
+  return JSON.parse(text) as unknown
+}
+
+/**
+ * Same shapes as HRMS `flattenCatalog` / PERMISSION_API_BACKEND_CONTRACT:
+ * `data.groups[]`, or `data.flat[]` when groups are omitted.
+ * Also: `result`, nested `catalog`, `response.data`.
+ */
+function parseCatalogGroupsFromPayload(payload: any): PermissionGroup[] {
+  if (payload == null || typeof payload !== 'object') return []
+  const root =
+    payload?.data ??
+    payload?.result ??
+    payload?.response?.data ??
+    payload?.response ??
+    payload
+  const data = root && typeof root === 'object' && !Array.isArray(root) ? root : payload
+  const rawGroups = Array.isArray(data?.groups)
+    ? data.groups
+    : Array.isArray(data?.catalog?.groups)
+      ? data.catalog.groups
+      : Array.isArray(payload?.groups)
+        ? payload.groups
+        : []
+
+  const mapped: PermissionGroup[] = rawGroups
+    .map((group: any) => {
+      const sourceItems = Array.isArray(group?.items)
+        ? group.items
+        : Array.isArray(group?.permissions)
+          ? group.permissions
+          : []
+      const items: PermissionItem[] = sourceItems
+        .map((item: any) => {
+          const id = normalizeId(item?.id ?? item?.code ?? item?.permissionId ?? item?.permission)
+          if (!id) return null
+          return {
+            id,
+            label: typeof item?.label === 'string' ? item.label : undefined,
+            description: typeof item?.description === 'string' ? item.description : undefined,
+          }
+        })
+        .filter(Boolean) as PermissionItem[]
+      return {
+        key: normalizeId(group?.key || group?.id || group?.name || group?.label) || 'misc',
+        label:
+          (typeof group?.label === 'string' && group.label) ||
+          (typeof group?.name === 'string' && group.name) ||
+          'Other',
+        items: uniqueSorted(items.map((i) => i.id)).map((id) => items.find((i) => i.id === id) as PermissionItem),
+      }
+    })
+    .filter((g: PermissionGroup) => g.items.length > 0)
+
+  if (mapped.length > 0) return mapped
+
+  const flat = Array.isArray(data?.flat)
+    ? data.flat
+    : Array.isArray(payload?.flat)
+      ? payload.flat
+      : Array.isArray(root?.flat)
+        ? root.flat
+        : []
+  const ids = uniqueSorted(
+    flat.filter((x: unknown) => typeof x === 'string').map((s: string) => (s as string).trim())
+  )
+  if (ids.length === 0) return []
+  return [
+    {
+      key: 'catalog-flat',
+      label: 'Permissions',
+      items: ids.map((id) => ({ id, label: id })),
+    },
+  ]
 }
 
 export default function AdminPermissionManagement() {
-  const router = useRouter()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState('roles')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedRole, setSelectedRole] = useState('')
-  const [selectedUser, setSelectedUser] = useState<User | null>(null)
-  const [users, setUsers] = useState<User[]>([])
-  const [selectedPermissions, setSelectedPermissions] = useState<Record<string, string[]>>({})
-  const [rolePermissionsState, setRolePermissionsState] = useState<Record<string, string[]>>({})
-  const [fetchingUsers, setFetchingUsers] = useState(false)
-  const [assigningUser, setAssigningUser] = useState<string | null>(null)
-  const [assigningRole, setAssigningRole] = useState<string | null>(null)
-  
-  // New features state
-  const [showDelegationDialog, setShowDelegationDialog] = useState(false)
-  const [showBulkDialog, setShowBulkDialog] = useState(false)
-  const [showTemplateDialog, setShowTemplateDialog] = useState(false)
-  const [selectedUsersForBulk, setSelectedUsersForBulk] = useState<string[]>([])
-  const [currentUser, setCurrentUser] = useState<User | null>(null)
-  const [manageableUsers, setManageableUsers] = useState<User[]>([])
-  const [permissionTemplates, setPermissionTemplates] = useState<any[]>([])
-  const [auditLogs, setAuditLogs] = useState<any[]>([])
-  const [loadingAuditLogs, setLoadingAuditLogs] = useState(false)
+  const { user: authUser, isReady: authReady } = useAuth()
+  /** permission API filled the picker vs tenant/users fallback vs logged-in user only */
+  const [userPickerSource, setUserPickerSource] = useState<'permission' | 'tenant' | 'session' | null>(null)
+  const [loadingUsers, setLoadingUsers] = useState(false)
+  const [loadingCatalog, setLoadingCatalog] = useState(false)
+  const [loadingUserState, setLoadingUserState] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
+  const [users, setUsers] = useState<PermissionUser[]>([])
+  const [groups, setGroups] = useState<PermissionGroup[]>([])
+  const [selectedUserId, setSelectedUserId] = useState('')
+  const [search, setSearch] = useState('')
+  const [customPermissions, setCustomPermissions] = useState<string[]>([])
+  const [permissionDenials, setPermissionDenials] = useState<string[]>([])
+  const [effectivePermissions, setEffectivePermissions] = useState<string[]>([])
+  const [rolePermissions, setRolePermissions] = useState<string[]>([])
+  const [permissionRevision, setPermissionRevision] = useState<number | null>(null)
+  const [etag, setEtag] = useState<string | null>(null)
+  const [previewSummary, setPreviewSummary] = useState<{
+    allowed?: boolean
+    blockingPermission?: string | null
+    added?: string[]
+    removed?: string[]
+  } | null>(null)
 
-  // Fetch users on component mount
+  const selectedUser = useMemo(
+    () => users.find((u) => normalizeId(u.id) === normalizeId(selectedUserId)) ?? null,
+    [users, selectedUserId]
+  )
+
+  const visibleGroups = useMemo(() => {
+    if (!search.trim()) return groups
+    const q = search.trim().toLowerCase()
+    return groups
+      .map((g) => ({
+        ...g,
+        items: g.items.filter((item) => {
+          const haystack = `${item.id} ${item.label ?? ''} ${item.description ?? ''}`.toLowerCase()
+          return haystack.includes(q)
+        }),
+      }))
+      .filter((g) => g.items.length > 0)
+  }, [groups, search])
+
+  const allCatalogIds = useMemo(() => uniqueSorted(groups.flatMap((g) => g.items.map((i) => i.id))), [groups])
+
   useEffect(() => {
-    fetchUsers()
-    // Initialize role permissions state
-    setRolePermissionsState(rolePermissions)
-  }, [])
+    if (!authReady) return
+    void loadUsers()
+    void loadCatalog()
+  }, [authReady])
 
-  // Fetch users from API
-  const fetchUsers = async () => {
-    setFetchingUsers(true)
-    try {
-      const response = await fetch('/api/admin/users', {
-        credentials: 'include',
-        headers: { ...getBrowserApiHeaders() },
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setUsers(Array.isArray(data) ? data : (data.data || []))
-      } else {
-        console.error('Failed to fetch users from API:', response.statusText)
-        setUsers([])
-      }
-    } catch (error) {
-      console.error('Error fetching users:', error)
-      // Continue with empty array, will show message if needed
-    } finally {
-      setFetchingUsers(false)
-    }
-  }
-
-  // Handler functions
-  const handleManagePermissions = (user: User) => {
-    setSelectedUser(user)
-    setActiveTab('assignments')
-  }
-
-  const handleRefresh = async () => {
-    setLoading(true)
-    try {
-      await fetchUsers()
-      toast.success('Data refreshed successfully')
-    } catch (error) {
-      toast.error('Failed to refresh data')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleBell = () => {
-    // Handle bell notification click
-    toast('Notifications feature coming soon')
-  }
-
-  const handleSavePermissions = async () => {
-    if (!selectedRole) {
-      toast.error('Please select a role first')
-      return
-    }
-
-    setLoading(true)
-    setAssigningRole(selectedRole)
-    try {
-      const permissionsToAssign = rolePermissionsState[selectedRole] || []
-      
-      const response = await fetch('/api/admin/permissions/assign', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getBrowserApiHeaders(),
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          role: selectedRole.toLowerCase().replace(/\s+/g, '-'),
-          permissions: permissionsToAssign.map(p => {
-            // Convert permission name to module.resource.action format
-            const parts = p.split('.')
-            if (parts.length === 2) {
-              return {
-                module: parts[0],
-                resource: '*',
-                action: parts[1]
-              }
-            }
-            return p
-          })
-        })
-      })
-
-      const result = await response.json()
-
-      if (response.ok && result.success) {
-        toast.success(`Permissions saved successfully for ${selectedRole}`)
-        setSelectedRole('')
-        // Refresh audit logs
-        fetchAuditLogs()
-      } else {
-        throw new Error(result.message || 'Failed to save permissions')
-      }
-    } catch (error: any) {
-      console.error('Error saving permissions:', error)
-      toast.error(error.message || 'Failed to save permissions')
-    } finally {
-      setLoading(false)
-      setAssigningRole(null)
-    }
-  }
-
-  const handleAssignPermissionToUser = async (userId: string, permissions: string[]) => {
-    setAssigningUser(userId)
-    try {
-      const response = await fetch('/api/admin/permissions/assign', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getBrowserApiHeaders(),
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          userId,
-          permissions: permissions.map(p => {
-            const parts = p.split('.')
-            if (parts.length === 2) {
-              return {
-                module: parts[0],
-                resource: '*',
-                action: parts[1]
-              }
-            }
-            return p
-          })
-        })
-      })
-
-      const result = await response.json()
-
-      if (response.ok && result.success) {
-        toast.success('Permissions assigned successfully')
-        setSelectedUser(null)
-        fetchUsers()
-        fetchAuditLogs()
-      } else {
-        throw new Error(result.message || 'Failed to assign permissions')
-      }
-    } catch (error: any) {
-      console.error('Error assigning permissions:', error)
-      toast.error(error.message || 'Failed to assign permissions')
-    } finally {
-      setAssigningUser(null)
-    }
-  }
-
-  const handlePermissionToggle = (permissionName: string, checked: boolean) => {
-    if (!selectedRole) return
-
-    setRolePermissionsState(prev => {
-      const current = prev[selectedRole] || []
-      if (checked) {
-        return {
-          ...prev,
-          [selectedRole]: [...current, permissionName]
-        }
-      } else {
-        return {
-          ...prev,
-          [selectedRole]: current.filter(p => p !== permissionName)
-        }
-      }
-    })
-  }
-
-  const handleUserPermissionToggle = (permissionName: string, checked: boolean) => {
-    if (!selectedUser) return
-
-    const userId = selectedUser.id
-    setSelectedPermissions(prev => {
-      const current = prev[userId] || []
-      if (checked) {
-        return {
-          ...prev,
-          [userId]: [...current, permissionName]
-        }
-      } else {
-        return {
-          ...prev,
-          [userId]: current.filter(p => p !== permissionName)
-        }
-      }
-    })
-  }
-
-  const handleCancel = () => {
-    setSelectedUser(null)
-    setSelectedRole('')
-  }
-
-  const handleAddRole = () => {
-    toast('Add role functionality - Coming soon')
-  }
-
-  const handleEditRole = (role: Role) => {
-    toast(`Edit role functionality for ${role.name} - Coming soon`)
-  }
-
-  const handleDeleteRole = async (role: Role) => {
-    if (!confirm(`Are you sure you want to delete the role "${role.name}"?`)) {
-      return
-    }
-    toast(`Delete role functionality for ${role.name} - Coming soon`)
-  }
-
-  const handleAssignPermission = () => {
-    toast('Assign permission dialog - Coming soon')
-  }
-
-  const handleDownload = () => {
-    toast('Export functionality - Coming soon')
-  }
-
-  const handleSave = () => {
-    if (selectedUser) {
-      const userPermissions = selectedPermissions[selectedUser.id] || []
-      handleAssignPermissionToUser(selectedUser.id, userPermissions)
-    } else if (selectedRole) {
-      handleSavePermissions()
-    }
-  }
-
-  // Fetch audit logs on mount - no mock data
   useEffect(() => {
-    fetchAuditLogs()
-  }, [])
+    if (!selectedUserId) return
+    void loadUserPermissions(selectedUserId)
+  }, [selectedUserId])
 
-  // Fetch audit logs from API
-  const fetchAuditLogs = async () => {
-    setLoadingAuditLogs(true)
-    try {
-      // TODO: Replace with actual API endpoint
-      const response = await fetch('/api/admin/audit/permissions', {
-        credentials: 'include',
-        headers: { ...getBrowserApiHeaders() },
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setAuditLogs(Array.isArray(data) ? data : (data.data || []))
-      }
-    } catch (error) {
-      console.error('Error fetching audit logs:', error)
-      setAuditLogs([])
-    } finally {
-      setLoadingAuditLogs(false)
-    }
-  }
+  async function loadUsers(): Promise<void> {
+    setLoadingUsers(true)
+    setUserPickerSource(null)
+    const headers = { ...getBrowserApiHeaders() }
+    /** Shell proxy allows ~45s for GET /permission/users; keep client wait below that but long enough for slow gateways. */
+    const PERMISSION_USERS_TIMEOUT_MS = 22_000
+    const TENANT_USERS_TIMEOUT_MS = 22_000
 
-  // Fetch permission templates
-  const fetchPermissionTemplates = async () => {
-    try {
-      // TODO: Replace with actual API endpoint
-      const templates = [
-        { id: 1, name: 'HR Manager Template', description: 'Standard permissions for HR managers', permissions: ['user.read', 'hr.manage', 'attendance.manage'] },
-        { id: 2, name: 'Finance Manager Template', description: 'Standard permissions for finance managers', permissions: ['user.read', 'finance.manage', 'budget.manage'] },
-        { id: 3, name: 'Sales Manager Template', description: 'Standard permissions for sales managers', permissions: ['user.read', 'sales.manage', 'customer.manage'] }
-      ]
-      setPermissionTemplates(templates)
-    } catch (error) {
-      console.error('Error fetching templates:', error)
-    }
-  }
-
-  // Permission Delegation Handler
-  const handleDelegation = async (targetUserId: string, permissionsToDelegate: string[], notes?: string) => {
-    if (!currentUser) {
-      toast.error('Current user not found')
-      return
-    }
-
-    setLoading(true)
-    try {
-      const response = await fetch('/api/admin/permissions/delegate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getBrowserApiHeaders(),
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          fromUserId: currentUser.id,
-          toUserId: targetUserId,
-          permissions: permissionsToDelegate.map(p => {
-            const parts = p.split('.')
-            if (parts.length === 2) {
-              return {
-                module: parts[0],
-                resource: '*',
-                action: parts[1]
-              }
-            }
-            return p
-          }),
-          notes: notes || ''
-        })
-      })
-
-      const result = await response.json()
-
-      if (response.ok && result.success) {
-        toast.success('Permissions delegated successfully')
-        setShowDelegationDialog(false)
-        fetchAuditLogs()
-      } else {
-        throw new Error(result.message || 'Failed to delegate permissions')
-      }
-    } catch (error: any) {
-      console.error('Error delegating permissions:', error)
-      toast.error(error.message || 'Failed to delegate permissions')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Bulk Permission Assignment Handler
-  const handleBulkAssignment = async (userIds: string[], permissions: string[]) => {
-    setLoading(true)
-    try {
-      const promises = userIds.map(userId =>
-        fetch('/api/admin/permissions/assign', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...getBrowserApiHeaders(),
-          },
+    let fromPermission: PermissionUser[] = []
+    {
+      const permCtrl = new AbortController()
+      const pt = window.setTimeout(() => permCtrl.abort(), PERMISSION_USERS_TIMEOUT_MS)
+      try {
+        const res = await fetch('/api/permission/users?page=1&limit=200', {
           credentials: 'include',
-          body: JSON.stringify({
-            userId,
-            permissions: permissions.map(p => {
-              const parts = p.split('.')
-              if (parts.length === 2) {
-                return {
-                  module: parts[0],
-                  resource: '*',
-                  action: parts[1]
-                }
-              }
-              return p
-            })
-          })
+          headers,
+          signal: permCtrl.signal,
         })
-      )
-
-      const results = await Promise.allSettled(promises)
-      const successful = results.filter(r => r.status === 'fulfilled').length
-      const failed = results.filter(r => r.status === 'rejected').length
-
-      if (successful > 0) {
-        toast.success(`Permissions assigned to ${successful} user(s)`)
-        if (failed > 0) {
-          toast.error(`Failed to assign to ${failed} user(s)`)
+        if (res.ok) {
+          const text = await res.text()
+          let payload: unknown = {}
+          try {
+            payload = text.trim() ? parseJsonBody(text) : {}
+          } catch {
+            payload = {}
+          }
+          fromPermission = mapUnknownRowsToPickerUsers(extractPermissionUsersList(payload))
         }
-        setShowBulkDialog(false)
-        setSelectedUsersForBulk([])
-        fetchUsers()
-        fetchAuditLogs()
-      } else {
-        throw new Error('All assignments failed')
+      } catch {
+        /* timeout or network — continue to /api/tenant/users */
+      } finally {
+        window.clearTimeout(pt)
       }
+    }
+
+    try {
+      if (fromPermission.length > 0) {
+        setUsers(fromPermission)
+        setUserPickerSource('permission')
+        return
+      }
+
+      let fromTenant: PermissionUser[] = []
+      {
+        const ctrl = new AbortController()
+        const t = window.setTimeout(() => ctrl.abort(), TENANT_USERS_TIMEOUT_MS)
+        try {
+          const r2 = await fetch('/api/tenant/users', {
+            credentials: 'include',
+            headers,
+            signal: ctrl.signal,
+          })
+          if (r2.ok) {
+            const t2 = await r2.text()
+            let p2: unknown = {}
+            try {
+              p2 = t2.trim() ? parseJsonBody(t2) : {}
+            } catch {
+              p2 = {}
+            }
+            fromTenant = mapUnknownRowsToPickerUsers(extractPermissionUsersList(p2))
+          }
+        } catch (e: any) {
+          if (e?.name === 'AbortError') {
+            toast.error('Tenant user list request timed out — try again or check API')
+          }
+        } finally {
+          window.clearTimeout(t)
+        }
+      }
+      if (fromTenant.length > 0) {
+        setUsers(fromTenant)
+        setUserPickerSource('tenant')
+        return
+      }
+
+      const selfId = authUser?.id ? normalizeId(authUser.id) : ''
+      if (selfId) {
+        setUsers([
+          {
+            id: selfId,
+            email: authUser?.email,
+            name: authUser?.name,
+            role: authUser?.role,
+          },
+        ])
+        setUserPickerSource('session')
+        return
+      }
+
+      setUsers([])
+      setUserPickerSource(null)
     } catch (error: any) {
-      console.error('Error in bulk assignment:', error)
-      toast.error(error.message || 'Failed to assign permissions in bulk')
+      toast.error(error?.message || 'Unable to load users')
+      setUsers([])
+      setUserPickerSource(null)
     } finally {
-      setLoading(false)
+      setLoadingUsers(false)
     }
   }
 
-  // Apply Permission Template
-  const handleApplyTemplate = async (templateId: number, userId: string) => {
-    const template = permissionTemplates.find(t => t.id === templateId)
-    if (!template) {
-      toast.error('Template not found')
-      return
-    }
-
-    setLoading(true)
+  async function loadCatalog(): Promise<void> {
+    setLoadingCatalog(true)
     try {
-      const response = await fetch('/api/admin/permissions/assign', {
+      const res = await fetch('/api/permission/catalog', {
+        credentials: 'include',
+        headers: { ...getBrowserApiHeaders() },
+      })
+      const text = await res.text()
+      if (res.status === 204 || !text.trim()) {
+        if (!res.ok) throw new Error(`Failed to load catalog (${res.status})`)
+        setGroups([])
+        return
+      }
+      let payload: any
+      try {
+        payload = JSON.parse(text) as any
+      } catch {
+        throw new Error(`Catalog response was not JSON (${res.status}). Check /api/permission proxy → gateway.`)
+      }
+      if (!res.ok) {
+        const msg =
+          typeof payload?.message === 'string'
+            ? payload.message
+            : typeof payload?.error === 'string'
+              ? payload.error
+              : `Failed to load catalog (${res.status})`
+        throw new Error(msg)
+      }
+      if (payload?.success === false && typeof payload?.message === 'string') {
+        throw new Error(payload.message)
+      }
+      setGroups(parseCatalogGroupsFromPayload(payload))
+    } catch (error: any) {
+      toast.error(error?.message || 'Unable to load permission catalog')
+      setGroups([])
+    } finally {
+      setLoadingCatalog(false)
+    }
+  }
+
+  function parseUserState(payload: any): UserPermissionState {
+    const root = payload?.data?.state ?? payload?.state ?? payload?.data ?? payload
+    return {
+      custom_permissions: Array.isArray(root?.custom_permissions)
+        ? root.custom_permissions
+        : Array.isArray(root?.customPermissions)
+          ? root.customPermissions
+          : [],
+      permission_denials: Array.isArray(root?.permission_denials)
+        ? root.permission_denials
+        : Array.isArray(root?.permissionDenials)
+          ? root.permissionDenials
+          : [],
+      effective_permissions: Array.isArray(root?.effective_permissions)
+        ? root.effective_permissions
+        : Array.isArray(root?.effectivePermissions)
+          ? root.effectivePermissions
+          : [],
+      effectivePermissions: Array.isArray(root?.effectivePermissions) ? root.effectivePermissions : [],
+      role_permissions: Array.isArray(root?.role_permissions)
+        ? root.role_permissions
+        : Array.isArray(root?.rolePermissions)
+          ? root.rolePermissions
+          : [],
+      rolePermissions: Array.isArray(root?.rolePermissions) ? root.rolePermissions : [],
+      permissionsRevision:
+        typeof root?.permissionsRevision === 'number'
+          ? root.permissionsRevision
+          : typeof payload?.permissionsRevision === 'number'
+            ? payload.permissionsRevision
+            : undefined,
+      permRev:
+        typeof root?.permRev === 'number'
+          ? root.permRev
+          : typeof payload?.permRev === 'number'
+            ? payload.permRev
+            : undefined,
+    }
+  }
+
+  async function loadUserPermissions(userId: string): Promise<void> {
+    setLoadingUserState(true)
+    try {
+      const res = await fetch(`/api/permission/user/${encodeURIComponent(userId)}`, {
+        credentials: 'include',
+        headers: { ...getBrowserApiHeaders() },
+      })
+      if (!res.ok) throw new Error(`Failed to load user permissions (${res.status})`)
+      const body = await res.json()
+      const state = parseUserState(body)
+      setCustomPermissions(uniqueSorted(state.custom_permissions ?? []))
+      setPermissionDenials(uniqueSorted(state.permission_denials ?? []))
+      setEffectivePermissions(uniqueSorted([...(state.effective_permissions ?? []), ...(state.effectivePermissions ?? [])]))
+      setRolePermissions(uniqueSorted([...(state.role_permissions ?? []), ...(state.rolePermissions ?? [])]))
+      setPermissionRevision(state.permissionsRevision ?? state.permRev ?? null)
+      setEtag(res.headers.get('ETag'))
+      setPreviewSummary(null)
+    } catch (error: any) {
+      toast.error(error?.message || 'Unable to load selected user state')
+    } finally {
+      setLoadingUserState(false)
+    }
+  }
+
+  function setGrant(code: string, checked: boolean): void {
+    const id = normalizeId(code)
+    if (!id) return
+    setCustomPermissions((prev) => (checked ? uniqueSorted([...prev, id]) : prev.filter((p) => p !== id)))
+    if (checked) setPermissionDenials((prev) => prev.filter((p) => p !== id))
+  }
+
+  function setDeny(code: string, checked: boolean): void {
+    const id = normalizeId(code)
+    if (!id) return
+    setPermissionDenials((prev) => (checked ? uniqueSorted([...prev, id]) : prev.filter((p) => p !== id)))
+    if (checked) setCustomPermissions((prev) => prev.filter((p) => p !== id))
+  }
+
+  async function runEscalationPreview(): Promise<void> {
+    if (!selectedUserId) return
+    setPreviewing(true)
+    try {
+      const body = {
+        custom_permissions: uniqueSorted(customPermissions),
+        permission_denials: uniqueSorted(permissionDenials),
+      }
+      const res = await fetch(`/api/permission/user/${encodeURIComponent(selectedUserId)}/escalation-preview`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...getBrowserApiHeaders(),
         },
         credentials: 'include',
-        body: JSON.stringify({
-          userId,
-          permissions: template.permissions.map((p: string) => {
-            const parts = p.split('.')
-            if (parts.length === 2) {
-              return {
-                module: parts[0],
-                resource: '*',
-                action: parts[1]
-              }
-            }
-            return p
-          })
-        })
+        body: JSON.stringify(body),
       })
-
-      const result = await response.json()
-
-      if (response.ok && result.success) {
-        toast.success(`Template "${template.name}" applied successfully`)
-        setShowTemplateDialog(false)
-        fetchAuditLogs()
-      } else {
-        throw new Error(result.message || 'Failed to apply template')
-      }
+      const payload = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(payload?.message || `Preview failed (${res.status})`)
+      const root = payload?.data ?? payload
+      setPreviewSummary({
+        allowed: root?.allowed !== false,
+        blockingPermission:
+          typeof root?.blockingPermission === 'string' && root.blockingPermission ? root.blockingPermission : null,
+        added: Array.isArray(root?.added) ? root.added : [],
+        removed: Array.isArray(root?.removed) ? root.removed : [],
+      })
+      toast.success('Escalation preview generated')
     } catch (error: any) {
-      console.error('Error applying template:', error)
-      toast.error(error.message || 'Failed to apply template')
+      toast.error(error?.message || 'Preview failed')
     } finally {
-      setLoading(false)
+      setPreviewing(false)
     }
   }
 
+  async function saveOverrides(): Promise<void> {
+    if (!selectedUserId) {
+      toast.error('Select a user first')
+      return
+    }
+    setSaving(true)
+    try {
+      const custom = uniqueSorted(customPermissions.filter((id) => allCatalogIds.includes(id)))
+      const denials = uniqueSorted(permissionDenials.filter((id) => allCatalogIds.includes(id) && !custom.includes(id)))
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...getBrowserApiHeaders(),
+      }
+      if (etag) headers['If-Match'] = etag
+      else if (permissionRevision != null) headers['If-Match'] = `W/"permrev-${permissionRevision}"`
 
-  // Mock data for permission management
-  const roles: Role[] = [
-    { id: 1, name: 'Super Admin', description: 'Full system access', userCount: 2, permissions: 45, color: 'purple' },
-    { id: 2, name: 'Tenant Admin', description: 'Company-level administration', userCount: 5, permissions: 35, color: 'blue' },
-    { id: 3, name: 'HR Head', description: 'Human resources management', userCount: 8, permissions: 25, color: 'green' },
-    { id: 4, name: 'Finance Head', description: 'Financial management', userCount: 6, permissions: 20, color: 'emerald' },
-    { id: 5, name: 'Sales Manager', description: 'Sales team management', userCount: 12, permissions: 15, color: 'orange' },
-    { id: 6, name: 'Store Manager', description: 'Store operations', userCount: 15, permissions: 12, color: 'teal' },
-    { id: 7, name: 'Employee', description: 'Self-service access', userCount: 150, permissions: 8, color: 'gray' },
-    { id: 8, name: 'Customer', description: 'Customer portal access', userCount: 500, permissions: 5, color: 'blue' }
-  ]
-
-  const permissions: Permission[] = [
-    { id: 1, name: 'user.create', description: 'Create new users', category: 'Users', module: 'User Management' },
-    { id: 2, name: 'user.read', description: 'View user information', category: 'Users', module: 'User Management' },
-    { id: 3, name: 'user.update', description: 'Update user information', category: 'Users', module: 'User Management' },
-    { id: 4, name: 'user.delete', description: 'Delete users', category: 'Users', module: 'User Management' },
-    { id: 5, name: 'role.assign', description: 'Assign roles to users', category: 'Roles', module: 'Role Management' },
-    { id: 6, name: 'permission.grant', description: 'Grant permissions', category: 'Roles', module: 'Role Management' },
-    { id: 7, name: 'hr.manage', description: 'Manage HR operations', category: 'HR', module: 'Human Resources' },
-    { id: 8, name: 'finance.manage', description: 'Manage financial operations', category: 'Finance', module: 'Financial Management' },
-    { id: 9, name: 'sales.manage', description: 'Manage sales operations', category: 'Sales', module: 'Sales Management' },
-    { id: 10, name: 'inventory.manage', description: 'Manage inventory', category: 'Inventory', module: 'Inventory Management' }
-  ]
-
-  const rolePermissions: Record<string, string[]> = {
-    'Super Admin': ['user.create', 'user.read', 'user.update', 'user.delete', 'role.assign', 'permission.grant', 'hr.manage', 'finance.manage', 'sales.manage', 'inventory.manage'],
-    'Tenant Admin': ['user.read', 'user.update', 'role.assign', 'hr.manage', 'finance.manage', 'sales.manage', 'inventory.manage'],
-    'HR Head': ['user.read', 'hr.manage'],
-    'Finance Head': ['user.read', 'finance.manage'],
-    'Sales Manager': ['user.read', 'sales.manage'],
-    'Store Manager': ['user.read', 'inventory.manage'],
-    'Employee': ['user.read'],
-    'Customer': []
+      const res = await fetch(`/api/permission/user/${encodeURIComponent(selectedUserId)}/overrides`, {
+        method: 'PATCH',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          custom_permissions: custom,
+          permission_denials: denials,
+        }),
+      })
+      const payload = await res.json().catch(() => ({}))
+      if (res.status === 412) {
+        toast.error('Permission revision conflict. Reloading latest state...')
+        await loadUserPermissions(selectedUserId)
+        return
+      }
+      if (!res.ok) throw new Error(payload?.message || `Save failed (${res.status})`)
+      toast.success('Permission overrides saved')
+      await loadUserPermissions(selectedUserId)
+    } catch (error: any) {
+      toast.error(error?.message || 'Save failed')
+    } finally {
+      setSaving(false)
+    }
   }
 
-  // Filter roles and users based on search
-  const filteredRoles = roles.filter(role => 
-    role.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    role.description.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
-  const filteredUsers = users.filter(user =>
-    user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.role?.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
-  const filteredPermissions = permissions.filter(permission =>
-    permission.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    permission.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    permission.category.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  async function resetOverrides(): Promise<void> {
+    if (!selectedUserId) return
+    setSaving(true)
+    try {
+      const headers: Record<string, string> = { ...getBrowserApiHeaders() }
+      if (etag) headers['If-Match'] = etag
+      else if (permissionRevision != null) headers['If-Match'] = `W/"permrev-${permissionRevision}"`
+      const res = await fetch(`/api/permission/user/${encodeURIComponent(selectedUserId)}/reset`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+      })
+      const payload = await res.json().catch(() => ({}))
+      if (res.status === 412) {
+        toast.error('Permission revision conflict. Reloading latest state...')
+        await loadUserPermissions(selectedUserId)
+        return
+      }
+      if (!res.ok) throw new Error(payload?.message || `Reset failed (${res.status})`)
+      toast.success('Overrides reset')
+      await loadUserPermissions(selectedUserId)
+    } catch (error: any) {
+      toast.error(error?.message || 'Reset failed')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mr-2 lg:hidden"
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-              >
-                {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </Button>
-              <h1 className="text-xl font-semibold text-gray-900">Permission Management</h1>
+    <div className="space-y-6 p-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Permission Management</CardTitle>
+          <CardDescription>
+            Backend-driven RBAC editor using catalog + user overrides (`custom_permissions` / `permission_denials`).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2 md:col-span-2">
+              <Label>Select User</Label>
+              <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                <SelectTrigger>
+                  <SelectValue placeholder={loadingUsers ? 'Loading users...' : 'Choose a user'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.name || u.email || u.id} {u.role ? `(${u.role})` : ''}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" onClick={handleBell} className="relative">
-                <Bell className="h-5 w-5" />
-                <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                  3
-                </span>
-              </Button>
-              <div className="h-8 w-8 bg-gradient-to-r from-purple-500 to-purple-600 rounded-full flex items-center justify-center">
-                <Shield className="h-4 w-4 text-white" />
-              </div>
+            <div className="space-y-2">
+              <Label>Search Permission</Label>
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="permission code..."
+                disabled={loadingCatalog}
+              />
             </div>
           </div>
-          </div>
-        </header>
 
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className={`${sidebarOpen ? 'block' : 'hidden'} lg:block lg:w-64 bg-white shadow-sm`}>
-          <nav className="p-4 space-y-2">
-            <Button variant="ghost" className="w-full justify-start" onClick={() => setActiveTab('roles')}>
-              <Users className="h-4 w-4 mr-2" />
-              Roles
-            </Button>
-            <Button variant="ghost" className="w-full justify-start" onClick={() => setActiveTab('permissions')}>
-              <Key className="h-4 w-4 mr-2" />
-              Permissions
-            </Button>
-            <Button variant="ghost" className="w-full justify-start" onClick={() => setActiveTab('assignments')}>
-              <UserPlus className="h-4 w-4 mr-2" />
-              Assignments
-            </Button>
-            <Button variant="ghost" className="w-full justify-start" onClick={() => setActiveTab('audit')}>
-              <FileText className="h-4 w-4 mr-2" />
-              Audit Logs
-            </Button>
-            <Button variant="ghost" className="w-full justify-start" onClick={() => setActiveTab('settings')}>
-              <Settings className="h-4 w-4 mr-2" />
-              Settings
-            </Button>
-          </nav>
-        </aside>
+          {!loadingUsers && userPickerSource === 'tenant' && users.length > 0 && (
+            <div className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100">
+              <strong>Source:</strong> tenant directory — <code className="rounded bg-sky-100/90 px-1 text-xs dark:bg-sky-900/60">GET /api/tenant/users</code> (permission service user index was empty). You can still edit overrides; saves call{' '}
+              <code className="rounded bg-sky-100/90 px-1 text-xs dark:bg-sky-900/60">/api/permission/user/…</code>.
+            </div>
+          )}
+          {!loadingUsers && userPickerSource === 'session' && users.length > 0 && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+              Only your account appears here — both <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">/api/permission/users</code> and{' '}
+              <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">/api/tenant/users</code> returned no rows. Confirm backend user listing; overrides still use permission APIs for the selected id.
+            </div>
+          )}
+          {!loadingUsers && users.length === 0 && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+              User list is empty — <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">GET /api/permission/users</code> returned no rows and tenant user fallback failed (not logged in or{' '}
+              <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">/api/tenant/users</code> unavailable). Check <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">X-Tenant-Id</code> and that the permission service indexes users for this tenant.
+            </div>
+          )}
+          {!loadingCatalog && groups.length === 0 && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+              Catalog is empty — backend should return <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">data.groups</code> or{' '}
+              <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">data.flat</code> from{' '}
+              <code className="rounded bg-amber-100/80 px-1 text-xs dark:bg-amber-900/50">GET /api/permission/catalog</code>.
+            </div>
+          )}
 
-        {/* Main Content */}
-        <main className="flex-1 p-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5">
-              <TabsTrigger value="roles">Roles</TabsTrigger>
-              <TabsTrigger value="permissions">Permissions</TabsTrigger>
-              <TabsTrigger value="assignments">Assignments</TabsTrigger>
-              <TabsTrigger value="audit">Audit Logs</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
-            </TabsList>
-
-            {/* Roles Tab */}
-            <TabsContent value="roles" className="space-y-6">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="text-2xl font-bold">Role Management</h2>
-                  <p className="text-gray-600">Manage user roles and their permissions</p>
-                </div>
-                <Button onClick={handleAddRole}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Role
-                </Button>
-              </div>
-
-              <div className="flex space-x-4">
-                <div className="flex-1">
-                  <Input
-                    placeholder="Search roles..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <Button variant="outline">
-                  <Filter className="h-4 w-4 mr-2" />
-                  Filter
-                </Button>
-              </div>
-
-              {loading && (
-                <div className="flex items-center justify-center py-8">
-                  <RefreshCw className="h-6 w-6 animate-spin text-blue-600" />
-                  <span className="ml-2 text-gray-600">Loading...</span>
-                </div>
-              )}
-
-              {error && (
-                <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
-                  <div className="flex items-center">
-                    <AlertCircle className="h-5 w-5 mr-2" />
-                    {error}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredRoles.map((role) => (
-                  <Card key={role.id} className="relative">
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-2">
-                          <div className={`h-3 w-3 rounded-full bg-${role.color}-500`}></div>
-                          <CardTitle className="text-lg">{role.name}</CardTitle>
-                        </div>
-                        <div className="flex space-x-1">
-                          <Button size="sm" variant="ghost" onClick={() => handleEditRole(role)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => handleDeleteRole(role)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      <CardDescription>{role.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span>Users:</span>
-                          <span className="font-medium">{role.userCount}</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span>Permissions:</span>
-                          <span className="font-medium">{rolePermissionsState[role.name]?.length || role.permissions}</span>
-                        </div>
-                        <div className="pt-2">
-                          <Button 
-                            size="sm" 
-                            className="w-full"
-                            onClick={() => {
-                              setSelectedRole(role.name)
-                              setActiveTab('assignments')
-                            }}
-                            disabled={assigningRole === role.name}
-                          >
-                            {assigningRole === role.name ? (
-                              <>
-                                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                                Saving...
-                              </>
-                            ) : (
-                              <>
-                                <Settings className="h-4 w-4 mr-2" />
-                                Manage Permissions
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </TabsContent>
-
-            {/* Permissions Tab */}
-            <TabsContent value="permissions" className="space-y-6">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="text-2xl font-bold">Permission Management</h2>
-                  <p className="text-gray-600">Manage system permissions and access controls</p>
-                </div>
-                <Button onClick={handleAssignPermission}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Permission
-                </Button>
-              </div>
-
-              <div className="flex space-x-4">
-                <div className="flex-1">
-                  <Input
-                    placeholder="Search permissions..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full"
-                  />
-                </div>
-                <Button variant="outline">
-                  <Filter className="h-4 w-4 mr-2" />
-                  Filter
-                </Button>
-              </div>
-
-              <div className="space-y-4">
-                {filteredPermissions.length === 0 ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <p className="text-gray-500">No permissions found matching "{searchTerm}"</p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  filteredPermissions.map((permission) => (
-                    <Card key={permission.id}>
-                      <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-4">
-                            <div className="p-2 bg-blue-100 rounded-lg">
-                              <Key className="h-4 w-4 text-blue-600" />
-                            </div>
-                            <div>
-                              <h3 className="font-medium">{permission.name}</h3>
-                              <p className="text-sm text-gray-600">{permission.description}</p>
-                              <div className="flex space-x-2 mt-1">
-                                <Badge variant="outline">{permission.category}</Badge>
-                                <Badge variant="secondary">{permission.module}</Badge>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex space-x-2">
-                            <Button size="sm" variant="ghost" onClick={() => toast('Edit permission - Coming soon')}>
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => toast('Delete permission - Coming soon')}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
-                )}
-              </div>
-            </TabsContent>
-
-            {/* Assignments Tab */}
-            <TabsContent value="assignments" className="space-y-6">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="text-2xl font-bold">Role & Permission Assignments</h2>
-                  <p className="text-gray-600">Assign roles and permissions to users</p>
-                </div>
-                <div className="flex space-x-2">
-                  <Button variant="outline" onClick={handleRefresh} disabled={loading}>
-                    <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-                    Refresh
-                  </Button>
-                  {currentUser && manageableUsers.length > 0 && (
-                    <Button variant="outline" onClick={() => setShowDelegationDialog(true)}>
-                      <Users2 className="h-4 w-4 mr-2" />
-                      Delegate Permissions
-                    </Button>
-                  )}
-                  <Button variant="outline" onClick={() => setShowBulkDialog(true)}>
-                    <Users className="h-4 w-4 mr-2" />
-                    Bulk Assign
-                  </Button>
-                  <Button variant="outline" onClick={() => setShowTemplateDialog(true)}>
-                    <FileText className="h-4 w-4 mr-2" />
-                    Use Template
-                  </Button>
-                  <Button onClick={handleAssignPermission}>
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Assign Role
-                  </Button>
-                </div>
-              </div>
-
-              {/* User Selection */}
-              {!selectedRole && !selectedUser && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Select User or Role</CardTitle>
-                    <CardDescription>Choose a user to assign permissions or a role to manage</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div>
-                      <Label>Select User</Label>
-                      <Select onValueChange={(value) => {
-                        const user = users.find(u => u.id === value)
-                        if (user) setSelectedUser(user)
-                      }}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a user..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {fetchingUsers ? (
-                            <div className="p-2 text-center text-sm text-gray-500">Loading users...</div>
-                          ) : filteredUsers.length === 0 ? (
-                            <div className="p-2 text-center text-sm text-gray-500">No users found</div>
-                          ) : (
-                            filteredUsers.map((user) => (
-                              <SelectItem key={user.id} value={user.id}>
-                                {user.name} ({user.email}) - {user.role}
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="text-center text-gray-500">OR</div>
-                    <div>
-                      <Label>Select Role</Label>
-                      <Select onValueChange={(value) => setSelectedRole(value)}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a role..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {roles.map((role) => (
-                            <SelectItem key={role.id} value={role.name}>
-                              {role.name} - {role.description}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Role Permissions Management */}
-              {selectedRole && (
-                <Card>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle>Permissions for {selectedRole}</CardTitle>
-                        <CardDescription>Manage permissions for this role</CardDescription>
-                      </div>
-                      <Button variant="ghost" size="sm" onClick={() => setSelectedRole('')}>
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {permissions.map((permission) => {
-                        const isChecked = (rolePermissionsState[selectedRole] || []).includes(permission.name)
-                        return (
-                          <div key={permission.id} className="flex items-center space-x-3">
-                            <Checkbox
-                              id={`role-${permission.id}`}
-                              checked={isChecked}
-                              onCheckedChange={(checked) => handlePermissionToggle(permission.name, checked as boolean)}
-                            />
-                            <Label htmlFor={`role-${permission.id}`} className="flex-1 cursor-pointer">
-                              <div>
-                                <span className="font-medium">{permission.name}</span>
-                                <p className="text-sm text-gray-600">{permission.description}</p>
-                              </div>
-                            </Label>
-                          </div>
-                        )
-                      })}
-                    </div>
-                    <div className="mt-6 flex space-x-2">
-                      <Button onClick={handleSavePermissions} disabled={loading || assigningRole === selectedRole}>
-                        {loading || assigningRole === selectedRole ? (
-                          <>
-                            <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="h-4 w-4 mr-2" />
-                            Save Changes
-                          </>
-                        )}
-                      </Button>
-                      <Button variant="outline" onClick={() => setSelectedRole('')} disabled={loading}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* User Permissions Management */}
-              {selectedUser && (
-                <Card>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <CardTitle>Permissions for {selectedUser.name}</CardTitle>
-                        <CardDescription>Assign custom permissions to this user</CardDescription>
-                      </div>
-                      <Button variant="ghost" size="sm" onClick={() => setSelectedUser(null)}>
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="mb-4 p-3 bg-gray-50 rounded-lg">
-                      <p className="text-sm"><strong>User:</strong> {selectedUser.name}</p>
-                      <p className="text-sm"><strong>Email:</strong> {selectedUser.email}</p>
-                      <p className="text-sm"><strong>Current Role:</strong> {selectedUser.role}</p>
-                    </div>
-                    <div className="space-y-4">
-                      {permissions.map((permission) => {
-                        const isChecked = (selectedPermissions[selectedUser.id] || []).includes(permission.name)
-                        return (
-                          <div key={permission.id} className="flex items-center space-x-3">
-                            <Checkbox
-                              id={`user-${permission.id}`}
-                              checked={isChecked}
-                              onCheckedChange={(checked) => handleUserPermissionToggle(permission.name, checked as boolean)}
-                            />
-                            <Label htmlFor={`user-${permission.id}`} className="flex-1 cursor-pointer">
-                              <div>
-                                <span className="font-medium">{permission.name}</span>
-                                <p className="text-sm text-gray-600">{permission.description}</p>
-                              </div>
-                            </Label>
-                          </div>
-                        )
-                      })}
-                    </div>
-                    <div className="mt-6 flex space-x-2">
-                      <Button 
-                        onClick={() => {
-                          const userPermissions = selectedPermissions[selectedUser.id] || []
-                          handleAssignPermissionToUser(selectedUser.id, userPermissions)
-                        }} 
-                        disabled={loading || assigningUser === selectedUser.id}
-                      >
-                        {loading || assigningUser === selectedUser.id ? (
-                          <>
-                            <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-                            Assigning...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="h-4 w-4 mr-2" />
-                            Assign Permissions
-                          </>
-                        )}
-                      </Button>
-                      <Button variant="outline" onClick={() => setSelectedUser(null)} disabled={loading}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-
-            {/* Audit Logs Tab */}
-            <TabsContent value="audit" className="space-y-6">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="text-2xl font-bold">Audit Logs</h2>
-                  <p className="text-gray-600">Track all permission changes and access attempts</p>
-                </div>
-                <Button variant="outline">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export Logs
-                </Button>
-              </div>
-
-              <div className="space-y-4">
-                {auditLogs.map((log) => (
-                  <Card key={log.id}>
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                          <div className={`p-2 rounded-lg ${log.status === 'success' ? 'bg-green-100' : 'bg-red-100'}`}>
-                            {log.status === 'success' ? (
-                              <CheckCircle className="h-4 w-4 text-green-600" />
-                            ) : (
-                              <X className="h-4 w-4 text-red-600" />
-                            )}
-                          </div>
-                          <div>
-                            <h3 className="font-medium">{log.action}</h3>
-                            <p className="text-sm text-gray-600">
-                              {log.user} → {log.target}
-                              {log.role && ` (${log.role})`}
-                              {log.permission && ` (${log.permission})`}
-                            </p>
-                            <p className="text-xs text-gray-500">{log.timestamp}</p>
-                          </div>
-                        </div>
-                        <Badge variant={log.status === 'success' ? 'default' : 'destructive'}>
-                          {log.status}
-                        </Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </TabsContent>
-
-            {/* Settings Tab */}
-            <TabsContent value="settings" className="space-y-6">
+          {selectedUser && (
+            <div className="rounded-md border bg-muted/30 p-3 text-sm">
               <div>
-                <h2 className="text-2xl font-bold">Permission Settings</h2>
-                <p className="text-gray-600">Configure permission management settings</p>
+                <strong>User:</strong> {selectedUser.name || selectedUser.email || selectedUser.id}
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Security Settings</CardTitle>
-                    <CardDescription>Configure security-related settings</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox id="audit-logging" defaultChecked />
-                      <Label htmlFor="audit-logging">Enable audit logging</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox id="permission-validation" defaultChecked />
-                      <Label htmlFor="permission-validation">Enable permission validation</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox id="role-hierarchy" />
-                      <Label htmlFor="role-hierarchy">Enable role hierarchy</Label>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Notification Settings</CardTitle>
-                    <CardDescription>Configure notification preferences</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox id="email-notifications" defaultChecked />
-                      <Label htmlFor="email-notifications">Email notifications</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox id="permission-changes" defaultChecked />
-                      <Label htmlFor="permission-changes">Permission changes</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Checkbox id="role-assignments" defaultChecked />
-                      <Label htmlFor="role-assignments">Role assignments</Label>
-                    </div>
-                  </CardContent>
-                </Card>
+              <div>
+                <strong>Role:</strong> {selectedUser.role || 'n/a'}
               </div>
-            </TabsContent>
-          </Tabs>
-        </main>
-      </div>
-
-      {/* Permission Delegation Dialog */}
-      <Dialog open={showDelegationDialog} onOpenChange={setShowDelegationDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Delegate Permissions</DialogTitle>
-            <DialogDescription>
-              Delegate your permissions to users in your hierarchy. You can only delegate to users at lower levels.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Select User</Label>
-              <Select onValueChange={(value) => {
-                const user = manageableUsers.find(u => u.id === value)
-                if (user) {
-                  // Handle delegation target selection
-                }
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a user to delegate to..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {manageableUsers.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.name} ({user.email}) - {user.role}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Select Permissions to Delegate</Label>
-              <div className="max-h-60 overflow-y-auto border rounded-lg p-4 space-y-2">
-                {permissions.map((permission) => (
-                  <div key={permission.id} className="flex items-center space-x-2">
-                    <Checkbox id={`delegate-${permission.id}`} />
-                    <Label htmlFor={`delegate-${permission.id}`} className="flex-1 cursor-pointer">
-                      <div>
-                        <span className="font-medium">{permission.name}</span>
-                        <p className="text-sm text-gray-600">{permission.description}</p>
-                      </div>
-                    </Label>
-                  </div>
-                ))}
+              <div>
+                <strong>Revision:</strong> {permissionRevision ?? 'n/a'}
               </div>
             </div>
-            <div>
-              <Label>Notes (Optional)</Label>
-              <Textarea placeholder="Add notes about this delegation..." />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDelegationDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => {
-              // Handle delegation
-              toast.success('Permissions delegated successfully')
-              setShowDelegationDialog(false)
-            }}>
-              Delegate Permissions
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          )}
+        </CardContent>
+      </Card>
 
-      {/* Bulk Assignment Dialog */}
-      <Dialog open={showBulkDialog} onOpenChange={setShowBulkDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Bulk Permission Assignment</DialogTitle>
-            <DialogDescription>
-              Assign the same permissions to multiple users at once.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Select Users</Label>
-              <div className="max-h-60 overflow-y-auto border rounded-lg p-4 space-y-2">
-                {users.map((user) => (
-                  <div key={user.id} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`bulk-${user.id}`}
-                      checked={selectedUsersForBulk.includes(user.id)}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          setSelectedUsersForBulk([...selectedUsersForBulk, user.id])
-                        } else {
-                          setSelectedUsersForBulk(selectedUsersForBulk.filter(id => id !== user.id))
-                        }
-                      }}
-                    />
-                    <Label htmlFor={`bulk-${user.id}`} className="flex-1 cursor-pointer">
-                      {user.name} ({user.email}) - {user.role}
-                    </Label>
-                  </div>
-                ))}
+      {selectedUserId && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Overrides Editor</CardTitle>
+            <CardDescription>
+              Role defaults are read-only; set explicit user allow/deny overrides and save with revision protection.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {(loadingCatalog || loadingUserState) && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                Loading catalog/user state...
               </div>
-            </div>
-            <div>
-              <Label>Select Permissions</Label>
-              <div className="max-h-60 overflow-y-auto border rounded-lg p-4 space-y-2">
-                {permissions.map((permission) => (
-                  <div key={permission.id} className="flex items-center space-x-2">
-                    <Checkbox id={`bulk-perm-${permission.id}`} />
-                    <Label htmlFor={`bulk-perm-${permission.id}`} className="flex-1 cursor-pointer">
-                      <div>
-                        <span className="font-medium">{permission.name}</span>
-                        <p className="text-sm text-gray-600">{permission.description}</p>
-                      </div>
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => {
-              setShowBulkDialog(false)
-              setSelectedUsersForBulk([])
-            }}>
-              Cancel
-            </Button>
-            <Button onClick={() => {
-              if (selectedUsersForBulk.length === 0) {
-                toast.error('Please select at least one user')
-                return
-              }
-              // Handle bulk assignment
-              toast.success(`Permissions assigned to ${selectedUsersForBulk.length} user(s)`)
-              setShowBulkDialog(false)
-              setSelectedUsersForBulk([])
-            }}>
-              Assign to {selectedUsersForBulk.length} User(s)
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            )}
 
-      {/* Permission Template Dialog */}
-      <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Apply Permission Template</DialogTitle>
-            <DialogDescription>
-              Apply a pre-configured permission template to a user.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Select User</Label>
-              <Select>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a user..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {users.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.name} ({user.email}) - {user.role}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Select Template</Label>
-              <div className="space-y-2">
-                {permissionTemplates.map((template) => (
-                  <Card key={template.id} className="cursor-pointer hover:bg-gray-50">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="font-medium">{template.name}</h3>
-                          <p className="text-sm text-gray-600">{template.description}</p>
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {template.permissions.map((perm: string, idx: number) => (
-                              <Badge key={idx} variant="outline" className="text-xs">
-                                {perm}
-                              </Badge>
-                            ))}
+            {!loadingCatalog && groups.length > 0 && visibleGroups.length === 0 && search.trim() && (
+              <div className="text-sm text-muted-foreground">No permissions match this search.</div>
+            )}
+
+            {!loadingCatalog &&
+              visibleGroups.map((group) => (
+                <div key={group.key} className="space-y-3">
+                  <h3 className="text-base font-semibold">{group.label}</h3>
+                  <div className="space-y-2 rounded-md border p-3">
+                    {group.items.map((item) => {
+                      const inRole = rolePermissions.includes(item.id)
+                      const granted = customPermissions.includes(item.id)
+                      const denied = permissionDenials.includes(item.id)
+                      const effective = effectivePermissions.includes(item.id)
+                      return (
+                        <div key={item.id} className="grid grid-cols-1 gap-2 border-b pb-2 last:border-b-0 md:grid-cols-12">
+                          <div className="md:col-span-7">
+                            <div className="font-mono text-xs">{item.id}</div>
+                            {item.description && (
+                              <div className="text-xs text-muted-foreground">{item.description}</div>
+                            )}
+                            <div className="mt-1 flex flex-wrap gap-1">
+                              {inRole && <Badge variant="secondary">Role default</Badge>}
+                              {effective && <Badge variant="outline">Effective</Badge>}
+                              {granted && <Badge>Custom allow</Badge>}
+                              {denied && <Badge variant="destructive">Explicit deny</Badge>}
+                            </div>
+                          </div>
+                          <div className="md:col-span-5 flex items-center gap-4">
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                id={`allow-${item.id}`}
+                                checked={granted}
+                                onCheckedChange={(v) => setGrant(item.id, Boolean(v))}
+                              />
+                              <Label htmlFor={`allow-${item.id}`}>Allow</Label>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                id={`deny-${item.id}`}
+                                checked={denied}
+                                onCheckedChange={(v) => setDeny(item.id, Boolean(v))}
+                              />
+                              <Label htmlFor={`deny-${item.id}`}>Deny</Label>
+                            </div>
                           </div>
                         </div>
-                        <Button
-                          size="sm"
-                          onClick={() => {
-                            // Handle template application
-                            toast.success(`Template "${template.name}" applied successfully`)
-                            setShowTemplateDialog(false)
-                          }}
-                        >
-                          Apply
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+
+            {previewSummary && (
+              <div className="rounded-md border p-3 text-sm">
+                <div className="font-medium">Escalation Preview</div>
+                <div>Allowed: {String(previewSummary.allowed !== false)}</div>
+                {previewSummary.blockingPermission && (
+                  <div className="text-red-600">Blocking: {previewSummary.blockingPermission}</div>
+                )}
+                <div>Added: {(previewSummary.added ?? []).join(', ') || '-'}</div>
+                <div>Removed: {(previewSummary.removed ?? []).join(', ') || '-'}</div>
               </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" onClick={runEscalationPreview} disabled={previewing || saving}>
+                {previewing ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Preview Escalation
+              </Button>
+              <Button onClick={saveOverrides} disabled={saving || previewing}>
+                {saving ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                Save Overrides
+              </Button>
+              <Button variant="secondary" onClick={resetOverrides} disabled={saving || previewing}>
+                <RotateCcw className="mr-2 h-4 w-4" />
+                Reset Overrides
+              </Button>
             </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowTemplateDialog(false)}>
-              Cancel
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
+            <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+              <AlertTriangle className="h-4 w-4" />
+              `412 PERMISSION_REVISION_CONFLICT` is auto-handled by reloading latest state.
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }

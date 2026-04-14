@@ -90,7 +90,10 @@ export * from './components/layout';
 // Export multi-tenant security utilities
 export { 
   resolveTenantFromToken, 
-  resolveTenantSafe, 
+  resolveTenantSafe,
+  normalizeTenantIdForUpstream,
+  normalizeTenantIdValue,
+  extractTenantIdFromClaims,
   TenantResolverError,
   TenantResolutionError 
 } from './lib/tenant-resolver';

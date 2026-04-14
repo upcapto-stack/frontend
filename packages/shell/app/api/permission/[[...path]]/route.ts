@@ -8,7 +8,34 @@ import { buildShellUpstreamAuth } from '@/lib/shell-upstream-auth'
 
 export const runtime = 'nodejs'
 
-const TIMEOUT_MS = 28_000
+/** Default upstream wait; slow routes (users index, writes) get longer (frontend cannot fix gateway speed — only avoid premature abort). */
+const TIMEOUT_DEFAULT_MS = 30_000
+const TIMEOUT_USERS_MS = 45_000
+const TIMEOUT_WRITE_MS = 60_000
+
+function timeoutMsForRequest(method: string, tail: string): number {
+  const m = method.toUpperCase()
+  const t = tail.toLowerCase()
+  if (m === 'PATCH' || m === 'POST' || m === 'PUT') {
+    if (t.includes('overrides') || t.includes('reset') || t.includes('escalation-preview')) {
+      return TIMEOUT_WRITE_MS
+    }
+  }
+  if (m === 'GET' && (t === 'users' || t.startsWith('users?'))) {
+    return TIMEOUT_USERS_MS
+  }
+  return TIMEOUT_DEFAULT_MS
+}
+
+/** Match HRMS MFE: always hit `/api/permission/...` on the gateway (avoid `/api/api/...`). */
+function buildPermissionUrl(base: string, tail: string, search: string): string {
+  const normalizedBase = base.replace(/\/+$/, '')
+  const withApiSuffix =
+    normalizedBase.endsWith('/api') || normalizedBase.endsWith('/api/')
+      ? normalizedBase.replace(/\/+$/, '')
+      : `${normalizedBase}/api`
+  return `${withApiSuffix}/permission/${tail}${search}`
+}
 
 function forwardHeaders(req: NextRequest, method: string): Record<string, string> {
   const h: Record<string, string> = {}
@@ -39,29 +66,29 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
 
   const candidates: string[] = []
   if (BACKEND) {
-    candidates.push(`${BACKEND}/permission/${tail}${search}`)
-    candidates.push(`${BACKEND}/api/permission/${tail}${search}`)
+    candidates.push(buildPermissionUrl(BACKEND, tail, search))
   }
   if (API_BASE) {
-    const base = API_BASE.endsWith('/api') ? API_BASE : `${API_BASE}/api`
-    candidates.push(`${base}/permission/${tail}${search}`)
+    candidates.push(buildPermissionUrl(API_BASE, tail, search))
   }
+  const uniqueCandidates = [...new Set(candidates)]
 
-  if (candidates.length === 0) {
+  if (uniqueCandidates.length === 0) {
     return NextResponse.json(
       { success: false, code: 'PERMISSION_PROXY_CONFIG', message: 'API base URL is not configured' },
       { status: 503 }
     )
   }
 
+  const upstreamTimeoutMs = timeoutMsForRequest(method, tail)
   let lastStatus = 502
-  for (const url of candidates) {
+  for (const url of uniqueCandidates) {
     try {
       const res = await fetch(url, {
         method,
         headers: forwardHeaders(req, method),
         body: body && body.byteLength > 0 ? body : undefined,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(upstreamTimeoutMs),
       })
       lastStatus = res.status
       if (res.ok || res.status === 201 || res.status === 204) {
@@ -75,7 +102,7 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
         if (etag) out.headers.set('ETag', etag)
         return out
       }
-      if ([400, 401, 403, 404, 409, 412, 422, 429].includes(res.status)) {
+      if ([400, 401, 403, 404, 409, 412, 422, 429, 500, 502, 503].includes(res.status)) {
         const buf = await res.arrayBuffer()
         const ct = res.headers.get('content-type') || 'application/json'
         return new NextResponse(buf, {

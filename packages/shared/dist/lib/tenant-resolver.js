@@ -58,6 +58,66 @@ function isSuperAdminRole(role) {
     const normalizedRole = role.toLowerCase().replace(/[_-]/g, '');
     return normalizedRole === 'superadmin' || normalizedRole === 'platformowner';
 }
+/** Normalize a single claim value to a non-empty tenant id string. */
+export function normalizeTenantIdValue(raw) {
+    if (typeof raw === 'string' && raw.trim())
+        return raw.trim();
+    if (typeof raw === 'number' && Number.isFinite(raw))
+        return String(raw);
+    return undefined;
+}
+const TENANT_CLAIM_KEYS = [
+    'tenantId',
+    'tenant_id',
+    'organizationId',
+    'organization_id',
+    'companyId',
+    'company_id',
+    'orgId',
+    'org_id',
+    'tid',
+    'tenant_slug',
+    'tenantSlug',
+];
+function tenantIdFromNestedOrgShape(obj) {
+    for (const k of ['tenantId', 'tenant_id', 'id', 'slug', 'organizationId', 'companyId']) {
+        const v = normalizeTenantIdValue(obj[k]);
+        if (v)
+            return v;
+    }
+    return undefined;
+}
+/**
+ * Extract tenant id from JWT payload or any API/user object that mirrors claim shapes.
+ * Handles nested `tenant` / `organization` / `company` objects (common in login JSON).
+ */
+export function extractTenantIdFromClaims(payload) {
+    if (!payload || typeof payload !== 'object')
+        return undefined;
+    const flatKeys = [...TENANT_CLAIM_KEYS, 'tenant'];
+    for (const key of flatKeys) {
+        if (!Object.prototype.hasOwnProperty.call(payload, key))
+            continue;
+        const raw = payload[key];
+        const v = normalizeTenantIdValue(raw);
+        if (v)
+            return v;
+        if (raw && typeof raw === 'object') {
+            const nested = tenantIdFromNestedOrgShape(raw);
+            if (nested)
+                return nested;
+        }
+    }
+    for (const nestKey of ['organization', 'company', 'org']) {
+        const block = payload[nestKey];
+        if (block && typeof block === 'object') {
+            const fromBlock = tenantIdFromNestedOrgShape(block);
+            if (fromBlock)
+                return fromBlock;
+        }
+    }
+    return undefined;
+}
 /**
  * Resolve tenant information from JWT token
  *
@@ -98,14 +158,8 @@ export function resolveTenantFromToken(token, options = {}) {
     }
     // Determine if user is super-admin
     const isSuperAdmin = isSuperAdminRole(userRole);
-    // Extract tenantId from token claims
-    // Check multiple possible claim names (backend may vary)
-    const tenantId = payload.tenantId ||
-        payload.tenant_id ||
-        payload.organizationId ||
-        payload.organization_id ||
-        payload.companyId ||
-        payload.company_id;
+    // Extract tenantId from token claims (flat + nested tenant/org shapes)
+    const tenantId = extractTenantIdFromClaims(payload);
     if (!userEmail && !isSuperAdmin && !tenantId) {
         throw new TenantResolverError(TenantResolutionError.INVALID_PAYLOAD, 'Token missing email (or tenant) claims needed to resolve context');
     }
@@ -137,4 +191,16 @@ export function resolveTenantSafe(token) {
     catch (error) {
         return null;
     }
+}
+/**
+ * Gateway expects lowercase tenant slugs; strip accidental trailing punctuation
+ * (e.g. "acme." pasted from a sentence). Prefer this before sending X-Tenant-Id.
+ */
+export function normalizeTenantIdForUpstream(raw) {
+    if (raw == null)
+        return '';
+    return String(raw)
+        .trim()
+        .toLowerCase()
+        .replace(/[.\s\u3002]+$/u, '');
 }

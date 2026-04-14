@@ -13,7 +13,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { resolveTenantSafe } from '../lib/tenant-resolver'
+import { extractTenantIdFromClaims, normalizeTenantIdValue, resolveTenantSafe } from '../lib/tenant-resolver'
 import {
   clearTokens as clearAllAuthStorage,
   getAccessToken,
@@ -98,24 +98,27 @@ export const useAuthStore = create<AuthState>()(
           // If valid auth exists, bootstrap immediately
           if (hasValidToken && storedUser) {
             try {
-              const userFromStorage = JSON.parse(storedUser)
+              const userFromStorage = JSON.parse(storedUser) as Record<string, unknown>
               if (userFromStorage?.id && userFromStorage.id !== '1') {
                 const tenantInfo = resolveTenantSafe(storedToken)
-                const tenantId = tenantInfo?.tenantId || userFromStorage.tenantId
+                const tenantId =
+                  tenantInfo?.tenantId ||
+                  extractTenantIdFromClaims(userFromStorage) ||
+                  (typeof userFromStorage.tenantId === 'string' ? userFromStorage.tenantId : undefined)
 
                 if (tenantId && typeof tenantId === 'string' && tenantId.trim()) {
                   const user: User = mergePermissionsFromJwtPayload(
                     {
-                      id: userFromStorage.id,
-                      email: userFromStorage.email || tenantInfo?.userEmail || '',
-                      name: userFromStorage.name || '',
-                      role: userFromStorage.role || '',
-                      permissions: userFromStorage.permissions || [],
+                      id: userFromStorage.id as string,
+                      email: (userFromStorage.email as string) || tenantInfo?.userEmail || '',
+                      name: (userFromStorage.name as string) || '',
+                      role: (userFromStorage.role as string) || '',
+                      permissions: (userFromStorage.permissions as string[]) || [],
                       tenantId: tenantId.trim(),
-                      avatar: userFromStorage.avatar,
-                      lastLogin: userFromStorage.lastLogin,
-                      employeeId: userFromStorage.employeeId ?? userFromStorage.employee_id,
-                      storeId: userFromStorage.storeId ?? userFromStorage.store_id,
+                      avatar: userFromStorage.avatar as string | undefined,
+                      lastLogin: userFromStorage.lastLogin as string | undefined,
+                      employeeId: (userFromStorage.employeeId ?? userFromStorage.employee_id) as string | undefined,
+                      storeId: (userFromStorage.storeId ?? userFromStorage.store_id) as string | undefined,
                     },
                     storedToken
                   )
@@ -184,16 +187,20 @@ export const useAuthStore = create<AuthState>()(
           const rawUser = user as unknown as Record<string, unknown>
           let tenantInfo = resolveTenantSafe(token)
           if (!tenantInfo) {
-            const fallbackTenantId = (user.tenantId ?? rawUser?.tenant_id ?? rawUser?.tenantId) as string | undefined
-            if (fallbackTenantId && typeof fallbackTenantId === 'string' && fallbackTenantId.trim()) {
+            const fromLogin =
+              extractTenantIdFromClaims(rawUser) ||
+              normalizeTenantIdValue(user.tenantId ?? rawUser?.tenant_id ?? rawUser?.tenantId)
+            if (fromLogin && typeof fromLogin === 'string' && fromLogin.trim()) {
               tenantInfo = {
-                tenantId: fallbackTenantId.trim(),
+                tenantId: fromLogin.trim(),
                 isSuperAdmin: false,
                 userId: (user.id ?? rawUser?._id ?? rawUser?.sub) as string ?? '',
                 userEmail: (user.email ?? rawUser?.email) as string ?? '',
               }
               if (process.env.NODE_ENV === 'development') {
-                console.warn('[authStore] Tenant from user object (not in JWT). Backend should include tenantId in token.')
+                console.warn(
+                  '[authStore] Tenant from login user object (JWT did not yield tenant). Backend should include tenant in access token.'
+                )
               }
             }
           }
@@ -414,6 +421,7 @@ export function syncAuthFromBrowserStorageIfNeeded(): void {
     const tenantInfo = resolveTenantSafe(storedToken)
     const rawTenant =
       tenantInfo?.tenantId ||
+      extractTenantIdFromClaims(userFromStorage) ||
       (typeof userFromStorage.tenantId === 'string' ? userFromStorage.tenantId : '')
     if (!rawTenant || typeof rawTenant !== 'string' || !rawTenant.trim()) return
 

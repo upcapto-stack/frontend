@@ -4,6 +4,23 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { io, Socket } from 'socket.io-client'
 import { useAuthStore } from '@etelios/shared/stores'
 
+/** Set to `false` in `.env.local` to disable Socket.IO entirely (stops wss noise in dev). */
+const SOCKET_IO_ENABLED = process.env.NEXT_PUBLIC_SOCKET_IO_ENABLED !== 'false'
+
+/**
+ * `polling` only avoids WebSocket upgrade — use when corporate firewall blocks `wss://` or API has no WS.
+ * Example: `NEXT_PUBLIC_SOCKET_IO_TRANSPORTS=polling`
+ */
+function parseSocketTransports(): ('websocket' | 'polling')[] {
+  const raw = process.env.NEXT_PUBLIC_SOCKET_IO_TRANSPORTS?.trim()
+  if (!raw) return ['websocket', 'polling']
+  const parts = raw.split(',').map((s) => s.trim().toLowerCase())
+  const out: ('websocket' | 'polling')[] = []
+  if (parts.includes('polling')) out.push('polling')
+  if (parts.includes('websocket')) out.push('websocket')
+  return out.length > 0 ? out : ['websocket', 'polling']
+}
+
 interface UseSocketOptions {
   enabled?: boolean
   autoConnect?: boolean
@@ -41,6 +58,8 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const isConnectingRef = useRef(false)
   const hasConnectedRef = useRef(false)
+  const connectFailureCountRef = useRef(0)
+  const gaveUpRef = useRef(false)
   
   // Store callbacks in refs to avoid recreating connect function
   const callbacksRef = useRef({ onConnect, onDisconnect, onError })
@@ -74,8 +93,9 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
   // Connect to WebSocket server
   const connect = useCallback(() => {
-    if (!enabled) return
-    
+    if (!enabled || !SOCKET_IO_ENABLED) return
+    if (gaveUpRef.current) return
+
     // CRITICAL: Check authentication BEFORE any connection attempt
     const store = useAuthStore.getState()
     const token = store.token
@@ -89,11 +109,22 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       return
     }
 
-    // Prevent multiple connection attempts
+    // Drop failed socket instance so we can retry cleanly
+    if (socketRef.current && !socketRef.current.connected) {
+      try {
+        socketRef.current.removeAllListeners()
+        socketRef.current.disconnect()
+      } catch {
+        /* ignore */
+      }
+      socketRef.current = null
+    }
+
+    // Prevent duplicate parallel attempts
     if (hasConnectedRef.current && socketRef.current) {
       return
     }
-    
+
     isConnectingRef.current = true
     hasConnectedRef.current = true
 
@@ -104,7 +135,15 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       const user = store.user
 
       const socketUrl = getSocketUrl()
-      
+      if (!socketUrl.trim()) {
+        setIsConnecting(false)
+        isConnectingRef.current = false
+        hasConnectedRef.current = false
+        return
+      }
+
+      const transports = parseSocketTransports()
+
       // Create socket connection with authentication
       // Use autoConnect: false first, then connect manually after handlers are attached
       const newSocket = io(socketUrl, {
@@ -112,11 +151,11 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
           token: token,
           tenantId: user?.tenantId || undefined
         },
-        transports: ['websocket', 'polling'],
-        reconnection: true,
-        reconnectionDelay: 1000,
-        reconnectionDelayMax: 5000,
-        reconnectionAttempts: 3, // Reduced attempts to avoid console spam
+        transports,
+        reconnection: !gaveUpRef.current,
+        reconnectionDelay: 2000,
+        reconnectionDelayMax: 10000,
+        reconnectionAttempts: 2,
         timeout: 20000,
         forceNew: false,
         autoConnect: false // Don't connect immediately
@@ -145,6 +184,8 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
       // Connection event handlers
       newSocket.on('connect', () => {
+        connectFailureCountRef.current = 0
+        gaveUpRef.current = false
         setIsConnected(true)
         setIsConnecting(false)
         isConnectingRef.current = false
@@ -163,14 +204,14 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
         // Auto-reconnect on unexpected disconnects (but not on connection refused)
         if (reason === 'io server disconnect') {
-          // Server disconnected, reconnect manually after delay
           reconnectTimeoutRef.current = setTimeout(() => {
+            if (gaveUpRef.current) return
             hasConnectedRef.current = false
             connect()
-          }, 5000) // Increased delay to avoid rapid reconnection attempts
+          }, 5000)
         } else if (reason === 'transport close' || reason === 'transport error') {
-          // Connection lost - try to reconnect after delay
           reconnectTimeoutRef.current = setTimeout(() => {
+            if (gaveUpRef.current) return
             hasConnectedRef.current = false
             connect()
           }, 5000)
@@ -180,25 +221,44 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
       newSocket.on('connect_error', (error) => {
         // Check error message
         const errorMsg = error?.message || String(error) || ''
-        const isConnectionError = 
-          errorMsg.includes('ECONNREFUSED') || 
+        const isConnectionError =
+          errorMsg.includes('ECONNREFUSED') ||
           errorMsg.includes('Network Error') ||
           errorMsg.includes('websocket error') ||
           errorMsg.includes('xhr poll error') ||
-          errorMsg.includes('Connection refused')
-        const isAuthError = 
-          errorMsg.includes('Invalid token') || 
+          errorMsg.includes('Connection refused') ||
+          errorMsg.includes('timeout') ||
+          errorMsg.includes('TLS') ||
+          errorMsg.includes('SSL')
+        const isAuthError =
+          errorMsg.includes('Invalid token') ||
           errorMsg.includes('invalid token') ||
           errorMsg.includes('Unauthorized') ||
           errorMsg.includes('Authentication failed')
-        
+
         if (isAuthError) {
-          // Token invalid/expired - don't log to console; backend may not accept socket auth
           callbacksRef.current.onError?.(error)
         } else if (!isConnectionError) {
-          // Only log actual errors, not connection issues
           console.error('❌ WebSocket connection error:', error)
           callbacksRef.current.onError?.(error)
+        } else {
+          connectFailureCountRef.current += 1
+          if (connectFailureCountRef.current >= 3) {
+            gaveUpRef.current = true
+            try {
+              newSocket.removeAllListeners()
+              newSocket.disconnect()
+            } catch {
+              /* ignore */
+            }
+            socketRef.current = null
+            setSocket(null)
+            if (process.env.NODE_ENV === 'development') {
+              console.info(
+                '[socket] Stopped reconnecting after repeated failures. Set NEXT_PUBLIC_SOCKET_IO_ENABLED=false to disable, or NEXT_PUBLIC_SOCKET_IO_TRANSPORTS=polling if WebSocket is blocked.'
+              )
+            }
+          }
         }
         setIsConnecting(false)
         isConnectingRef.current = false
@@ -234,8 +294,8 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
         setIsConnecting(false)
         isConnectingRef.current = false
         hasConnectedRef.current = false
-        // Try to reconnect after delay (token refresh handled by api-client)
         setTimeout(() => {
+          if (gaveUpRef.current) return
           hasConnectedRef.current = false
           connect()
         }, 1000)
@@ -254,6 +314,8 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
   // Disconnect from WebSocket server
   const disconnect = useCallback(() => {
+    connectFailureCountRef.current = 0
+    gaveUpRef.current = false
     if (socketRef.current) {
       socketRef.current.disconnect()
       socketRef.current = null
@@ -271,6 +333,8 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
   // Reconnect to WebSocket server
   const reconnect = useCallback(() => {
+    gaveUpRef.current = false
+    connectFailureCountRef.current = 0
     disconnect()
     setTimeout(() => connect(), 500)
   }, [connect, disconnect])
@@ -282,6 +346,13 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
     const shouldSuppress = (args: any[]): boolean => {
       for (const arg of args) {
         const str = String(arg)
+        // Browser / engine.io: "WebSocket connection to 'wss://...' failed"
+        if (str.includes('WebSocket connection to') && str.includes('failed')) {
+          return true
+        }
+        if (str.includes('wss://') && str.includes('socket.io')) {
+          return true
+        }
         // Suppress WebSocket connection errors
         if (str.includes('websocket error') && 
             (str.includes('engine.io') || str.includes('transport'))) {
@@ -359,7 +430,7 @@ export function useSocket(options: UseSocketOptions = {}): UseSocketReturn {
 
   // Auto-connect on mount if enabled AND authenticated
   useEffect(() => {
-    if (!autoConnect || !enabled || hasConnectedRef.current) {
+    if (!autoConnect || !enabled || !SOCKET_IO_ENABLED || hasConnectedRef.current) {
       return
     }
 

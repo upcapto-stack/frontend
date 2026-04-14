@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import AdminLayout from '@/components/layout/AdminLayout'
+import { useAuthStore } from '@etelios/shared'
+import { getNavTierForUser, canSeeNavItem } from '@etelios/shared/lib/hrms-nav-access'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -93,6 +95,9 @@ import {
 
 export default function NotificationScheduling() {
   const router = useRouter()
+  const authUser = useAuthStore((s) => s.user)
+  const tier = getNavTierForUser(authUser ?? null)
+  const canAccess = canSeeNavItem(tier, 'manager')
   const [isLoading, setIsLoading] = useState(false)
   const [scheduledNotifications, setScheduledNotifications] = useState<any[]>([])
   const [newSchedule, setNewSchedule] = useState<{
@@ -316,6 +321,23 @@ export default function NotificationScheduling() {
     if (confirm('Are you sure you want to cancel this scheduled notification?')) {
       alert(`Scheduled notification ${id} cancelled successfully!`)
     }
+  }
+
+  if (!canAccess) {
+    return (
+      <AdminLayout>
+        <div className="max-w-3xl mx-auto py-10">
+          <Card>
+            <CardHeader>
+              <CardTitle>Access Restricted</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              Notification scheduling is available for manager tier and above.
+            </CardContent>
+          </Card>
+        </div>
+      </AdminLayout>
+    )
   }
 
   return (

@@ -658,6 +658,18 @@ export default function DashboardPage() {
     retryDelay: 1000,
   })
 
+  const SALES_API_PERMISSION_CODES = [
+    'manage_sales',
+    'view_sales_data',
+    'view_sales_dashboard',
+    'create_sales_orders',
+    'update_sales_orders',
+  ]
+  const salesRole = String((user as { role?: string } | null)?.role || '').toLowerCase()
+  const canUseSalesApi =
+    !!user &&
+    (salesRole.includes('sales') || hasAnyPermission(user as { permissions?: string[] }, SALES_API_PERMISSION_CODES))
+
   // Employee Daily Sales – today's totals and orders
   const TODAY_SALES_QUERY_KEY = ['today-sales', employeeId] as const
   const {
@@ -667,7 +679,7 @@ export default function DashboardPage() {
   } = useQuery({
     queryKey: TODAY_SALES_QUERY_KEY,
     queryFn: () => workforceApi.getTodaySales(),
-    enabled: !!employeeId && isAuthenticated && isAuthReady,
+    enabled: !!employeeId && isAuthenticated && isAuthReady && canUseSalesApi,
     staleTime: 30 * 1000,
     refetchInterval: 60000,
   })
@@ -1613,6 +1625,7 @@ export default function DashboardPage() {
           </div>
 
           {/* DAILY SALES */}
+          {canUseSalesApi && (
           <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
               <div className="flex items-center gap-2">
@@ -1720,10 +1733,12 @@ export default function DashboardPage() {
               </>
             )}
           </section>
+          )}
         </div>
       </div>
 
       {/* Sales Entry Modal */}
+      {canUseSalesApi && (
       <SalesEntryForm
         isOpen={showSalesForm}
         onClose={() => setShowSalesForm(false)}
@@ -1740,6 +1755,7 @@ export default function DashboardPage() {
           await refetchTodaySales()
         }}
       />
+      )}
 
       {/* Punch In/Out Modal */}
       <Modal
