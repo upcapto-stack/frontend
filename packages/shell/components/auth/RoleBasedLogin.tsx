@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useMemo, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, Shield, User, Store, Crown, CheckCircle, AlertCircle, Check, User as UserIcon, Shield as ShieldIcon, Crown as CrownIcon, AlertCircle as AlertCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { setAccessToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
@@ -20,6 +20,25 @@ export default function RoleBasedLogin() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
+  const searchParams = useSearchParams()
+
+  const tenantId = useMemo(() => {
+    if (typeof window === 'undefined') return ''
+    const fromQuery =
+      searchParams?.get('tenantId') ||
+      searchParams?.get('tenant') ||
+      searchParams?.get('tenantSlug') ||
+      ''
+    if (fromQuery.trim()) return fromQuery.trim().toLowerCase()
+
+    const fromStorage =
+      localStorage.getItem('tenantId') ||
+      localStorage.getItem('tenant_id') ||
+      localStorage.getItem('tenant') ||
+      ''
+    if (fromStorage.trim()) return fromStorage.trim().toLowerCase()
+    return ''
+  }, [searchParams])
 
   // Role-based credentials
   const credentials: LoginCredentials = {
@@ -112,6 +131,7 @@ export default function RoleBasedLogin() {
         body: JSON.stringify({
           email: email,
           password: password,
+          ...(tenantId ? { tenantId } : {}),
         }),
       })
 

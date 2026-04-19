@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { normalizeTenantIdForUpstream } from '@etelios/shared'
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl } from '@/lib/api-config-helper'
 // API Configuration
 
@@ -10,13 +11,15 @@ export async function GET(request: NextRequest) {
     const HRMS_API_URL = getHrApiUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
-    // Try to fetch from backend API
+    const qs = request.nextUrl.searchParams.toString()
+    const q = qs ? `?${qs}` : ''
+    // Try to fetch from backend API (forward ?employee_id= etc. for per-employee policy)
     const possibleEndpoints = [
-      `${HRMS_API_URL}/policies/leave`,
-      `${BACKEND_API_URL}/hr/policies/leave`,
-      `${API_BASE_URL}/api/hr/policies/leave`,
-      `${HRMS_API_URL}/leave-policy`,
-      `${BACKEND_API_URL}/hr/leave-policy`
+      `${HRMS_API_URL}/policies/leave${q}`,
+      `${BACKEND_API_URL}/hr/policies/leave${q}`,
+      `${API_BASE_URL}/api/hr/policies/leave${q}`,
+      `${HRMS_API_URL}/leave-policy${q}`,
+      `${BACKEND_API_URL}/hr/leave-policy${q}`
     ]
 
     let response: Response | null = null
@@ -29,6 +32,11 @@ export async function GET(request: NextRequest) {
       try {
         console.log('[policies/leave] Trying:', backendUrl, '| Auth:', hasAuth, '| X-Tenant-Id:', hasTenant)
 
+        const tidRaw =
+          request.headers.get('x-tenant-id') ||
+          request.headers.get('X-Tenant-Id') ||
+          ''
+        const tid = tidRaw ? normalizeTenantIdForUpstream(tidRaw) : ''
         response = await fetch(backendUrl, {
           method: 'GET',
           headers: {
@@ -36,8 +44,8 @@ export async function GET(request: NextRequest) {
             ...(request.headers.get('authorization') && {
               'Authorization': request.headers.get('authorization') || ''
             }),
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
+            ...(tid && {
+              'X-Tenant-Id': tid
             })
           },
           credentials: 'include',

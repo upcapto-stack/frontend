@@ -17,6 +17,10 @@ const EFFECTIVE_PERMISSION_KEYS = [
   'permissions',
   'grantedPermissions',
   'granted_permissions',
+  'permissionCodes',
+  'permission_codes',
+  'customPermissions',
+  'custom_permissions',
 ] as const
 
 /**
@@ -31,6 +35,10 @@ export function parseEffectiveCodesFromPermissionPayload(raw: unknown): string[]
     if (Array.isArray(c)) {
       return [...new Set(c.map(String).filter(Boolean))]
     }
+  }
+  const scopeVal = body.scopes ?? body.scope
+  if (typeof scopeVal === 'string' && scopeVal.trim()) {
+    return [...new Set(scopeVal.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean))]
   }
   return null
 }
@@ -86,6 +94,17 @@ export function mergePermissionsFromJwtPayload<T extends { permissions?: string[
   if (fromJwt === null) {
     if (permRev == null) return user
     return { ...user, permRev }
+  }
+  /** JWT often includes `permissions: []` while login / profile already merged codes — do not wipe. */
+  if (
+    fromJwt.length === 0 &&
+    Array.isArray(user.permissions) &&
+    user.permissions.length > 0
+  ) {
+    return {
+      ...user,
+      ...(permRev != null ? { permRev } : {}),
+    }
   }
   return {
     ...user,

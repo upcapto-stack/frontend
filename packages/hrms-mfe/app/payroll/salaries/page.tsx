@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
 // No safeFetch usage - import removed
+import { apiClient } from '@etelios/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent } from '@/components/ui/card'
@@ -44,21 +45,46 @@ export default function EmployeeSalaryManagementPage() {
   const [selectedStore, setSelectedStore] = useState('All')
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
-  const [employees, setEmployees] = useState<Employee[]>([
-    { id: '1', name: 'Rajesh K.', code: 'SALES-001', department: 'Sales', gross: 45000, net: 42675, status: 'Active' },
-    { id: '2', name: 'Priya S.', code: 'OPT-001', department: 'Optom.', gross: 35000, net: 33250, status: 'Active' },
-    { id: '3', name: 'Vikram S.', code: 'SALES-002', department: 'Sales', gross: 32000, net: 30400, status: 'Active' },
-    { id: '4', name: 'Anjali P.', code: 'LAB-001', department: 'Lab', gross: 28000, net: 26600, status: 'Active' },
-    { id: '5', name: 'Meera R.', code: 'HR-001', department: 'HR', gross: 38000, net: 36100, status: 'Active' },
-    { id: '6', name: 'Rahul M.', code: 'SALES-003', department: 'Sales', gross: 42000, net: 39900, status: 'Active' },
-    { id: '7', name: 'Sneha K.', code: 'OPT-002', department: 'Optom.', gross: 36000, net: 34200, status: 'Active' },
-    { id: '8', name: 'Amit T.', code: 'LAB-002', department: 'Lab', gross: 30000, net: 28500, status: 'Active' },
-  ])
-  const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>(employees)
-  const [loading, setLoading] = useState(false)
+  const [employees, setEmployees] = useState<Employee[]>([])
+  const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([])
+  const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(20)
   const [activeFilters, setActiveFilters] = useState<string[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+        const response = await apiClient.get('/api/hr/employees', {
+          params: { limit: 500, page: 1 },
+        })
+        const payload = response.data as any
+        const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload) ? payload : []
+        const mapped: Employee[] = rows
+          .map((r: any) => ({
+            id: String(r.id ?? r._id ?? r.employeeId ?? r.employee_id ?? ''),
+            name: String(r.fullName ?? r.full_name ?? r.name ?? '').trim(),
+            code: String(r.employeeId ?? r.employee_id ?? r.code ?? '').trim(),
+            department: String(r.department ?? '').trim(),
+            gross: Number(r.grossSalary ?? r.gross_salary ?? r.salary ?? 0),
+            net: Number(r.netSalary ?? r.net_salary ?? r.netPay ?? 0),
+            status: String(r.status ?? r.employee_status ?? 'Active'),
+          }))
+          .filter((e: Employee) => !!e.id && !!e.name)
+        setEmployees(mapped)
+      } catch (e) {
+        console.error('Failed to load payroll employees:', e)
+        setEmployees([])
+        setError('Unable to load employee salary data from backend')
+      } finally {
+        setLoading(false)
+      }
+    }
+    void fetchEmployees()
+  }, [])
 
   useEffect(() => {
     filterEmployees()
@@ -290,6 +316,11 @@ export default function EmployeeSalaryManagementPage() {
         {/* Employee Salary Table */}
         <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
           <CardContent className="p-0">
+            {error && (
+              <div className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300">
+                {error}
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50 dark:bg-gray-900/50 border-b-2 border-gray-200 dark:border-gray-700">
@@ -325,6 +356,20 @@ export default function EmployeeSalaryManagementPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {loading && (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Loading employee salaries...
+                      </td>
+                    </tr>
+                  )}
+                  {!loading && paginatedEmployees.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                        No employees found for selected filters.
+                      </td>
+                    </tr>
+                  )}
                   {paginatedEmployees.map((employee) => (
                     <tr
                       key={employee.id}

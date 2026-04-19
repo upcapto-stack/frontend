@@ -91,6 +91,32 @@ export function pickAttendanceDepartmentLabel(data: unknown): string {
 }
 
 /**
+ * Best-effort department id on an attendance row (for filters when master list uses Mongo ids).
+ */
+export function pickDepartmentIdFromRecord(rec: Record<string, unknown>): string {
+  const candidates: unknown[] = [
+    rec.departmentId,
+    rec.department_id,
+    rec.department,
+    (rec.employee as Record<string, unknown> | undefined)?.department,
+    (rec.employee as Record<string, unknown> | undefined)?.departmentId,
+  ]
+  for (const c of candidates) {
+    if (typeof c === 'string') {
+      const s = c.trim()
+      if (MONGO_OBJECT_ID_RE.test(s)) return s
+      continue
+    }
+    if (c && typeof c === 'object' && !Array.isArray(c)) {
+      const o = c as Record<string, unknown>
+      const id = String(o._id ?? o.id ?? '').trim()
+      if (MONGO_OBJECT_ID_RE.test(id)) return id
+    }
+  }
+  return ''
+}
+
+/**
  * Label from store-shaped API objects. Avoid using `address` early (often city e.g. Mumbai);
  * avoid treating branch/region blobs as the store before a real store ref.
  */

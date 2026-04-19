@@ -67,6 +67,22 @@ function overlapIds(a: string[], b: string[]): string[] {
 
 const MATRIX_GATE_ALIASES = legacyResourceActionPermissionAliases('settings', 'admin')
 
+type PermissionApiErrorBody = {
+  message?: string
+  hint?: string
+  code?: string
+  currentRevision?: number
+}
+
+function logPermissionApi(context: string, endpoint: string, status?: number, code?: string): void {
+  console.info('[permission-matrix-ui]', {
+    context,
+    endpoint,
+    status: status ?? 0,
+    code: code || undefined,
+  })
+}
+
 export default function PermissionMatrixPage() {
   const { hasPermission, hasAny } = usePermissions()
   const allowed = hasAny(MATRIX_GATE_ALIASES) || hasPermission('manage_permission_matrix')
@@ -89,7 +105,7 @@ export default function PermissionMatrixPage() {
     setLoading(true)
     setMessage(null)
     try {
-      const [catRaw, usersRaw] = await Promise.all([getPermissionCatalog(), getPermissionUsers()])
+      const [catRaw, usersRaw] = await Promise.all([getPermissionCatalog(), getPermissionUsers({ page: 1, limit: 20 })])
       const flat = flattenCatalog(catRaw)
       setCatalog(flat)
       setUsers(mapPermissionUsers(usersRaw))
@@ -150,10 +166,24 @@ export default function PermissionMatrixPage() {
   }, [catalog, filter])
 
   const mapSaveError = (e: unknown): { type: 'ok' | 'err' | 'warn'; text: string } => {
-    const ax = e as AxiosError<{ message?: string; hint?: string; code?: string }>
+    const ax = e as AxiosError<PermissionApiErrorBody>
     const status = ax.response?.status
-    const body = ax.response?.data as { message?: string } | undefined
+    const body = ax.response?.data as PermissionApiErrorBody | undefined
+    const code = body?.code
+    logPermissionApi('mapSaveError', 'permission-matrix', status, code)
+    if (status === 401) {
+      return {
+        type: 'err',
+        text: 'Session expired. Please login again.',
+      }
+    }
     if (status === 403) {
+      if (code === 'TENANT_MISMATCH') {
+        return {
+          type: 'err',
+          text: body?.message || 'Tenant mismatch detected. Re-login with the correct tenant and retry.',
+        }
+      }
       return {
         type: 'err',
         text:
@@ -164,7 +194,9 @@ export default function PermissionMatrixPage() {
     if (status === 412) {
       return {
         type: 'warn',
-        text: 'Someone else updated permissions (412). Reloading this user — merge changes and try again.',
+        text:
+          body?.message ||
+          'Permission revision conflict (412). Reload latest state, review differences, then retry once.',
       }
     }
     return { type: 'err', text: getErrorMessage(e) || 'Save failed.' }
@@ -215,12 +247,28 @@ export default function PermissionMatrixPage() {
       try {
         await patchOnce(ifMatch)
       } catch (firstErr) {
-        const ax = firstErr as AxiosError<{ message?: string }>
+        const ax = firstErr as AxiosError<PermissionApiErrorBody>
         if (ax.response?.status === 412) {
+          logPermissionApi(
+            'saveOverrides.initialConflict',
+            `/api/permission/user/${selectedUserId}/overrides`,
+            ax.response?.status,
+            ax.response?.data?.code
+          )
           const refreshed = await loadUser(selectedUserId, catalogIds)
           if (!refreshed) throw firstErr
           const ifMatch2 = buildIfMatch(refreshed.state, refreshed.etag)
           if (!ifMatch2) throw firstErr
+          const wantsRetry = window.confirm(
+            'Permissions changed on server (revision conflict). Reloaded latest state. Retry save once with your current selections?'
+          )
+          if (!wantsRetry) {
+            setMessage({
+              type: 'warn',
+              text: 'Latest state loaded. Review selections and click Save again when ready.',
+            })
+            return
+          }
           await patchOnce(ifMatch2)
         } else {
           throw firstErr
@@ -233,7 +281,7 @@ export default function PermissionMatrixPage() {
       })
       await loadUser(selectedUserId, catalogIds)
     } catch (e) {
-      const ax = e as AxiosError<{ message?: string }>
+      const ax = e as AxiosError<PermissionApiErrorBody>
       const status = ax.response?.status
       const mapped = mapSaveError(e)
       setMessage(mapped)
@@ -265,13 +313,29 @@ export default function PermissionMatrixPage() {
       setMessage({ type: 'ok', text: 'Overrides reset. User should re-login to refresh JWT.' })
       await loadUser(selectedUserId, catalogIds)
     } catch (e) {
-      const ax = e as AxiosError<{ message?: string }>
+      const ax = e as AxiosError<PermissionApiErrorBody>
       if (ax.response?.status === 412) {
+        logPermissionApi(
+          'resetOverrides.initialConflict',
+          `/api/permission/user/${selectedUserId}/reset`,
+          ax.response?.status,
+          ax.response?.data?.code
+        )
         const refreshed = await loadUser(selectedUserId, catalogIds)
         if (refreshed) {
           const ifMatch2 = buildIfMatch(refreshed.state, refreshed.etag)
           if (ifMatch2) {
             try {
+              const wantsRetry = window.confirm(
+                'Permissions changed on server (revision conflict). Retry reset once with latest revision?'
+              )
+              if (!wantsRetry) {
+                setMessage({
+                  type: 'warn',
+                  text: 'Latest state loaded. Reset was not retried.',
+                })
+                return
+              }
               await postUserPermissionReset(selectedUserId, ifMatch2)
               setMessage({ type: 'ok', text: 'Overrides reset. User should re-login to refresh JWT.' })
               await loadUser(selectedUserId, catalogIds)

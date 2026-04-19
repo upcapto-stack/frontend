@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { getHRMSUrl, getAdminUrl } from '@/lib/microservice-urls'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { Eye,
   Check} from 'lucide-react'
 import {
   ensureEffectivePermissionsLoaded,
+  normalizeTenantIdForUpstream,
   resolvePostLoginShellPath,
   transferTokenToMFE,
   useAuthStore,
@@ -40,6 +41,30 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+
+  const tenantId = useMemo(() => {
+    if (typeof window === 'undefined') return ''
+    const fromQuery =
+      searchParams?.get('tenantId') ||
+      searchParams?.get('tenant') ||
+      searchParams?.get('tenantSlug') ||
+      ''
+    if (fromQuery.trim()) return fromQuery.trim().toLowerCase()
+
+    const fromStorage =
+      localStorage.getItem('tenantId') ||
+      localStorage.getItem('tenant_id') ||
+      localStorage.getItem('tenant') ||
+      ''
+    if (fromStorage.trim()) return fromStorage.trim().toLowerCase()
+
+    const host = window.location.hostname || ''
+    const part = host.split('.')[0] || ''
+    if (host.includes('.') && part && !['www', 'app', 'localhost', '127'].includes(part)) {
+      return part.trim().toLowerCase()
+    }
+    return ''
+  }, [searchParams])
   
   useEffect(() => {
     const message = searchParams?.get('message')
@@ -94,7 +119,8 @@ export function LoginForm() {
         body: JSON.stringify({
           email: formData.email,
           password: formData.password,
-          rememberMe: formData.rememberMe
+          rememberMe: formData.rememberMe,
+          ...(tenantId ? { tenantId } : {}),
         }),
         credentials: 'include',
       })
@@ -121,6 +147,15 @@ export function LoginForm() {
         
         if (user && accessToken) {
           setAuth(user, accessToken, refreshToken || '')
+          const u = user as Record<string, unknown>
+          const tid = u.tenantId ?? u.tenant_id
+          if (typeof tid === 'string' && tid.trim()) {
+            try {
+              localStorage.setItem('tenantId', normalizeTenantIdForUpstream(tid))
+            } catch {
+              /* ignore */
+            }
+          }
           await ensureEffectivePermissionsLoaded()
           const hrmsUrl = getHRMSUrl()
           if (hrmsUrl) {

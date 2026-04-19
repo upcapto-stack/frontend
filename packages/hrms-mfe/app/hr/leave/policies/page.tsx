@@ -165,7 +165,7 @@ export default function LeavePoliciesPage() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">LEAVE TYPES LIST</CardTitle>
-                  <Button size="sm" onClick={() => router.push('/hr/leave/policies/types/new')}>
+                  <Button size="sm" onClick={() => router.push('/hr/leave/policies/types/new/edit')}>
                     <Plus className="h-4 w-4 mr-2" />
                     Add New Leave Type
                   </Button>

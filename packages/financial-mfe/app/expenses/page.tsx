@@ -12,6 +12,7 @@ import {
   resolveShellReferrerUrl,
 } from '@etelios/shared';
 import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth';
+import { financialMfeApiUrl } from '@/lib/financial-mfe-base-path';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -209,7 +210,9 @@ function ExpenseDashboardContent() {
   const fetchEmployeeExpenses = async (empId: string) => {
     setLoading(true)
     try {
-      const result = await fetchWithBrowserAuth(`/api/expenses?employeeId=${empId}`)
+      const result = await fetchWithBrowserAuth(
+        financialMfeApiUrl(`/api/financial/expenses?employeeId=${encodeURIComponent(empId)}`)
+      )
       const data = await result.json()
       
       if (data.success && data.data) {

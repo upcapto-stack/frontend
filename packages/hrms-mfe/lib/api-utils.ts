@@ -11,6 +11,10 @@ export interface ApiResponse<T = any> {
   data?: T | null
   error?: string | null
   message?: string | null
+  /** HTTP status when response came from fetch (safeFetch). */
+  httpStatus?: number
+  /** Machine-readable code from JSON body (`code`, `errorCode`, …). */
+  errorCode?: string | null
   /** Present on some list endpoints (benefits, leaves, etc.). */
   pagination?: unknown
   _debug?: Record<string, unknown>
@@ -22,29 +26,44 @@ export interface ApiResponse<T = any> {
 export async function safeJsonParse<T = any>(response: Response): Promise<ApiResponse<T>> {
   try {
     const text = await response.text()
-    
+
     // Check if response is HTML (error page)
     if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
       return {
         success: false,
         error: 'Server returned HTML instead of JSON',
-        message: 'API endpoint may not be available'
+        message: 'API endpoint may not be available',
+        httpStatus: response.status,
       }
     }
-    
-    // Try to parse as JSON
-    const data = JSON.parse(text)
+
+    const data = JSON.parse(text) as Record<string, unknown>
+    const nestedErr =
+      data.error && typeof data.error === 'object'
+        ? (data.error as Record<string, unknown>)
+        : null
+    const codeRaw = data.code ?? data.errorCode ?? nestedErr?.code
+    const errorCode = typeof codeRaw === 'string' ? codeRaw : undefined
+    const msg =
+      (typeof data.message === 'string' ? data.message : undefined) ??
+      (typeof data.error === 'string' ? data.error : undefined)
+
+    const payload = (data.data !== undefined ? data.data : data) as T
+
     return {
       success: response.ok,
-      data: data.data || data,
-      error: response.ok ? undefined : data.message || 'Request failed',
-      message: data.message
+      data: response.ok ? payload : (payload as T),
+      error: response.ok ? undefined : msg || errorCode || 'Request failed',
+      message: typeof data.message === 'string' ? data.message : msg ?? null,
+      httpStatus: response.status,
+      errorCode: response.ok ? undefined : errorCode ?? null,
     }
   } catch (error) {
     return {
       success: false,
       error: 'Failed to parse JSON response',
-      message: error instanceof Error ? error.message : 'Unknown parsing error'
+      message: error instanceof Error ? error.message : 'Unknown parsing error',
+      httpStatus: response.status,
     }
   }
 }
@@ -137,7 +156,7 @@ function normalizeApiUrl(url: string): string {
       }
       
       // If path starts with /hr/, /auth/, etc., prepend /api
-      if (path.match(/^\/(hr|auth|attendance|payroll|jts|benefits|training|documents|employees|stores|departments|leaves|roster|compliance|statutory|letters|transfers|incentive|dashboard|settings|recruitment|time-tracking)\//)) {
+      if (path.match(/^\/(hr|auth|attendance|payroll|financial|payroll-workflow|jts|benefits|training|documents|employees|stores|departments|leaves|roster|compliance|statutory|letters|transfers|incentive|dashboard|settings|recruitment|time-tracking)\//)) {
         return `/api${path}`
       }
       
@@ -172,7 +191,7 @@ function normalizeApiUrl(url: string): string {
   // Starts with / but not /api/ - check if it's an API path
   if (url.startsWith('/')) {
     // If path looks like an API path (hr/, auth/, attendance/, etc.), prepend /api
-    if (url.match(/^\/(hr|auth|attendance|payroll|jts|benefits|training|documents|employees|stores|departments|leaves|roster|compliance|statutory|letters|transfers|incentive|dashboard|settings|recruitment|time-tracking)\//)) {
+    if (url.match(/^\/(hr|auth|attendance|payroll|financial|payroll-workflow|jts|benefits|training|documents|employees|stores|departments|leaves|roster|compliance|statutory|letters|transfers|incentive|dashboard|settings|recruitment|time-tracking)\//)) {
       return `/api${url}`
     }
     // Otherwise, assume it's a frontend route
@@ -368,7 +387,9 @@ export async function safeFetch<T = any>(
         success: false,
         error: 'Authentication required',
         message: 'Please login to access this resource. Your session may have expired.',
-        data: null
+        data: null,
+        httpStatus: 401,
+        _debug: { requestId },
       }
     }
     
@@ -384,7 +405,9 @@ export async function safeFetch<T = any>(
         success: false,
         error: 'Backend service unavailable',
         message: 'The backend service is currently unavailable. Please try again later.',
-        data: null
+        data: null,
+        httpStatus: 503,
+        _debug: { requestId },
       }
     }
     
@@ -420,8 +443,15 @@ export async function safeFetch<T = any>(
         hasData: !!parsedResult.data
       })
     }
-    
-    return parsedResult
+
+    return {
+      ...parsedResult,
+      httpStatus: parsedResult.httpStatus ?? response.status,
+      _debug: {
+        ...parsedResult._debug,
+        requestId,
+      },
+    }
   } catch (error: unknown) {
     const duration = Date.now() - startTime
     

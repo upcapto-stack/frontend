@@ -393,28 +393,43 @@ function PayrollReportsContent() {
     }
   ]
 
-  // Use reportData from API or fallback to default
-  const payrollSummaryData = reportData && reportData['payroll-summary'] 
-    ? reportData['payroll-summary'] 
-    : reportData || {
-        overview: {
-          totalEmployees: 150,
-          processed: 150,
-          approved: 135,
-          pending: 15
-        },
-        financial: {
-          totalGross: 4520000,
-          totalNetPay: 3850000,
-          totalDeductions: 670000,
-          totalEmployerCost: 875000,
-          totalCTC: 5445000
-        },
-        departmentBreakdown: [
-          { department: 'Sales', employees: 45, netPay: 1245000, employerCost: 285000 },
-          { department: 'Backend', employees: 105, netPay: 2605000, employerCost: 590000 }
-        ]
-      }
+  // Normalize API payload so partial responses never crash UI sections.
+  const defaultPayrollSummaryData = {
+    overview: {
+      totalEmployees: 150,
+      processed: 150,
+      approved: 135,
+      pending: 15,
+    },
+    financial: {
+      totalGross: 4520000,
+      totalNetPay: 3850000,
+      totalDeductions: 670000,
+      totalEmployerCost: 875000,
+      totalCTC: 5445000,
+    },
+    departmentBreakdown: [
+      { department: 'Sales', employees: 45, netPay: 1245000, employerCost: 285000 },
+      { department: 'Backend', employees: 105, netPay: 2605000, employerCost: 590000 },
+    ],
+  }
+
+  const rawSummary = (reportData && reportData['payroll-summary'] ? reportData['payroll-summary'] : reportData) ?? {}
+  const payrollSummaryData = {
+    ...defaultPayrollSummaryData,
+    ...(rawSummary && typeof rawSummary === 'object' ? rawSummary : {}),
+    overview: {
+      ...defaultPayrollSummaryData.overview,
+      ...((rawSummary as any)?.overview ?? {}),
+    },
+    financial: {
+      ...defaultPayrollSummaryData.financial,
+      ...((rawSummary as any)?.financial ?? {}),
+    },
+    departmentBreakdown: Array.isArray((rawSummary as any)?.departmentBreakdown)
+      ? (rawSummary as any).departmentBreakdown
+      : defaultPayrollSummaryData.departmentBreakdown,
+  }
 
   return (
     <AppLayout>

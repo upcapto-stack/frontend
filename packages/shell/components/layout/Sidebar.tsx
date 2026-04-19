@@ -57,7 +57,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const router = useRouter()
   const pathname = usePathname()
-  const { user } = useAuth()
+  const { user, isReady, loading } = useAuth()
   const navUser = useMemo(() => resolveShellNavUser(user), [user])
   const [expandedItems, setExpandedItems] = useState<string[]>(['dashboard'])
   const [menuItems, setMenuItems] = useState<MenuItem[]>([])
@@ -442,6 +442,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     }
   ]
 
+  const authPending = mounted && !navUser && (!isReady || loading)
   // Avoid hydration mismatch: empty until mounted, then permission-filtered items from state or full superset.
   const displayMenuItems = !mounted ? [] : menuItems.length > 0 ? menuItems : getAdminMenuItems()
 
@@ -666,9 +667,22 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 py-4 bg-gradient-to-b from-transparent to-blue-50/30 dark:to-blue-900/10">
-          <nav className="space-y-1 px-2">
-            {displayMenuItems.map(item => renderMenuItem(item))}
-          </nav>
+          {authPending ? (
+            <div className="px-4 py-6">
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+                Loading navigation...
+              </div>
+              <div className="space-y-2">
+                <div className="h-10 rounded-lg bg-gray-200/80 dark:bg-gray-700/60 animate-pulse" />
+                <div className="h-10 rounded-lg bg-gray-200/80 dark:bg-gray-700/60 animate-pulse" />
+                <div className="h-10 rounded-lg bg-gray-200/80 dark:bg-gray-700/60 animate-pulse" />
+              </div>
+            </div>
+          ) : (
+            <nav className="space-y-1 px-2">
+              {displayMenuItems.map(item => renderMenuItem(item))}
+            </nav>
+          )}
         </div>
 
         {/* Footer */}

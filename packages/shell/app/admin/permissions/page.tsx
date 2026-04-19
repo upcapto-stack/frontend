@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { useAuth } from '@/hooks/useAuth'
@@ -11,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { AlertTriangle, RefreshCw, Save, RotateCcw } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, RefreshCw, Save, RotateCcw } from 'lucide-react'
 
 type PermissionItem = { id: string; label?: string; description?: string }
 type PermissionGroup = { key: string; label: string; items: PermissionItem[] }
@@ -31,6 +32,14 @@ type UserPermissionState = {
   rolePermissions?: string[]
   permissionsRevision?: number
   permRev?: number
+}
+
+type ApiErrorPayload = {
+  success?: boolean
+  message?: string
+  error?: string
+  code?: string
+  currentRevision?: number
 }
 
 function normalizeId(value: unknown): string {
@@ -82,6 +91,31 @@ function mapUnknownRowsToPickerUsers(rows: unknown[]): PermissionUser[] {
 function parseJsonBody(text: string): unknown {
   if (!text.trim()) return {}
   return JSON.parse(text) as unknown
+}
+
+function readErrorCode(payload: unknown): string {
+  if (!payload || typeof payload !== 'object') return ''
+  const p = payload as Record<string, unknown>
+  return typeof p.code === 'string' ? p.code : ''
+}
+
+function readErrorMessage(payload: unknown, fallback: string): string {
+  if (!payload || typeof payload !== 'object') return fallback
+  const p = payload as Record<string, unknown>
+  if (typeof p.message === 'string' && p.message.trim()) return p.message
+  if (typeof p.error === 'string' && p.error.trim()) return p.error
+  return fallback
+}
+
+function logPermissionApi(context: string, endpoint: string, status: number, payload?: unknown): void {
+  const code = readErrorCode(payload)
+  console.info('[permission-ui]', {
+    context,
+    endpoint,
+    status,
+    code: code || undefined,
+    tenant: getBrowserApiHeaders()['X-Tenant-Id'] || '(missing)',
+  })
 }
 
 /**
@@ -158,6 +192,7 @@ function parseCatalogGroupsFromPayload(payload: any): PermissionGroup[] {
 }
 
 export default function AdminPermissionManagement() {
+  const router = useRouter()
   const { user: authUser, isReady: authReady } = useAuth()
   /** permission API filled the picker vs tenant/users fallback vs logged-in user only */
   const [userPickerSource, setUserPickerSource] = useState<'permission' | 'tenant' | 'session' | null>(null)
@@ -228,12 +263,17 @@ export default function AdminPermissionManagement() {
       const permCtrl = new AbortController()
       const pt = window.setTimeout(() => permCtrl.abort(), PERMISSION_USERS_TIMEOUT_MS)
       try {
-        const res = await fetch('/api/permission/users?page=1&limit=200', {
-          credentials: 'include',
-          headers,
-          signal: permCtrl.signal,
-        })
-        if (res.ok) {
+        const seen = new Set<string>()
+        const merged: PermissionUser[] = []
+        const pageSize = 100
+        const maxPages = 30
+        for (let page = 1; page <= maxPages; page += 1) {
+          const res = await fetch(`/api/permission/users?page=${page}&limit=${pageSize}`, {
+            credentials: 'include',
+            headers,
+            signal: permCtrl.signal,
+          })
+          if (!res.ok) break
           const text = await res.text()
           let payload: unknown = {}
           try {
@@ -241,8 +281,16 @@ export default function AdminPermissionManagement() {
           } catch {
             payload = {}
           }
-          fromPermission = mapUnknownRowsToPickerUsers(extractPermissionUsersList(payload))
+          const chunk = mapUnknownRowsToPickerUsers(extractPermissionUsersList(payload))
+          if (chunk.length === 0) break
+          for (const u of chunk) {
+            if (!u.id || seen.has(u.id)) continue
+            seen.add(u.id)
+            merged.push(u)
+          }
+          if (chunk.length < pageSize) break
         }
+        fromPermission = merged
       } catch {
         /* timeout or network — continue to /api/tenant/users */
       } finally {
@@ -403,7 +451,16 @@ export default function AdminPermissionManagement() {
         credentials: 'include',
         headers: { ...getBrowserApiHeaders() },
       })
-      if (!res.ok) throw new Error(`Failed to load user permissions (${res.status})`)
+      const endpoint = `/api/permission/user/${encodeURIComponent(userId)}`
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as ApiErrorPayload
+        logPermissionApi('loadUserPermissions', endpoint, res.status, payload)
+        if (res.status === 401) throw new Error('Session expired. Please login again.')
+        if (res.status === 403 && payload?.code === 'TENANT_MISMATCH') {
+          throw new Error('Tenant mismatch detected. Please re-login with correct tenant.')
+        }
+        throw new Error(readErrorMessage(payload, `Failed to load user permissions (${res.status})`))
+      }
       const body = await res.json()
       const state = parseUserState(body)
       setCustomPermissions(uniqueSorted(state.custom_permissions ?? []))
@@ -485,7 +542,8 @@ export default function AdminPermissionManagement() {
       if (etag) headers['If-Match'] = etag
       else if (permissionRevision != null) headers['If-Match'] = `W/"permrev-${permissionRevision}"`
 
-      const res = await fetch(`/api/permission/user/${encodeURIComponent(selectedUserId)}/overrides`, {
+      const endpoint = `/api/permission/user/${encodeURIComponent(selectedUserId)}/overrides`
+      const res = await fetch(endpoint, {
         method: 'PATCH',
         headers,
         credentials: 'include',
@@ -494,13 +552,45 @@ export default function AdminPermissionManagement() {
           permission_denials: denials,
         }),
       })
-      const payload = await res.json().catch(() => ({}))
+      const payload = (await res.json().catch(() => ({}))) as ApiErrorPayload
       if (res.status === 412) {
+        logPermissionApi('saveOverrides', endpoint, res.status, payload)
         toast.error('Permission revision conflict. Reloading latest state...')
         await loadUserPermissions(selectedUserId)
+        if (window.confirm('Permissions were updated by someone else. Re-apply your changes and retry now?')) {
+          const retryHeaders: Record<string, string> = {
+            'Content-Type': 'application/json',
+            ...getBrowserApiHeaders(),
+          }
+          if (etag) retryHeaders['If-Match'] = etag
+          else if (permissionRevision != null) retryHeaders['If-Match'] = `W/"permrev-${permissionRevision}"`
+          const retry = await fetch(endpoint, {
+            method: 'PATCH',
+            headers: retryHeaders,
+            credentials: 'include',
+            body: JSON.stringify({
+              custom_permissions: custom,
+              permission_denials: denials,
+            }),
+          })
+          const retryPayload = (await retry.json().catch(() => ({}))) as ApiErrorPayload
+          if (!retry.ok) {
+            logPermissionApi('saveOverrides.retry', endpoint, retry.status, retryPayload)
+            throw new Error(readErrorMessage(retryPayload, `Save retry failed (${retry.status})`))
+          }
+          toast.success('Permission overrides saved (after refresh)')
+          await loadUserPermissions(selectedUserId)
+        }
         return
       }
-      if (!res.ok) throw new Error(payload?.message || `Save failed (${res.status})`)
+      if (!res.ok) {
+        logPermissionApi('saveOverrides', endpoint, res.status, payload)
+        if (res.status === 401) throw new Error('Session expired. Please login again.')
+        if (res.status === 403 && payload?.code === 'TENANT_MISMATCH') {
+          throw new Error('Tenant mismatch detected. Please re-login with correct tenant.')
+        }
+        throw new Error(readErrorMessage(payload, `Save failed (${res.status})`))
+      }
       toast.success('Permission overrides saved')
       await loadUserPermissions(selectedUserId)
     } catch (error: any) {
@@ -517,18 +607,27 @@ export default function AdminPermissionManagement() {
       const headers: Record<string, string> = { ...getBrowserApiHeaders() }
       if (etag) headers['If-Match'] = etag
       else if (permissionRevision != null) headers['If-Match'] = `W/"permrev-${permissionRevision}"`
-      const res = await fetch(`/api/permission/user/${encodeURIComponent(selectedUserId)}/reset`, {
+      const endpoint = `/api/permission/user/${encodeURIComponent(selectedUserId)}/reset`
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers,
         credentials: 'include',
       })
-      const payload = await res.json().catch(() => ({}))
+      const payload = (await res.json().catch(() => ({}))) as ApiErrorPayload
       if (res.status === 412) {
+        logPermissionApi('resetOverrides', endpoint, res.status, payload)
         toast.error('Permission revision conflict. Reloading latest state...')
         await loadUserPermissions(selectedUserId)
         return
       }
-      if (!res.ok) throw new Error(payload?.message || `Reset failed (${res.status})`)
+      if (!res.ok) {
+        logPermissionApi('resetOverrides', endpoint, res.status, payload)
+        if (res.status === 401) throw new Error('Session expired. Please login again.')
+        if (res.status === 403 && payload?.code === 'TENANT_MISMATCH') {
+          throw new Error('Tenant mismatch detected. Please re-login with correct tenant.')
+        }
+        throw new Error(readErrorMessage(payload, `Reset failed (${res.status})`))
+      }
       toast.success('Overrides reset')
       await loadUserPermissions(selectedUserId)
     } catch (error: any) {
@@ -540,6 +639,12 @@ export default function AdminPermissionManagement() {
 
   return (
     <div className="space-y-6 p-6">
+      <div>
+        <Button variant="outline" onClick={() => router.back()}>
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back
+        </Button>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Permission Management</CardTitle>

@@ -4,6 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizeTenantIdForUpstream } from '@etelios/shared'
 
 /**
  * Extract and normalize Authorization header from request
@@ -127,7 +128,10 @@ export function getTenantIdFromRequest(request: NextRequest): string | null {
     request.headers.get('x-tenant-id') ||
     request.headers.get('X-Tenant-Id') ||
     request.headers.get('X-TENANT-ID')
-  if (fromHeader) return fromHeader
+  if (fromHeader) {
+    const n = normalizeTenantIdForUpstream(fromHeader)
+    return n || null
+  }
   const authHeader = getAuthHeader(request)
   if (!authHeader) return null
   try {
@@ -136,7 +140,11 @@ export function getTenantIdFromRequest(request: NextRequest): string | null {
     if (!payloadBase64) return null
     const payloadStr = Buffer.from(payloadBase64.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()
     const payload = JSON.parse(payloadStr)
-    return payload.tenantId ?? payload.tenant_id ?? payload.organizationId ?? payload.companyId ?? null
+    const raw =
+      payload.tenantId ?? payload.tenant_id ?? payload.organizationId ?? payload.companyId ?? null
+    if (raw == null) return null
+    const n = normalizeTenantIdForUpstream(String(raw))
+    return n || null
   } catch {
     return null
   }
@@ -229,13 +237,15 @@ export function createFetchOptions(
     throw new Error('SECURITY: X-Tenant-Id header missing - request should have been blocked by validateTenantHeader')
   }
 
+  const tenantNormalized = normalizeTenantIdForUpstream(String(tenantId))
+
   return {
     ...options,
     headers: {
       'Content-Type': 'application/json',
       'Host': 'api.etelios.com',
       ...(authHeader ? { 'Authorization': authHeader } : {}),
-      'X-Tenant-Id': tenantId,  // ✅ Always forward tenant (never conditional)
+      'X-Tenant-Id': tenantNormalized || String(tenantId).trim().toLowerCase(),
       ...options.headers,
     },
     credentials: 'include',

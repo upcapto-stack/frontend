@@ -1,11 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
-import { fetchHRMSApi, getErrorMessage } from '@/lib/api-utils'
+import { getErrorMessage } from '@/lib/api-utils'
 import { apiClient, apiUtils, toDisplayTime } from '@etelios/shared'
-import { HRMS_ENDPOINTS } from '@/lib/api-config'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,12 +13,57 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { ArrowLeft, Search, Filter, Download, Mail, CheckSquare, XSquare, Edit, Eye, Trash2, UserCheck, UserX, Clock, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  pickAttendanceDepartmentLabel,
+  pickAttendanceStoreLabel,
+  toDeptValue,
+} from '@/lib/dept-utils'
+import { useDepartmentsList } from '@/hooks/useDepartmentsList'
+import { useStoresList } from '@/hooks/useStoresList'
+
+/** Backend + UI status → one key (e.g. present, on_leave) */
+function normalizeAttendanceStatusKey(raw: unknown): string {
+  return String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, '_')
+    .replace(/\s+/g, '_')
+}
+
+const STATUS_FILTER_OPTIONS: { value: string; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'present', label: 'Present' },
+  { value: 'absent', label: 'Absent' },
+  { value: 'late', label: 'Late' },
+  { value: 'on_leave', label: 'On Leave' },
+  { value: 'half_day', label: 'Half Day' },
+  { value: 'holiday', label: 'Holiday' },
+]
+
+function statusLabelForKey(key: string): string {
+  return STATUS_FILTER_OPTIONS.find((o) => o.value === key)?.label ?? key
+}
+
+/** Prefer API fields that actually carry status */
+function pickRecordStatus(record: Record<string, unknown>): unknown {
+  return (
+    record?.status ??
+    record?.attendanceStatus ??
+    record?.attendance_status ??
+    (record as { state?: unknown }).state
+  )
+}
+
+function selectedStatusFilterKey(selected: string): string | null {
+  if (!selected || selected === 'all') return null
+  return selected
+}
 
 export default function AttendanceListPage() {
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedDepartment, setSelectedDepartment] = useState('')
-  const [selectedStore, setSelectedStore] = useState('')
-  const [selectedStatus, setSelectedStatus] = useState('')
+  const [selectedDepartment, setSelectedDepartment] = useState('All Departments')
+  const [selectedStore, setSelectedStore] = useState('All Stores')
+  const [selectedStatus, setSelectedStatus] = useState('all')
   const [selectedEmployee, setSelectedEmployee] = useState('')
   const [selectedDateRange, setSelectedDateRange] = useState('')
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
@@ -36,18 +80,78 @@ export default function AttendanceListPage() {
   })
 
   useEffect(() => {
+    setPagination((p) => (p.page === 1 ? p : { ...p, page: 1 }))
+  }, [searchTerm, selectedDepartment, selectedStore, selectedStatus, selectedEmployee, selectedDateRange])
+
+  const { departments: departmentsFromApi } = useDepartmentsList(true)
+  const { stores: storesFromApi } = useStoresList(true)
+
+  /** Value = Mongo id when present (so upstream filter works); else label-only for client-side match */
+  const departmentSelectItems = useMemo(() => {
+    const items: { value: string; label: string }[] = [{ value: 'All Departments', label: 'All Departments' }]
+    for (const d of departmentsFromApi as Record<string, unknown>[]) {
+      const label = String(d?.name ?? d?.code ?? '').trim()
+      if (!label) continue
+      const rawId = d?._id ?? d?.id
+      const id = rawId != null ? String(rawId).trim() : ''
+      const value = id && /^[a-f0-9]{24}$/i.test(id) ? id : label
+      items.push({ value, label })
+    }
+    return items
+  }, [departmentsFromApi])
+
+  const storeOptions = useMemo(() => {
+    const names = (storesFromApi as Record<string, unknown>[])
+      .map((s) => String(s?.name ?? s?.storeName ?? s?.store_name ?? '').trim())
+      .filter(Boolean)
+    return ['All Stores', ...Array.from(new Set(names)).sort((a, b) => a.localeCompare(b))]
+  }, [storesFromApi])
+
+  const statusOptionsFromData = useMemo(() => {
+    const keys = new Set<string>()
+    for (const r of attendanceRecords as Record<string, unknown>[]) {
+      if (r && typeof r === 'object') {
+        const k = normalizeAttendanceStatusKey(pickRecordStatus(r))
+        if (k) keys.add(k)
+      }
+    }
+    const ordered = ['present', 'absent', 'late', 'on_leave', 'half_day', 'holiday']
+    const rest = [...keys].filter((k) => !ordered.includes(k)).sort((a, b) => a.localeCompare(b))
+    const sorted = [...ordered.filter((k) => keys.has(k)), ...rest]
+    const fromApi = sorted.map((value) => ({
+      value,
+      label: statusLabelForKey(value),
+    }))
+    return [{ value: 'all', label: 'All' }, ...fromApi]
+  }, [attendanceRecords])
+
+  useEffect(() => {
     const fetchAttendanceRecords = async () => {
       try {
         setLoading(true)
+        const hasFilter =
+          selectedDepartment !== 'All Departments' ||
+          selectedStore !== 'All Stores' ||
+          selectedStatus !== 'all' ||
+          Boolean(searchTerm?.trim())
+        const requestLimit = hasFilter
+          ? Math.min(500, Math.max(100, pagination.limit))
+          : pagination.limit
+
         const params = new URLSearchParams({
           page: pagination.page.toString(),
-          limit: pagination.limit.toString()
+          limit: String(requestLimit),
         })
-        
+
         if (searchTerm) params.append('search', searchTerm)
-        if (selectedDepartment && selectedDepartment !== 'All Departments') params.append('department', selectedDepartment)
+        // Many attendance APIs match `department` to an id, not a display name — sending a label returns 0 rows.
+        if (selectedDepartment && selectedDepartment !== 'All Departments') {
+          const d = selectedDepartment.trim()
+          if (/^[a-f0-9]{24}$/i.test(d)) params.append('department', d)
+        }
         if (selectedStore && selectedStore !== 'All Stores') params.append('store', selectedStore)
-        if (selectedStatus && selectedStatus !== 'All') params.append('status', selectedStatus)
+        const statusKey = selectedStatusFilterKey(selectedStatus)
+        if (statusKey) params.append('status', statusKey)
         if (selectedEmployee && selectedEmployee !== 'All Employees') params.append('employeeId', selectedEmployee)
         if (selectedDateRange && selectedDateRange !== 'All Time') {
           const today = new Date()
@@ -75,9 +179,9 @@ export default function AttendanceListPage() {
               page: Number(pag.page ?? prev.page),
               limit: Number(pag.limit ?? prev.limit),
               totalRecords: Number(pag.totalRecords ?? pag.total ?? 0),
-              totalPages: Number(pag.totalPages ?? 0),
+              totalPages: Number(pag.totalPages ?? pag.pages ?? 0),
               hasNext: Boolean(pag.hasNext),
-              hasPrev: Boolean(pag.hasPrev)
+              hasPrev: Boolean(pag.hasPrev),
             }))
           }
         }
@@ -89,28 +193,120 @@ export default function AttendanceListPage() {
     }
 
     fetchAttendanceRecords()
-  }, [pagination.page, searchTerm, selectedDepartment, selectedStore, selectedStatus, selectedEmployee, selectedDateRange])
+  }, [
+    pagination.page,
+    pagination.limit,
+    searchTerm,
+    selectedDepartment,
+    selectedStore,
+    selectedStatus,
+    selectedEmployee,
+    selectedDateRange,
+  ])
 
-  const departments = ['All Departments', 'Sales', 'HR', 'Finance', 'IT', 'Marketing', 'Operations']
-  const stores = ['All Stores', 'Store A - Mumbai', 'Store B - Delhi', 'Store C - Bangalore', 'Store D - Chennai', 'Store E - Kolkata']
-  const statuses = ['All', 'Present', 'Absent', 'Late', 'On Leave', 'Half Day']
-  const employees = ['All Employees', 'John Doe', 'Jane Smith', 'Bob Wilson', 'Alice M.', 'Mike R.']
-  const dateRanges = ['All Time', 'Today', 'Yesterday', 'This Week', 'Last Week', 'This Month', 'Last Month']
+  const statusSelectOptions = useMemo(() => {
+    if (statusOptionsFromData.length > 1) return statusOptionsFromData
+    return STATUS_FILTER_OPTIONS
+  }, [statusOptionsFromData])
+
+  const filteredRecords = useMemo(() => {
+    return (attendanceRecords ?? []).filter((record) => {
+      if (!record) return false
+      const rec = record as Record<string, unknown>
+      const employeeName = String(rec.employeeName ?? (rec.employee as { name?: string })?.name ?? '')
+      const employeeId = String(rec.employeeId ?? (rec.employee as { employeeId?: string })?.employeeId ?? '')
+      const rawStore = rec.store as unknown
+      const storeFromField =
+        typeof rawStore === 'string'
+          ? rawStore
+          : rawStore != null && typeof rawStore === 'object' && 'name' in (rawStore as object)
+            ? String((rawStore as { name?: unknown }).name ?? '')
+            : rawStore != null
+              ? String(rawStore)
+              : ''
+      const storeLabel = (pickAttendanceStoreLabel(rec) || storeFromField).trim()
+
+      const matchesSearch =
+        !searchTerm ||
+        employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        employeeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        storeLabel.toLowerCase().includes(searchTerm.toLowerCase())
+
+      const deptLabel = (
+        pickAttendanceDepartmentLabel(rec) ||
+        toDeptValue(rec.department as Parameters<typeof toDeptValue>[0])
+      ).trim()
+      const selectedDeptRow = departmentSelectItems.find((i) => i.value === selectedDepartment)
+      const selectedLabel = (selectedDeptRow?.label ?? selectedDepartment).trim()
+      const selectedIsId = /^[a-f0-9]{24}$/i.test(selectedDepartment.trim())
+      // GET sends `department=<mongoId>`; list rows often have no `department` field — do not re-filter by label/id
+      const matchesDepartment =
+        !selectedDepartment ||
+        selectedDepartment === 'All Departments' ||
+        selectedIsId ||
+        (Boolean(selectedLabel) && deptLabel.toLowerCase() === selectedLabel.toLowerCase())
+
+      const matchesStore =
+        !selectedStore ||
+        selectedStore === 'All Stores' ||
+        (() => {
+          const sl = storeLabel.toLowerCase()
+          if (!sl) return false
+          const sel = selectedStore.trim().toLowerCase()
+          if (sl.includes(sel) || sel.includes(sl)) return true
+          const parts = selectedStore
+            .split(' - ')
+            .map((p) => p.trim().toLowerCase())
+            .filter(Boolean)
+          return parts.some((p) => p.length > 0 && sl.includes(p))
+        })()
+
+      const wantStatus = selectedStatusFilterKey(selectedStatus)
+      const recordStatusKey = normalizeAttendanceStatusKey(pickRecordStatus(rec))
+      const matchesStatus = wantStatus == null || recordStatusKey === wantStatus
+
+      return matchesSearch && matchesDepartment && matchesStore && matchesStatus
+    })
+  }, [
+    attendanceRecords,
+    searchTerm,
+    selectedDepartment,
+    selectedStore,
+    selectedStatus,
+    departmentSelectItems,
+  ])
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'Present':
-        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Present</Badge>
-      case 'Absent':
-        return <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">Absent</Badge>
-      case 'Late':
-        return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Late</Badge>
-      case 'On Leave':
-        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">On Leave</Badge>
-      case 'Half Day':
-        return <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">Half Day</Badge>
+    const k = normalizeAttendanceStatusKey(status)
+    const label =
+      k === 'present'
+        ? 'Present'
+        : k === 'absent'
+          ? 'Absent'
+          : k === 'late'
+            ? 'Late'
+            : k === 'on_leave'
+              ? 'On Leave'
+              : k === 'half_day'
+                ? 'Half Day'
+                : k === 'holiday'
+                  ? 'Holiday'
+                  : status || '—'
+    switch (k) {
+      case 'present':
+        return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">{label}</Badge>
+      case 'absent':
+        return <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">{label}</Badge>
+      case 'late':
+        return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">{label}</Badge>
+      case 'on_leave':
+        return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">{label}</Badge>
+      case 'half_day':
+        return <Badge className="bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">{label}</Badge>
+      case 'holiday':
+        return <Badge className="bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-200">{label}</Badge>
       default:
-        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{status}</Badge>
+        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{label}</Badge>
     }
   }
 
@@ -127,7 +323,7 @@ export default function AttendanceListPage() {
       setSelectedRecords([])
       setSelectAll(false)
     } else {
-      setSelectedRecords(attendanceRecords.map(record => record.id))
+      setSelectedRecords(filteredRecords.map((record) => record.id).filter(Boolean) as string[])
       setSelectAll(true)
     }
   }
@@ -207,21 +403,6 @@ export default function AttendanceListPage() {
     }
   }
 
-  const filteredRecords = attendanceRecords?.filter(record => {
-    if (!record) return false
-    const employeeName = record.employeeName || record.employee?.name || ''
-    const employeeId = record.employeeId || record.employee?.employeeId || ''
-    const store = record.store || ''
-    const matchesSearch = !searchTerm || 
-      employeeName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      employeeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      store.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesDepartment = !selectedDepartment || selectedDepartment === 'All Departments' || record.department === selectedDepartment
-    const matchesStore = !selectedStore || selectedStore === 'All Stores' || store === selectedStore.split(' - ')[0]
-    const matchesStatus = !selectedStatus || selectedStatus === 'All' || record.status === selectedStatus
-    return matchesSearch && matchesDepartment && matchesStore && matchesStatus
-  }) || []
-
   return (
     <AppLayout>
       <div className="max-w-7xl mx-auto p-4 sm:p-6">
@@ -262,8 +443,10 @@ export default function AttendanceListPage() {
                     <SelectValue placeholder="All Departments" />
                   </SelectTrigger>
                   <SelectContent>
-                    {departments.map(dept => (
-                      <SelectItem key={dept} value={dept}>{dept}</SelectItem>
+                    {departmentSelectItems.map((dept) => (
+                      <SelectItem key={dept.value} value={dept.value}>
+                        {dept.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -275,8 +458,10 @@ export default function AttendanceListPage() {
                     <SelectValue placeholder="All Stores" />
                   </SelectTrigger>
                   <SelectContent>
-                    {stores.map(store => (
-                      <SelectItem key={store} value={store}>{store}</SelectItem>
+                    {storeOptions.map((store) => (
+                      <SelectItem key={store} value={store}>
+                        {store}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -288,8 +473,10 @@ export default function AttendanceListPage() {
                     <SelectValue placeholder="All" />
                   </SelectTrigger>
                   <SelectContent>
-                    {statuses.map(status => (
-                      <SelectItem key={status} value={status}>{status}</SelectItem>
+                    {statusSelectOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -375,10 +562,35 @@ export default function AttendanceListPage() {
                           </div>
                         </td>
                         <td className="p-2">{record.date || 'N/A'}</td>
-                        <td className="p-2">{toDisplayTime(record.checkIn) || '-'}</td>
-                        <td className="p-2">{toDisplayTime(record.checkOut) || '-'}</td>
-                        <td className="p-2">{record.totalHours || '-'}</td>
-                        <td className="p-2">{getStatusBadge(record.status || 'N/A')}</td>
+                        <td className="p-2">
+                          {toDisplayTime(
+                            (record as { checkIn?: unknown }).checkIn ??
+                              (record as { check_in_time?: unknown }).check_in_time ??
+                              (record as { check_in?: unknown }).check_in
+                          ) || '-'}
+                        </td>
+                        <td className="p-2">
+                          {toDisplayTime(
+                            (record as { checkOut?: unknown }).checkOut ??
+                              (record as { check_out_time?: unknown }).check_out_time ??
+                              (record as { check_out?: unknown }).check_out
+                          ) || '-'}
+                        </td>
+                        <td className="p-2">
+                          {(() => {
+                            const th =
+                              (record as { totalHours?: unknown }).totalHours ??
+                              (record as { total_hours?: unknown }).total_hours
+                            if (th == null || th === '') return '-'
+                            if (typeof th === 'object') return '-'
+                            return String(th)
+                          })()}
+                        </td>
+                        <td className="p-2">
+                          {getStatusBadge(
+                            String(pickRecordStatus(record as Record<string, unknown>) ?? '')
+                          )}
+                        </td>
                         <td className="p-2">
                           <div className="flex gap-2">
                             <Link href={`/attendance/${record.id}/edit`}>

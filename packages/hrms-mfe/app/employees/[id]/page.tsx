@@ -34,11 +34,32 @@ type ApiErrorLike = {
     data?: {
       message?: string
       error?: string
+      code?: string
+      currentRevision?: number
     }
   }
 }
 
 const LAST_EMPLOYEE_CONTEXT_KEY = 'hrms:lastEmployeeContext'
+
+function getPermissionErrorMessage(err: unknown, fallback: string): string {
+  const apiErr = err as ApiErrorLike
+  const body = apiErr?.response?.data
+  if (body?.message) return body.message
+  if (body?.error) return body.error
+  if (err instanceof Error && err.message) return err.message
+  return fallback
+}
+
+function logPermissionApi(context: string, endpoint: string, err: unknown): void {
+  const apiErr = err as ApiErrorLike
+  console.info('[employee-permission-ui]', {
+    context,
+    endpoint,
+    status: apiErr?.response?.status ?? 0,
+    code: apiErr?.response?.data?.code,
+  })
+}
 
 export default function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params)
@@ -386,6 +407,7 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
         throw new Error('Permission revision/ETag missing. Reload employee and try again.')
       }
 
+      const endpoint = `/api/permission/user/${employee.id}/overrides`
       await patchUserOverrides(employee.id, body, ifMatch)
 
       const { state, etag } = await getPermissionUser(employee.id)
@@ -396,6 +418,17 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
     } catch (e) {
       console.error('Failed to update employee permissions', e)
       const apiErr = e as ApiErrorLike
+      const status = apiErr?.response?.status
+      const code = apiErr?.response?.data?.code
+      if (status) logPermissionApi('saveEmployeePermissions', `/api/permission/user/${employee.id}/overrides`, e)
+      if (status === 401) {
+        setPermissionError('Session expired. Please login again.')
+        return
+      }
+      if (status === 403 && code === 'TENANT_MISMATCH') {
+        setPermissionError('Tenant mismatch detected. Re-login with correct tenant and retry.')
+        return
+      }
       if (apiErr?.response?.status === 412) {
         setPermissionError('Permission revision conflict detected. Reloading latest permissions...')
         try {
@@ -404,11 +437,29 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
           setPermissionEtag(etag)
           setCustomPermissions(state.custom_permissions || [])
           setDeniedPermissions(state.permission_denials || [])
+          const retryIfMatch = buildIfMatch(state, etag)
+          if (!retryIfMatch) return
+          const wantsRetry = window.confirm(
+            'Permissions were changed by another update. Latest state loaded. Retry save once with your current selections?'
+          )
+          if (!wantsRetry) return
+          const retryBody = {
+            custom_permissions: [...new Set(customPermissions)],
+            permission_denials: [...new Set(deniedPermissions)],
+          }
+          await patchUserOverrides(employee.id, retryBody, retryIfMatch)
+          const refreshed = await getPermissionUser(employee.id)
+          setPermissionState(refreshed.state)
+          setPermissionEtag(refreshed.etag)
+          setCustomPermissions(refreshed.state.custom_permissions || [])
+          setDeniedPermissions(refreshed.state.permission_denials || [])
+          toast.success('Permissions saved after conflict refresh')
         } catch (reloadErr) {
           console.error('Failed to reload permissions after 412 conflict', reloadErr)
+          setPermissionError(getPermissionErrorMessage(reloadErr, 'Unable to recover from revision conflict'))
         }
       } else {
-        setPermissionError(e instanceof Error ? e.message : 'Failed to update permissions')
+        setPermissionError(getPermissionErrorMessage(e, 'Failed to update permissions'))
       }
     } finally {
       setPermissionsSaving(false)
@@ -430,6 +481,17 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
       toast.success('Permission overrides reset for this employee')
     } catch (e) {
       const apiErr = e as ApiErrorLike
+      const status = apiErr?.response?.status
+      const code = apiErr?.response?.data?.code
+      if (status) logPermissionApi('resetEmployeePermissions', `/api/permission/user/${employee.id}/reset`, e)
+      if (status === 401) {
+        setPermissionError('Session expired. Please login again.')
+        return
+      }
+      if (status === 403 && code === 'TENANT_MISMATCH') {
+        setPermissionError('Tenant mismatch detected. Re-login with correct tenant and retry.')
+        return
+      }
       if (apiErr?.response?.status === 412) {
         setPermissionError('Permission revision conflict detected. Reloading latest permissions...')
         try {
@@ -438,11 +500,25 @@ export default function EmployeeDetailPage({ params }: { params: Promise<{ id: s
           setPermissionEtag(etag)
           setCustomPermissions(state.custom_permissions || [])
           setDeniedPermissions(state.permission_denials || [])
+          const retryIfMatch = buildIfMatch(state, etag)
+          if (!retryIfMatch) return
+          const wantsRetry = window.confirm(
+            'Revision changed on server. Retry reset once with latest revision?'
+          )
+          if (!wantsRetry) return
+          await postUserPermissionReset(employee.id, retryIfMatch)
+          const refreshed = await getPermissionUser(employee.id)
+          setPermissionState(refreshed.state)
+          setPermissionEtag(refreshed.etag)
+          setCustomPermissions(refreshed.state.custom_permissions || [])
+          setDeniedPermissions(refreshed.state.permission_denials || [])
+          toast.success('Permission overrides reset')
         } catch (reloadErr) {
           console.error('Failed to reload permissions after reset conflict', reloadErr)
+          setPermissionError(getPermissionErrorMessage(reloadErr, 'Unable to recover from revision conflict'))
         }
       } else {
-        setPermissionError(e instanceof Error ? e.message : 'Failed to reset permissions')
+        setPermissionError(getPermissionErrorMessage(e, 'Failed to reset permissions'))
       }
     } finally {
       setPermissionsSaving(false)

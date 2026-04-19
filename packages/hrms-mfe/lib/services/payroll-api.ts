@@ -4,7 +4,12 @@
  */
 
 import { apiClient } from '@etelios/shared'
-import { PAYROLL_API_URL, HR_SERVICE_URL, ATTENDANCE_SERVICE_URL, FINANCIAL_SERVICE_URL } from '../api-config'
+import { PAYROLL_API_URL, HR_SERVICE_URL, ATTENDANCE_SERVICE_URL } from '../api-config'
+import {
+  buildPayrollCycleRef,
+  getPayrollCycleReconcile,
+  postPayrollCycleToFinance,
+} from './payroll-workflow-api'
 import type { ApiResponse } from '../api-utils'
 import { safeFetch } from '../api-utils'
 import { getAuthHeaders } from '../api-auth'
@@ -881,36 +886,38 @@ export async function getPendingTasks(): Promise<ApiResponse<any[]>> {
 // ============================================================================
 
 /**
- * Create journal entry in financial service
+ * Push processed payroll to finance via workflow (BFF: POST /api/payroll-workflow/cycle/:cycleRef/post), then reconcile.
+ * Prefer this over direct `/api/financial/payroll/posting` for month-end alignment.
  */
 export async function createJournalEntry(
-  payrollData: PayrollSummary
+  payrollData: PayrollSummary,
+  finance?: { store_id: string; payment_method?: string }
 ): Promise<ApiResponse<any>> {
-  try {
-    const response = await apiClient.post(
-      `${FINANCIAL_SERVICE_URL}/journal-entry`,
-      {
-        type: 'payroll',
-        month: payrollData.month,
-        year: payrollData.year,
-        total_net_pay: payrollData.total_net_pay,
-        total_deductions: payrollData.total_employee_deductions,
-        total_employer_contributions: payrollData.total_employer_contributions
-      },
-      {
-        headers: {
-          ...getAuthHeaders()
-        }
-      }
-    )
-    return { success: true, data: response.data, error: null, message: null }
-  } catch (error: any) {
+  const cycleRef = buildPayrollCycleRef(payrollData.month, payrollData.year)
+  const storeId =
+    finance?.store_id?.trim() ||
+    (typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_PAYROLL_FINANCE_STORE_ID?.trim() : '') ||
+    ''
+  if (!storeId) {
     return {
       success: false,
       data: null,
-      error: error.response?.data?.error || error.message || 'Failed to create journal entry',
-      message: error.response?.data?.message || error.message || 'Failed to create journal entry'
+      error: 'store_id required',
+      message:
+        'Set NEXT_PUBLIC_PAYROLL_FINANCE_STORE_ID or pass finance.store_id for payroll→finance push.',
     }
+  }
+  const post = await postPayrollCycleToFinance(cycleRef, {
+    store_id: storeId,
+    payment_method: finance?.payment_method ?? 'BANK_TRANSFER',
+  })
+  if (!post.success) return post
+  const rec = await getPayrollCycleReconcile(cycleRef)
+  return {
+    success: post.success && rec.success,
+    data: { cycleRef, post: post.data, reconcile: rec.data },
+    error: rec.success ? null : rec.error ?? 'Reconcile failed',
+    message: rec.message ?? post.message,
   }
 }
 

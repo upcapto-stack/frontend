@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { stripEmptyStringGpsFields } from '@etelios/shared'
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
 import { getTenantIdFromRequest, resolveAuthorizationForUpstream } from '@/lib/api-route-helpers'
 
@@ -54,7 +55,9 @@ export async function POST(request: NextRequest) {
     const HRMS_API_URL = getHrApiUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
-    const body = await request.json().catch(() => ({}))
+    const body = stripEmptyStringGpsFields(
+      (await request.json().catch(() => ({}))) as Record<string, unknown>
+    )
     
     if (!body.employeeId) {
       return NextResponse.json(

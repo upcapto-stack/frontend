@@ -1,7 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, Suspense } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { apiClient } from '@etelios/shared'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,41 +35,125 @@ interface EmployeePayroll {
   status: 'ready' | 'review' | 'rejected' | 'pending'
 }
 
-export default function PayrollReviewPage() {
+function PayrollReviewContent() {
+  const searchParams = useSearchParams()
+  const monthNum = useMemo(() => {
+    const m = searchParams?.get('month')
+    return m ? parseInt(m, 10) : new Date().getMonth() + 1
+  }, [searchParams])
+  const yearNum = useMemo(() => {
+    const y = searchParams?.get('year')
+    return y ? parseInt(y, 10) : new Date().getFullYear()
+  }, [searchParams])
+
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRecords, setSelectedRecords] = useState<string[]>([])
   const [selectAll, setSelectAll] = useState(false)
-  const [employees, setEmployees] = useState<EmployeePayroll[]>([
-    { id: '1', name: 'Rajesh K.', code: 'SALES-001', gross: 42097, net: 39781, status: 'ready' },
-    { id: '2', name: 'Priya S.', code: 'OPT-001', gross: 35000, net: 33250, status: 'ready' },
-    { id: '3', name: 'Vikram S.', code: 'SALES-002', gross: 32000, net: 30400, status: 'review' },
-    { id: '4', name: 'Anjali P.', code: 'LAB-001', gross: 28000, net: 26600, status: 'ready' },
-    { id: '5', name: 'Meera R.', code: 'HR-001', gross: 38000, net: 36100, status: 'review' },
-    { id: '6', name: 'Rahul M.', code: 'SALES-003', gross: 42000, net: 39900, status: 'ready' },
-    { id: '7', name: 'Sneha K.', code: 'OPT-002', gross: 36000, net: 34200, status: 'ready' },
-    { id: '8', name: 'Amit T.', code: 'LAB-002', gross: 30000, net: 28500, status: 'ready' },
-  ])
-  const [filteredEmployees, setFilteredEmployees] = useState<EmployeePayroll[]>(employees)
+  const [employees, setEmployees] = useState<EmployeePayroll[]>([])
+  const [filteredEmployees, setFilteredEmployees] = useState<EmployeePayroll[]>([])
+  const [listLoading, setListLoading] = useState(true)
+  const [listError, setListError] = useState<string | null>(null)
+
   const [payrollPeriod, setPayrollPeriod] = useState({
-    period: 'January 2024',
-    status: 'DRAFT',
+    period: '',
+    status: '—',
     submitted: false,
     approved: false,
-    totalEmployees: 150,
-    processed: 150,
-    pendingApproval: 15
+    totalEmployees: 0,
+    processed: 0,
+    pendingApproval: 0,
   })
   const [payrollSummary, setPayrollSummary] = useState({
-    totalGross: 4520000,
-    totalNetPay: 3850000,
-    totalDeductions: 670000,
-    totalEmployerCost: 875000,
+    totalGross: 0,
+    totalNetPay: 0,
+    totalDeductions: 0,
+    totalEmployerCost: 0,
     approvalStatus: {
-      approved: 135,
-      pendingReview: 15,
-      rejected: 0
-    }
+      approved: 0,
+      pendingReview: 0,
+      rejected: 0,
+    },
   })
+
+  useEffect(() => {
+    const monthName = new Date(yearNum, monthNum - 1, 1).toLocaleString('en-US', { month: 'long' })
+    setPayrollPeriod((p) => ({
+      ...p,
+      period: `${monthName} ${yearNum}`,
+    }))
+  }, [monthNum, yearNum])
+
+  useEffect(() => {
+    const load = async () => {
+      setListLoading(true)
+      setListError(null)
+      try {
+        const [cycleRes, sumRes, empRes] = await Promise.allSettled([
+          apiClient.get('/api/payroll/process', { params: { month: monthNum, year: yearNum } }),
+          apiClient.get(`/api/payroll/summary/${monthNum}/${yearNum}`),
+          apiClient.get('/api/payroll/employees', { params: { limit: 500, page: 1 } }),
+        ])
+
+        if (cycleRes.status === 'fulfilled') {
+          const root = cycleRes.value.data as { data?: Record<string, unknown>; cycleRef?: string }
+          const c = root?.data ?? {}
+          const st = String(c.status ?? '—')
+          setPayrollPeriod((p) => ({
+            ...p,
+            status: st,
+            submitted: /HR_|SUBMIT/i.test(st),
+            approved: /FINANCE_|APPROVED|FROZEN|POSTED|RECONCILED/i.test(st),
+            totalEmployees: Number(c.employeeCount ?? 0),
+          }))
+        }
+
+        if (sumRes.status === 'fulfilled') {
+          const root = sumRes.value.data as { data?: Record<string, unknown> }
+          const s = root?.data ?? {}
+          const fin = (s.financial ?? s.summary ?? s) as Record<string, unknown>
+          const appr = (s.approvalStatus ?? {}) as Record<string, number>
+          setPayrollSummary({
+            totalGross: Number(fin.totalGross ?? fin.totalGrossSalary ?? 0),
+            totalNetPay: Number(fin.totalNetPay ?? fin.netPayroll ?? 0),
+            totalDeductions: Number(fin.totalDeductions ?? 0),
+            totalEmployerCost: Number(fin.totalEmployerCost ?? fin.employerCost ?? 0),
+            approvalStatus: {
+              approved: Number(appr.approved ?? 0),
+              pendingReview: Number(appr.pendingReview ?? appr.pending ?? 0),
+              rejected: Number(appr.rejected ?? 0),
+            },
+          })
+        }
+
+        if (empRes.status === 'fulfilled') {
+          const root = empRes.value.data as { data?: unknown }
+          const rows = Array.isArray(root?.data) ? root?.data : []
+          const mapped: EmployeePayroll[] = (rows as Record<string, unknown>[]).map((r, i) => ({
+            id: String(r.id ?? r.employeeId ?? i),
+            name: String(r.name ?? r.fullName ?? r.employeeName ?? '—'),
+            code: String(r.employeeId ?? r.code ?? r.employee_code ?? '—'),
+            gross: Number(r.grossSalary ?? r.gross ?? r.totalGross ?? 0),
+            net: Number(r.netSalary ?? r.net ?? r.netPay ?? 0),
+            status: 'ready',
+          }))
+          setEmployees(mapped)
+          setFilteredEmployees(mapped)
+          setPayrollPeriod((p) => ({
+            ...p,
+            totalEmployees: mapped.length,
+            processed: mapped.length,
+          }))
+        } else {
+          setListError('Payroll employee list unavailable.')
+        }
+      } catch (e) {
+        setListError(e instanceof Error ? e.message : 'Failed to load review data')
+      } finally {
+        setListLoading(false)
+      }
+    }
+    void load()
+  }, [monthNum, yearNum])
 
   useEffect(() => {
     if (searchTerm) {
@@ -269,8 +355,14 @@ export default function PayrollReviewPage() {
                 </Button>
               </div>
 
+              {listError && (
+                <p className="text-sm text-amber-700 dark:text-amber-300">{listError}</p>
+              )}
               {/* Table */}
               <div className="overflow-x-auto">
+                {listLoading && (
+                  <p className="text-sm text-gray-500 py-6">Loading payroll rows…</p>
+                )}
                 <table className="w-full">
                   <thead className="bg-gray-50 dark:bg-gray-900/50 border-b-2 border-gray-200 dark:border-gray-700">
                     <tr>
@@ -523,8 +615,19 @@ export default function PayrollReviewPage() {
   )
 }
 
-
-
+export default function PayrollReviewPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppLayout>
+          <div className="p-8 text-center text-gray-500">Loading…</div>
+        </AppLayout>
+      }
+    >
+      <PayrollReviewContent />
+    </Suspense>
+  )
+}
 
 
 

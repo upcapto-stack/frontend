@@ -1,8 +1,8 @@
 import HRMSRedirect from '@/lib/hrms-redirect'
 
 /**
- * Deep links on shell origin: `/hrms/employees/...`, `/hrms/tasks/...`, etc.
- * `app/hrms/page.tsx` only matches `/hrms`; this optional catch-all covers nested paths.
+ * Shell-origin HRMS entry: `/hrms`, `/hrms/employees/...`, `/hrms/tasks/...`, etc.
+ * Single optional catch-all (no sibling `hrms/page.tsx` — Next.js forbids that pairing).
  */
 export default function HRMSDeepLinkPage() {
   return <HRMSRedirect />

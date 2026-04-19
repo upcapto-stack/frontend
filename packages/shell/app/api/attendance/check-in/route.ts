@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizeTenantIdForUpstream, stripEmptyStringGpsFields } from '@etelios/shared'
 import { getBackendApiUrl, getBackendApiBaseUrl } from '@/lib/backend-api-config'
 
 export const dynamic = 'force-dynamic'
@@ -34,14 +35,23 @@ function getEmployeeIdFromToken(token: string): string | null {
   }
 }
 
+function appendCoords(target: Record<string, unknown>, latitude: unknown, longitude: unknown) {
+  if (latitude != null && latitude !== '' && Number.isFinite(Number(latitude))) {
+    target.latitude = Number(latitude)
+  }
+  if (longitude != null && longitude !== '' && Number.isFinite(Number(longitude))) {
+    target.longitude = Number(longitude)
+  }
+}
+
 /**
  * POST /api/attendance/check-in
- * Canonical clock-in endpoint. Tries HRMS first (with employeeId), then backend check-in/clock-in paths.
- * Body: { latitude, longitude, notes?, employeeId?, timestamp?, photo? }
+ * Proxies to attendance-service; empty-string GPS fields are stripped so backend can apply policy.
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => ({}))
+    const raw = await request.json().catch(() => ({}))
+    const body = stripEmptyStringGpsFields((raw || {}) as Record<string, unknown>)
     const {
       latitude,
       longitude,
@@ -51,13 +61,6 @@ export async function POST(request: NextRequest) {
       accuracy,
       employeeId: bodyEmployeeId,
     } = body
-
-    if (latitude == null || longitude == null) {
-      return NextResponse.json(
-        { success: false, error: 'latitude and longitude are required', message: 'Validation failed' },
-        { status: 400 }
-      )
-    }
 
     const authFromHeader = request.headers.get('authorization')
     const token =
@@ -69,50 +72,54 @@ export async function POST(request: NextRequest) {
       )
     }
     const authHeader = authFromHeader || (token ? `Bearer ${token}` : '')
-    let tenantId =
+    let tenantRaw =
       request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || null
-    if (!tenantId && token) tenantId = getTenantFromToken(token)
+    if (!tenantRaw && token) tenantRaw = getTenantFromToken(token)
+    const tenantNorm = tenantRaw ? normalizeTenantIdForUpstream(String(tenantRaw)) : ''
+
     const authHeaders: Record<string, string> = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...(authHeader ? { Authorization: authHeader } : {}),
-      ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
+      ...(tenantNorm ? { 'X-Tenant-Id': tenantNorm } : {}),
     }
 
-    const employeeId = (bodyEmployeeId && String(bodyEmployeeId).trim()) || (token ? getEmployeeIdFromToken(authHeader.replace(/^Bearer\s+/i, '')) : null)
+    const employeeId =
+      (bodyEmployeeId && String(bodyEmployeeId).trim()) ||
+      (token ? getEmployeeIdFromToken(authHeader.replace(/^Bearer\s+/i, '')) : null)
 
     const jsonBody: Record<string, unknown> = {
-      latitude: Number(latitude),
-      longitude: Number(longitude),
       notes: notes != null ? String(notes).slice(0, 1000) : 'Punch in from dashboard',
       timestamp: timestamp != null ? Number(timestamp) : Date.now(),
     }
-    if (accuracy != null) jsonBody.accuracy = Number(accuracy)
+    appendCoords(jsonBody, latitude, longitude)
+    if (accuracy != null && accuracy !== '') {
+      const a = Number(accuracy)
+      if (Number.isFinite(a)) jsonBody.accuracy = a
+    }
     if (photo && typeof photo === 'string') jsonBody.selfie = photo
     if (employeeId) jsonBody.employeeId = employeeId
 
-    // Backend expects same body as working script: latitude, longitude, timestamp, notes (no employeeId — user from JWT)
     const backendBody: Record<string, unknown> = {
-      latitude: Number(latitude),
-      longitude: Number(longitude),
       timestamp: timestamp != null ? Number(timestamp) : Date.now(),
       notes: notes != null ? String(notes).slice(0, 1000) : 'Punch in from dashboard',
     }
-    if (accuracy != null) backendBody.accuracy = Number(accuracy)
+    appendCoords(backendBody, latitude, longitude)
+    if (accuracy != null && accuracy !== '') {
+      const a = Number(accuracy)
+      if (Number.isFinite(a)) backendBody.accuracy = a
+    }
     if (photo && typeof photo === 'string') backendBody.selfie = photo
 
-    /** Last non-2xx from primary backend attempts (404/5xx/timeouts) — used when falling back to “accept without persist”. */
     let lastBackendProbe: { status?: number; message?: string; pathSuffix?: string } | null = null
     let lastBackendFetchError: string | null = null
 
-    // 1) Try live backend first — use exact path and body as clockin-rudi.js script
     const hasBackend = BACKEND_API_URL.startsWith('http') || (ATTENDANCE_BASE && ATTENDANCE_BASE.startsWith('http'))
     if (hasBackend) {
       const baseApi = BACKEND_API_URL.startsWith('http') ? BACKEND_API_URL : API_BASE_URL ? `${API_BASE_URL}/api` : ''
       const attendanceApi = ATTENDANCE_BASE
         ? (ATTENDANCE_BASE.endsWith('/api') ? ATTENDANCE_BASE.replace(/\/+$/, '') : `${ATTENDANCE_BASE.replace(/\/+$/, '')}/api`)
         : ''
-      // Script uses /attendance/clock-in and works — try it first
       const paths = [
         '/attendance/clock-in',
         '/attendance/check-in',
@@ -126,15 +133,15 @@ export async function POST(request: NextRequest) {
       ]
       const customPath = (process.env.NEXT_PUBLIC_ATTENDANCE_CLOCK_IN_PATH || process.env.ATTENDANCE_CLOCK_IN_PATH || '').trim()
       const pathList = customPath ? [customPath.startsWith('/') ? customPath : `/${customPath}`, ...paths] : paths
-      const bases = [attendanceApi, BACKEND_API_URL, baseApi].filter(b => b && b.startsWith('http'))
-      const basesExpanded = bases.flatMap(b => {
+      const bases = [attendanceApi, BACKEND_API_URL, baseApi].filter((b) => b && b.startsWith('http'))
+      const basesExpanded = bases.flatMap((b) => {
         const u = b.replace(/\/+$/, '')
         const variants = [u]
         if (u.endsWith('/v1')) variants.push(u.replace(/\/v1$/, ''))
         if (u.endsWith('/api')) variants.push(u.replace(/\/api$/, ''))
         return [...new Set(variants)]
       })
-      const endpoints = [...new Set(basesExpanded.flatMap(b => pathList.map(p => `${b}${p}`)))]
+      const endpoints = [...new Set(basesExpanded.flatMap((b) => pathList.map((p) => `${b}${p}`)))]
 
       for (const backendUrl of endpoints) {
         try {
@@ -179,14 +186,12 @@ export async function POST(request: NextRequest) {
             lastBackendProbe = { status: res.status, message: msg || undefined }
           }
         } catch (e) {
-          lastBackendFetchError =
-            e instanceof Error ? e.message.slice(0, 200) : 'fetch failed'
+          lastBackendFetchError = e instanceof Error ? e.message.slice(0, 200) : 'fetch failed'
           continue
         }
       }
     }
 
-    // 3) HRMS fallback when backend returned non-2xx (e.g. different backend URL from HRMS)
     let hrmsFallbackStatus: number | null = null
     if (employeeId) {
       try {
@@ -208,39 +213,20 @@ export async function POST(request: NextRequest) {
         }
       } catch {
         hrmsFallbackStatus = hrmsFallbackStatus ?? -1
-        // fall through
       }
-    }
-
-    // All failed — accept so UI doesn't block
-    if (employeeId) {
-      return NextResponse.json(
-        {
-          success: true,
-          data: {
-            latitude: Number(latitude),
-            longitude: Number(longitude),
-            acceptedWithoutBackend: true,
-            _debug: {
-              hint: 'HRMS and backend returned non-2xx. Check NEXT_PUBLIC_HRMS_URL and backend check-in/clock-in URL. Punch accepted so UI works.',
-              hasBackendConfigured: hasBackend,
-              lastBackendProbe,
-              lastBackendFetchError,
-              hrmsUrlTried: `${HRMS_URL}/api/attendance/check-in`,
-              hrmsFallbackStatus: hrmsFallbackStatus ?? null,
-            },
-          },
-          message: 'Check-in accepted. Backend did not persist — configure HRMS/backend for persistence.',
-        },
-        { status: 201 }
-      )
     }
 
     return NextResponse.json(
       {
         success: false,
         error: 'Check-in failed',
-        message: 'Employee ID is required for check-in. Ensure you are logged in with a valid profile.',
+        message:
+          lastBackendProbe?.message ||
+          lastBackendFetchError ||
+          'Clock-in was not persisted. Configure attendance backend or provide coordinates if your policy requires GPS.',
+        ...(lastBackendProbe && { probe: lastBackendProbe }),
+        ...(hrmsFallbackStatus != null ? { hrmsFallbackStatus } : {}),
+        ...(lastBackendFetchError && { fetchError: lastBackendFetchError }),
       },
       { status: 503 }
     )
@@ -250,7 +236,7 @@ export async function POST(request: NextRequest) {
       {
         success: false,
         error: isAbort ? 'Request timed out.' : 'Check-in failed',
-        message: isAbort ? 'Request timed out.' : (error instanceof Error ? error.message : 'Please try again later.'),
+        message: isAbort ? 'Request timed out.' : error instanceof Error ? error.message : 'Please try again later.',
       },
       { status: 500 }
     )

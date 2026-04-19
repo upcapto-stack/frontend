@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizeTenantIdForUpstream, stripEmptyStringGpsFields } from '@etelios/shared'
 
 /**
  * POST /api/attendance/clock-in
@@ -31,15 +32,9 @@ function getShellUrlForServer(): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json().catch(() => ({}))
-    const { latitude, longitude, employeeId, selfie, location, ...rest } = body as Record<string, unknown>
-
-    if (latitude == null || longitude == null) {
-      return NextResponse.json(
-        { success: false, error: 'latitude and longitude are required', message: 'Validation failed' },
-        { status: 400 }
-      )
-    }
+    const raw = await request.json().catch(() => ({}))
+    const body = stripEmptyStringGpsFields((raw || {}) as Record<string, unknown>)
+    const { latitude, longitude, selfie, ...rest } = body
 
     const shellBase = getShellUrlForServer()
     if (!shellBase) {
@@ -54,18 +49,19 @@ export async function POST(request: NextRequest) {
     }
     const clockInUrl = `${shellBase}/api/attendance/clock-in`
     const authHeader = request.headers.get('authorization')
-    const tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id')
+    const tenantRaw = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id')
+    const tenantId = tenantRaw ? normalizeTenantIdForUpstream(tenantRaw) : ''
     const cookie = request.headers.get('cookie')
 
-    // Shell expects: latitude, longitude, notes?, timestamp?, photo? (backend derives user from JWT)
-    const payload = {
-      latitude: Number(latitude),
-      longitude: Number(longitude),
+    // Shell expects: latitude?, longitude?, notes?, timestamp?, photo? — backend applies geofence policy.
+    const payload: Record<string, unknown> = {
       notes: (rest.notes as string) ?? 'Punch in from HRMS attendance',
       timestamp: (rest.timestamp as number) ?? Date.now(),
       ...(typeof selfie === 'string' && selfie ? { photo: selfie } : {}),
       ...(rest.accuracy != null ? { accuracy: Number(rest.accuracy) } : {}),
     }
+    if (latitude != null && latitude !== '') payload.latitude = Number(latitude)
+    if (longitude != null && longitude !== '') payload.longitude = Number(longitude)
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',

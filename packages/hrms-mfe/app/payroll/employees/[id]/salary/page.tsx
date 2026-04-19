@@ -34,95 +34,93 @@ interface SalaryHistory {
   status: string
 }
 
+const EMPTY_EMPLOYEE = {
+  id: '',
+  name: '',
+  code: '',
+  department: '',
+  category: '',
+  designation: '',
+  store: '',
+  joiningDate: '',
+  status: '',
+  reportingManager: '',
+}
+
+const EMPTY_SALARY_DATA = {
+  earnings: {
+    basicSalary: 0,
+    hra: 0,
+    specialAllowance: 0,
+    variablePay: 0,
+  },
+  deductions: {
+    epfEmployee: 0,
+    esicEmployee: 0,
+    professionalTax: 0,
+    tds: 0,
+  },
+  employerContributions: {
+    epfEmployer: 0,
+    esicEmployer: 0,
+    gratuity: 0,
+  },
+  statutory: {
+    pfApplicable: false,
+    esicApplicable: false,
+    ptApplicable: false,
+    tdsApplicable: false,
+  },
+}
+
 export default function EmployeeSalaryDetailPage() {
   const params = useParams()
   const employeeId = params?.id as string
   
   const [loading, setLoading] = useState(true)
-  const [employee, setEmployee] = useState({
-    id: employeeId || '1',
-    name: 'Rajesh Kumar',
-    code: 'SALES-001',
-    department: 'Sales',
-    category: 'SALES',
-    designation: 'Sales Executive',
-    store: 'Mumbai Central',
-    joiningDate: '15/01/2020',
-    status: 'ACTIVE',
-    reportingManager: 'John Smith (Store Manager)'
-  })
-
-  const [salaryData, setSalaryData] = useState({
-    earnings: {
-      basicSalary: 22500,
-      hra: 11250,
-      specialAllowance: 11250,
-      variablePay: 5000
-    },
-    deductions: {
-      epfEmployee: 2700,
-      esicEmployee: 375,
-      professionalTax: 200,
-      tds: 0
-    },
-    employerContributions: {
-      epfEmployer: 2700,
-      esicEmployer: 1625,
-      gratuity: 1082
-    },
-    statutory: {
-      pfApplicable: true,
-      esicApplicable: true,
-      ptApplicable: true,
-      tdsApplicable: true
-    }
-  })
-
-  const [salaryHistory, setSalaryHistory] = useState<SalaryHistory[]>([
-    {
-      effectiveDate: '01/01/2024',
-      grossSalary: 45000,
-      netTakeHome: 42675,
-      status: 'Active'
-    },
-    {
-      effectiveDate: '01/07/2023',
-      grossSalary: 42000,
-      netTakeHome: 39675,
-      status: 'History'
-    },
-    {
-      effectiveDate: '01/01/2023',
-      grossSalary: 40000,
-      netTakeHome: 37675,
-      status: 'History'
-    }
-  ])
-
+  const [employee, setEmployee] = useState(EMPTY_EMPLOYEE)
+  const [salaryData, setSalaryData] = useState(EMPTY_SALARY_DATA)
+  const [salaryHistory, setSalaryHistory] = useState<SalaryHistory[]>([])
   const [performanceData, setPerformanceData] = useState({
-    targetSales: 200000,
-    actualSales: 180000,
-    achievement: 90,
-    status: 'GOOD',
+    targetSales: 0,
+    actualSales: 0,
+    achievement: 0,
+    status: '',
     variablePay: 0,
-    currentPeriod: 'January 2024'
+    currentPeriod: '',
   })
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     const fetchEmployeeSalary = async () => {
       try {
         setLoading(true)
-        const response = await apiClient.get(`/api/payroll/employees/${employeeId}/salary`)
+        setError(null)
+        const response = await apiClient.get(`/api/payroll/salary/employee/${employeeId}`)
         const result = response.data
+        const payload = result?.data ?? result
         
-        if (result) {
-          setEmployee(result.employee || result.data?.employee)
-          setSalaryData(result.salary || result.data?.salary)
-          setSalaryHistory(result.history || result.data?.history)
-          setPerformanceData(result.performance || result.data?.performance)
+        if (payload) {
+          setEmployee(payload.employee || EMPTY_EMPLOYEE)
+          setSalaryData(payload.salary || EMPTY_SALARY_DATA)
+          setSalaryHistory(Array.isArray(payload.history) ? payload.history : [])
+          setPerformanceData(
+            payload.performance || {
+              targetSales: 0,
+              actualSales: 0,
+              achievement: 0,
+              status: '',
+              variablePay: 0,
+              currentPeriod: '',
+            }
+          )
         }
       } catch (error) {
         console.error('Error fetching employee salary:', error)
+        setEmployee(EMPTY_EMPLOYEE)
+        setSalaryData(EMPTY_SALARY_DATA)
+        setSalaryHistory([])
+        setError('Unable to load salary details from backend')
       } finally {
         setLoading(false)
       }
@@ -208,6 +206,11 @@ export default function EmployeeSalaryDetailPage() {
           </div>
         ) : (
           <div className="space-y-6 pb-6">
+            {error && (
+              <Card className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                <CardContent className="pt-4 text-sm text-red-700 dark:text-red-300">{error}</CardContent>
+              </Card>
+            )}
             {/* Employee Info Header */}
             <Card className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
               <CardHeader>

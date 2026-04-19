@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { stripEmptyStringGpsFields } from '@etelios/shared'
 import { getApiBaseUrl, getBackendApiUrl, getHrApiUrl, getAttendanceApiUrl } from '@/lib/api-config-helper'
 // API Configuration
 
@@ -10,7 +11,8 @@ export async function POST(request: NextRequest) {
     const HRMS_API_URL = getHrApiUrl()
     const BACKEND_API_URL = getBackendApiUrl()
     const API_BASE_URL = getApiBaseUrl()
-    const body = await request.json()
+    const rawBody = await request.json()
+    const body = stripEmptyStringGpsFields((rawBody || {}) as Record<string, unknown>) as typeof rawBody
     console.log('[HRMS POST /api/attendance/check-in] Request body keys:', Object.keys(body || {}))
 
     if (!body.employeeId) {
@@ -21,13 +23,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Backend API guide: POST /api/attendance/clock-in with latitude, longitude, notes (optional selfie)
-    if (body.latitude == null || body.longitude == null) {
-      return NextResponse.json(
-        { success: false, error: 'latitude and longitude are required', message: 'Validation failed' },
-        { status: 400 }
-      )
-    }
+    // Forward to attendance-service; do not block on missing GPS here — backend applies policy (geofence vs relaxed).
 
     // Prefer backend clock-in (canonical); fallback to check-in for compatibility
     const possibleEndpoints = [

@@ -29,12 +29,15 @@ import {
   X
 } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
+import { apiClient } from '@etelios/shared'
 
 interface Employee {
   id: string
   employeeId: string
   name: string
   department: string
+  joiningDate?: string
+  lastRevision?: string
 }
 
 export default function MonthlyPayrollProcessingPage() {
@@ -60,20 +63,7 @@ export default function MonthlyPayrollProcessingPage() {
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>([])
   const [employeeSearchTerm, setEmployeeSearchTerm] = useState('')
   const [showEmployeeDropdown, setShowEmployeeDropdown] = useState(false)
-  
-  // Sample employee data
-  const employees: Employee[] = [
-    { id: '1', employeeId: 'EMP001', name: 'Rajesh Kumar', department: 'Sales' },
-    { id: '2', employeeId: 'EMP002', name: 'Priya Sharma', department: 'Medical' },
-    { id: '3', employeeId: 'EMP003', name: 'Vikram Singh', department: 'Technical' },
-    { id: '4', employeeId: 'EMP004', name: 'Anjali Patel', department: 'Sales' },
-    { id: '5', employeeId: 'EMP005', name: 'Meera Reddy', department: 'HR' },
-    { id: '6', employeeId: 'EMP006', name: 'Amit Kumar', department: 'IT' },
-    { id: '7', employeeId: 'EMP007', name: 'Sneha Desai', department: 'Finance' },
-    { id: '8', employeeId: 'EMP008', name: 'Rohit Sharma', department: 'Sales' },
-    { id: '9', employeeId: 'EMP009', name: 'Kavita Joshi', department: 'Medical' },
-    { id: '10', employeeId: 'EMP010', name: 'Neha Gupta', department: 'Technical' },
-  ]
+  const [employees, setEmployees] = useState<Employee[]>([])
   const [employeeBreakdown, setEmployeeBreakdown] = useState({
     total: 0,
     sales: 0,
@@ -81,108 +71,30 @@ export default function MonthlyPayrollProcessingPage() {
     newJoiners: 0,
     salaryRevisions: 0
   })
-  const [steps, setSteps] = useState([
-    {
-      id: 1,
-      name: 'Attendance Data Import',
-      status: 'completed',
-      employees: '150/150',
-      details: {
-        totalDays: 31,
-        avgPresentDays: 28.5,
-        leavesApplied: 150
-      }
-    },
-    {
-      id: 2,
-      name: 'Salary Components Calculation',
-      status: 'completed',
-      employees: '150/150',
-      details: {
-        basicCalculated: true,
-        hraCalculated: true,
-        specialAllowanceCalculated: true,
-        adjustedGrossCalculated: true
-      }
-    },
-    {
-      id: 3,
-      name: 'Performance Adjustments (Sales Staff)',
-      status: 'completed',
-      employees: '45/45',
-      details: {
-        salesDataImported: true,
-        performanceStatusCalculated: true,
-        deductionsIncentivesApplied: true,
-        distribution: {
-          excellent: { count: 12, percentage: 27 },
-          good: { count: 18, percentage: 40 },
-          average: { count: 10, percentage: 22 },
-          belowAverage: { count: 3, percentage: 7 },
-          poor: { count: 2, percentage: 4 }
-        }
-      }
-    },
-    {
-      id: 4,
-      name: 'Statutory Deductions Calculation',
-      status: 'completed',
-      employees: '150/150',
-      details: {
-        epfCalculated: true,
-        esicCalculated: true,
-        professionalTaxCalculated: true,
-        tdsCalculated: true,
-        gratuityCalculated: true
-      }
-    },
-    {
-      id: 5,
-      name: 'Net Salary Calculation',
-      status: 'in-progress',
-      employees: '120/150',
-      progress: 80,
-      details: {
-        netTakeHomeCalculated: true,
-        ctcCalculationsInProgress: true
-      }
-    },
-    {
-      id: 6,
-      name: 'Payslip Generation',
-      status: 'pending',
-      employees: '0/150',
-      details: {
-        waitingForStep5: true
-      }
-    },
-    {
-      id: 7,
-      name: 'Financial Integration',
-      status: 'pending',
-      employees: '0/150',
-      details: {
-        journalEntriesCreation: true,
-        accountingIntegration: true
-      }
-    }
-  ])
+  const [steps, setSteps] = useState<any[]>([])
+  /** From GET /api/payroll/process — payroll-workflow cycle (not mock steps). */
+  const [cycleInfo, setCycleInfo] = useState<{
+    status?: string
+    cycleRef?: string
+    allowedActions?: string[]
+  } | null>(null)
   const [payrollSummary, setPayrollSummary] = useState({
-    totalGrossSalary: 4520000,
-    totalNetPay: 3850000,
-    totalEmployeeDeductions: 670000,
-    totalEmployerContributions: 875000,
-    totalMonthlyCTC: 5445000,
+    totalGrossSalary: 0,
+    totalNetPay: 0,
+    totalEmployeeDeductions: 0,
+    totalEmployerContributions: 0,
+    totalMonthlyCTC: 0,
     breakdown: {
-      epfEmployee: 180000,
-      epfEmployer: 180000,
-      esicEmployee: 33900,
-      esicEmployer: 147100,
-      professionalTax: 30000,
-      tds: 425000,
-      gratuity: 363000
+      epfEmployee: 0,
+      epfEmployer: 0,
+      esicEmployee: 0,
+      esicEmployer: 0,
+      professionalTax: 0,
+      tds: 0,
+      gratuity: 0
     }
   })
+  const [loadingRealtime, setLoadingRealtime] = useState(false)
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
@@ -220,6 +132,107 @@ export default function MonthlyPayrollProcessingPage() {
 
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
   const years = ['2024', '2023', '2022', '2021', '2020']
+
+  useEffect(() => {
+    const fetchRealtimeData = async () => {
+      try {
+        setLoadingRealtime(true)
+
+        const [employeeRes, processRes, summaryRes] = await Promise.allSettled([
+          apiClient.get('/api/hr/employees', { params: { limit: 500, page: 1 } }),
+          apiClient.get('/api/payroll/process', { params: { month: monthNum, year: yearNum } }),
+          apiClient.get(`/api/payroll/summary/${monthNum}/${yearNum}`),
+        ])
+
+        if (employeeRes.status === 'fulfilled') {
+          const root = employeeRes.value.data as any
+          const rows = Array.isArray(root?.data) ? root.data : Array.isArray(root) ? root : []
+          const mapped: Employee[] = rows
+            .map((r: any) => ({
+              id: String(r.id ?? r._id ?? r.employeeId ?? r.employee_id ?? ''),
+              employeeId: String(r.employeeId ?? r.employee_id ?? r.code ?? ''),
+              name: String(r.fullName ?? r.full_name ?? r.name ?? ''),
+              department: String(r.department ?? ''),
+              joiningDate: typeof r.doj === 'string' ? r.doj : undefined,
+              lastRevision: typeof r.lastRevision === 'string' ? r.lastRevision : undefined,
+            }))
+            .filter((e: Employee) => !!e.id && !!e.name)
+          setEmployees(mapped)
+
+          const now = Date.now()
+          const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000
+          const isSales = (d: string) => d.toLowerCase().includes('sales')
+          const newJoiners = mapped.filter((e) => {
+            if (!e.joiningDate) return false
+            const ts = Date.parse(e.joiningDate)
+            return Number.isFinite(ts) && ts >= thirtyDaysAgo
+          }).length
+          const revisions = mapped.filter((e) => {
+            if (!e.lastRevision) return false
+            const ts = Date.parse(e.lastRevision)
+            return Number.isFinite(ts) && ts >= thirtyDaysAgo
+          }).length
+
+          const sales = mapped.filter((e) => isSales(e.department)).length
+          setEmployeeBreakdown({
+            total: mapped.length,
+            sales,
+            backend: Math.max(mapped.length - sales, 0),
+            newJoiners,
+            salaryRevisions: revisions,
+          })
+        }
+
+        if (processRes.status === 'fulfilled') {
+          const p = processRes.value.data as any
+          const payload = p?.data ?? p
+          setCycleInfo({
+            status: payload?.status,
+            cycleRef: p?.cycleRef ?? payload?.cycleRef,
+            allowedActions: Array.isArray(payload?.allowedActions) ? payload.allowedActions : undefined,
+          })
+          if (Array.isArray(payload?.steps)) {
+            setSteps(payload.steps)
+          } else {
+            setSteps([])
+          }
+        } else {
+          setSteps([])
+          setCycleInfo(null)
+        }
+
+        if (summaryRes.status === 'fulfilled') {
+          const s = summaryRes.value.data as any
+          const payload = s?.data ?? s
+          const financial = payload?.financial ?? payload?.summary ?? {}
+          const deductions = payload?.breakdown ?? {}
+          setPayrollSummary({
+            totalGrossSalary: Number(financial.totalGross ?? financial.totalGrossSalary ?? 0),
+            totalNetPay: Number(financial.totalNetPay ?? financial.netPayroll ?? 0),
+            totalEmployeeDeductions: Number(financial.totalDeductions ?? financial.totalEmployeeDeductions ?? 0),
+            totalEmployerContributions: Number(
+              financial.totalEmployerCost ?? financial.totalEmployerContributions ?? 0
+            ),
+            totalMonthlyCTC: Number(financial.totalCTC ?? financial.totalMonthlyCTC ?? 0),
+            breakdown: {
+              epfEmployee: Number(deductions.epfEmployee ?? 0),
+              epfEmployer: Number(deductions.epfEmployer ?? 0),
+              esicEmployee: Number(deductions.esicEmployee ?? 0),
+              esicEmployer: Number(deductions.esicEmployer ?? 0),
+              professionalTax: Number(deductions.professionalTax ?? 0),
+              tds: Number(deductions.tds ?? 0),
+              gratuity: Number(deductions.gratuity ?? 0),
+            },
+          })
+        }
+      } catch (error) {
+        console.error('Failed to load realtime payroll processing data:', error)
+      } finally {
+        setLoadingRealtime(false)
+      }
+    }
+    void fetchRealtimeData()
+  }, [monthNum, yearNum])
 
   // Filter employees based on search term
   const filteredEmployees = employees.filter(employee => {
@@ -533,6 +546,45 @@ export default function MonthlyPayrollProcessingPage() {
           </CardContent>
         </Card>
 
+        {/* Payroll cycle (backend workflow — replaces mock “processing steps” source) */}
+        <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+          <CardHeader>
+            <CardTitle className="text-lg font-semibold text-gray-900 dark:text-white">
+              Payroll cycle status
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-gray-700 dark:text-gray-300 space-y-2">
+            {cycleInfo?.cycleRef && (
+              <p>
+                <span className="text-gray-500">Ref:</span> {cycleInfo.cycleRef}
+              </p>
+            )}
+            {cycleInfo?.status && (
+              <p>
+                <span className="text-gray-500">Status:</span>{' '}
+                <Badge variant="secondary">{cycleInfo.status}</Badge>
+              </p>
+            )}
+            {cycleInfo?.allowedActions && cycleInfo.allowedActions.length > 0 && (
+              <p className="text-xs text-gray-500">
+                Allowed: {cycleInfo.allowedActions.join(', ')}
+              </p>
+            )}
+            {!loadingRealtime && !cycleInfo?.status && (
+              <p className="text-amber-700 dark:text-amber-300">
+                Cycle state unavailable — ensure payroll-workflow service is running or open Workflow page.
+              </p>
+            )}
+            <Link
+              href={`/payroll/process/preview?month=${monthNum}&year=${yearNum}&payrollDate=${encodeURIComponent(payrollDate)}`}
+            >
+              <Button size="sm" variant="outline" className="mt-2">
+                Open workflow (gates & approvals)
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
         {/* Employee Breakdown Summary */}
         <Card className="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
           <CardHeader>
@@ -588,6 +640,14 @@ export default function MonthlyPayrollProcessingPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
+              {loadingRealtime && steps.length === 0 && (
+                <p className="text-sm text-gray-500 dark:text-gray-400">Loading payroll processing status...</p>
+              )}
+              {!loadingRealtime && steps.length === 0 && (
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  No active payroll processing run found for selected period.
+                </p>
+              )}
               {steps.map((step) => (
                 <div key={step.id} className="border-l-4 border-blue-200 dark:border-blue-800 pl-4 pb-4">
                   <div className="flex items-start justify-between mb-3">
@@ -880,7 +940,9 @@ export default function MonthlyPayrollProcessingPage() {
                 <Save className="h-4 w-4 mr-2" />
                 Save Draft
               </Button>
-              <Link href="/payroll/process/preview">
+              <Link
+                href={`/payroll/process/preview?month=${monthNum}&year=${yearNum}&payrollDate=${encodeURIComponent(payrollDate)}`}
+              >
                 <Button variant="outline" className="border-gray-300 dark:border-gray-700">
                   <Eye className="h-4 w-4 mr-2" />
                   Preview All

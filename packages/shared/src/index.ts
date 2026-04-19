@@ -102,4 +102,5 @@ export { TenantProvider, useTenantContext, useTenantId, useTenantIdSafe } from '
 
 // Attendance display (safe string from API objects e.g. { time, location, selfie })
 export { toDisplayTime, toDisplayLocation, safeAttendanceDisplay } from './lib/format-attendance';
+export { stripEmptyStringGpsFields } from './lib/attendance-request-sanitize';
 

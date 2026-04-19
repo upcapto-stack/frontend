@@ -134,36 +134,50 @@ export default function AttendanceEditPage({ params }: { params: Promise<{ id: s
     holiday: 'holiday',
   }
 
-  // Build ISO time from date (YYYY-MM-DD) and time string (HH:mm or "9:00 AM")
+  // Build ISO instant from local calendar date + wall time (avoid `${d}T...Z` which treats hours as UTC).
   const toISOTime = (dateStr: string, timeStr: string): string | null => {
-    if (!dateStr || !timeStr?.trim()) return null
+    if (!dateStr?.trim() || !timeStr?.trim()) return null
     const d = dateStr.trim().slice(0, 10)
     const t = timeStr.trim()
-    const match = t.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i)
-    let h = 0
-    let m = 0
-    if (match) {
-      h = parseInt(match[1], 10)
-      m = parseInt(match[2], 10)
-      if ((match[3] || '').toUpperCase() === 'PM' && h !== 12) h += 12
-      if ((match[3] || '').toUpperCase() === 'AM' && h === 12) h = 0
-    }
+    const match = t.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i)
+    if (!match) return null
+    let h = parseInt(match[1], 10)
+    const m = parseInt(match[2], 10)
+    const ap = (match[4] || '').toUpperCase()
+    if (ap === 'PM' && h !== 12) h += 12
+    if (ap === 'AM' && h === 12) h = 0
     const HH = String(h).padStart(2, '0')
     const mm = String(m).padStart(2, '0')
-    return `${d}T${HH}:${mm}:00.000Z`
+    const ss = match[3] ? String(parseInt(match[3], 10)).padStart(2, '0') : '00'
+    const local = new Date(`${d}T${HH}:${mm}:${ss}`)
+    if (Number.isNaN(local.getTime())) return null
+    return local.toISOString()
   }
 
   const handleSave = async () => {
     setSaving(true)
     try {
+      const rawStatus = statusToBackend[attendance.status] || attendance.status || 'present'
       const payload: Record<string, string> = {
-        notes: attendance.hrComments || '',
-        status: statusToBackend[attendance.status] || attendance.status || 'present',
+        status: rawStatus,
       }
-      const checkInIso = toISOTime(attendance.date, attendance.checkIn)
-      const checkOutIso = toISOTime(attendance.date, attendance.checkOut)
-      if (checkInIso) payload.check_in_time = checkInIso
-      if (checkOutIso) payload.check_out_time = checkOutIso
+      const c = attendance.hrComments?.trim()
+      if (c) payload.notes = c
+
+      // Backends often reject check-in/out when status is leave/absent/holiday (mutually exclusive).
+      const clockStatuses = new Set(['present', 'half_day'])
+      if (clockStatuses.has(rawStatus)) {
+        const checkInIso = toISOTime(attendance.date, attendance.checkIn)
+        const checkOutIso = toISOTime(attendance.date, attendance.checkOut)
+        if (checkInIso) {
+          payload.check_in_time = checkInIso
+          payload.checkIn = checkInIso
+        }
+        if (checkOutIso) {
+          payload.check_out_time = checkOutIso
+          payload.checkOut = checkOutIso
+        }
+      }
 
       const res = await apiUtils.put<unknown>(`/api/attendance/${resolvedParams.id}`, payload)
       const body = res as { success?: boolean; data?: unknown; message?: string; error?: string }

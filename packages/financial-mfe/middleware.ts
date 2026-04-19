@@ -107,7 +107,7 @@ export async function middleware(request: NextRequest) {
   // CRITICAL: Early return for static files and assets
   if (
     pathname.startsWith('/_next/') ||
-    pathname.startsWith('/api/') ||
+    pathname.includes('/api/') ||
     pathname === '/favicon.ico' ||
     pathname === '/sw.js' ||
     pathname === '/manifest.json' ||

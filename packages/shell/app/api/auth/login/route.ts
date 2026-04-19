@@ -6,6 +6,7 @@ import {
   PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
   parseEffectiveCodesFromPermissionPayload,
+  parsePermRevFromPermissionPayload,
 } from '@etelios/shared'
 import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
 import { getMicroserviceUrlForServer } from '@/lib/microservice-urls'
@@ -196,9 +197,23 @@ export async function POST(request: NextRequest) {
             permissions: permList,
           } as { role?: string | null; permissions?: string[] }
           const mergedForRedirect = mergePermissionsFromJwtPayload(baseForMerge, authResponse.accessToken)
+          const loginPermRev =
+            parsePermRevFromPermissionPayload(result) ??
+            parsePermRevFromPermissionPayload((result as { data?: unknown })?.data) ??
+            (mergedForRedirect as { permRev?: number }).permRev
+          const mergedPerms = (mergedForRedirect as { permissions?: string[] }).permissions
+          const fromMerge = Array.isArray(mergedPerms) ? mergedPerms : permList
+          /** JWT sometimes sends `permissions: []` while login envelope lists effective codes — do not wipe those. */
+          const loginPermissions = fromMerge.length > 0 ? fromMerge : permList
 
-          let redirectPath = resolvePostLoginShellPath(mergedForRedirect)
-          if (hasAnyPermission(mergedForRedirect, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+          const mergedForRedirectPath = {
+            ...(mergedForRedirect as Record<string, unknown>),
+            permissions: loginPermissions,
+            ...(typeof loginPermRev === 'number' && Number.isFinite(loginPermRev) ? { permRev: loginPermRev } : {}),
+          } as typeof mergedForRedirect
+
+          let redirectPath = resolvePostLoginShellPath(mergedForRedirectPath)
+          if (hasAnyPermission(mergedForRedirectPath, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
             const adminBase = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
             if (adminBase && !adminBase.includes('$(')) {
               redirectPath = `${adminBase.replace(/\/+$/, '')}/super-admin`
@@ -214,8 +229,8 @@ export async function POST(request: NextRequest) {
               'hrms:access',
             ]
             if (
-              hasAnyPermission(mergedForRedirect, hrmsEntryCodes) &&
-              !hasAnyPermission(mergedForRedirect, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
+              hasAnyPermission(mergedForRedirectPath, hrmsEntryCodes) &&
+              !hasAnyPermission(mergedForRedirectPath, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
             ) {
               const host = request.headers.get('host')
               const protocol = request.headers.get('x-forwarded-proto') || 'https'
@@ -291,6 +306,8 @@ export async function POST(request: NextRequest) {
               employeeId: (u.employeeId ?? u.employee_id ?? resultUser?.employeeId ?? resultUser?.employee_id) as
                 | string
                 | undefined,
+              permissions: loginPermissions,
+              ...(typeof loginPermRev === 'number' && Number.isFinite(loginPermRev) ? { permRev: loginPermRev } : {}),
             },
             data: {
               user: {
@@ -304,6 +321,8 @@ export async function POST(request: NextRequest) {
                 employeeId: (u.employeeId ?? u.employee_id ?? resultUser?.employeeId ?? resultUser?.employee_id) as
                   | string
                   | undefined,
+                permissions: loginPermissions,
+                ...(typeof loginPermRev === 'number' && Number.isFinite(loginPermRev) ? { permRev: loginPermRev } : {}),
               },
               accessToken: authResponse.accessToken,
               refreshToken: authResponse.refreshToken,

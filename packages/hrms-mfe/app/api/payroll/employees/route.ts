@@ -1,229 +1,141 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+
+/**
+ * GET/POST/PUT/DELETE /api/payroll/employees — proxy to payroll service (no mock rows).
+ */
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const page = parseInt(searchParams.get('page') || '1')
-    const limit = parseInt(searchParams.get('limit') || '10')
-    const search = searchParams.get('search') || ''
-    const department = searchParams.get('department') || ''
-    const category = searchParams.get('category') || ''
-    const status = searchParams.get('status') || ''
-    const location = searchParams.get('location') || ''
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
+    const search = new URL(request.url).search || ''
 
-    // Mock employee salary data
-    const allEmployees = [
-      {
-        id: '1',
-        name: 'Dr. Priya Sharma',
-        employeeId: 'LENSTRACK-OPT-001',
-        department: 'Optometry',
-        category: 'Sales',
-        grossSalary: 45000,
-        netSalary: 42275,
-        status: 'Active',
-        location: 'Mumbai Central',
-        joiningDate: '2020-01-15',
-        lastRevision: '2024-01-01'
-      },
-      {
-        id: '2',
-        name: 'Rajesh Kumar',
-        employeeId: 'LENSTRACK-MGT-002',
-        department: 'Management',
-        category: 'Backend',
-        grossSalary: 35000,
-        netSalary: 32875,
-        status: 'Active',
-        location: 'Andheri',
-        joiningDate: '2019-03-20',
-        lastRevision: '2023-07-01'
-      },
-      {
-        id: '3',
-        name: 'Anjali Patel',
-        employeeId: 'LENSTRACK-LAB-003',
-        department: 'Lab',
-        category: 'Backend',
-        grossSalary: 28000,
-        netSalary: 26275,
-        status: 'Active',
-        location: 'Powai',
-        joiningDate: '2021-06-10',
-        lastRevision: '2023-01-01'
-      },
-      {
-        id: '4',
-        name: 'Vikram Singh',
-        employeeId: 'LENSTRACK-SLS-004',
-        department: 'Sales',
-        category: 'Sales',
-        grossSalary: 32000,
-        netSalary: 30075,
-        status: 'Active',
-        location: 'Thane',
-        joiningDate: '2020-09-05',
-        lastRevision: '2023-07-01'
-      },
-      {
-        id: '5',
-        name: 'Meera Reddy',
-        employeeId: 'LENSTRACK-HR-005',
-        department: 'HR',
-        category: 'Backend',
-        grossSalary: 38000,
-        netSalary: 35675,
-        status: 'Active',
-        location: 'Pune',
-        joiningDate: '2018-11-15',
-        lastRevision: '2024-01-01'
-      },
-      {
-        id: '6',
-        name: 'Suresh Gupta',
-        employeeId: 'LENSTRACK-SUP-006',
-        department: 'Support',
-        category: 'Backend',
-        grossSalary: 25000,
-        netSalary: 23475,
-        status: 'Active',
-        location: 'Delhi',
-        joiningDate: '2022-02-28',
-        lastRevision: '2023-01-01'
-      }
+    const candidates = [
+      `${BACKEND_API_URL}/payroll/employees${search}`,
+      `${BACKEND_API_URL}/api/payroll/employees${search}`,
+      `${API_BASE_URL}/api/payroll/employees${search}`,
     ]
 
-    // Apply filters
-    let filteredEmployees = allEmployees
+    let lastError: Error | null = null
+    for (const backendUrl of candidates) {
+      try {
+        const response = await fetch(backendUrl, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              Authorization: request.headers.get('authorization') || '',
+            }),
+            ...(request.headers.get('x-tenant-id') && {
+              'X-Tenant-Id': request.headers.get('x-tenant-id') || '',
+            }),
+          },
+          credentials: 'include',
+          signal: AbortSignal.timeout(30_000),
+        })
 
-    if (search) {
-      filteredEmployees = filteredEmployees.filter(emp => 
-        emp.name.toLowerCase().includes(search.toLowerCase()) ||
-        emp.employeeId.toLowerCase().includes(search.toLowerCase())
-      )
+        if (response.ok) {
+          const data = await response.json()
+          return NextResponse.json({
+            success: true,
+            data: data.data ?? data,
+            pagination: data.pagination,
+            message: data.message ?? 'Employees retrieved',
+          })
+        }
+        if ([400, 401, 403, 404, 409, 422].includes(response.status)) {
+          const text = await response.text()
+          return new NextResponse(text, {
+            status: response.status,
+            headers: { 'Content-Type': response.headers.get('content-type') || 'application/json' },
+          })
+        }
+      } catch (e) {
+        lastError = e as Error
+        continue
+      }
     }
 
-    if (department && department !== 'All') {
-      filteredEmployees = filteredEmployees.filter(emp => emp.department === department)
-    }
-
-    if (category && category !== 'All') {
-      filteredEmployees = filteredEmployees.filter(emp => emp.category === category)
-    }
-
-    if (status && status !== 'All') {
-      filteredEmployees = filteredEmployees.filter(emp => emp.status === status)
-    }
-
-    if (location && location !== 'All') {
-      filteredEmployees = filteredEmployees.filter(emp => emp.location === location)
-    }
-
-    // Pagination
-    const totalRecords = filteredEmployees.length
-    const totalPages = Math.ceil(totalRecords / limit)
-    const startIndex = (page - 1) * limit
-    const endIndex = startIndex + limit
-    const paginatedEmployees = filteredEmployees.slice(startIndex, endIndex)
-
-    const pagination = {
-      page,
-      limit,
-      totalRecords,
-      totalPages,
-      hasNext: page < totalPages,
-      hasPrev: page > 1
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: paginatedEmployees,
-      pagination,
-      message: 'Employee salary data retrieved successfully'
-    })
-  } catch (error) {
-    console.error('Error fetching employee salary data:', error)
+    console.error('payroll/employees upstream failed', lastError?.message)
     return NextResponse.json(
-      { success: false, message: 'Failed to fetch employee salary data' },
-      { status: 500 }
+      {
+        success: false,
+        error: 'PAYROLL_EMPLOYEES_UNAVAILABLE',
+        message: 'Payroll employees API is unavailable.',
+        data: [],
+      },
+      { status: 503 }
     )
+  } catch (error) {
+    console.error('payroll/employees route:', error)
+    return NextResponse.json({ success: false, message: 'Internal error' }, { status: 500 })
   }
 }
 
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json()
-    
-    // Mock employee salary creation
-    const newEmployee = {
-      id: Date.now().toString(),
-      ...body,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: newEmployee,
-      message: 'Employee salary created successfully'
-    })
-  } catch (error) {
-    console.error('Error creating employee salary:', error)
-    return NextResponse.json(
-      { success: false, message: 'Failed to create employee salary' },
-      { status: 500 }
-    )
-  }
+  return forwardMutation(request, 'POST')
 }
 
 export async function PUT(request: NextRequest) {
-  try {
-    const body = await request.json()
-    const { id, ...updateData } = body
-    
-    // Mock employee salary update
-    const updatedEmployee = {
-      id,
-      ...updateData,
-      updatedAt: new Date().toISOString()
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: updatedEmployee,
-      message: 'Employee salary updated successfully'
-    })
-  } catch (error) {
-    console.error('Error updating employee salary:', error)
-    return NextResponse.json(
-      { success: false, message: 'Failed to update employee salary' },
-      { status: 500 }
-    )
-  }
+  return forwardMutation(request, 'PUT')
 }
 
 export async function DELETE(request: NextRequest) {
+  return forwardMutation(request, 'DELETE')
+}
+
+async function forwardMutation(request: NextRequest, method: string) {
   try {
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-    
-    if (!id) {
-      return NextResponse.json(
-        { success: false, message: 'Employee ID is required' },
-        { status: 400 }
-      )
+    const BACKEND_API_URL = getBackendApiUrl()
+    const API_BASE_URL = getApiBaseUrl()
+    const body =
+      method === 'DELETE' ? undefined : await request.json().catch(() => ({}))
+    const search = method === 'DELETE' ? new URL(request.url).search : ''
+
+    const candidates = [
+      `${BACKEND_API_URL}/payroll/employees${search}`,
+      `${API_BASE_URL}/api/payroll/employees${search}`,
+    ]
+
+    let lastError: Error | null = null
+    for (const backendUrl of candidates) {
+      try {
+        const response = await fetch(backendUrl, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(request.headers.get('authorization') && {
+              Authorization: request.headers.get('authorization') || '',
+            }),
+            ...(request.headers.get('x-tenant-id') && {
+              'X-Tenant-Id': request.headers.get('x-tenant-id') || '',
+            }),
+          },
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+          credentials: 'include',
+          signal: AbortSignal.timeout(30_000),
+        })
+
+        if (response.ok || [400, 401, 403, 404, 409, 422].includes(response.status)) {
+          const text = await response.text()
+          return new NextResponse(text, {
+            status: response.status,
+            headers: { 'Content-Type': response.headers.get('content-type') || 'application/json' },
+          })
+        }
+      } catch (e) {
+        lastError = e as Error
+        continue
+      }
     }
 
-    // Mock employee salary deletion
-    return NextResponse.json({
-      success: true,
-      message: 'Employee salary deleted successfully'
-    })
-  } catch (error) {
-    console.error('Error deleting employee salary:', error)
     return NextResponse.json(
-      { success: false, message: 'Failed to delete employee salary' },
-      { status: 500 }
+      { success: false, message: 'Payroll employees API unavailable', error: lastError?.message },
+      { status: 503 }
     )
+  } catch (error) {
+    console.error('payroll/employees mutation:', error)
+    return NextResponse.json({ success: false, message: 'Internal error' }, { status: 500 })
   }
 }
