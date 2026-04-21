@@ -94,8 +94,8 @@ ENV NEXT_PUBLIC_SHELL_URL=${NEXT_PUBLIC_SHELL_URL}
 # Build the application
 # Change to package directory and run build
 # pnpm will resolve workspace dependencies from root (/app)
-# Heap: must exceed peak during "Generating static pages" (~5.6GB+ in CI). 5632 caused V8 "Reached heap limit" OOM.
-# ~7GB CodeBuild host: 6144 old-space + native RSS is tight; if the build is SIGKILL'd with no JS stack, use LARGE compute.
+# Heap: peak during "Generating static pages" needs old-space + native RSS under the **container** cap.
+# CodeBuild MEDIUM (~7 GiB): if build dies here with no JS stack, use compute **LARGE** (~15 GiB) or reduce bundle (see BUILD_OPTIMIZATION.md).
 ENV NODE_OPTIONS=--max-old-space-size=6144
 ENV UV_THREADPOOL_SIZE=2
 # Belt-and-suspenders: builder must not enforce middleware auth (runner stage sets FINANCIAL_ENFORCE_MIDDLEWARE_AUTH=1).

@@ -34,7 +34,8 @@ const nextConfig = {
     },
   },
   // Default 60s per static page can fail when CI is memory-bound; large MFEs also spike here.
-  staticPageGenerationTimeout: 300,
+  // CI can stall on CPU; keep above default 60s (OOM may still surface as ELIFECYCLE with no stack).
+  staticPageGenerationTimeout: 480,
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -55,6 +56,22 @@ const nextConfig = {
     cpus: 1,
     /** Next 15: lowers webpack peak RSS during compile (helps before SSG on memory-bound CI). */
     webpackMemoryOptimizations: true,
+    /**
+     * Smaller import graph for barrel-heavy packages (less RAM during compile + “Generating static pages”).
+     * Complements `modularizeImports` for lucide.
+     */
+    optimizePackageImports: [
+      '@etelios/shared',
+      '@radix-ui/react-checkbox',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-dropdown-menu',
+      '@radix-ui/react-label',
+      '@radix-ui/react-select',
+      '@radix-ui/react-slot',
+      '@radix-ui/react-switch',
+      '@radix-ui/react-tabs',
+      'lucide-react',
+    ],
   },
   
   // Skip problematic pages from static generation
