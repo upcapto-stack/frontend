@@ -13,9 +13,6 @@ import {
 import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
 import { getConfiguredAdminMfeBaseUrl, getMicroserviceUrlForServer } from '@/lib/microservice-urls'
 
-const API_BASE_URL = getBackendApiBaseUrl()
-const BACKEND_API_URL = getBackendApiUrl()
-const AUTH_API_URL = `${BACKEND_API_URL}/auth`
 const MAX_SAFE_COOKIE_VALUE_BYTES = 3800
 
 /** Auth payloads sometimes include `permission_denials` but still list denied codes in `permissions` — shell nav uses the merged list, so strip denials here. */
@@ -78,12 +75,24 @@ export async function POST(request: NextRequest) {
         ? { email: emailOrEmployeeId, password: password, tenantId: tenantId.trim() }
         : { emailOrEmployeeId: emailOrEmployeeId, password: password }
 
-    // Try to login via backend API
-    const possibleEndpoints = [
-      `${AUTH_API_URL}/login`,
-      `${BACKEND_API_URL}/auth/login`,
-      `${BACKEND_API_URL}/auth/login`
-    ]
+    /** Read at request time so serverless/runtime env is correct (not frozen at module import). */
+    const backendBase = getBackendApiBaseUrl().trim()
+    if (!backendBase) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'MISSING_BACKEND_URL',
+          message:
+            'Authentication backend is not configured for this deployment. Set NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL on the shell (server) environment and redeploy.',
+        },
+        { status: 503 }
+      )
+    }
+
+    const BACKEND_API_URL = getBackendApiUrl()
+    const AUTH_API_URL = `${BACKEND_API_URL}/auth`
+    // Primary: .../api/auth/login. Some stacks expose .../auth/login under /api — try both shapes once each.
+    const possibleEndpoints = [...new Set([`${AUTH_API_URL}/login`, `${BACKEND_API_URL}/auth/login`])]
 
     let response: Response | null = null
     let lastError: Error | null = null
@@ -103,7 +112,7 @@ export async function POST(request: NextRequest) {
           env: {
             NODE_TLS_REJECT_UNAUTHORIZED: process.env.NODE_TLS_REJECT_UNAUTHORIZED || 'not set',
             NODE_ENV: process.env.NODE_ENV,
-            NEXT_PUBLIC_API_BASE_URL: API_BASE_URL || 'not set'
+            NEXT_PUBLIC_API_BASE_URL: backendBase || 'not set'
           },
           timestamp: new Date().toISOString()
         })
