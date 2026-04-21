@@ -2,19 +2,49 @@ import { NextRequest, NextResponse } from 'next/server'
 import {
   mergePermissionsFromJwtPayload,
   resolvePostLoginShellPath,
+  parseDefaultLandingPath,
+  explicitShellPathFromRole,
   hasAnyPermission,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
   parseEffectiveCodesFromPermissionPayload,
   parsePermRevFromPermissionPayload,
 } from '@etelios/shared'
 import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
-import { getMicroserviceUrlForServer } from '@/lib/microservice-urls'
+import { getConfiguredAdminMfeBaseUrl, getMicroserviceUrlForServer } from '@/lib/microservice-urls'
 
 const API_BASE_URL = getBackendApiBaseUrl()
 const BACKEND_API_URL = getBackendApiUrl()
 const AUTH_API_URL = `${BACKEND_API_URL}/auth`
 const MAX_SAFE_COOKIE_VALUE_BYTES = 3800
+
+/** Auth payloads sometimes include `permission_denials` but still list denied codes in `permissions` — shell nav uses the merged list, so strip denials here. */
+function collectPermissionDenialCodes(
+  user: Record<string, unknown> | undefined,
+  data: Record<string, unknown> | undefined
+): Set<string> {
+  const out = new Set<string>()
+  const add = (arr: unknown) => {
+    if (!Array.isArray(arr)) return
+    for (const x of arr) {
+      if (typeof x === 'string' && x.trim()) out.add(x.trim())
+    }
+  }
+  if (user) {
+    add(user.permission_denials)
+    add(user.permissionDenials)
+  }
+  if (data) {
+    add(data.permission_denials)
+    add(data.permissionDenials)
+  }
+  return out
+}
+
+function applyPermissionDenials(perms: string[], deny: Set<string>): string[] {
+  if (deny.size === 0) return perms
+  return perms.filter((p) => typeof p === 'string' && p.trim() && !deny.has(p.trim()))
+}
 
 // Login backend URL (from env): NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL
 // Hit URL: <BACKEND_API_URL>/auth/login e.g. <base>/api/auth/login
@@ -192,6 +222,12 @@ export async function POST(request: NextRequest) {
           if (fromData !== null) {
             permList = [...new Set([...permList, ...fromData])]
           }
+          const denialCodes = collectPermissionDenialCodes(
+            uLogin,
+            (result as { data?: Record<string, unknown> }).data
+          )
+          permList = applyPermissionDenials(permList, denialCodes)
+
           const baseForMerge = {
             ...(authResponse.user as object),
             permissions: permList,
@@ -212,15 +248,19 @@ export async function POST(request: NextRequest) {
             ...(typeof loginPermRev === 'number' && Number.isFinite(loginPermRev) ? { permRev: loginPermRev } : {}),
           } as typeof mergedForRedirect
 
-          let redirectPath = resolvePostLoginShellPath(mergedForRedirectPath)
-          if (hasAnyPermission(mergedForRedirectPath, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
-            const adminBase = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-            if (adminBase && !adminBase.includes('$(')) {
-              redirectPath = `${adminBase.replace(/\/+$/, '')}/super-admin`
-            } else {
-              redirectPath = '/super-admin'
+          const loginEnvelope = (result.success && result.data ? result.data : result) as Record<string, unknown>
+          const apiLanding = parseDefaultLandingPath(loginEnvelope.defaultLandingPath)
+
+          let redirectPath = apiLanding ?? resolvePostLoginShellPath(mergedForRedirectPath)
+          const explicitRoleLanding = explicitShellPathFromRole(uLogin.role)
+          // Platform super-admin: only send users to external Admin MFE when its URL is configured.
+          // Never use shell `/super-admin` as redirect when env is missing — that route only proxies to Admin MFE and shows a dead-end modal.
+          if (hasAnyPermission(mergedForRedirectPath, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
+            const adminBase = getConfiguredAdminMfeBaseUrl()
+            if (adminBase) {
+              redirectPath = `${adminBase}/super-admin`
             }
-          } else {
+          } else if (!apiLanding && !explicitRoleLanding) {
             const hrmsEntryCodes = [
               'route:/hrms',
               'route:/employees',
@@ -228,6 +268,9 @@ export async function POST(request: NextRequest) {
               'route:/payroll',
               'hrms:access',
             ]
+            // Guardrail: only auto-hop to HRMS when role does not already map to a shell landing.
+            // This prevents employees/managers with broad HRMS capability codes from being forced
+            // away from their intended shell dashboard in production.
             if (
               hasAnyPermission(mergedForRedirectPath, hrmsEntryCodes) &&
               !hasAnyPermission(mergedForRedirectPath, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
@@ -239,6 +282,11 @@ export async function POST(request: NextRequest) {
             }
           }
           
+          const defaultLandingPathForResponse =
+            apiLanding ??
+            explicitShellPathFromRole(uLogin.role) ??
+            '/dashboard'
+
           console.log('📍 Final redirect path:', redirectPath)
           
           // CRITICAL: Return JSON response instead of HTTP redirect
@@ -291,6 +339,7 @@ export async function POST(request: NextRequest) {
           const jsonResponse = NextResponse.json({
             success: true,
             redirectPath: redirectPath,
+            defaultLandingPath: defaultLandingPathForResponse,
             accessToken: authResponse.accessToken, // Include token for client-side storage
             refreshToken: authResponse.refreshToken, // Include refresh token
             mustChangePassword: mustChangePasswordFromBackend || (authResponse.user as Record<string, unknown>).mustChangePassword,
@@ -327,7 +376,8 @@ export async function POST(request: NextRequest) {
               accessToken: authResponse.accessToken,
               refreshToken: authResponse.refreshToken,
               mustChangePassword: mustChangePasswordFromBackend,
-              passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend
+              passwordTemporary: (authResponse.user as Record<string, unknown>).passwordTemporary ?? mustChangePasswordFromBackend,
+              defaultLandingPath: defaultLandingPathForResponse,
             }
           })
           
