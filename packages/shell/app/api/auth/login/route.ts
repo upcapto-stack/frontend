@@ -43,7 +43,7 @@ function applyPermissionDenials(perms: string[], deny: Set<string>): string[] {
   return perms.filter((p) => typeof p === 'string' && p.trim() && !deny.has(p.trim()))
 }
 
-// Login backend URL (from env): NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL
+// Login backend URL (from env): BACKEND_API_BASE_URL / INTERNAL_API_BASE_URL / NEXT_PUBLIC_* (see backend-api-config)
 // Hit URL: <BACKEND_API_URL>/auth/login e.g. <base>/api/auth/login
 
 // POST /api/auth/login - User login
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
           success: false,
           error: 'MISSING_BACKEND_URL',
           message:
-            'Authentication backend is not configured for this deployment. Set NEXT_PUBLIC_API_BASE_URL or NEXT_PUBLIC_DEFAULT_BACKEND_URL on the shell (server) environment and redeploy.',
+            'Authentication backend is not configured for this deployment. Set BACKEND_API_BASE_URL (recommended for server) or NEXT_PUBLIC_API_BASE_URL / NEXT_PUBLIC_DEFAULT_BACKEND_URL on the shell environment and redeploy.',
         },
         { status: 503 }
       )
