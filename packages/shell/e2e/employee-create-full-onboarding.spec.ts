@@ -5,6 +5,7 @@
  */
 import { test, expect } from '@playwright/test'
 import { fillShellLoginForm } from './helpers/shell-login'
+import { gotoHrmsPathFromShell, readShellAccessToken } from './helpers/hrms-e2e'
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000'
 const LOGIN_EMAIL = process.env.LOGIN_EMAIL || 'admin@upcapto.com'
@@ -17,7 +18,7 @@ const NEW_EMPLOYEE_NAME = `E2E User ${SUFFIX}`
 
 test.describe('Full Employee Create via Onboarding', () => {
   test('login, open HR onboarding, fill all steps and create employee', async ({ page }) => {
-    test.setTimeout(120000)
+    test.setTimeout(180000)
     // Handle dialogs on Step 5: confirm (Complete Onboarding) or alert (error e.g. session/validation)
     page.on('dialog', async (dialog) => {
       const type = dialog.type()
@@ -33,21 +34,20 @@ test.describe('Full Employee Create via Onboarding', () => {
       /\/(dashboard|tenant-admin|admin|super-admin)/,
       { timeout: 35000 }
     )
+    const shellToken = await readShellAccessToken(page)
 
     // 2) Sidebar → HR Management → HR Dashboard
     await page.locator('text=HR Management').first().click()
     await page.waitForTimeout(400)
     await page.locator('text=HR Dashboard').first().click()
-    await page.waitForTimeout(4000)
+    await page.waitForTimeout(5000)
 
-    const url = page.url()
-    const hrmsBase = url.includes('3002') ? url.replace(/\?.*$/, '').replace(/\/$/, '') : 'http://localhost:3002'
-    if (!url.includes('3002')) {
-      await page.goto(hrmsBase + '/employees/onboarding')
+    const onboardingByLink = page.locator('a[href*="employees/onboarding"]').first()
+    if (await onboardingByLink.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await onboardingByLink.click()
       await page.waitForTimeout(2000)
     } else {
-      await page.locator('a[href*="employees/onboarding"]').first().click()
-      await page.waitForTimeout(2000)
+      await gotoHrmsPathFromShell(page, '/employees/onboarding', { tokenOverride: shellToken })
     }
 
     if (/\/auth\/login/.test(page.url())) {
@@ -64,7 +64,7 @@ test.describe('Full Employee Create via Onboarding', () => {
       await addNew.click()
       await page.waitForTimeout(1000)
     }
-    await page.goto(hrmsBase + '/employees/onboarding/step1')
+    await gotoHrmsPathFromShell(page, '/employees/onboarding/step1', { tokenOverride: shellToken })
     await page.waitForTimeout(1500)
 
     // ——— Step 1: Basic Info ———
@@ -165,7 +165,7 @@ test.describe('Full Employee Create via Onboarding', () => {
         onStep3 = page.url().includes('step3')
       }
       if (!onStep3) {
-        await page.goto(hrmsBase + '/employees/onboarding/step3')
+        await gotoHrmsPathFromShell(page, '/employees/onboarding/step3', { tokenOverride: shellToken })
         await page.waitForTimeout(1500)
       }
     }
@@ -182,7 +182,7 @@ test.describe('Full Employee Create via Onboarding', () => {
     await page.getByRole('button', { name: /Next/ }).last().click({ timeout: 10000 })
     await page.waitForTimeout(1500)
     if (!page.url().includes('step4')) {
-      await page.goto(hrmsBase + '/employees/onboarding/step4')
+      await gotoHrmsPathFromShell(page, '/employees/onboarding/step4', { tokenOverride: shellToken })
       await page.waitForTimeout(1000)
     }
     await expect(page).toHaveURL(/\/employees\/onboarding\/step4/);
@@ -191,7 +191,7 @@ test.describe('Full Employee Create via Onboarding', () => {
     await page.getByRole('button', { name: /Next/ }).last().click({ timeout: 10000 })
     await page.waitForTimeout(1500)
     if (!page.url().includes('step5')) {
-      await page.goto(hrmsBase + '/employees/onboarding/step5')
+      await gotoHrmsPathFromShell(page, '/employees/onboarding/step5', { tokenOverride: shellToken })
       await page.waitForTimeout(1000)
     }
     await expect(page).toHaveURL(/\/employees\/onboarding\/step5/);

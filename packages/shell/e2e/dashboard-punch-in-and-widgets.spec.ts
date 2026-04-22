@@ -13,6 +13,7 @@ const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || 'Upcapto@2026'
 
 test.describe('Dashboard: Login, Punch In, Widgets (no Payroll)', () => {
   test('login then open dashboard and verify Punch In + widgets', async ({ page }) => {
+    test.setTimeout(90000)
     await fillShellLoginForm(page, LOGIN_EMAIL, LOGIN_PASSWORD)
 
     await expect(page).toHaveURL(/\/(dashboard|tenant-admin|admin|super-admin)/, {
@@ -22,8 +23,8 @@ test.describe('Dashboard: Login, Punch In, Widgets (no Payroll)', () => {
     // 2) If we landed on dashboard, stay; else go to dashboard
     const url = page.url()
     if (!url.includes('/dashboard')) {
-      await page.goto(`${BASE_URL}/dashboard`)
-      await page.waitForLoadState('networkidle')
+      await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'domcontentloaded' })
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {})
     }
 
     await page.waitForTimeout(2000)

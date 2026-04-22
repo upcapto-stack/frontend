@@ -1,6 +1,6 @@
 /**
- * Shell route/menu access: effective permission codes only (`route:*`, wildcards).
- * No role→route map — backend must issue `route:/path` (or `*`) for navigation.
+ * Shell route/menu access: `route:*` / wildcards, tenant-admin broad access, and
+ * staff (employee/manager/hr) HRMS+core shell baseline when JWT omits route rows.
  */
 
 import {
@@ -12,8 +12,11 @@ import {
   mergePermissionsFromJwtPayload,
   PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   userCanAccessRouteByPermissions,
+  normalizeRoutePathForRbac,
 } from '@etelios/shared'
 import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { getNavTierForUser, type NavTier } from '@etelios/shared/lib/hrms-nav-access'
+import { getHRMSUrl } from '../lib/microservice-urls'
 
 /**
  * When Zustand `user` is still null but a real access token exists (hydration race or async persist),
@@ -68,6 +71,98 @@ function isPlatformSuperAdminShellPath(pathname: string): boolean {
   return false
 }
 
+/** When JWT omits `route:` codes, managers/employees would get an empty sidebar. Allow HRMS self-serve paths only if origin is HRMS (or shell-only paths). */
+const HRMS_STAFF_PATH_PREFIXES = [
+  '/',
+  '/attendance',
+  '/payroll',
+  '/payslips',
+  '/geofencing',
+  '/performance',
+  '/recruitment',
+  '/training',
+  '/benefits',
+  '/compliance',
+  '/deductions',
+  '/employees',
+  '/stores',
+  '/roster',
+  '/tasks',
+  '/my-workday',
+  '/workforce',
+  '/sla',
+  '/onboarding',
+  '/hiring',
+] as const
+
+function isHrmsPathnameStaffBaseline(p: string): boolean {
+  const s = (p || '/').replace(/\/+$/, '') || '/'
+  if (s === '/') return true
+  for (const pre of HRMS_STAFF_PATH_PREFIXES) {
+    if (pre === '/') continue
+    if (s === pre || s.startsWith(`${pre}/`)) return true
+  }
+  return false
+}
+
+function isStaffRbacNavTier(tier: NavTier): boolean {
+  return tier === 'employee' || tier === 'manager' || tier === 'hr'
+}
+
+/**
+ * Unlocks shell + HRMS (same-origin as configured HRMS) nav for staff without granular `route:*` in JWT.
+ * Does not unlock CRM / inventory / financial / admin.
+ */
+function canAccessByStaffHrmShellBaseline(
+  user: { role?: string | null; permissions?: unknown } | null | undefined,
+  path: string
+): boolean {
+  if (!user) return false
+  if (canAccessTenantAdminArea({ role: user.role, permissions: coalesceEffectivePermissionStrings(user) })) {
+    return false
+  }
+  if (hasWildcard(effectivePermissionSet({ permissions: coalesceEffectivePermissionStrings(user) }))) {
+    return false
+  }
+  const tier = getNavTierForUser(user)
+  if (!isStaffRbacNavTier(tier)) return false
+
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    try {
+      const u = new URL(path)
+      const hrms = getHRMSUrl()
+      if (hrms) {
+        const hr = new URL(hrms)
+        if (u.origin === hr.origin) return isHrmsPathnameStaffBaseline(u.pathname)
+      }
+    } catch {
+      return false
+    }
+    return false
+  }
+
+  const pathKey = pathOnlyForAccessCheck(path)
+
+  const pKey = (pathKey || '/').replace(/\/+$/, '') || '/'
+  if (
+    pKey === '/dashboard' ||
+    pKey === '/store-dashboard' ||
+    pKey === '/documents' ||
+    pKey === '/notifications'
+  ) {
+    return true
+  }
+  if (pKey.startsWith('/admin') || pKey.startsWith('/system')) {
+    return false
+  }
+  if (pKey === '/store-management' || pKey === '/store-details' || pKey.startsWith('/store-management/')) {
+    return true
+  }
+
+  const norm = normalizeRoutePathForRbac(pathKey)
+  return isHrmsPathnameStaffBaseline(norm)
+}
+
 export function canAccessRouteForUser(
   user: { role?: string | null; permissions?: unknown } | null | undefined,
   path: string
@@ -77,6 +172,7 @@ export function canAccessRouteForUser(
   const synth = { permissions: strings }
   if (hasWildcard(effectivePermissionSet(synth))) return true
   if (userCanAccessRouteByPermissions(synth, path)) return true
+  if (canAccessByStaffHrmShellBaseline(user, path)) return true
 
   const pathKey = pathOnlyForAccessCheck(path)
 

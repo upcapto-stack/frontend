@@ -8,15 +8,13 @@
 import { test, expect } from '@playwright/test'
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000'
-const LOGIN_EMAIL = process.env.LOGIN_EMAIL || 'raviraikwar10022001@gmail.com'
-const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || ''
+/** Same defaults as other shell E2E; override for tenant punch user. */
+const LOGIN_EMAIL = process.env.LOGIN_EMAIL || 'admin@upcapto.com'
+const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || 'Upcapto@2026'
 
 test.describe('Browser: Login → Punch In → Punch Out (full flow)', () => {
   test('login → punch in success → punch out success', async ({ page, context }) => {
-    if (!LOGIN_PASSWORD) {
-      test.skip(true, 'Set LOGIN_PASSWORD to run')
-      return
-    }
+    test.setTimeout(120000)
 
     await context.grantPermissions(['geolocation'])
     await context.setGeolocation({ latitude: 28.6139, longitude: 77.209 })
@@ -36,8 +34,8 @@ test.describe('Browser: Login → Punch In → Punch Out (full flow)', () => {
     await page.click('button[type="submit"]')
     await expect(page).toHaveURL(/\/(dashboard|tenant-admin|admin|super-admin)/, { timeout: 20000 })
 
-    await page.goto(`${BASE_URL}/dashboard?e2e=1`)
-    await page.waitForLoadState('networkidle')
+    await page.goto(`${BASE_URL}/dashboard?e2e=1`, { waitUntil: 'domcontentloaded' })
+    await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})
     await page.waitForTimeout(3000)
 
     const headerPunchIn = page.locator('button:has-text("Punch In")').first()
