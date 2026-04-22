@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { buildModuleUrl } from '../lib/cross-module-navigation'
+import { getAccessToken } from '../lib/auth/tokenManager'
 
 const PASSKEY = 'kadarkhan@'
 const HOLD_DURATION = 5000 // 5 seconds in milliseconds
@@ -144,25 +145,35 @@ export function HiddenAdminAccess() {
     setError('')
 
     if (passkey === PASSKEY) {
-      // Correct passkey - redirect to admin MFE super-admin page
+      const token = typeof window !== 'undefined' ? getAccessToken() : null
+      if (!token || token.length < 20 || token.includes('mock')) {
+        setError('Shell par pehle login karein — Admin MFE ke liye access token chahiye.')
+        setPasskey('')
+        return
+      }
+
+      // Same-origin token shell → Admin MFE: cross-port needs _auth_code (see admin-mfe middleware).
+      const withAuth = (base: string) => {
+        const u = base.includes('?') ? `${base}&` : `${base}?`
+        return `${u}_auth_code=${encodeURIComponent(token)}`
+      }
+
       const adminUrl = buildModuleUrl('admin', '/super-admin')
-      
+
       if (adminUrl && adminUrl.trim() !== '') {
-        // Valid URL from buildModuleUrl
-        window.location.href = adminUrl
+        window.location.href = withAuth(adminUrl)
       } else {
-        // Check if we're in production
-        const isProduction = process.env.NODE_ENV === 'production' || 
-                           process.env.NEXT_PUBLIC_APP_ENV === 'production'
-        
+        const isProduction =
+          process.env.NODE_ENV === 'production' || process.env.NEXT_PUBLIC_APP_ENV === 'production'
+
         if (isProduction) {
-          // Production: Show error if admin MFE URL not configured
-          setError('Admin MFE URL is not configured. Please set NEXT_PUBLIC_ADMIN_MFE_URL environment variable.')
-          console.error('❌ NEXT_PUBLIC_ADMIN_MFE_URL is not set in production. Cannot redirect to admin dashboard.')
+          setError(
+            'Admin MFE URL is not configured. Set NEXT_PUBLIC_ADMIN_MFE_URL (or build fails to resolve admin module URL).'
+          )
+          console.error('❌ NEXT_PUBLIC_ADMIN_MFE_URL is not set in production.')
         } else {
-          // Development: Use localhost fallback
           const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL || 'http://localhost:3006'
-          window.location.href = `${adminMfeUrl}/super-admin`
+          window.location.href = withAuth(`${adminMfeUrl.replace(/\/+$/, '')}/super-admin`)
         }
       }
     } else {

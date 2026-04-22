@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { shouldPassthroughGatewayClientStatus } from '@/lib/gateway-passthrough-status'
 
 /** GET /api/payroll/validation?month=&year= → upstream payroll validation gate */
 export async function GET(request: NextRequest) {
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
             message: data.message ?? 'Validation gate retrieved',
           })
         }
-        if ([400, 401, 403, 404, 409, 422, 423].includes(response.status)) {
+        if (shouldPassthroughGatewayClientStatus(response.status)) {
           const text = await response.text()
           return new NextResponse(text, {
             status: response.status,

@@ -13,6 +13,13 @@ import { useWorkforceSocket } from '@/hooks/useWorkforceSocket'
 import { workforceApi } from '@/lib/api/workforceApi'
 import { toDisplayTime } from '@etelios/shared'
 import type { User } from '@/lib/rbac'
+import {
+  getGeoOptions,
+  geolocationErrorMessage,
+  getPunchVideoConstraints,
+  waitForVideoElement,
+  type GeoAccuracyMode,
+} from '@/lib/punch-media'
 
 interface CheckInWidgetProps {
   user: User
@@ -127,30 +134,33 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     ?? (user as { employee_id?: string })?.employee_id
     ?? user.id
 
-  // Get current location
-  const getLocation = async (): Promise<{ lat: number; lng: number } | null> => {
+  const getLocation = async (mode: GeoAccuracyMode = 'accurate'): Promise<{ lat: number; lng: number } | null> => {
     return new Promise((resolve) => {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            const loc = {
-              lat: position.coords.latitude,
-              lng: position.coords.longitude,
-              accuracy: position.coords.accuracy,
-            }
-            setCurrentLocation(loc)
-            resolve(loc)
-          },
-          (error) => {
-            setLocationError('Location access denied')
-            console.error('Location error:', error)
-            resolve(null)
-          }
-        )
-      } else {
+      if (!navigator.geolocation) {
         setLocationError('Geolocation not supported')
         resolve(null)
+        return
       }
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const loc = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+            accuracy: position.coords.accuracy,
+          }
+          setCurrentLocation(loc)
+          setLocationError(null)
+          resolve(loc)
+        },
+        (error: GeolocationPositionError) => {
+          setLocationError(geolocationErrorMessage(error.code))
+          if (process.env.NODE_ENV === 'development') {
+            console.warn('[geolocation]', error.code, error.message)
+          }
+          resolve(null)
+        },
+        getGeoOptions(mode)
+      )
     })
   }
 
@@ -291,75 +301,56 @@ export default function CheckInWidget({ user, onStateChange, widgetId = 'checkin
     }
   }, [socket, isConnected, employeeIdForApi, user.id])
 
-  // Start camera
+  // Start camera (GPS + preview in parallel; lighter video on mobile)
   const startCamera = async () => {
     try {
-      // Check if camera is supported
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Camera not supported in this browser')
       }
 
-      // Set showCamera first so the video element is rendered
       setShowCamera(true)
-      setPhoto(null) // Reset photo when opening camera
+      setPhoto(null)
 
-      // Notify parent to expand widget
       if (onStateChange) {
-        onStateChange(widgetId, { expanded: true, height: 12 }) // Expand to height 12 when camera opens
+        onStateChange(widgetId, { expanded: true, height: 12 })
       }
 
-      // Wait for video element to be rendered in DOM
-      await new Promise(resolve => setTimeout(resolve, 300))
-
-      // Check if video element exists
-      if (!videoRef.current) {
-        throw new Error('Video element not found')
-      }
-
-      // Get location first (non-blocking)
-      getLocation().catch(err => console.warn('Location error:', err))
-
-      // Request camera access
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'user',
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        }
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => resolve())
+        })
       })
 
-      streamRef.current = stream
-
-      // Set stream to video element
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-
-        // Wait for video metadata to load
-        await new Promise((resolve, reject) => {
-          if (!videoRef.current) {
-            reject(new Error('Video element not found'))
-            return
-          }
-
-          const video = videoRef.current
-
+      const attachStream = async () => {
+        const video = await waitForVideoElement(() => videoRef.current)
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((t) => t.stop())
+          streamRef.current = null
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: getPunchVideoConstraints(),
+          audio: false,
+        })
+        streamRef.current = stream
+        video.srcObject = stream
+        await new Promise<void>((resolve, reject) => {
           const onLoadedMetadata = () => {
             video.removeEventListener('loadedmetadata', onLoadedMetadata)
-            resolve(null)
+            video.removeEventListener('error', onError)
+            resolve()
           }
-
           const onError = (err: Event) => {
+            video.removeEventListener('loadedmetadata', onLoadedMetadata)
             video.removeEventListener('error', onError)
             reject(err)
           }
-
           video.addEventListener('loadedmetadata', onLoadedMetadata)
           video.addEventListener('error', onError)
-
-          // Start playing
           video.play().catch(reject)
         })
       }
+
+      await Promise.all([getLocation('accurate'), attachStream()])
     } catch (error: any) {
       console.error('Error accessing camera:', error)
       setShowCamera(false) // Hide camera on error

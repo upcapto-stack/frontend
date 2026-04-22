@@ -16,6 +16,24 @@ import { NextRequest, NextResponse } from 'next/server'
  * Safely get Shell login URL with absolute URL construction
  * NEVER throws - always returns valid URL
  */
+/** Role super-admin OR platform identity permissions from /auth/profile (not tenant-only route strings). */
+async function userMayAccessAdminMfe(user: Record<string, unknown> | null | undefined): Promise<boolean> {
+  if (!user) return false
+  const userRole = (user.role || user.userRole) as string | undefined
+  const normalizedRole = userRole?.toLowerCase().replace(/[_\s]/g, '-')
+  if (normalizedRole === 'super-admin' || normalizedRole === 'superadmin') return true
+  try {
+    const { hasAnyPermission, PLATFORM_SUPER_ADMIN_IDENTITY_CODES } = await import('@etelios/shared')
+    const perms = user.permissions
+    if (Array.isArray(perms) && perms.length > 0) {
+      return hasAnyPermission({ permissions: perms as string[] }, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
 function getShellLoginUrlSafe(request: NextRequest): string {
   try {
     const { getShellLoginUrl } = require('@etelios/shared/lib/auth-redirect')
@@ -60,17 +78,13 @@ async function validateTokenAndRedirect(request: NextRequest): Promise<NextRespo
       return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
     
-    // Check if user is super-admin (required for Admin MFE)
-    const userRole = user.role || user.userRole
-    const normalizedRole = userRole?.toLowerCase().replace(/[_\s]/g, '-')
-    
-    // Accept both 'super-admin' and 'superadmin' formats
-    if (normalizedRole !== 'super-admin' && normalizedRole !== 'superadmin' && userRole?.toLowerCase() !== 'superadmin') {
-      console.warn(`❌ [Admin MFE] Access denied for role: "${userRole}" (normalized: "${normalizedRole}")`)
+    const ok = await userMayAccessAdminMfe(user as Record<string, unknown>)
+    if (!ok) {
+      console.warn(`❌ [Admin MFE] Access denied (need super-admin role or platform identity permissions)`)
       return NextResponse.redirect(getShellLoginUrlSafe(request))
     }
-    
-    console.log(`✅ [Admin MFE] Super admin access granted for role: "${userRole}"`)
+
+    console.log(`✅ [Admin MFE] Platform admin access granted`)
     
     return null
   } catch (error) {
@@ -141,16 +155,13 @@ export async function middleware(request: NextRequest) {
           return NextResponse.redirect(getShellLoginUrlSafe(request))
         }
         
-        // Check if user is super-admin
-        const userRole = user.role || user.userRole
-        const normalizedRole = userRole?.toLowerCase().replace(/[_\s]/g, '-')
-        
-        if (normalizedRole !== 'super-admin' && normalizedRole !== 'superadmin' && userRole?.toLowerCase() !== 'superadmin') {
-          console.warn(`❌ [Admin MFE] Access denied for role: "${userRole}"`)
+        const ok = await userMayAccessAdminMfe(user as Record<string, unknown>)
+        if (!ok) {
+          console.warn(`❌ [Admin MFE] Access denied for Admin MFE (role or profile permissions)`)
           return NextResponse.redirect(getShellLoginUrlSafe(request))
         }
-        
-        console.log(`✅ [Admin MFE] Valid super-admin token, role: "${userRole}"`)
+
+        console.log(`✅ [Admin MFE] Valid token for platform admin`)
         
         // Create response with redirect to clean URL
         const cleanUrl = new URL(request.url)

@@ -76,10 +76,20 @@ export function pickAttendanceDepartmentLabel(data: unknown): string {
     d.deptName,
     d.department_name,
     d.dept_name,
+    d.divisionName,
+    d.division_name,
+    d.teamName,
+    d.team_name,
+    d.costCenterName,
+    d.cost_center_name,
     emp?.departmentName,
     emp?.deptName,
     emp?.department_name,
     emp?.dept_name,
+    emp?.divisionName,
+    emp?.teamName,
+    typeof emp?.division === 'string' ? emp.division : undefined,
+    typeof emp?.team === 'string' ? emp.team : undefined,
   ]
 
   for (const c of nameCandidates) {

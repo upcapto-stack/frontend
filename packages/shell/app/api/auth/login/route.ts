@@ -10,7 +10,10 @@ import {
   parseEffectiveCodesFromPermissionPayload,
   parsePermRevFromPermissionPayload,
 } from '@etelios/shared'
-import { getBackendApiBaseUrl, getBackendApiUrl } from '@/lib/backend-api-config'
+import {
+  BackendConfigError,
+  getBackendApiBaseForBffRequest,
+} from '@/lib/backend-api-config'
 import { getConfiguredAdminMfeBaseUrl, getMicroserviceUrlForServer } from '@/lib/microservice-urls'
 
 const MAX_SAFE_COOKIE_VALUE_BYTES = 3800
@@ -75,24 +78,41 @@ export async function POST(request: NextRequest) {
         ? { email: emailOrEmployeeId, password: password, tenantId: tenantId.trim() }
         : { emailOrEmployeeId: emailOrEmployeeId, password: password }
 
-    /** Read at request time so serverless/runtime env is correct (not frozen at module import). */
-    const backendBase = getBackendApiBaseUrl().trim()
-    if (!backendBase) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'MISSING_BACKEND_URL',
-          message:
-            'Authentication backend is not configured for this deployment. Set BACKEND_API_BASE_URL (recommended for server) or NEXT_PUBLIC_API_BASE_URL / NEXT_PUBLIC_DEFAULT_BACKEND_URL on the shell environment and redeploy.',
-        },
-        { status: 503 }
-      )
+    let apiBase: string
+    let resolvedBase: string
+    try {
+      const resolved = getBackendApiBaseForBffRequest(request)
+      resolvedBase = resolved.base
+      apiBase = resolved.api
+    } catch (e) {
+      if (e instanceof BackendConfigError) {
+        console.error('[BFF][auth/login] backend config error', {
+          code: e.code,
+          error: e.message,
+          requestHost: request.headers.get('host') ?? null,
+        })
+        return NextResponse.json(
+          {
+            success: false,
+            source: 'BFF',
+            upstream: '(not resolved)',
+            error: e.message,
+          },
+          { status: 500 }
+        )
+      }
+      throw e
     }
 
-    const BACKEND_API_URL = getBackendApiUrl()
-    const AUTH_API_URL = `${BACKEND_API_URL}/auth`
-    // Primary: .../api/auth/login. Some stacks expose .../auth/login under /api — try both shapes once each.
-    const possibleEndpoints = [...new Set([`${AUTH_API_URL}/login`, `${BACKEND_API_URL}/auth/login`])]
+    console.info('[BFF][auth/login] resolved upstream', {
+      base: resolvedBase,
+      api: apiBase,
+      requestHost: request.headers.get('host') ?? null,
+    })
+
+    const AUTH_API_URL = `${apiBase}/auth`
+    // Primary: .../api/auth/login. Some stacks expose the same under different path shapes — try once.
+    const possibleEndpoints = [...new Set([`${AUTH_API_URL}/login`, `${apiBase}/auth/login`])]
 
     let response: Response | null = null
     let lastError: Error | null = null
@@ -112,7 +132,7 @@ export async function POST(request: NextRequest) {
           env: {
             NODE_TLS_REJECT_UNAUTHORIZED: process.env.NODE_TLS_REJECT_UNAUTHORIZED || 'not set',
             NODE_ENV: process.env.NODE_ENV,
-            NEXT_PUBLIC_API_BASE_URL: backendBase || 'not set'
+            BFF_resolvedBase: resolvedBase,
           },
           timestamp: new Date().toISOString()
         })
@@ -520,34 +540,45 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // All backend endpoints failed - return error
-    console.error(`All backend endpoints failed for user login. Last error:`, lastError?.message)
-    
-    // Check if this is a network/connection error vs 404
-    const isNotFound = lastError?.message?.includes('404') || 
-                      lastError?.message?.includes('not found') ||
-                      lastError?.message?.includes('Failed to fetch')
-    
-    return NextResponse.json(
-      { 
-        success: false, 
-        error: isNotFound ? 'The requested resource was not found' : 'Backend API unavailable',
-        message: isNotFound 
-          ? 'Authentication service is not available. Please check your configuration.' 
-          : 'Backend API is unavailable. Please try again later.' 
-      },
-      { status: isNotFound ? 404 : 503 }
-    )
+    const upstreamError =
+      lastError?.message && lastError.message.length > 0
+        ? lastError.message
+        : 'All upstream auth endpoints failed'
 
-  } catch (error) {
-    console.error('Error in login API:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error('[BFF][auth/login] upstream failed', {
+      upstream: apiBase,
+      lastError: lastError ? lastError.message : null,
+    })
+
     return NextResponse.json(
-      { 
-        success: false, 
-        error: errorMessage.includes('not found') ? 'The requested resource was not found' : 'Login failed',
-        message: 'Internal server error' 
+      {
+        success: false,
+        source: 'BFF',
+        upstream: apiBase,
+        error: upstreamError,
       },
+      { status: 502 }
+    )
+  } catch (error) {
+    if (error instanceof BackendConfigError) {
+      console.error('[BFF][auth/login] config', {
+        code: error.code,
+        error: error.message,
+        requestHost: request.headers.get('host') ?? null,
+      })
+      return NextResponse.json(
+        {
+          success: false,
+          source: 'BFF',
+          upstream: '(not resolved)',
+          error: error.message,
+        },
+        { status: 500 }
+      )
+    }
+    console.error('[BFF][auth/login] unexpected', error)
+    return NextResponse.json(
+      { success: false, source: 'BFF', upstream: '(not resolved)', error: 'Internal server error' },
       { status: 500 }
     )
   }

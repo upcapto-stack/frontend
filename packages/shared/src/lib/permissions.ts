@@ -307,6 +307,73 @@ export const PLATFORM_SUPER_ADMIN_PERMISSION_CODES = [
   'route:/super-admin',
 ] as const
 
+/**
+ * Etelios **platform operator** identity only — not `route:*` strings.
+ * Tenants often receive `route:/admin/super-admin` for shell navigation; that must NOT
+ * trigger Admin MFE redirect, “all tenants” navbar, or platform-only shell routes.
+ */
+export const PLATFORM_SUPER_ADMIN_IDENTITY_CODES = [
+  'platform:super_admin',
+  'admin:platform',
+] as const
+
+/**
+ * Normalized role for shell landing (lowercase, underscores → hyphens).
+ */
+function normalizeRoleForShellPath(role: unknown): string {
+  return String(role ?? '')
+    .toLowerCase()
+    .replace(/_/g, '-')
+    .trim()
+}
+
+/**
+ * Validates auth-service `defaultLandingPath`: path only, app-root-relative.
+ */
+export function parseDefaultLandingPath(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const s = raw.trim()
+  if (!s.startsWith('/') || s.startsWith('//')) return null
+  if (s.length > 512) return null
+  return s
+}
+
+/**
+ * Canonical first path from backend `user.role` when it matches a known product role.
+ * Aligns with HR `getRedirectUrlForRole` intent — **before** wildcard / permission fallbacks.
+ * Returns `null` to continue with {@link resolvePostLoginShellPath} permission logic.
+ */
+export function explicitShellPathFromRole(role: unknown): string | null {
+  const r = normalizeRoleForShellPath(role)
+  if (!r) return null
+
+  if (r === 'super-admin' || r === 'superadmin') {
+    return '/admin/super-admin'
+  }
+  if (r === 'admin' || r === 'administrator') {
+    return '/tenant-admin'
+  }
+  if (r === 'tenant-admin' || r === 'tenantadmin') {
+    return '/tenant-admin'
+  }
+  if (r === 'hr' || r === 'hr-head') {
+    return '/dashboard/hr-head'
+  }
+  if (r === 'manager') {
+    return '/dashboard'
+  }
+  if (r === 'employee') {
+    return '/employee-dashboard'
+  }
+  if (r === 'accountant' || r === 'accounts') {
+    return '/dashboard'
+  }
+  if (r === 'finance' || r === 'store-manager' || r === 'sales' || r === 'optometrist') {
+    return '/dashboard'
+  }
+  return null
+}
+
 /** Tenant-company admin role strings → /tenant-admin when capability codes omit route:* (see resolvePostLoginShellPath). */
 function roleSuggestsTenantAdminDashboard(role: unknown): boolean {
   const r = String(role ?? '')
@@ -331,19 +398,28 @@ export function canAccessTenantAdminArea(
 ): boolean {
   if (!user) return false
   if (hasWildcard(effectivePermissionSet(user))) return true
-  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) return true
+  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) return true
   if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) return true
   if (roleSuggestsTenantAdminDashboard(user.role)) return true
   return false
 }
 
-/** Default shell path after login. Super-admin full MFE URL is chosen in LoginForm when needed. */
+/**
+ * Default shell path after login. Auth-service often omits `redirectUrl` — this is the FE contract.
+ * Order: **explicit role map** (superadmin → `/admin/super-admin`, admin → `/tenant-admin`, …) →
+ * wildcard / platform identity / tenant-area permissions → role heuristics → `/dashboard`.
+ * External Admin MFE URL for platform identity is applied in shell `LoginForm` / `/api/auth/login`, not always here.
+ */
 export function resolvePostLoginShellPath(
   user: { role?: string | null; permissions?: string[] | null } | null | undefined
 ): string {
   if (!user) return '/dashboard'
+
+  const fromRole = explicitShellPathFromRole(user.role)
+  if (fromRole) return fromRole
+
   if (hasWildcard(effectivePermissionSet(user))) return '/tenant-admin'
-  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) return '/tenant-admin'
+  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) return '/tenant-admin'
   if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) return '/tenant-admin'
   // JWT often lists capability codes but not route:/tenant-admin — company admin role still lands here.
   if (roleSuggestsTenantAdminDashboard(user.role)) {
@@ -369,7 +445,7 @@ export function canAccessStoreDashboard(
 ): boolean {
   if (!user) return false
   if (hasWildcard(effectivePermissionSet(user))) return true
-  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) return true
+  if (hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) return true
   if (hasAnyPermission(user, [...TENANT_ADMIN_AREA_PERMISSION_CODES])) return true
   return hasAnyPermission(user, [...STORE_DASHBOARD_ROUTE_PERMISSION_CODES])
 }

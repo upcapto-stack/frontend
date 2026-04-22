@@ -12,8 +12,10 @@ import {
   useAuthStore,
   toDisplayTime,
   hasAnyPermission,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
+  resolvePostLoginShellPath,
 } from '@etelios/shared'
+import { getConfiguredAdminMfeBaseUrl } from '@/lib/microservice-urls'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 import { Card, CardContent, CardHeader, CardTitle } from '@etelios/shared/components/ui'
 import { Button } from '@etelios/shared/components/ui'
@@ -62,7 +64,7 @@ import {
 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getHRMSUrl, buildMicroserviceUrl } from '@/lib/microservice-urls'
-import { toDeptValue } from '@/lib/dept-utils'
+import { displayDepartmentForUser, pickDepartmentFromProfile, toDeptValue } from '@/lib/dept-utils'
 import { buildMicroserviceUrlWithToken } from '@/lib/microservice-urls-with-token'
 import { workforceApi } from '@/lib/api/workforceApi'
 import { useGeofenceTracking } from '@/hooks/useGeofenceTracking'
@@ -71,6 +73,13 @@ import { SessionsTimeline, SessionsSummary } from '@/components/SessionsTimeline
 import { SalesEntryForm } from '@/components/dashboard/SalesEntryForm'
 import type { AttendanceSession } from '@/types/attendance'
 import type { SalesEntryData } from '@/types/daily-sales'
+import {
+  getGeoOptions,
+  geolocationErrorMessage,
+  getPunchVideoConstraints,
+  waitForVideoElement,
+  type GeoAccuracyMode,
+} from '@/lib/punch-media'
 
 // Dynamic imports for widgets
 const CheckInWidget = dynamic(() => import('@/widgets/CheckInWidget'), { ssr: false })
@@ -409,8 +418,13 @@ export default function DashboardPage() {
     }
 
     if (isAuthenticated && user) {
-      if (hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
-        router.push('/super-admin')
+      if (hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
+        const adminMfe = getConfiguredAdminMfeBaseUrl()
+        if (adminMfe) {
+          window.location.href = `${adminMfe.replace(/\/+$/, '')}/super-admin`
+        } else {
+          router.push(resolvePostLoginShellPath(user as { permissions?: string[] }))
+        }
         return
       }
       // NOTE: Admin and tenant-admin can stay on /dashboard
@@ -447,7 +461,7 @@ export default function DashboardPage() {
         if (cancelled || !res) return
         const profile = res?.data ?? res
         const empId = profile?.employeeId ?? profile?.employee_id
-        const profileDept = profile?.department ?? profile?.departmentName ?? profile?.dept ?? profile?.departmentRef
+        const profileDept = pickDepartmentFromProfile(profile)
         const storeRaw = profile?.store
         const storeId =
           typeof storeRaw === 'string'
@@ -787,104 +801,102 @@ export default function DashboardPage() {
   }, [roster, dueTasks, attendanceStats])
 
   // Helper functions - defined before conditional returns
-  const getLocation = async (): Promise<{ lat: number; lng: number } | null> => {
+  const getLocation = async (mode: GeoAccuracyMode = 'accurate'): Promise<{ lat: number; lng: number } | null> => {
     return new Promise((resolve) => {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            const loc = {
-              lat: position.coords.latitude,
-              lng: position.coords.longitude
-            }
-            setCurrentLocation(loc)
-            setLocationError(null)
-            resolve(loc)
-          },
-          (error) => {
-            setLocationError('Location access denied. Please enable location permissions.')
-            console.error('Location error:', error)
-            resolve(null)
-          }
-        )
-      } else {
+      if (!navigator.geolocation) {
         setLocationError('Geolocation not supported')
         resolve(null)
+        return
       }
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const loc = {
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          }
+          setCurrentLocation(loc)
+          setLocationError(null)
+          resolve(loc)
+        },
+        (error: GeolocationPositionError) => {
+          setLocationError(geolocationErrorMessage(error.code))
+          if (process.env.NODE_ENV === 'development') {
+            console.warn('[geolocation]', error.code, error.message)
+          }
+          resolve(null)
+        },
+        getGeoOptions(mode)
+      )
     })
   }
 
-  // Start camera
+  /** Stop camera tracks only (keep modal open if needed). */
+  const stopCameraTracksOnly = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop())
+      streamRef.current = null
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+  }
+
+  /** Attach live preview — no duplicate GPS (call getLocation in parallel from open modal). */
+  const attachLiveCameraStream = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Camera not supported in this browser')
+    }
+
+    setShowCamera(true)
+    setPhoto(null)
+    stopCameraTracksOnly()
+
+    const video = await waitForVideoElement(() => videoRef.current)
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: getPunchVideoConstraints(),
+      audio: false,
+    })
+
+    streamRef.current = stream
+    video.srcObject = stream
+
+    await new Promise<void>((resolve, reject) => {
+      const onLoadedMetadata = () => {
+        video.removeEventListener('loadedmetadata', onLoadedMetadata)
+        video.removeEventListener('error', onError)
+        resolve()
+      }
+      const onError = (err: Event) => {
+        video.removeEventListener('loadedmetadata', onLoadedMetadata)
+        video.removeEventListener('error', onError)
+        reject(err)
+      }
+      video.addEventListener('loadedmetadata', onLoadedMetadata)
+      video.addEventListener('error', onError)
+      video.play().catch(reject)
+    })
+  }
+
+  const showCameraErrorAlert = (error: unknown) => {
+    setShowCamera(false)
+    stopCameraTracksOnly()
+    const err = error as { name?: string; message?: string }
+    const errorMessage =
+      err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError'
+        ? 'Camera access denied. Allow camera for this site in browser settings.'
+        : err?.name === 'NotFoundError' || err?.name === 'DevicesNotFoundError'
+          ? 'No camera found. Connect a camera or try another browser.'
+          : err?.message || 'Failed to access camera. Please try again.'
+    alert(errorMessage)
+  }
+
+  // Retake / reopen camera (no second GPS fetch)
   const startCamera = async () => {
     try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera not supported in this browser')
-      }
-
-      setShowCamera(true)
-      setPhoto(null)
-
-      // Get location automatically
-      await getLocation()
-
-      await new Promise(resolve => setTimeout(resolve, 300))
-
-      if (!videoRef.current) {
-        throw new Error('Video element not found')
-      }
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'user',
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        }
-      })
-
-      streamRef.current = stream
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-
-        await new Promise((resolve, reject) => {
-          if (!videoRef.current) {
-            reject(new Error('Video element not found'))
-            return
-          }
-
-          const video = videoRef.current
-
-          const onLoadedMetadata = () => {
-            video.removeEventListener('loadedmetadata', onLoadedMetadata)
-            resolve(null)
-          }
-
-          const onError = (err: Event) => {
-            video.removeEventListener('error', onError)
-            reject(err)
-          }
-
-          video.addEventListener('loadedmetadata', onLoadedMetadata)
-          video.addEventListener('error', onError)
-
-          video.play().catch(reject)
-        })
-      }
-    } catch (error: any) {
+      await attachLiveCameraStream()
+    } catch (error: unknown) {
       console.error('Error accessing camera:', error)
-      setShowCamera(false)
-
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop())
-        streamRef.current = null
-      }
-
-      const errorMessage = error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError'
-        ? 'Camera access denied. Please enable camera permissions in your browser settings.'
-        : error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError'
-          ? 'No camera found. Please connect a camera and try again.'
-          : error.message || 'Failed to access camera. Please try again.'
-
-      alert(errorMessage)
+      showCameraErrorAlert(error)
     }
   }
 
@@ -924,15 +936,8 @@ export default function DashboardPage() {
     startCamera()
   }
 
-  // Stop camera
   const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop())
-      streamRef.current = null
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null
-    }
+    stopCameraTracksOnly()
     setShowCamera(false)
   }
 
@@ -945,7 +950,7 @@ export default function DashboardPage() {
         const eid = user?.employeeId ?? user?.employee_id ?? user?.id
         let loc = currentLocation ? { lat: currentLocation.lat, lng: currentLocation.lng } : undefined
         if (!loc) {
-          const fetched = await getLocation()
+          const fetched = await getLocation('accurate')
           loc = fetched ? { lat: fetched.lat, lng: fetched.lng } : undefined
         }
         let result: { success: boolean; error?: string; message?: string; data?: any }
@@ -1028,23 +1033,27 @@ export default function DashboardPage() {
     setLocationError(null)
     if (todayAttendance?.checkIn && !todayAttendance?.checkOut) {
       setAttendanceRecordId(todayAttendance.id || null)
-      await getLocation()
-    } else {
-      setAttendanceRecordId(null)
-      await getLocation()
-      await startCamera()
+      await getLocation('accurate')
+      return
+    }
+    setAttendanceRecordId(null)
+    // Let modal paint before attaching stream (fixes missing <video> on slow phones)
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve())
+      })
+    })
+    try {
+      await Promise.all([getLocation('accurate'), attachLiveCameraStream()])
+    } catch (e) {
+      console.error('[openPunchModal] camera/location', e)
+      showCameraErrorAlert(e)
     }
   }
 
   // Close modal and cleanup
   const closePunchModal = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop())
-      streamRef.current = null
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null
-    }
+    stopCameraTracksOnly()
     setShowCamera(false)
     setShowPunchModal(false)
     setPhoto(null)
@@ -1215,13 +1224,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="text-sm text-gray-600 dark:text-slate-400 capitalize flex items-center gap-2 mt-0.5">
                   <span>
-                    {user.role || 'Employee'} • {
-                      toDeptValue((user as { department?: unknown }).department) ||
-                      toDeptValue((user as { departmentName?: unknown }).departmentName) ||
-                      toDeptValue((user as { dept?: unknown }).dept) ||
-                      toDeptValue((user as { departmentRef?: unknown }).departmentRef) ||
-                      'No Department'
-                    }
+                    {user.role || 'Employee'} • {displayDepartmentForUser(user)}
                   </span>
                   {/* Geofence Status Badge - only show when clocked in */}
                   {isClockedIn && (
@@ -1812,9 +1815,16 @@ export default function DashboardPage() {
                 </div>
               </div>
             ) : locationError ? (
-              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                <AlertCircleIcon className="h-4 w-4" />
-                <span className="text-sm">{isClockedIn ? 'Location not available (optional for punch out)' : locationError}</span>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-amber-600 dark:text-amber-400">
+                  <AlertCircleIcon className="h-4 w-4 shrink-0" />
+                  <span className="text-sm">{isClockedIn ? 'Location not available (optional for punch out)' : locationError}</span>
+                </div>
+                {!isClockedIn && (
+                  <p className="text-xs text-gray-600 dark:text-gray-400">
+                    Geofencing uses high-accuracy GPS. Enable device location, then close and open Punch In again, or move to a spot with a clear sky / window.
+                  </p>
+                )}
               </div>
             ) : (
               <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
@@ -1837,8 +1847,9 @@ export default function DashboardPage() {
                   <video
                     ref={videoRef}
                     autoPlay
+                    muted
                     playsInline
-                    className="w-full h-64 object-cover"
+                    className="w-full max-h-[50vh] min-h-[200px] object-cover sm:h-64"
                   />
                   <canvas ref={canvasRef} className="hidden" />
                   <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">

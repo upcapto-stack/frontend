@@ -65,7 +65,7 @@ import {
   effectivePermissionSet,
   hasAnyPermission,
   hasWildcard,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared';
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access';
@@ -160,7 +160,7 @@ export default function DynamicDashboard({ user, widgets: propsWidgets }: Dashbo
   const permSynth = { permissions: permStrings }
   const isPlatformOrTenantAdminArea =
     hasWildcard(effectivePermissionSet(permSynth)) ||
-    hasAnyPermission(permSynth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]) ||
+    hasAnyPermission(permSynth, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES]) ||
     hasAnyPermission(permSynth, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
   const navTier = getNavTierForUser(user)
   const isEmployeeRole = !isPlatformOrTenantAdminArea && navTier === 'employee'

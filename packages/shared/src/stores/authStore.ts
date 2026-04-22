@@ -29,7 +29,7 @@ import {
   effectivePermissionSet,
   hasAnyPermission,
   hasWildcard,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
 } from '../lib/permissions'
 
 /** Compare tenant ids case-insensitively (backend / JWT casing may differ). */
@@ -333,7 +333,7 @@ export const useAuthStore = create<AuthState>()(
                   if (
                     codes.length > 0 &&
                     (hasWildcard(effectivePermissionSet(synth)) ||
-                      hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES]))
+                      hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES]))
                   ) {
                     platformSuperWithoutTenant = true
                   }

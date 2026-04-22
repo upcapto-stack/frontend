@@ -12,13 +12,38 @@ import {
 import { useAuthStore } from '../stores/authStore'
 import type { User } from '../stores/authStore'
 
+function collectDenialCodesFromState(root: Record<string, unknown>): Set<string> {
+  const out = new Set<string>()
+  const add = (arr: unknown) => {
+    if (!Array.isArray(arr)) return
+    for (const x of arr) {
+      if (typeof x === 'string' && x.trim()) out.add(x.trim())
+    }
+  }
+  add(root.permission_denials)
+  add(root.permissionDenials)
+  return out
+}
+
+function stripDeniedPermissions(codes: string[], deny: Set<string>): string[] {
+  if (deny.size === 0) return codes
+  return codes.filter((c) => typeof c === 'string' && c.trim() && !deny.has(c.trim()))
+}
+
 export async function refreshEffectivePermissionsFromBackend(): Promise<boolean> {
   const { user, token } = useAuthStore.getState()
   if (!user?.id || !token) return false
   try {
     const id = encodeURIComponent(user.id.trim())
     const res = await apiClient.get(`/api/permission/user/${id}`)
-    const codes = parseEffectiveCodesFromPermissionPayload(res.data)
+    const pack = res.data as Record<string, unknown> | undefined
+    const inner = (pack?.data as Record<string, unknown> | undefined) ?? pack ?? {}
+    const st = (inner.state as Record<string, unknown> | undefined) ?? inner
+    const deny = collectDenialCodesFromState(st && typeof st === 'object' ? st : {})
+    let codes = parseEffectiveCodesFromPermissionPayload(res.data)
+    if (codes !== null) {
+      codes = stripDeniedPermissions(codes, deny)
+    }
     const permRev = parsePermRevFromPermissionPayload(res.data)
     if (codes === null) {
       const nextPartial: User = {
@@ -74,8 +99,25 @@ export async function ensureEffectivePermissionsLoaded(): Promise<boolean> {
     }
   }
 
-  const u = useAuthStore.getState().user
+  let u = useAuthStore.getState().user
   if (!u) return false
+
+  const denyOnUser = collectDenialCodesFromState(u as unknown as Record<string, unknown>)
+  if (denyOnUser.size > 0 && Array.isArray(u.permissions) && u.permissions.length > 0) {
+    const filtered = stripDeniedPermissions(u.permissions, denyOnUser)
+    if (filtered.length !== u.permissions.length) {
+      const next: User = { ...u, permissions: filtered }
+      useAuthStore.setState({ user: next })
+      if (typeof window !== 'undefined') {
+        try {
+          setUserDataJson(JSON.stringify(next))
+        } catch {
+          /* ignore */
+        }
+      }
+      u = next
+    }
+  }
 
   const jwtExplicitList = parseEffectiveCodesFromJwtToken(token)
   // Only skip GET /api/permission/user when JWT already has a non-empty effective list.

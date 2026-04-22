@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation'
 import {
   useAuthClient as useAuth,
   hasAnyPermission,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   resolvePostLoginShellPath,
 } from '@etelios/shared'
+import { getConfiguredAdminMfeBaseUrl } from '@/lib/microservice-urls'
 
 export default function SuperAdminDashboard() {
   const router = useRouter()
@@ -19,11 +20,11 @@ export default function SuperAdminDashboard() {
       router.replace('/auth/login')
       return
     }
-    if (!hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+    if (!hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
       router.replace(resolvePostLoginShellPath(user as { permissions?: string[] }))
       return
     }
-    const adminMfeUrl = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
+    const adminMfeUrl = getConfiguredAdminMfeBaseUrl()
     if (adminMfeUrl) {
       window.location.href = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
     } else {

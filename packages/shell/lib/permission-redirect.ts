@@ -2,8 +2,7 @@
 
 /**
  * Shell “home” URL for MFE iframe referrers from effective permissions (+ JWT merge).
- * Platform super → Admin MFE `/super-admin` when `NEXT_PUBLIC_ADMIN_MFE_URL` / `NEXT_PUBLIC_ADMIN_URL`
- * or {@link getAdminUrl} resolves; otherwise same origin + `/tenant-admin` (matches shared referrer behavior).
+ * Platform super → Admin MFE `/super-admin` only when that URL is explicitly configured; otherwise `/tenant-admin`.
  */
 
 import {
@@ -29,18 +28,13 @@ import {
   effectivePermissionSet,
   hasAnyPermission,
   hasWildcard,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared'
-import { getShellUrl, getAdminUrl } from './microservice-urls'
+import { getShellUrl, getConfiguredAdminMfeBaseUrl } from './microservice-urls'
 
 function pickAdminMfeBase(override?: string): string | null {
-  const candidates = [
-    override,
-    typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_ADMIN_MFE_URL : undefined,
-    typeof process !== 'undefined' ? process.env.NEXT_PUBLIC_ADMIN_URL : undefined,
-    getAdminUrl(),
-  ]
+  const candidates = [override, getConfiguredAdminMfeBaseUrl()]
   for (const c of candidates) {
     const x = c?.replace(/\/+$/, '').trim()
     if (x && !x.includes('$(') && !x.includes('${')) {
@@ -61,7 +55,7 @@ export function resolveShellReferrerForUser(
   }
   const synth = u as { permissions?: string[] }
 
-  if (hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
+  if (hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
     let clean = pickAdminMfeBase(options?.adminMfeBase)
     if (clean?.startsWith('/')) {
       let origin = ''
@@ -79,7 +73,7 @@ export function resolveShellReferrerForUser(
     if (clean) {
       return { shellDashboardUrl: `${clean}/super-admin` }
     }
-    return { shellDashboardUrl: `${shellBase}/super-admin` }
+    return { shellDashboardUrl: `${shellBase}/tenant-admin` }
   }
 
   if (
@@ -91,7 +85,7 @@ export function resolveShellReferrerForUser(
   return { shellDashboardUrl: `${shellBase}/dashboard` }
 }
 
-/** Same as reading `user` from local/session storage then {@link resolveShellReferrerForUser} (Admin MFE via getAdminUrl when env unset). */
+/** Same as reading `user` from local/session storage then {@link resolveShellReferrerForUser}. */
 export function resolveShellReferrerForBrowserStorage(
   shellBase: string,
   options?: { adminMfeBase?: string }

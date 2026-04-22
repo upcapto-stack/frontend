@@ -12,7 +12,7 @@ import {
   hasAnyPermission,
   hasWildcard,
   effectivePermissionSet,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -134,7 +134,7 @@ export default function StoreDashboardPage() {
       hasAnyPermission(u, [
         ...codes,
         ...TENANT_ADMIN_AREA_PERMISSION_CODES,
-        ...PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+        ...PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
       ])
     if (!hasStoreAccess) {
       router.push('/dashboard')

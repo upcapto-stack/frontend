@@ -3,9 +3,10 @@
 import {
   hasAnyPermission,
   mergePermissionsFromJwtPayload,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   resolvePostLoginShellPath,
 } from '@etelios/shared'
+import { getConfiguredAdminMfeBaseUrl } from '@/lib/microservice-urls'
 
 function readTokenFromBrowser(): string | null {
   if (typeof window === 'undefined') return null
@@ -41,8 +42,8 @@ export function getShellReferrerForStoredSession(shellBaseUrl: string): string {
     { ...raw, permissions: raw.permissions ?? [] },
     token
   ) as { permissions?: string[] }
-  if (hasAnyPermission(merged, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
-    const adminMfe = process.env.NEXT_PUBLIC_ADMIN_MFE_URL?.replace(/\/+$/, '')
+  if (hasAnyPermission(merged, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
+    const adminMfe = getConfiguredAdminMfeBaseUrl()
     if (adminMfe) return `${adminMfe}/super-admin`
   }
   const path = resolvePostLoginShellPath(merged)

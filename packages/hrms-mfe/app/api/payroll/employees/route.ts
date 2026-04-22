@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { shouldPassthroughGatewayClientStatus } from '@/lib/gateway-passthrough-status'
 
 /**
  * GET/POST/PUT/DELETE /api/payroll/employees — proxy to payroll service (no mock rows).
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
             message: data.message ?? 'Employees retrieved',
           })
         }
-        if ([400, 401, 403, 404, 409, 422].includes(response.status)) {
+        if (shouldPassthroughGatewayClientStatus(response.status)) {
           const text = await response.text()
           return new NextResponse(text, {
             status: response.status,
@@ -63,7 +64,8 @@ export async function GET(request: NextRequest) {
         success: false,
         error: 'PAYROLL_EMPLOYEES_UNAVAILABLE',
         message: 'Payroll employees API is unavailable.',
-        data: [],
+        data: null,
+        unavailable: true,
       },
       { status: 503 }
     )
@@ -117,7 +119,7 @@ async function forwardMutation(request: NextRequest, method: string) {
           signal: AbortSignal.timeout(30_000),
         })
 
-        if (response.ok || [400, 401, 403, 404, 409, 422].includes(response.status)) {
+        if (response.ok || shouldPassthroughGatewayClientStatus(response.status)) {
           const text = await response.text()
           return new NextResponse(text, {
             status: response.status,

@@ -5,19 +5,16 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 const BACKEND_API_URL = API_BASE_URL.endsWith('/api') ? API_BASE_URL : `${API_BASE_URL}/api`
 const AUTH_API_URL = `${BACKEND_API_URL}/auth`
 
-// GET /api/auth/me - Get current user from HttpOnly cookie
-// Server-side only - reads cookie and fetches user from backend
+// GET /api/auth/me — token: prefer Authorization Bearer (Zustand / in-memory), then access_token cookie.
 export async function GET(request: NextRequest) {
   try {
-    // Get access token from HttpOnly cookie (source of truth)
-    const accessToken = request.cookies.get('access_token')?.value
-    
+    const authHeader = request.headers.get('authorization') || request.headers.get('Authorization')
+    const bearerFromHeader = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? null
+    const cookieToken = request.cookies.get('access_token')?.value
+    const accessToken = bearerFromHeader || cookieToken
+
     if (!accessToken) {
-      // No token - return 401 (not authenticated)
-      return NextResponse.json(
-        { error: 'Not authenticated' },
-        { status: 401 }
-      )
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
     }
     
     // Reject mock tokens
@@ -57,6 +54,21 @@ export async function GET(request: NextRequest) {
     let response: Response | null = null
     let lastError: Error | null = null
 
+    let tenantId = request.headers.get('x-tenant-id') || request.headers.get('X-Tenant-Id') || ''
+    if (!tenantId) {
+      try {
+        const parts = accessToken.split('.')
+        if (parts.length === 3) {
+          const raw = Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8')
+          const p = JSON.parse(raw) as Record<string, unknown>
+          const t = p.tenantId ?? p.tenant_id ?? p.organizationId ?? p.organization_id
+          if (typeof t === 'string' && t.trim()) tenantId = t.trim()
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
     for (const backendUrl of possibleEndpoints) {
       try {
         response = await fetch(backendUrl, {
@@ -65,9 +77,7 @@ export async function GET(request: NextRequest) {
             'Authorization': `Bearer ${accessToken}`,
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            ...(request.headers.get('x-tenant-id') && {
-              'X-Tenant-Id': request.headers.get('x-tenant-id') || ''
-            }),
+            ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
           },
           credentials: 'include',
           signal: AbortSignal.timeout(10000), // 10 second timeout

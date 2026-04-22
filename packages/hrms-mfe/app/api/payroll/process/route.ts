@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
 import { buildPayrollCycleRef } from '@/lib/payroll-cycle-ref'
 import { getAuthHeader } from '@/lib/api-route-helpers'
+import { shouldPassthroughGatewayClientStatus } from '@/lib/gateway-passthrough-status'
 
 function buildWorkflowCycleUrl(base: string, cycleRef: string): string {
   const normalizedBase = base.replace(/\/+$/, '')
@@ -15,7 +16,8 @@ function buildWorkflowCycleUrl(base: string, cycleRef: string): string {
 
 /**
  * GET /api/payroll/process?month=&year=
- * Authoritative payroll **cycle** state from gateway (not mock processing steps).
+ * Authoritative payroll **cycle** from gateway (`/payroll-workflow/cycle/{cycleRef}`).
+ * In-app pages should prefer {@link getPayrollCycle} in `lib/services/payroll-workflow-api.ts` (same upstream).
  */
 export async function GET(request: NextRequest) {
   try {
@@ -72,7 +74,7 @@ export async function GET(request: NextRequest) {
             message: data.message ?? 'Payroll cycle retrieved',
           })
         }
-        if ([400, 401, 403, 404, 409, 412, 422, 423, 429].includes(res.status)) {
+        if (shouldPassthroughGatewayClientStatus(res.status)) {
           const buf = await res.arrayBuffer()
           const ct = res.headers.get('content-type') || 'application/json'
           return new NextResponse(buf, {

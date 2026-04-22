@@ -27,7 +27,6 @@ import {
   useRecentActivities,
   useSystemHealth
 } from '@/hooks/useApi'
-import { tokenAllowsSuperAdminAccess } from '@/lib/platform-super-admin-token'
 
 // Import tab components
 import OverviewTab from './overview-tab'
@@ -135,24 +134,46 @@ export default function SuperAdminDashboard() {
     return null
   }
 
-  // Authentication check
+  // Auth: JWT often has no permission[] — use /auth/profile like middleware (identity codes or super-admin role).
   useEffect(() => {
-    const checkAuth = () => {
+    void (async () => {
       const token = syncTokenFromCookie()
-      // Normalize role naming: use 'super-admin' (with hyphen) consistently
-      const isSuperAdmin = tokenAllowsSuperAdminAccess(token)
-      if (!token || !isSuperAdmin) {
-        console.error('⚠️ Admin MFE: Authentication required')
+      if (!token || token.length < 20) {
+        const shell = (process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000').replace(/\/+$/, '')
+        window.location.href = `${shell}/auth/login?returnUrl=${encodeURIComponent(typeof window !== 'undefined' ? window.location.href : '')}`
         setAuthChecked(true)
-        // Redirect to login or show error
         return
       }
-
-      console.log('✅ Admin MFE: Authentication verified (platform permissions in JWT)')
+      try {
+        const base = (process.env.NEXT_PUBLIC_API_BASE_URL || '').replace(/\/+$/, '')
+        const prefix = base.endsWith('/api') ? base : `${base}/api`
+        const r = await fetch(`${prefix}/auth/profile`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        })
+        const payload = r.ok ? await r.json() : null
+        const user = payload?.data ?? payload?.user ?? payload
+        const { hasAnyPermission, PLATFORM_SUPER_ADMIN_IDENTITY_CODES } = await import('@etelios/shared')
+        const role = String(user?.role ?? '').toLowerCase().replace(/[_\s]/g, '-')
+        const allowed =
+          r.ok &&
+          (role === 'super-admin' ||
+            role === 'superadmin' ||
+            (Array.isArray(user?.permissions) &&
+              hasAnyPermission(
+                { permissions: user.permissions as string[] },
+                [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES]
+              )))
+        if (!allowed) {
+          const shell = (process.env.NEXT_PUBLIC_SHELL_URL || 'http://localhost:3000').replace(/\/+$/, '')
+          window.location.href = `${shell}/auth/login`
+          setAuthChecked(true)
+          return
+        }
+      } catch (e) {
+        console.error('Admin MFE super-admin profile check:', e)
+      }
       setAuthChecked(true)
-    }
-    
-    checkAuth()
+    })()
   }, [])
 
   // Refresh all data

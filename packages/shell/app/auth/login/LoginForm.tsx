@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { getHRMSUrl, getAdminUrl } from '@/lib/microservice-urls'
+import { getConfiguredAdminMfeBaseUrl, getHRMSUrl } from '@/lib/microservice-urls'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -20,11 +20,12 @@ import {
   ensureEffectivePermissionsLoaded,
   normalizeTenantIdForUpstream,
   resolvePostLoginShellPath,
+  parseDefaultLandingPath,
   transferTokenToMFE,
   useAuthStore,
   parseEffectiveCodesFromJwtToken,
   hasAnyPermission,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
 } from '@etelios/shared'
 import { setAccessToken, setRefreshToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
 
@@ -65,6 +66,11 @@ export function LoginForm() {
     }
     return ''
   }, [searchParams])
+
+  const returnFromQuery = useMemo(
+    () => parseDefaultLandingPath(searchParams?.get('returnTo') || searchParams?.get('returnUrl')),
+    [searchParams]
+  )
   
   useEffect(() => {
     const message = searchParams?.get('message')
@@ -183,20 +189,40 @@ export function LoginForm() {
         )
         if (mustChangePassword) {
           if (accessToken) sessionStorage.setItem('temp_auth_token', accessToken)
-          router.push('/auth/change-password?reason=first_login')
+          const u = user as Record<string, unknown>
+          const serverRedirectEarly = (data.redirectPath || data.data?.redirectPath || '').trim()
+          const apiLandingEarly =
+            parseDefaultLandingPath(data.defaultLandingPath ?? data.data?.defaultLandingPath) ?? ''
+          const landing =
+            serverRedirectEarly ||
+            apiLandingEarly ||
+            resolvePostLoginShellPath(u as { role?: string | null; permissions?: string[] | null }) ||
+            '/dashboard'
+          try {
+            sessionStorage.setItem('post_login_landing', landing)
+          } catch {
+            /* ignore */
+          }
+          const qs = new URLSearchParams({ reason: 'first_login' })
+          if (!/^https?:\/\//i.test(landing)) {
+            const pathOnly = parseDefaultLandingPath(landing) || landing
+            qs.set('returnTo', pathOnly)
+          }
+          router.push(`/auth/change-password?${qs.toString()}`)
           return
         }
 
         if (accessToken) {
           const codes = parseEffectiveCodesFromJwtToken(accessToken)
           const synth = { permissions: codes ?? [] }
+          const adminMfeBase = getConfiguredAdminMfeBaseUrl()
           if (
+            adminMfeBase &&
             codes &&
             codes.length > 0 &&
-            hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])
+            hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])
           ) {
-            const adminMfeUrl = getAdminUrl() || 'http://localhost:3006'
-            const superAdminUrl = `${adminMfeUrl.replace(/\/+$/, '')}/super-admin`
+            const superAdminUrl = `${adminMfeBase.replace(/\/+$/, '')}/super-admin`
             try {
               setUserDataJson(JSON.stringify(user))
             } catch (e) {
@@ -212,9 +238,10 @@ export function LoginForm() {
           postAuthUser ?? (user as Record<string, unknown> | null)
         )
         const serverRedirect = (data.redirectPath || data.data?.redirectPath || '').trim()
-        // API often returns /dashboard for every user; prefer RBAC+role-based shell path unless server sends a specific non-default route.
-        let redirectUrl =
-          serverRedirect && serverRedirect !== '/dashboard' ? serverRedirect : clientShellPath
+        const apiLanding =
+          parseDefaultLandingPath(data.defaultLandingPath ?? data.data?.defaultLandingPath) ?? ''
+        // BFF `redirectPath` is final (includes Admin MFE / HRMS overrides). Else auth-service `defaultLandingPath`, login `returnTo`, client role table.
+        let redirectUrl = serverRedirect || apiLanding || returnFromQuery || clientShellPath
         const currentOrigin = window.location.origin
         let shouldPassToken = false
         
@@ -272,6 +299,17 @@ export function LoginForm() {
         
         // Brief delay so HttpOnly cookie from login response is committed before navigation (avoids access-denied on first load)
         await new Promise((r) => setTimeout(r, 350))
+        try {
+          const target = redirectUrl.startsWith('http')
+            ? new URL(redirectUrl)
+            : new URL(redirectUrl, currentOrigin)
+          if (target.origin === currentOrigin) {
+            router.replace(target.pathname + target.search + target.hash)
+            return
+          }
+        } catch {
+          /* fall through */
+        }
         window.location.href = redirectUrl
         return
       }

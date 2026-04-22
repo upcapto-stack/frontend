@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { getApiBaseUrl, getBackendApiUrl } from '@/lib/api-config-helper'
+import { shouldPassthroughGatewayClientStatus } from '@/lib/gateway-passthrough-status'
 
 function payrollPayslipsCandidates(search: string): string[] {
   const BACKEND_API_URL = getBackendApiUrl()
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
             message: data.message ?? 'Payslips retrieved',
           })
         }
-        if ([400, 401, 403, 404].includes(response.status)) {
+        if (shouldPassthroughGatewayClientStatus(response.status)) {
           const text = await response.text()
           return new NextResponse(text, {
             status: response.status,
@@ -61,7 +62,8 @@ export async function GET(request: NextRequest) {
         success: false,
         error: 'PAYSLIPS_UNAVAILABLE',
         message: 'Payslips API is unavailable.',
-        data: [],
+        data: null,
+        unavailable: true,
       },
       { status: 503 }
     )
@@ -110,7 +112,7 @@ export async function POST(request: NextRequest) {
             message: data.message ?? 'Payslips generated',
           })
         }
-        if ([400, 401, 403, 404, 409, 422].includes(response.status)) {
+        if (shouldPassthroughGatewayClientStatus(response.status)) {
           const text = await response.text()
           return new NextResponse(text, {
             status: response.status,

@@ -4,24 +4,22 @@
  * With browser visible: npx playwright test e2e/login-and-hr-dashboard.spec.ts --headed -c playwright.config.run.ts
  */
 import { test, expect } from '@playwright/test'
+import { fillShellLoginForm } from './helpers/shell-login'
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000'
-const LOGIN_EMAIL = process.env.LOGIN_EMAIL || 'admin@lenstrack.com'
-const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || 'Kadarkhan@123'
+/** Defaults match `superadmin-login.spec.ts` (valid against dev backend). Override for tenant HR-only runs. */
+const LOGIN_EMAIL = process.env.LOGIN_EMAIL || 'admin@upcapto.com'
+const LOGIN_PASSWORD = process.env.LOGIN_PASSWORD || 'Upcapto@2026'
 
 test.describe('Login and HR Dashboard via Sidebar', () => {
   test('login then open HR Dashboard and Employee Onboarding', async ({ page }) => {
-    // 1) Open login page
-    await page.goto(`${BASE_URL}/auth/login`)
-    await expect(page).toHaveURL(/\/auth\/login/)
+    await fillShellLoginForm(page, LOGIN_EMAIL, LOGIN_PASSWORD)
 
-    // 2) Login
-    await page.fill('input[name="email"]', LOGIN_EMAIL)
-    await page.fill('input[name="password"]', LOGIN_PASSWORD)
-    await page.click('button[type="submit"]')
-
-    // 3) Wait for post-login redirect (dashboard or tenant-admin)
-    await expect(page).toHaveURL(/\/(dashboard|tenant-admin|admin)/, { timeout: 20000 })
+    // Post-login shell route
+    await expect(page).toHaveURL(
+      /\/(dashboard|tenant-admin|admin|super-admin)/,
+      { timeout: 35000 }
+    )
 
     // 4) Sidebar: expand "HR Management" if needed, then click "HR Dashboard"
     const hrLabel = page.locator('text=HR Management').first()

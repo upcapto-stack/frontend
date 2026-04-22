@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, Shield, User, Store, Crown, CheckCircle, AlertCircle, Check, User as UserIcon, Shield as ShieldIcon, Crown as CrownIcon, AlertCircle as AlertCircleIcon, Check as CheckIcon } from 'lucide-react'
 import { cn } from '../../utils/cn'
 import { setAccessToken, setUserDataJson } from '@etelios/shared/lib/auth/tokenManager'
+import { parseDefaultLandingPath, resolvePostLoginShellPath } from '@etelios/shared'
 
 interface LoginCredentials {
   admin: { email: string; password: string; name: string; role: string }
@@ -40,12 +41,17 @@ export default function RoleBasedLogin() {
     return ''
   }, [searchParams])
 
+  const returnFromQuery = useMemo(
+    () => parseDefaultLandingPath(searchParams?.get('returnTo') || searchParams?.get('returnUrl')),
+    [searchParams]
+  )
+
   // Role-based credentials
   const credentials: LoginCredentials = {
     admin: {
       email: 'admin@etelios.com',
       password: 'Admin@123',
-      name: 'Super Admin',
+      name: 'Company Admin',
       role: 'admin'
     },
     employee: {
@@ -65,19 +71,19 @@ export default function RoleBasedLogin() {
   // Role configurations
   const roleConfigs = {
     admin: {
-      title: 'Admin Login',
-      description: 'Full system access and management',
+      title: 'Company admin login',
+      description:
+        "Your organization's top access — users, settings, and licensed modules (not platform / developer tools)",
       icon: Crown,
       color: 'from-red-600 to-pink-600',
       bgColor: 'bg-red-50 dark:bg-red-900/20',
       borderColor: 'border-red-200 dark:border-red-800',
       textColor: 'text-red-400 dark:text-red-400',
       features: [
-        'All modules access',
-        'User management',
-        'System settings',
+        'Licensed modules for your company',
+        'Users & roles within your org',
+        'Organization settings',
         'Analytics & reports',
-        'Tenant management'
       ]
     },
     employee: {
@@ -146,17 +152,18 @@ export default function RoleBasedLogin() {
         }
         
         // Store user data from backend response
-        if (data.user || data.data?.user) {
-          const userData = data.user || data.data.user
-          localStorage.setItem('user', JSON.stringify(userData))
-          setUserDataJson(JSON.stringify(userData))
+        const userPayload = data.user || data.data?.user
+        if (userPayload) {
+          localStorage.setItem('user', JSON.stringify(userPayload))
+          setUserDataJson(JSON.stringify(userPayload))
         }
-        
-        // Get redirect path from backend
-        const redirectUrl = data.redirectPath || '/dashboard'
-        
-        // Redirect based on backend response
-        router.push(redirectUrl)
+
+        const serverRedirect = (data.redirectPath || data.data?.redirectPath || '').trim()
+        const apiLanding = parseDefaultLandingPath(data.defaultLandingPath ?? data.data?.defaultLandingPath) ?? ''
+        const clientPath = resolvePostLoginShellPath(userPayload ?? null)
+        const redirectUrl = serverRedirect || apiLanding || returnFromQuery || clientPath || '/dashboard'
+
+        router.replace(redirectUrl)
       } else {
         const errorData = await loginResponse.json().catch(() => ({}))
         setError(errorData.message || 'Invalid credentials. Please try again.')

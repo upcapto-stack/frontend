@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { parseDefaultLandingPath } from '@etelios/shared'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
@@ -84,6 +85,10 @@ export async function POST(request: NextRequest) {
             }
           }
 
+          const landingFromUpstream = parseDefaultLandingPath(
+            (result.data as Record<string, unknown> | undefined)?.defaultLandingPath
+          )
+
           // Build JSON response
           const jsonResponse = NextResponse.json({
             success: true,
@@ -91,6 +96,7 @@ export async function POST(request: NextRequest) {
             message: result.message || 'Password changed successfully',
             accessToken: authResponse.accessToken,
             refreshToken: authResponse.refreshToken,
+            ...(landingFromUpstream ? { defaultLandingPath: landingFromUpstream } : {}),
             user: authResponse.user ? {
               id: authResponse.user.id || authResponse.user._id,
               email: authResponse.user.email,

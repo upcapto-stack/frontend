@@ -29,6 +29,8 @@ import {
   X
 } from 'lucide-react'
 import { toDeptValue } from '@/lib/dept-utils'
+import { buildPayrollCycleRef, getPayrollCycle } from '@/lib/services/payroll-workflow-api'
+import type { PayrollCycleSnapshot } from '@/lib/types/payroll-workflow'
 import { apiClient } from '@etelios/shared'
 
 interface Employee {
@@ -72,7 +74,7 @@ export default function MonthlyPayrollProcessingPage() {
     salaryRevisions: 0
   })
   const [steps, setSteps] = useState<any[]>([])
-  /** From GET /api/payroll/process — payroll-workflow cycle (not mock steps). */
+  /** From getPayrollCycle → /api/payroll-workflow/cycle/{ref} (authoritative cycle; not mock steps). */
   const [cycleInfo, setCycleInfo] = useState<{
     status?: string
     cycleRef?: string
@@ -138,9 +140,10 @@ export default function MonthlyPayrollProcessingPage() {
       try {
         setLoadingRealtime(true)
 
-        const [employeeRes, processRes, summaryRes] = await Promise.allSettled([
+        const cycleRef = buildPayrollCycleRef(monthNum, yearNum)
+        const [employeeRes, cycleRes, summaryRes] = await Promise.allSettled([
           apiClient.get('/api/hr/employees', { params: { limit: 500, page: 1 } }),
-          apiClient.get('/api/payroll/process', { params: { month: monthNum, year: yearNum } }),
+          getPayrollCycle(cycleRef),
           apiClient.get(`/api/payroll/summary/${monthNum}/${yearNum}`),
         ])
 
@@ -183,16 +186,16 @@ export default function MonthlyPayrollProcessingPage() {
           })
         }
 
-        if (processRes.status === 'fulfilled') {
-          const p = processRes.value.data as any
-          const payload = p?.data ?? p
+        if (cycleRes.status === 'fulfilled' && cycleRes.value.success && cycleRes.value.data) {
+          const payload = cycleRes.value.data as PayrollCycleSnapshot
           setCycleInfo({
             status: payload?.status,
-            cycleRef: p?.cycleRef ?? payload?.cycleRef,
+            cycleRef: (payload?.cycleRef as string | undefined) ?? cycleRef,
             allowedActions: Array.isArray(payload?.allowedActions) ? payload.allowedActions : undefined,
           })
-          if (Array.isArray(payload?.steps)) {
-            setSteps(payload.steps)
+          const rawSteps = (payload as Record<string, unknown>)?.steps
+          if (Array.isArray(rawSteps)) {
+            setSteps(rawSteps)
           } else {
             setSteps([])
           }

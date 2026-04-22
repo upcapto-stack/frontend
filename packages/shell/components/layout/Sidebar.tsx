@@ -76,7 +76,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   }, [])
 
   // Update menu items client-side: add auth to all MFE URLs (HRMS, CRM, Admin, Financial, etc.)
-  useEffect(() => {
+  // useLayoutEffect: populate before paint so we never briefly render the raw superset as `displayMenuItems`.
+  useLayoutEffect(() => {
     if (typeof window === 'undefined') return
     
     const updateMenuItemsWithTokens = (items: MenuItem[]): MenuItem[] => {
@@ -443,8 +444,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   ]
 
   const authPending = mounted && !navUser && (!isReady || loading)
-  // Avoid hydration mismatch: empty until mounted, then permission-filtered items from state or full superset.
-  const displayMenuItems = !mounted ? [] : menuItems.length > 0 ? menuItems : getAdminMenuItems()
+  /** Empty until `menuItems` is built (with tokenized MFE hrefs). Rows are still filtered by `canAccessRouteForUser` in `renderMenuItem`. */
+  const displayMenuItems = !mounted ? [] : menuItems.length > 0 ? menuItems : []
 
   const toggleExpanded = (itemId: string) => {
     setExpandedItems(prev => 

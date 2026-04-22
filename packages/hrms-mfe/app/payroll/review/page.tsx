@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { buildPayrollCycleRef, getPayrollCycle } from '@/lib/services/payroll-workflow-api'
+import type { PayrollCycleSnapshot } from '@/lib/types/payroll-workflow'
 import { apiClient } from '@etelios/shared'
 import AppLayout from '@/components/AppLayout'
 import { Button } from '@/components/ui/button'
@@ -88,15 +90,15 @@ function PayrollReviewContent() {
       setListLoading(true)
       setListError(null)
       try {
+        const cycleRef = buildPayrollCycleRef(monthNum, yearNum)
         const [cycleRes, sumRes, empRes] = await Promise.allSettled([
-          apiClient.get('/api/payroll/process', { params: { month: monthNum, year: yearNum } }),
+          getPayrollCycle(cycleRef),
           apiClient.get(`/api/payroll/summary/${monthNum}/${yearNum}`),
           apiClient.get('/api/payroll/employees', { params: { limit: 500, page: 1 } }),
         ])
 
-        if (cycleRes.status === 'fulfilled') {
-          const root = cycleRes.value.data as { data?: Record<string, unknown>; cycleRef?: string }
-          const c = root?.data ?? {}
+        if (cycleRes.status === 'fulfilled' && cycleRes.value.success && cycleRes.value.data) {
+          const c = cycleRes.value.data as PayrollCycleSnapshot
           const st = String(c.status ?? '—')
           setPayrollPeriod((p) => ({
             ...p,
@@ -105,6 +107,8 @@ function PayrollReviewContent() {
             approved: /FINANCE_|APPROVED|FROZEN|POSTED|RECONCILED/i.test(st),
             totalEmployees: Number(c.employeeCount ?? 0),
           }))
+        } else if (cycleRes.status === 'fulfilled' && !cycleRes.value.success) {
+          setPayrollPeriod((p) => ({ ...p, status: '—' }))
         }
 
         if (sumRes.status === 'fulfilled') {
@@ -126,23 +130,33 @@ function PayrollReviewContent() {
         }
 
         if (empRes.status === 'fulfilled') {
-          const root = empRes.value.data as { data?: unknown }
-          const rows = Array.isArray(root?.data) ? root?.data : []
-          const mapped: EmployeePayroll[] = (rows as Record<string, unknown>[]).map((r, i) => ({
-            id: String(r.id ?? r.employeeId ?? i),
-            name: String(r.name ?? r.fullName ?? r.employeeName ?? '—'),
-            code: String(r.employeeId ?? r.code ?? r.employee_code ?? '—'),
-            gross: Number(r.grossSalary ?? r.gross ?? r.totalGross ?? 0),
-            net: Number(r.netSalary ?? r.net ?? r.netPay ?? 0),
-            status: 'ready',
-          }))
-          setEmployees(mapped)
-          setFilteredEmployees(mapped)
-          setPayrollPeriod((p) => ({
-            ...p,
-            totalEmployees: mapped.length,
-            processed: mapped.length,
-          }))
+          const root = empRes.value.data as {
+            data?: unknown
+            unavailable?: boolean
+            success?: boolean
+          }
+          if (root?.unavailable || root?.success === false) {
+            setListError('Payroll employee list unavailable.')
+            setEmployees([])
+            setFilteredEmployees([])
+          } else {
+            const rows = Array.isArray(root?.data) ? root?.data : []
+            const mapped: EmployeePayroll[] = (rows as Record<string, unknown>[]).map((r, i) => ({
+              id: String(r.id ?? r.employeeId ?? i),
+              name: String(r.name ?? r.fullName ?? r.employeeName ?? '—'),
+              code: String(r.employeeId ?? r.code ?? r.employee_code ?? '—'),
+              gross: Number(r.grossSalary ?? r.gross ?? r.totalGross ?? 0),
+              net: Number(r.netSalary ?? r.net ?? r.netPay ?? 0),
+              status: 'ready',
+            }))
+            setEmployees(mapped)
+            setFilteredEmployees(mapped)
+            setPayrollPeriod((p) => ({
+              ...p,
+              totalEmployees: mapped.length,
+              processed: mapped.length,
+            }))
+          }
         } else {
           setListError('Payroll employee list unavailable.')
         }

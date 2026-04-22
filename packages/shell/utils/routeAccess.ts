@@ -7,8 +7,10 @@ import {
   canAccessTenantAdminArea,
   coalesceEffectivePermissionStrings,
   effectivePermissionSet,
+  hasAnyPermission,
   hasWildcard,
   mergePermissionsFromJwtPayload,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   userCanAccessRouteByPermissions,
 } from '@etelios/shared'
 import { getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
@@ -41,6 +43,31 @@ export function isShellStrictPermissionRoutesEnabled(): boolean {
   return true
 }
 
+/** Strip query; for absolute URLs use pathname so menu hrefs match access rules. */
+function pathOnlyForAccessCheck(href: string): string {
+  if (href.startsWith('http://') || href.startsWith('https://')) {
+    try {
+      return new URL(href).pathname
+    } catch {
+      return href
+    }
+  }
+  const q = href.indexOf('?')
+  return q >= 0 ? href.slice(0, q) : href
+}
+
+/**
+ * Cross-tenant / platform shell routes — must NOT be unlocked by {@link canAccessTenantAdminArea} alone,
+ * or every "company admin" sees Tenant Management → Super Admin (same bug as showing super-admin nav to tenant admin).
+ */
+function isPlatformSuperAdminShellPath(pathname: string): boolean {
+  const p = (pathname || '/').replace(/\/+$/, '') || '/'
+  if (p === '/admin/super-admin' || p.startsWith('/admin/super-admin/')) return true
+  if (p === '/super-admin' || p.startsWith('/super-admin/')) return true
+  if (p === '/admin/tenants' || p.startsWith('/admin/tenants/')) return true
+  return false
+}
+
 export function canAccessRouteForUser(
   user: { role?: string | null; permissions?: unknown } | null | undefined,
   path: string
@@ -50,13 +77,19 @@ export function canAccessRouteForUser(
   const synth = { permissions: strings }
   if (hasWildcard(effectivePermissionSet(synth))) return true
   if (userCanAccessRouteByPermissions(synth, path)) return true
-  // Tenant/org admins often have many capability codes but no route:/path rows; still show shell nav (APIs enforce ACL).
+
+  const pathKey = pathOnlyForAccessCheck(path)
+
+  // Tenant/org admins often have capability codes but no route:/path rows; show most shell nav (APIs still enforce ACL).
   if (
     canAccessTenantAdminArea({
       role: user.role,
       permissions: strings,
     })
   ) {
+    if (isPlatformSuperAdminShellPath(pathKey)) {
+      return hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])
+    }
     return true
   }
   return false

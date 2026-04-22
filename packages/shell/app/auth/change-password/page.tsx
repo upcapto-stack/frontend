@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useAuthStore, transferTokenToMFE } from '@etelios/shared'
-import { clearTokens, getAccessToken } from '@etelios/shared/lib/auth/tokenManager'
+import { useAuthStore, parseDefaultLandingPath } from '@etelios/shared'
+import { clearTokens, getAccessToken, setAccessToken, setRefreshToken } from '@etelios/shared/lib/auth/tokenManager'
 import { getBrowserApiHeaders } from '@etelios/shared/lib/browser-api-headers'
 
 export default function ChangePasswordPage() {
@@ -17,8 +17,6 @@ export default function ChangePasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [isFirstLogin, setIsFirstLogin] = useState(false)
-
-  const returnUrl = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('returnUrl') : null
 
   useEffect(() => {
     // Check if this is first login (from login redirect)
@@ -74,20 +72,77 @@ export default function ChangePasswordPage() {
       const data = await res.json().catch(() => ({}))
       if (res.ok) {
         setSuccess(true)
-        
-        // Clear all existing auth data
+
+        const dataObj = data.data as Record<string, unknown> | undefined
+        const landingFromApi =
+          parseDefaultLandingPath(data.defaultLandingPath) ||
+          parseDefaultLandingPath(dataObj?.defaultLandingPath)
+        const rawReturn = searchParams?.get('returnTo') || searchParams?.get('returnUrl')
+        const fromQueryPath = parseDefaultLandingPath(rawReturn)
+        let stored: string | null = null
         try {
-          clearTokens()
-          sessionStorage.removeItem('temp_auth_token')
-          console.log('✅ Cleared all auth data after password change')
-        } catch (e) {
-          console.warn('Failed to clear auth data:', e)
+          stored = sessionStorage.getItem('post_login_landing')
+        } catch {
+          /* ignore */
         }
-        
-        // Redirect to login page with success message
-        setTimeout(() => {
-          router.push('/auth/login?message=password_changed')
-        }, 1500)
+
+        const pickLanding = (): string => {
+          if (landingFromApi) return landingFromApi
+          if (fromQueryPath) return fromQueryPath
+          if (stored) {
+            if (/^https?:\/\//i.test(stored)) return stored
+            return parseDefaultLandingPath(stored) || stored
+          }
+          return '/dashboard'
+        }
+
+        const accessTokenNext =
+          (typeof data.accessToken === 'string' && data.accessToken) ||
+          (typeof dataObj?.accessToken === 'string' && dataObj.accessToken) ||
+          ''
+        const refreshTokenNext =
+          (typeof data.refreshToken === 'string' && data.refreshToken) ||
+          (typeof dataObj?.refreshToken === 'string' && dataObj.refreshToken) ||
+          ''
+        const userNext = data.user || dataObj?.user
+
+        if (accessTokenNext && userNext && typeof userNext === 'object') {
+          const dest = pickLanding()
+          setAccessToken(accessTokenNext)
+          if (refreshTokenNext && !refreshTokenNext.includes('mock')) {
+            setRefreshToken(refreshTokenNext)
+          }
+          setAuth(userNext as never, accessTokenNext, refreshTokenNext)
+          try {
+            sessionStorage.removeItem('temp_auth_token')
+            sessionStorage.removeItem('post_login_landing')
+          } catch {
+            /* ignore */
+          }
+          setTimeout(() => {
+            if (/^https?:\/\//i.test(dest)) {
+              window.location.href = dest
+              return
+            }
+            const p = parseDefaultLandingPath(dest) || (dest.startsWith('/') ? dest : '/dashboard')
+            router.replace(p)
+          }, 600)
+        } else {
+          const dest = pickLanding()
+          try {
+            clearTokens()
+            sessionStorage.removeItem('temp_auth_token')
+            sessionStorage.removeItem('post_login_landing')
+          } catch (e) {
+            console.warn('Failed to clear auth data:', e)
+          }
+          const qs = new URLSearchParams({ message: 'password_changed' })
+          const pathOnly = parseDefaultLandingPath(dest) || (dest.startsWith('/') ? dest : null)
+          if (pathOnly) qs.set('returnTo', pathOnly)
+          setTimeout(() => {
+            router.push(`/auth/login?${qs.toString()}`)
+          }, 1500)
+        }
       } else {
         setError(data.message || data.error || 'Failed to change password')
       }

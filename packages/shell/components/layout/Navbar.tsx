@@ -11,7 +11,7 @@ import { Search, Bell, MessageCircle, User, Settings, LogOut, Menu, X, ChevronDo
 import ThemeToggle, { SimpleThemeToggle } from '@/components/ui/ThemeToggle'
 import {
   hasAnyPermission,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared'
 // import { SimpleGlobalThemeToggle } from '@shared/components/GlobalThemeToggle'
@@ -44,7 +44,7 @@ export default function Navbar({ onMenuToggle, sidebarOpen }: NavbarProps) {
   const { user: authUser } = useAuth()
   const permUser = authUser as { permissions?: string[] } | null | undefined
   const isPlatformSuperNav =
-    !!permUser && hasAnyPermission(permUser, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])
+    !!permUser && hasAnyPermission(permUser, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])
   const isTenantAdminNav =
     !!permUser && hasAnyPermission(permUser, [...TENANT_ADMIN_AREA_PERMISSION_CODES])
   const showCompanySelectorNav = isPlatformSuperNav || isTenantAdminNav

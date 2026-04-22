@@ -8,14 +8,14 @@ import { useTheme } from '@/contexts/ThemeContext'
 import {
   useAuthClient as useAuth,
   hasAnyPermission,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   resolvePostLoginShellPath,
 } from '@etelios/shared'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
 import Layout from '@/components/layout/Layout'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { getHRMSUrl, getFinancialUrl, getShellUrl } from '@/lib/microservice-urls'
+import { getConfiguredAdminMfeBaseUrl, getHRMSUrl, getFinancialUrl, getShellUrl } from '@/lib/microservice-urls'
 
 export default function Home() {
   const { theme, setTheme } = useTheme()
@@ -75,8 +75,13 @@ export default function Home() {
 
     if (user && isAuthenticated && (skipLanding || hasSeenLanding)) {
       const u = user as { permissions?: string[] }
-      if (hasAnyPermission(u, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
-        router.push('/super-admin')
+      if (hasAnyPermission(u, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
+        const adminMfe = getConfiguredAdminMfeBaseUrl()
+        if (adminMfe) {
+          window.location.href = `${adminMfe.replace(/\/+$/, '')}/super-admin`
+        } else {
+          router.push(resolvePostLoginShellPath(u))
+        }
         return
       }
       router.push(resolvePostLoginShellPath(u))
@@ -674,13 +679,12 @@ export default function Home() {
                     sessionStorage.setItem('showDashboard', 'true')
                     sessionStorage.setItem('hasSeenLanding', 'true')
                     if (user) {
-                      if (hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
-                        const raw = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-                        const clean = raw?.replace(/\/+$/, '')
-                        if (clean && !clean.includes('$(') && !clean.includes('${')) {
-                          window.location.href = `${clean}/super-admin`
+                      if (hasAnyPermission(user as { permissions?: string[] }, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
+                        const adminMfe = getConfiguredAdminMfeBaseUrl()
+                        if (adminMfe) {
+                          window.location.href = `${adminMfe.replace(/\/+$/, '')}/super-admin`
                         } else {
-                          router.push('/super-admin')
+                          router.push(resolvePostLoginShellPath(user as { permissions?: string[] }))
                         }
                       } else {
                         router.push(resolvePostLoginShellPath(user as any))

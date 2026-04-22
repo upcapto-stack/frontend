@@ -247,6 +247,21 @@ export function getAdminUrl(): string {
 }
 
 /**
+ * Admin MFE base URL when explicitly configured at build time
+ * (`NEXT_PUBLIC_ADMIN_MFE_URL` or `NEXT_PUBLIC_ADMIN_URL`).
+ * Does **not** fall back to localhost:3006 — use only when redirecting to the real Admin MFE.
+ */
+export function getConfiguredAdminMfeBaseUrl(): string | null {
+  if (typeof process === 'undefined') return null
+  const raw =
+    process.env.NEXT_PUBLIC_ADMIN_MFE_URL || process.env.NEXT_PUBLIC_ADMIN_URL || ''
+  const t = String(raw).trim()
+  if (!t || t === 'undefined' || t === 'null') return null
+  if (t.includes('$(') || t.includes('${')) return null
+  return t.replace(/\/+$/, '')
+}
+
+/**
  * Get Shell URL
  */
 export function getShellUrl(): string {

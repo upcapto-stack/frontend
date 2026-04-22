@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AppLayout from '@/components/AppLayout'
@@ -21,12 +21,19 @@ import { handleBackToShell } from '@/lib/navigation-helpers'
 import { getCurrentEmployeeId } from '@/lib/auth-helpers'
 import { toDeptValue } from '@/lib/dept-utils'
 import { getNavTierForUser } from '@etelios/shared/lib/hrms-nav-access'
+import { attachStreamToVideo, openFrontCameraStream, waitForVideoElement } from '@/lib/attendance-camera'
 import {
-  ATTENDANCE_GEO_OPTIONS,
-  attachStreamToVideo,
-  openFrontCameraStream,
-  waitForVideoElement,
-} from '@/lib/attendance-camera'
+  extractLatLngFromRecord,
+  extractPunchInSelfie,
+  normalizeAttendanceStatus,
+} from '@/lib/attendance-record-fields'
+import { ReverseGeocodeCell } from '@/components/attendance/ReverseGeocodeCell'
+import { PunchInSelfieThumb } from '@/components/attendance/PunchInSelfieThumb'
+import {
+  geolocationErrorMessage,
+  getCurrentPositionAsync,
+  getGeoOptions,
+} from '@/lib/geolocation-helpers'
 
 /** Narrow codes so HR/managers with broad `attendance:read` are not forced into self-service UI. */
 const ATTENDANCE_SELF_VIEW_CODES = [
@@ -41,6 +48,137 @@ const ATTENDANCE_TEAM_VIEW_CODES = [
   'attendance:manage',
   'hr:attendance',
 ]
+
+/** Last calendar day of `YYYY-MM` as `YYYY-MM-DD` (invalid `…-31` breaks Feb/API filters). */
+function lastDayOfMonth(ym: string): string {
+  const [y, m] = ym.split('-').map(Number)
+  if (!y || !m) return `${ym}-28`
+  const last = new Date(y, m, 0).getDate()
+  return `${ym}-${String(last).padStart(2, '0')}`
+}
+
+/** Mon–Fri count in a calendar month (standard denominator when roster/holidays are not loaded). */
+function countWeekdaysInMonth(ym: string): number {
+  const [y, m] = ym.split('-').map(Number)
+  if (!y || !m) return 0
+  const last = new Date(y, m, 0).getDate()
+  let n = 0
+  for (let d = 1; d <= last; d++) {
+    const day = new Date(y, m - 1, d).getDay()
+    if (day !== 0 && day !== 6) n++
+  }
+  return n
+}
+
+/**
+ * Weekdays from month start through `end` (inclusive). Use for current month so denominator
+ * reflects "working days so far" instead of the full month.
+ */
+function countWeekdaysInRange(ym: string, endDay: number): number {
+  const [y, m] = ym.split('-').map(Number)
+  if (!y || !m) return 0
+  const last = new Date(y, m, 0).getDate()
+  const cap = Math.min(Math.max(1, endDay), last)
+  let n = 0
+  for (let d = 1; d <= cap; d++) {
+    const day = new Date(y, m - 1, d).getDay()
+    if (day !== 0 && day !== 6) n++
+  }
+  return n
+}
+
+/** Denominator for "present / total working days": full-month weekdays; current month uses weekdays elapsed (Mon–Fri through today). */
+function getTotalWorkingDaysForDisplay(ym: string): number {
+  const full = countWeekdaysInMonth(ym)
+  const now = new Date()
+  const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  if (ym !== curYm) return full
+  return countWeekdaysInRange(ym, now.getDate())
+}
+
+/** When /api/attendance/stats returns zeros or a different shape, fill cards from attendance rows. */
+function deriveEmployeeStatsFromHistory(records: any[], monthYm: string) {
+  const empty = {
+    thisMonthPresent: 0,
+    thisMonthAbsent: 0,
+    totalPresent: 0,
+    averageHours: 0,
+    totalHours: 0,
+  }
+  if (!Array.isArray(records) || records.length === 0) return empty
+
+  const inMonth = records.filter((r) => {
+    const raw = r?.date ?? r?.attendanceDate ?? r?.day ?? r?.workDate ?? r?.attendance_date
+    if (raw == null) return false
+    const s = String(raw).slice(0, 10)
+    return s.length >= 7 && s.slice(0, 7) === monthYm
+  })
+  // API may already scope by month but omit date — use full list if month filter is empty
+  const scope = inMonth.length > 0 ? inMonth : records
+
+  let present = 0
+  let absent = 0
+  let totalHours = 0
+
+  for (const r of scope) {
+    const st = String(r?.status ?? r?.attendanceStatus ?? r?.attendance_status ?? '')
+      .toLowerCase()
+      .replace(/\s+/g, '_')
+    const absentLike = st === 'absent' || st === 'on_leave' || st === 'on-leave' || st === 'holiday'
+    const leaveOnly =
+      st === 'on_leave' ||
+      st === 'on-leave' ||
+      (st.includes('leave') && st !== 'half_day' && st !== 'half-day')
+    const cin = r?.checkIn ?? r?.check_in ?? r?.check_in_time ?? r?.checkInTime
+    const hasCheckIn =
+      cin != null &&
+      (typeof cin === 'object' ? Object.keys(cin).length > 0 : String(cin).length > 0)
+    const presentLike =
+      st === 'present' ||
+      st === 'half_day' ||
+      st === 'half-day' ||
+      st === 'late' ||
+      st === 'work_from_home' ||
+      st === 'wfh'
+
+    if (leaveOnly) continue
+    if (absentLike) {
+      absent++
+      continue
+    }
+    if (presentLike || hasCheckIn) {
+      present++
+      const h = Number(r?.totalHours ?? r?.total_hours ?? r?.workingHours ?? r?.hoursWorked ?? 0)
+      if (Number.isFinite(h) && h > 0) totalHours += h
+    }
+  }
+
+  const avg = present > 0 && totalHours > 0 ? totalHours / present : 0
+  return {
+    thisMonthPresent: present,
+    thisMonthAbsent: absent,
+    totalPresent: present,
+    averageHours: Math.round(avg * 10) / 10,
+    totalHours: Math.round(totalHours * 10) / 10,
+  }
+}
+
+function pickEmployeeStatsFromApi(d: Record<string, unknown> | null | undefined) {
+  if (!d || typeof d !== 'object') return null
+  const nested = (d.stats as Record<string, unknown>) ?? (d.summary as Record<string, unknown>) ?? (d.monthly as Record<string, unknown>) ?? {}
+  const src: Record<string, unknown> = { ...d, ...nested }
+  const n = (v: unknown) => {
+    const x = Number(v)
+    return Number.isFinite(x) ? x : 0
+  }
+  return {
+    thisMonthPresent: n(src.thisMonthPresent ?? src.presentDays ?? src.daysPresent ?? src.present),
+    thisMonthAbsent: n(src.thisMonthAbsent ?? src.absentDays ?? src.absent),
+    totalPresent: n(src.totalPresent ?? src.totalDaysPresent ?? src.presentCount ?? src.present),
+    averageHours: n(src.averageHours ?? src.avgHours ?? src.avg_hours),
+    totalHours: n(src.totalHours ?? src.total_hours ?? src.hoursWorked),
+  }
+}
 
 function AttendanceDashboardContent() {
   const searchParams = useSearchParams() ?? new URLSearchParams()
@@ -102,6 +240,12 @@ function AttendanceDashboardContent() {
     hasAny(ATTENDANCE_SELF_VIEW_CODES) ||
     (navTier === 'employee' && !attendanceIsManagerLike)
 
+  /** Weekdays used as denominator: full month for past/future months; current month = weekdays Mon–Fri through today. */
+  const totalWorkingDaysInCalendarMonth = useMemo(
+    () => getTotalWorkingDaysForDisplay(selectedMonth),
+    [selectedMonth]
+  )
+
   // CRITICAL: Process code/token from URL first so clock in/out works when opening via app.etelios.com/hrms/attendance?code=etelios_auth_...
   useLayoutEffect(() => {
     if (typeof window === 'undefined') return
@@ -155,7 +299,7 @@ function AttendanceDashboardContent() {
     if (!isAuthReady && !tokenAvailable) return
     const empId = getCurrentEmployeeId()
     setEmployeeId(empId)
-    if (empId) getCurrentLocation()
+    if (empId) void getCurrentLocation()
   }, [isAuthReady, tokenAvailable])
 
   // Avoid hydration mismatch: only show client-only UI (e.g. badges) after mount
@@ -164,29 +308,43 @@ function AttendanceDashboardContent() {
   }, [])
 
   const getCurrentLocation = async (): Promise<{ lat: number; lng: number } | null> => {
-    return new Promise((resolve) => {
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            const loc = {
-              lat: position.coords.latitude,
-              lng: position.coords.longitude
-            }
-            setCurrentLocation(loc)
-            setLocationError(null)
-            resolve(loc)
-          },
-          (error) => {
-            setLocationError('Location access denied. Please enable location permissions.')
-            console.error('Location error:', error)
-            resolve(null)
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationError('Geolocation not supported')
+      return null
+    }
+
+    const apply = (position: GeolocationPosition) => {
+      const loc = { lat: position.coords.latitude, lng: position.coords.longitude }
+      setCurrentLocation(loc)
+      setLocationError(null)
+      return loc
+    }
+
+    try {
+      const p = await getCurrentPositionAsync(getGeoOptions('fast'))
+      return apply(p)
+    } catch (first: unknown) {
+      const err = first as GeolocationPositionError
+      // Code 2 = POSITION_UNAVAILABLE (common on desktop / indoors). Code 3 = TIMEOUT. Retry once with relaxed cache.
+      if (err?.code === 2 || err?.code === 3) {
+        try {
+          const p2 = await getCurrentPositionAsync(getGeoOptions('relaxed'))
+          return apply(p2)
+        } catch (second: unknown) {
+          const e2 = second as GeolocationPositionError
+          setLocationError(geolocationErrorMessage(e2?.code ?? 0))
+          if (process.env.NODE_ENV === 'development') {
+            console.warn('[geolocation]', e2?.code, e2?.message)
           }
-        )
-      } else {
-        setLocationError('Geolocation not supported')
-        resolve(null)
+          return null
+        }
       }
-    })
+      setLocationError(geolocationErrorMessage(err?.code ?? 0))
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('[geolocation]', err?.code, err?.message)
+      }
+      return null
+    }
   }
 
   // Start camera — location runs in parallel (do not await GPS before camera; mobile fix)
@@ -419,10 +577,9 @@ function AttendanceDashboardContent() {
     return Number.isFinite(v) && v > 0 ? v : 0
   }
 
-  // Fetch attendance data from backend (wait for token/code to be processed so employeeId is available)
+  // Fetch attendance data from backend (wait for auth; resolve employeeId inside so store hydration is not missed)
   useEffect(() => {
     if (!isAuthReady) return
-    if (isEmployee && !tokenAvailable && !employeeId) return
     const fetchAttendanceData = async () => {
       try {
         setLoading(true)
@@ -452,29 +609,62 @@ function AttendanceDashboardContent() {
           setMyTodayAttendance(todayRecord)
 
           const monthStart = `${selectedMonth}-01`
-          const monthEnd = `${selectedMonth}-31`
+          const monthEnd = lastDayOfMonth(selectedMonth)
           const historyResponse = await apiUtils.get<any>('/api/attendance', {
-            params: { employeeId: empId, dateFrom: monthStart, dateTo: monthEnd }
+            params: {
+              employeeId: empId,
+              dateFrom: monthStart,
+              dateTo: monthEnd,
+              limit: 200,
+              page: 1,
+            },
           })
-          const historyList = getAttendanceList((historyResponse as any)?.data ?? historyResponse)
+          const historyListRaw = getAttendanceList((historyResponse as any)?.data ?? historyResponse)
+          const historyList = [...historyListRaw].sort((a, b) => {
+            const da = new Date(a.date ?? a.attendanceDate ?? 0).getTime()
+            const db = new Date(b.date ?? b.attendanceDate ?? 0).getTime()
+            return (Number.isFinite(db) ? db : 0) - (Number.isFinite(da) ? da : 0)
+          })
           setAttendanceHistory(historyList)
 
-          try {
-            const statsResponse = await apiUtils.get<any>('/api/attendance/stats', { params: { employeeId: empId } })
-            const statsResult = (statsResponse as any)?.data ?? statsResponse
-            const d = (statsResult?.success && statsResult?.data) ? statsResult.data : statsResult
-            if (d && typeof d === 'object') {
-              setEmployeeStats({
-                thisMonthPresent: d.thisMonthPresent ?? d.present ?? 0,
-                thisMonthAbsent: d.thisMonthAbsent ?? d.absent ?? 0,
-                totalPresent: d.totalPresent ?? d.present ?? 0,
-                averageHours: Number(d.averageHours ?? d.avgHours ?? 0),
-                totalHours: Number(d.totalHours ?? 0)
-              })
-            }
-          } catch (_) {
-            setEmployeeStats(prev => ({ ...prev }))
+          const derived = deriveEmployeeStatsFromHistory(historyList, selectedMonth)
+
+          let fromApi = {
+            thisMonthPresent: 0,
+            thisMonthAbsent: 0,
+            totalPresent: 0,
+            averageHours: 0,
+            totalHours: 0,
           }
+          try {
+            const statsResponse = await apiUtils.get<any>('/api/attendance/stats', {
+              params: {
+                employeeId: empId,
+                dateFrom: monthStart,
+                dateTo: monthEnd,
+              },
+            })
+            const statsResult = (statsResponse as any)?.data ?? statsResponse
+            const raw = (statsResult?.success && statsResult?.data) ? statsResult.data : statsResult
+            const picked = pickEmployeeStatsFromApi(raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null)
+            if (picked) fromApi = picked
+          } catch (_) {
+            /* use derived only */
+          }
+
+          const mx = (a: number, b: number) => Math.max(Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 0)
+          setEmployeeStats({
+            thisMonthPresent: mx(derived.thisMonthPresent, fromApi.thisMonthPresent),
+            thisMonthAbsent: mx(derived.thisMonthAbsent, fromApi.thisMonthAbsent),
+            totalPresent: mx(derived.totalPresent, fromApi.totalPresent),
+            averageHours:
+              derived.averageHours > 0 && historyList.length > 0
+                ? derived.averageHours
+                : fromApi.averageHours > 0
+                  ? fromApi.averageHours
+                  : derived.averageHours,
+            totalHours: mx(derived.totalHours, fromApi.totalHours),
+          })
         } else if (!isEmployee) {
           // Admin/Manager: stats API often returns org-wide totals (e.g. 172) while /api/hr/employees is tenant-scoped (e.g. 51).
           let hrEmployeeTotal = 0
@@ -553,7 +743,7 @@ function AttendanceDashboardContent() {
     }
 
     fetchAttendanceData()
-  }, [selectedDate, selectedMonth, isEmployee, employeeId, tokenAvailable, isAuthReady])
+  }, [selectedDate, selectedMonth, isEmployee, employeeId, isAuthReady])
 
   // Open check-in modal
   const openCheckInModal = async () => {
@@ -742,15 +932,20 @@ function AttendanceDashboardContent() {
     }
 
     // Create CSV content
-    const headers = ['Date', 'Check In', 'Check Out', 'Hours', 'Status', 'Location']
-    const rows = attendanceHistory.map(record => [
-      new Date(record.date).toLocaleDateString('en-US'),
-      toDisplayTime(record.checkIn) || '--',
-      toDisplayTime(record.checkOut) || '--',
-      record.totalHours ? `${record.totalHours}h` : '--',
-      record.status || '--',
-      toDisplayLocation(record.location) || '--'
-    ])
+    const headers = ['Date', 'Check In', 'Check Out', 'Hours', 'Status', 'Location', 'Selfie']
+    const rows = attendanceHistory.map((record) => {
+      const rec = record as Record<string, unknown>
+      const selfie = extractPunchInSelfie(rec)
+      return [
+        new Date((record.date ?? record.attendanceDate) as string).toLocaleDateString('en-US'),
+        toDisplayTime(record.checkIn) || '--',
+        toDisplayTime(record.checkOut) || '--',
+        record.totalHours ? `${record.totalHours}h` : '--',
+        normalizeAttendanceStatus(record.status ?? record.attendanceStatus),
+        toDisplayLocation(record.location) || (extractLatLngFromRecord(rec) ? 'GPS' : '--'),
+        selfie ? (selfie.length > 80 ? `${selfie.slice(0, 80)}…` : selfie) : '--',
+      ]
+    })
 
     const csvContent = [
       headers.join(','),
@@ -769,8 +964,12 @@ function AttendanceDashboardContent() {
     document.body.removeChild(link)
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
+  const getStatusBadge = (status: unknown) => {
+    const s = normalizeAttendanceStatus(status)
+    if (s === '—') {
+      return <Badge className="bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">—</Badge>
+    }
+    switch (s) {
       case 'Present':
         return <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Present</Badge>
       case 'Absent':
@@ -779,8 +978,16 @@ function AttendanceDashboardContent() {
         return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Late</Badge>
       case 'On Leave':
         return <Badge className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">On Leave</Badge>
+      case 'Half Day':
+        return <Badge className="bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Half Day</Badge>
+      case 'Holiday':
+        return <Badge className="bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200">Holiday</Badge>
+      case 'WFH':
+        return <Badge className="bg-cyan-100 text-cyan-900 dark:bg-cyan-900/40 dark:text-cyan-200">WFH</Badge>
+      case 'Week Off':
+        return <Badge className="bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200">Week Off</Badge>
       default:
-        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{status}</Badge>
+        return <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200">{s}</Badge>
     }
   }
 
@@ -993,10 +1200,20 @@ function AttendanceDashboardContent() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-gray-600 dark:text-gray-400">This Month</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                      {employeeStats.thisMonthPresent} / {employeeStats.thisMonthPresent + employeeStats.thisMonthAbsent}
+                    <p
+                      className="text-2xl font-bold text-gray-900 dark:text-white tabular-nums"
+                      title="Present days ÷ working days (Mon–Fri; current month counts weekdays through today)"
+                    >
+                      {employeeStats.thisMonthPresent} / {totalWorkingDaysInCalendarMonth}
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-500">Present Days</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-500">
+                      Present / working days
+                      {(() => {
+                        const t = new Date()
+                        const ym = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`
+                        return selectedMonth === ym ? ' (weekdays, month to date)' : ' (weekdays in month)'
+                      })()}
+                    </p>
                   </div>
                   <CheckCircle className="h-8 w-8 text-green-600" />
                 </div>
@@ -1086,39 +1303,71 @@ function AttendanceDashboardContent() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-gray-200 dark:border-gray-700">
-                        <th className="text-left py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">Date</th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">Check In</th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">Check Out</th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">Hours</th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">Status</th>
-                        <th className="text-left py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">Location</th>
+                        <th className="text-left py-3 px-3 text-sm font-medium text-gray-700 dark:text-gray-300">Date</th>
+                        <th className="text-left py-3 px-3 text-sm font-medium text-gray-700 dark:text-gray-300">Check In</th>
+                        <th className="text-left py-3 px-3 text-sm font-medium text-gray-700 dark:text-gray-300">Check Out</th>
+                        <th className="text-left py-3 px-3 text-sm font-medium text-gray-700 dark:text-gray-300">Hours</th>
+                        <th className="text-left py-3 px-3 text-sm font-medium text-gray-700 dark:text-gray-300">Status</th>
+                        <th className="text-left py-3 px-3 text-sm font-medium text-gray-700 dark:text-gray-300 min-w-[200px]">Location</th>
+                        <th className="text-left py-3 px-3 text-sm font-medium text-gray-700 dark:text-gray-300">Selfie</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {attendanceHistory.map((record) => (
-                        <tr key={record.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                          <td className="py-3 px-4 text-sm text-gray-900 dark:text-white">
-                            {new Date(record.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </td>
-                          <td className="py-3 px-4 text-sm text-gray-900 dark:text-white">{formatTime(record.checkIn)}</td>
-                          <td className="py-3 px-4 text-sm text-gray-900 dark:text-white">{formatTime(record.checkOut)}</td>
-                          <td className="py-3 px-4 text-sm text-gray-900 dark:text-white">
-                            {record.totalHours ? `${record.totalHours}h` : '--'}
-                          </td>
-                          <td className="py-3 px-4">{getStatusBadge(record.status)}</td>
-                          <td className="py-3 px-4 text-sm text-gray-600 dark:text-gray-400">
-                            {(() => {
-                              const loc = toDisplayLocation(record.location) || (typeof record.location === 'string' ? record.location : '')
-                              return loc ? (
-                                <span className="flex items-center gap-1">
-                                  <MapPin className="h-3 w-3" />
-                                  {loc.length > 20 ? `${loc.substring(0, 20)}...` : loc}
-                                </span>
-                              ) : '--'
-                            })()}
-                          </td>
-                        </tr>
-                      ))}
+                      {attendanceHistory.map((record, idx) => {
+                        const rec = record as Record<string, unknown>
+                        const rowKey = String(record.id ?? `${record.date ?? record.attendanceDate ?? idx}-${idx}`)
+                        const selfieSrc = extractPunchInSelfie(rec)
+                        const ll = extractLatLngFromRecord(rec)
+                        return (
+                          <tr key={rowKey} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                            <td className="py-3 px-3 text-sm text-gray-900 dark:text-white whitespace-nowrap">
+                              {(() => {
+                                const raw = record.date ?? record.attendanceDate
+                                if (!raw) return '—'
+                                const d = new Date(raw as string)
+                                return Number.isNaN(d.getTime())
+                                  ? String(raw)
+                                  : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                              })()}
+                            </td>
+                            <td className="py-3 px-3 text-sm text-gray-900 dark:text-white">{formatTime(record.checkIn)}</td>
+                            <td className="py-3 px-3 text-sm text-gray-900 dark:text-white">{formatTime(record.checkOut)}</td>
+                            <td className="py-3 px-3 text-sm text-gray-900 dark:text-white">
+                              {record.totalHours != null && Number(record.totalHours) > 0 ? `${record.totalHours}h` : '--'}
+                            </td>
+                            <td className="py-3 px-3">{getStatusBadge(record.status ?? record.attendanceStatus)}</td>
+                            <td className="py-3 px-3 text-sm align-top">
+                              {ll ? (
+                                <ReverseGeocodeCell lat={ll.lat} lng={ll.lng} />
+                              ) : (
+                                (() => {
+                                  const fallback =
+                                    toDisplayLocation(record.location) ||
+                                    (typeof record.location === 'string' ? record.location : '') ||
+                                    (typeof rec.checkIn === 'object' &&
+                                    rec.checkIn !== null &&
+                                    toDisplayLocation((rec.checkIn as Record<string, unknown>).location))
+                                  return fallback ? (
+                                    <span className="flex items-start gap-1 text-gray-600 dark:text-gray-400 max-w-[220px] line-clamp-3">
+                                      <MapPin className="h-3 w-3 shrink-0 mt-0.5" />
+                                      {fallback}
+                                    </span>
+                                  ) : (
+                                    <span className="text-gray-400">—</span>
+                                  )
+                                })()
+                              )}
+                            </td>
+                            <td className="py-3 px-3 align-top">
+                              {selfieSrc ? (
+                                <PunchInSelfieThumb src={selfieSrc} />
+                              ) : (
+                                <span className="text-gray-400 text-sm">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>

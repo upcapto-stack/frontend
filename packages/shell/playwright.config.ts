@@ -1,6 +1,4 @@
 import { defineConfig, devices } from '@playwright/test'
-import { Phone, Server, Tablet, Phone as PhoneIcon, Server as ServerIcon, Tablet as TabletIcon } from 'lucide-react'
-
 
 /**
  * Playwright E2E Test Configuration

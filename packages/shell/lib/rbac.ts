@@ -8,10 +8,11 @@ import {
   hasAnyPermission,
   hasWildcard,
   moduleResourceActionPermissionAliases,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   TENANT_ADMIN_AREA_PERMISSION_CODES,
 } from '@etelios/shared'
 import { canAccessRouteForUser } from '../utils/routeAccess'
+import { getConfiguredAdminMfeBaseUrl } from './microservice-urls'
 
 export interface User {
   id: string;
@@ -257,9 +258,10 @@ export class RBACService {
    */
   static getUserDashboard(user: User): string {
     const synth = { permissions: user.permissions as string[] }
-    if (hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_PERMISSION_CODES])) {
-      const base = process.env.NEXT_PUBLIC_ADMIN_MFE_URL?.replace(/\/+$/, '')
+    if (hasAnyPermission(synth, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
+      const base = getConfiguredAdminMfeBaseUrl()
       if (base) return `${base}/super-admin`
+      return '/tenant-admin'
     }
     if (
       hasWildcard(effectivePermissionSet(synth)) ||

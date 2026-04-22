@@ -4,16 +4,11 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   hasAnyPermission,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   resolvePostLoginShellPath,
   useAuthClient,
 } from '@etelios/shared'
-
-function isResolvedAdminMfeUrl(raw: string | undefined): boolean {
-  if (!raw?.trim()) return false
-  if (raw.includes('$(') || raw.includes('${')) return false
-  return true
-}
+import { getConfiguredAdminMfeBaseUrl } from '@/lib/microservice-urls'
 
 export default function SuperAdminDashboardRedirect() {
   const router = useRouter()
@@ -25,17 +20,16 @@ export default function SuperAdminDashboardRedirect() {
       router.replace('/auth/login')
       return
     }
-    if (!hasAnyPermission(user, PLATFORM_SUPER_ADMIN_PERMISSION_CODES)) {
+    if (!hasAnyPermission(user, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
       router.replace(resolvePostLoginShellPath(user))
       return
     }
-    const adminMfe = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-    if (isResolvedAdminMfeUrl(adminMfe)) {
-      const m = adminMfe!.trim().replace(/\/+$/, '')
-      window.location.href = m + '/super-admin'
+    const adminMfe = getConfiguredAdminMfeBaseUrl()
+    if (adminMfe) {
+      window.location.href = `${adminMfe.replace(/\/+$/, '')}/super-admin`
       return
     }
-    router.replace('/super-admin')
+    router.replace(resolvePostLoginShellPath(user))
   }, [isReady, isAuthenticated, user, router])
 
   return (

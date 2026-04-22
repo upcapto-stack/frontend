@@ -5,7 +5,7 @@
 import {
   hasAnyPermission,
   mergePermissionsFromJwtPayload,
-  PLATFORM_SUPER_ADMIN_PERMISSION_CODES,
+  PLATFORM_SUPER_ADMIN_IDENTITY_CODES,
   resolvePostLoginShellPath,
 } from './permissions'
 
@@ -47,7 +47,7 @@ export function resolveShellReferrerUrl(shellBase: string, userLike: BrowserStor
     return base + '/dashboard'
   }
   const adminMfe = process.env.NEXT_PUBLIC_ADMIN_MFE_URL
-  if (isResolvedAdminMfeUrl(adminMfe) && hasAnyPermission(u, PLATFORM_SUPER_ADMIN_PERMISSION_CODES)) {
+  if (isResolvedAdminMfeUrl(adminMfe) && hasAnyPermission(u, [...PLATFORM_SUPER_ADMIN_IDENTITY_CODES])) {
     const m = adminMfe!.replace(/\/+$/, '')
     return m + '/super-admin'
   }

@@ -7,6 +7,7 @@ import {
   getTenantIdFromRequest,
   resolveAuthorizationForUpstream,
 } from '@/lib/api-route-helpers'
+import { shouldPassthroughGatewayClientStatus } from '@/lib/gateway-passthrough-status'
 
 export const runtime = 'nodejs'
 
@@ -86,7 +87,7 @@ async function proxy(req: NextRequest, pathSegments: string[]): Promise<NextResp
           headers: { 'Content-Type': ct },
         })
       }
-      if ([400, 401, 403, 404, 409, 412, 422, 423, 429].includes(res.status)) {
+      if (shouldPassthroughGatewayClientStatus(res.status)) {
         const buf = await res.arrayBuffer()
         const ct = res.headers.get('content-type') || 'application/json'
         return new NextResponse(buf, {
