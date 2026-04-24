@@ -95,8 +95,13 @@ const HRMS_STAFF_PATH_PREFIXES = [
   '/hiring',
 ] as const
 
-function isHrmsPathnameStaffBaseline(p: string): boolean {
-  const s = (p || '/').replace(/\/+$/, '') || '/'
+/**
+ * Production often serves HRMS under /hrms/... (same app origin). Must match `normalizeRoutePathForRbac`
+ * for `route:*` checks — staff baseline was only matching /tasks, not /hrms/tasks, so JTS/HMS links hid in prod.
+ */
+function isHrmsPathnameStaffBaseline(pathnameOrUrl: string): boolean {
+  const norm = normalizeRoutePathForRbac(pathnameOrUrl)
+  const s = (norm || '/').replace(/\/+$/, '') || '/'
   if (s === '/') return true
   for (const pre of HRMS_STAFF_PATH_PREFIXES) {
     if (pre === '/') continue
@@ -132,13 +137,22 @@ function canAccessByStaffHrmShellBaseline(
       const u = new URL(path)
       const hrms = getHRMSUrl()
       if (hrms) {
-        const hr = new URL(hrms)
-        if (u.origin === hr.origin) return isHrmsPathnameStaffBaseline(u.pathname)
+        try {
+          const hr = new URL(hrms)
+          if (u.origin === hr.origin) {
+            return isHrmsPathnameStaffBaseline(u.pathname)
+          }
+        } catch {
+          return isHrmsPathnameStaffBaseline(u.pathname)
+        }
+        // Menu hrefs may be app.etelios.com/hrms/... while env still points at ALB host — origins differ, path is still HRMS
+        return isHrmsPathnameStaffBaseline(u.pathname)
       }
+      // NEXT_PUBLIC_HRMS_URL missing in client bundle but menu built with same-origin /hrms (still our links)
+      return isHrmsPathnameStaffBaseline(u.pathname)
     } catch {
       return false
     }
-    return false
   }
 
   const pathKey = pathOnlyForAccessCheck(path)
@@ -159,8 +173,7 @@ function canAccessByStaffHrmShellBaseline(
     return true
   }
 
-  const norm = normalizeRoutePathForRbac(pathKey)
-  return isHrmsPathnameStaffBaseline(norm)
+  return isHrmsPathnameStaffBaseline(pathKey)
 }
 
 export function canAccessRouteForUser(
