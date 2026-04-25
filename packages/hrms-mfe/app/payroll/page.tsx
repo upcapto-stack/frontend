@@ -47,12 +47,12 @@ function PayrollDashboardContent() {
   const viewParam = searchParams?.get('view')
   const { hasAny } = usePermissions()
   const authUserForTier = useAuthStore((s) => s.user)
-  const navTier = getNavTierForUser(authUserForTier ?? null)
+  /** Only resolve tier when a user is hydrated. `getNavTierForUser(null)` is `'employee'`, which made
+   * `isEmployee` true on the server and false on the client for real managers — payroll hydration break. */
+  const navTier = authUserForTier ? getNavTierForUser(authUserForTier) : null
   const payrollIsManagerLike =
     hasAny(PAYROLL_TEAM_VIEW_CODES) ||
-    navTier === 'manager' ||
-    navTier === 'hr' ||
-    navTier === 'admin'
+    (navTier != null && (navTier === 'manager' || navTier === 'hr' || navTier === 'admin'))
   const [employeeId, setEmployeeId] = useState<string | null>(null)
   const [payrollStats, setPayrollStats] = useState({
     totalEmployees: 0,
@@ -195,10 +195,10 @@ function PayrollDashboardContent() {
     }
   }
 
-  // Employee View
+  // Employee View — same `AppLayout` as manager to avoid two different top-level trees (hydration)
   if (isEmployee) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <AppLayout>
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
           {/* Page Title */}
           <div className="mb-6 sm:mb-8 pt-2 sm:pt-4">
@@ -353,7 +353,7 @@ function PayrollDashboardContent() {
             </div>
           )}
         </div>
-      </div>
+      </AppLayout>
     )
   }
 
