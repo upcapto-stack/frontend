@@ -153,7 +153,12 @@ const fetchTasks = async (filters: {
         const priority = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].includes(task?.priority)
           ? task.priority
           : 'MEDIUM'
-        const dueAt = String(task?.dueAt || task?.due_date || task?.dueDate || new Date().toISOString())
+        // Do not default to "now" — that made every task without a due from API show as ~"1m ago" in TaskTable.
+        const rawDue = task?.dueAt ?? task?.due_date ?? task?.dueDate
+        const dueAt =
+          rawDue != null && String(rawDue).trim() !== '' && String(rawDue) !== 'undefined'
+            ? String(rawDue)
+            : ''
         return {
           id,
           title: String(task?.title || task?.name || 'Untitled task'),

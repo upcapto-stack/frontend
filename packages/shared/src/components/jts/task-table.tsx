@@ -65,7 +65,13 @@ const PriorityBadge: React.FC<{ priority: TaskRow['priority'] }> = ({
  * Format relative time (e.g., "2h ago", "in 3d")
  */
 function formatRelativeTime(dateString: string): string {
+  if (dateString == null || String(dateString).trim() === '') {
+    return '—'
+  }
   const date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) {
+    return '—'
+  }
   const now = new Date()
   const diffMs = date.getTime() - now.getTime()
   const diffMins = Math.floor(diffMs / (1000 * 60))
@@ -157,13 +163,15 @@ const defaultColumns: ColumnDef<TaskRow>[] = [
     header: 'Due',
     cell: ({ getValue, row }) => {
       const due = getValue() as string
+      const dueMs = due && String(due).trim() ? new Date(due).getTime() : Number.NaN
+      const hasDue = !Number.isNaN(dueMs)
       const overdue =
+        hasDue &&
         !['COMPLETED', 'DONE', 'CANCELLED', 'ARCHIVED', 'REJECTED'].includes(row.original.status as string) &&
-        !Number.isNaN(new Date(due).getTime()) &&
-        new Date(due).getTime() < Date.now()
+        dueMs < Date.now()
       return (
         <span className={cn('text-sm text-gray-700 dark:text-gray-200', overdue && 'font-medium text-red-600 dark:text-red-300')}>
-          {formatRelativeTime(due)}
+          {formatRelativeTime(due ?? '')}
         </span>
       )
     },

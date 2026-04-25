@@ -147,7 +147,7 @@ function taskToRow(t: Task): TaskRow {
     title: t.title,
     priority: t.priority,
     status: t.status,
-    dueAt: String(t.dueAt),
+    dueAt: t.dueAt != null && String(t.dueAt).trim() && String(t.dueAt) !== 'undefined' ? String(t.dueAt) : '',
     slaStatus: ((t as Task & { slaStatus?: string }).slaStatus ?? 'ON_TRACK') as TaskRow['slaStatus'],
     taskCode: t.taskCode,
     isBlocked: t.isBlocked,
