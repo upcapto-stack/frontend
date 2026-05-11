@@ -10,6 +10,7 @@ import { normalizeTenantIdForUpstream, resolveTenantSafe } from './tenant-resolv
 import { getAccessToken, clearTokenKeysOnly } from './auth/tokenManager'
 import { getHrmsAppBasePath } from './auth/hrmsAppBasePath'
 import { refreshAccessTokenSingleFlight, logoutTriggered } from './auth/refreshManager'
+import { redirectToShellLogin } from './auth-redirect'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || ''
@@ -21,12 +22,6 @@ const DEBUG_API =
   typeof process !== 'undefined' &&
   process.env.NODE_ENV === 'development' &&
   (process.env.NEXT_PUBLIC_DEBUG_API_CLIENT === 'true' || process.env.NEXT_PUBLIC_DEBUG_API === 'true')
-
-// TEMP SAFEGUARD: keep session even if refresh fails with 401.
-// Set NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE=false to restore strict behavior.
-const DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE =
-  typeof process !== 'undefined' &&
-  process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE !== 'false'
 
 // Helper function to get auth token from Zustand store (not localStorage)
 function getAuthToken(): string | null {
@@ -381,11 +376,9 @@ apiClient.interceptors.response.use(
           s2.isReady &&
           s2.isAuthenticated &&
           !skipRedirectOn401 &&
-          !accessStillValid &&
-          !DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE
+          !accessStillValid
         ) {
           s2.logout()
-          const { redirectToShellLogin } = require('./auth-redirect')
           redirectToShellLogin()
         }
         return Promise.reject(error)
@@ -507,12 +500,8 @@ export const apiUtils = {
    * Make authenticated API request
    */
   async request<T>(config: AxiosRequestConfig): Promise<T> {
-    try {
-      const response = await apiClient(config)
-      return response.data
-    } catch (error) {
-      throw error
-    }
+    const response = await apiClient(config)
+    return response.data
   },
 
   /**
