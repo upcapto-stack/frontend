@@ -1,18 +1,20 @@
 import { test, expect } from '@playwright/test'
 import { Eye, Search, User, Check, Eye as EyeIcon, Search as SearchIcon, User as UserIcon, Check as CheckIcon } from 'lucide-react'
 
-
 /**
  * Critical User Flows E2E Tests
  * Tests the most important user journeys across the application
  */
 
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@etelios.com'
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'Admin@123'
+
 test.describe('Authentication Flow', () => {
   test('should login successfully with valid credentials', async ({ page }) => {
     await page.goto('/login')
-    
-    await page.fill('input[type="email"]', 'admin@etelios.com')
-    await page.fill('input[type="password"]', 'Admin@123')
+
+    await page.fill('input[type="email"]', ADMIN_EMAIL)
+    await page.fill('input[type="password"]', ADMIN_PASSWORD)
     await page.click('button[type="submit"]')
     
     await expect(page).toHaveURL(/\/tenant-admin|\/dashboard/)
