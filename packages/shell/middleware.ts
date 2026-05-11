@@ -6,6 +6,13 @@ import type { NextRequest } from 'next/server'
  * Route and feature access is enforced client-side via hasPermission() + backend APIs.
  */
 
+class BackendUnreachableError extends Error {
+  constructor() {
+    super('Backend auth service is unreachable')
+    this.name = 'BackendUnreachableError'
+  }
+}
+
 function decodeJWT(token: string): any {
   try {
     const parts = token.split('.')
@@ -183,13 +190,10 @@ function pickEmailFromJwtPayload(p: Record<string, unknown>): string {
 const publicRoutes = [
   '/',
   '/auth/login',
-  '/auth/register',
   '/auth/forgot-password',
   '/auth/reset-password',
   '/auth/change-password',
   '/login',
-  '/register',
-  '/forgot-password',
   '/reset-password',
   '/test-login',
   '/access-denied',
@@ -248,11 +252,7 @@ async function validateJWTToken(token: string): Promise<any> {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || ''
 
     if (!apiBaseUrl || apiBaseUrl.trim() === '') {
-      const isProduction = process.env.NODE_ENV === 'production'
-      if (!isProduction) {
-        return { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
-      }
-      return null
+      throw new BackendUnreachableError()
     }
 
     if (token.startsWith('mock_access_token_') || token.startsWith('mock_')) {
@@ -287,8 +287,7 @@ async function validateJWTToken(token: string): Promise<any> {
         : null
     const tenantHeader = typeof rawTenant === 'string' && rawTenant.trim() ? rawTenant.trim() : ''
 
-    const isProduction = process.env.NODE_ENV === 'production'
-
+    let reachedBackend = false
     for (const authEndpoint of uniqueAuthUrls) {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 5000)
@@ -305,6 +304,7 @@ async function validateJWTToken(token: string): Promise<any> {
         })
 
         clearTimeout(timeoutId)
+        reachedBackend = true
 
         if (response.ok) {
           const result = (await response.json()) as Record<string, unknown>
@@ -318,15 +318,12 @@ async function validateJWTToken(token: string): Promise<any> {
       }
     }
 
-    if (!isProduction) {
-      const parts = token.split('.')
-      if (parts.length === 3 && token.length > 20) {
-        console.warn('⚠️ [Middleware] All profile endpoints failed — dev fallback user')
-        return { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
-      }
+    if (!reachedBackend) {
+      throw new BackendUnreachableError()
     }
     return null
   } catch (error) {
+    if (error instanceof BackendUnreachableError) throw error
     console.error('❌ JWT validation error:', error)
     return null
   }
@@ -471,6 +468,11 @@ export async function middleware(request: NextRequest) {
     response.headers.set('x-user-email', String(user.email ?? ''))
     return response
   } catch (error) {
+    if (error instanceof BackendUnreachableError) {
+      const loginUrl = new URL('/auth/login', request.url)
+      loginUrl.searchParams.set('error', 'service_unavailable')
+      return NextResponse.redirect(loginUrl)
+    }
     console.error('❌ Middleware error:', error)
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }

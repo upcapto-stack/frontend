@@ -1,3 +1,5 @@
+import { useAuthStore } from '../stores/authStore'
+
 /**
  * Shared utility for redirecting to Shell login page
  * Used across all microservices when token validation fails or 401 errors occur
@@ -134,7 +136,6 @@ export function redirectToShellLogin(currentUrl?: string): void {
   
   // Clear Zustand auth store if available (use logout; setAuth expects valid user)
   try {
-    const { useAuthStore } = require('@etelios/shared/stores')
     const store = useAuthStore.getState()
     if (typeof store.logout === 'function') {
       store.logout()
@@ -183,35 +184,10 @@ export function isTokenFormatValid(token: string | null): boolean {
  */
 export async function validateJWTToken(token: string): Promise<any> {
   try {
-    // CRITICAL: Decode JWT to get actual user info (for fallback when backend unavailable)
-    let decodedUser: any = null
-    try {
-      const payload = token.split('.')[1]
-      if (payload) {
-        const decoded = JSON.parse(Buffer.from(payload, 'base64').toString())
-        decodedUser = {
-          id: decoded.userId || decoded.id || 'dev-user',
-          role: decoded.role || 'admin',
-          email: decoded.email || 'dev@localhost',
-          employee_id: decoded.employee_id,
-          userRole: decoded.role
-        }
-      }
-    } catch (decodeError) {
-      console.warn('⚠️ Failed to decode JWT token:', decodeError)
-    }
-    
     // Edge Runtime: process.env is available
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || ''
     
     if (!apiBaseUrl || apiBaseUrl.trim() === '') {
-      // No backend configured - fail safe
-      const isProduction = process.env.NODE_ENV === 'production'
-      if (!isProduction) {
-        // Development: allow access with decoded user from JWT
-        return decodedUser || { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
-      }
-      // Production: deny access if backend not configured
       return null
     }
     
@@ -249,20 +225,11 @@ export async function validateJWTToken(token: string): Promise<any> {
         const user = result.data || result.user || result
         return user || null
       }
-      
-      // Non-200 response - token invalid or expired
+
       clearTimeout(timeoutId)
       return null
     } catch (fetchError) {
       clearTimeout(timeoutId)
-      // Network error or timeout - fail safe
-      const isProduction = process.env.NODE_ENV === 'production'
-      if (!isProduction && isTokenFormatValid(token)) {
-        // Development: allow access with decoded user from JWT
-        console.warn('⚠️ Backend unavailable, allowing access in development')
-        return decodedUser || { id: 'dev-user', role: 'admin', email: 'dev@localhost' }
-      }
-      // Production: deny access on network errors
       return null
     }
   } catch (error) {

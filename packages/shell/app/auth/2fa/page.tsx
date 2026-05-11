@@ -1,7 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useAuthStore } from '@etelios/shared'
+import { fetchWithBrowserAuth } from '@etelios/shared/lib/fetch-with-browser-auth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,12 +22,13 @@ import { Shield,
 
 export default function TwoFactorAuthPage() {
   const router = useRouter()
+  const user = useAuthStore(state => state.user)
   const [code, setCode] = useState(['', '', '', '', '', ''])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [timeLeft, setTimeLeft] = useState(300) // 5 minutes
-  const [phoneNumber, setPhoneNumber] = useState('+91 •••• •••• 1234')
+  const [deliveryTarget, setDeliveryTarget] = useState(user?.email ?? '')
 
   // Timer countdown
   useEffect(() => {
@@ -51,9 +54,11 @@ export default function TwoFactorAuthPage() {
   const handleCodeChange = (index: number, value: string) => {
     if (value.length > 1) return
     
-    const newCode = [...code]
-    newCode[index] = value
-    setCode(newCode)
+    setCode(prev => {
+      const newCode = [...prev]
+      newCode[index] = value
+      return newCode
+    })
 
     // Clear messages when user starts typing
     if (error) setError('')
@@ -81,69 +86,126 @@ export default function TwoFactorAuthPage() {
       return
     }
 
+    if (!user?.id || !user?.tenantId) {
+      setError('Session expired. Please log in again.')
+      return
+    }
+
     setIsLoading(true)
     setError('')
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500))
-      
-      // Mock verification
-      const enteredCode = code.join('')
-      if (enteredCode === '123456') {
+      const res = await fetchWithBrowserAuth('/api/auth/verify-2fa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: code.join(''),
+          userId: user.id,
+          tenantId: user.tenantId,
+        }),
+      })
+
+      const payload = await res.json().catch(() => null)
+
+      if (res.ok && payload?.success) {
         router.push('/dashboard')
       } else {
-        setError('Invalid verification code. Please try again.')
+        setError(payload?.message || 'Invalid OTP. Please try again.')
       }
     } catch (err) {
-      setError('Verification failed. Please try again.')
+      setError('Something went wrong. Please try again.')
     } finally {
       setIsLoading(false)
     }
   }
+
+  // Auto-submit when all 6 digits are entered. Ref-dedupe prevents re-submitting
+  // the same code (e.g. after a failed attempt the same string would otherwise re-fire).
+  const lastAutoSubmittedRef = useRef('')
+  useEffect(() => {
+    const joined = code.join('')
+    if (joined.length < 6) {
+      lastAutoSubmittedRef.current = ''
+      return
+    }
+    if (joined.length === 6 && !isLoading && lastAutoSubmittedRef.current !== joined) {
+      lastAutoSubmittedRef.current = joined
+      void handleVerify({ preventDefault: () => {} } as React.FormEvent)
+    }
+  }, [code, isLoading])
 
   const handleResend = async () => {
-    setIsLoading(true)
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      setTimeLeft(300) // Reset timer
-      setError('')
-    } finally {
-      setIsLoading(false)
+    if (!user?.id || !user?.tenantId) {
+      setError('Session expired. Please log in again.')
+      return
     }
-  }
 
-  const handleAlternativeMethod = async (method: string) => {
     setIsLoading(true)
     setError('')
     setSuccess('')
-    
+
     try {
-      // Simulate API call for different methods
-      await new Promise(resolve => setTimeout(resolve, 1000))
-      
-      switch (method) {
-        case 'Call Me':
-          setPhoneNumber('+91 •••• •••• 1234')
-          setTimeLeft(300) // Reset timer
-          setSuccess('📞 Call initiated! You will receive a call with your verification code.')
-          break
-        case 'Email Code':
-          setPhoneNumber('john.doe@company.com')
-          setTimeLeft(300) // Reset timer
-          setSuccess('📧 Email sent! Check your inbox for the verification code.')
-          break
-        case 'Authenticator App':
-          setSuccess('🔐 Please open your authenticator app and enter the 6-digit code.')
-          break
-        case 'Backup Code':
-          setSuccess('🔑 Please enter one of your backup codes.')
-          break
-        default:
-          setSuccess(`${method} - Coming Soon!`)
+      const res = await fetchWithBrowserAuth('/api/auth/resend-2fa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id, tenantId: user.tenantId }),
+      })
+      const payload = await res.json().catch(() => null)
+
+      if (res.ok && payload?.success) {
+        setTimeLeft(300)
+        setSuccess(payload?.message || 'Code resent.')
+      } else {
+        setError(payload?.message || 'Failed to resend code.')
       }
-    } catch (err) {
-      setError('Failed to initiate alternative method. Please try again.')
+    } catch {
+      setError('Failed to resend code.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const METHOD_MAP: Record<string, { channel: string; successMsg: string }> = {
+    'Call Me': { channel: 'voice', successMsg: '📞 Call initiated. You will receive a call with your verification code.' },
+    'Email Code': { channel: 'email', successMsg: '📧 Email sent. Check your inbox for the verification code.' },
+    'Authenticator App': { channel: 'totp', successMsg: '🔐 Open your authenticator app and enter the 6-digit code.' },
+    'Backup Code': { channel: 'backup', successMsg: '🔑 Enter one of your backup codes.' },
+  }
+
+  const handleAlternativeMethod = async (method: string) => {
+    const mapped = METHOD_MAP[method]
+    if (!mapped) return
+
+    if (!user?.id || !user?.tenantId) {
+      setError('Session expired. Please log in again.')
+      return
+    }
+
+    setIsLoading(true)
+    setError('')
+    setSuccess('')
+
+    try {
+      const res = await fetchWithBrowserAuth('/api/auth/2fa/method', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          tenantId: user.tenantId,
+          channel: mapped.channel,
+        }),
+      })
+      const payload = await res.json().catch(() => null)
+
+      if (res.ok && payload?.success) {
+        if (payload?.deliveryTarget) setDeliveryTarget(payload.deliveryTarget)
+        if (mapped.channel === 'voice' || mapped.channel === 'email') setTimeLeft(300)
+        setSuccess(payload?.message || mapped.successMsg)
+      } else {
+        setError(payload?.message || 'Failed to initiate alternative method.')
+      }
+    } catch {
+      setError('Failed to initiate alternative method.')
     } finally {
       setIsLoading(false)
     }
@@ -190,7 +252,7 @@ export default function TwoFactorAuthPage() {
                     <p className="text-gray-600 mb-2">Enter the 6-digit code sent to:</p>
                     <div className="flex items-center justify-center space-x-2 text-lg font-semibold text-gray-800">
                       <Smartphone className="h-5 w-5" />
-                      <span>{phoneNumber}</span>
+                      <span>{deliveryTarget || 'your registered contact'}</span>
                     </div>
                   </div>
 

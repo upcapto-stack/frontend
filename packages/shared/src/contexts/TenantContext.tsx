@@ -28,12 +28,6 @@ import { redirectToShellLogin } from '../lib/auth-redirect'
 import { getAccessToken } from '../lib/auth/tokenManager'
 import { refreshAccessTokenSingleFlight } from '../lib/auth/refreshManager'
 
-// TEMP SAFEGUARD: prevent forced login redirect on refresh failures.
-// Set NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE=false to restore strict mode.
-const DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE =
-  typeof process !== 'undefined' &&
-  process.env.NEXT_PUBLIC_DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE !== 'false'
-
 interface TenantContextValue {
   tenantInfo: TenantInfo | null
   isLoading: boolean
@@ -256,10 +250,6 @@ export function TenantProvider({
                 return
               }
               if (!r.ok && 'reason' in r && r.reason === 'invalid_refresh') {
-                if (DISABLE_AUTO_LOGOUT_ON_REFRESH_FAILURE) {
-                  console.warn('[TenantContext] Token refresh failed (invalid_refresh), keeping session due to temporary safeguard')
-                  return
-                }
                 console.warn('[TenantContext] Token expired and refresh token invalid - redirecting to login')
                 redirectToShellLogin()
               }
