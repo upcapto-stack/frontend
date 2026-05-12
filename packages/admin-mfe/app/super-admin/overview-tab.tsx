@@ -338,7 +338,7 @@ export default function OverviewTab({
             </Button>
             <Button
               className="h-20 flex-col space-y-2 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700"
-              onClick={() => router.push('/billing')}
+              onClick={() => router.push('/super-admin?tab=billing')}
             >
               <DollarSign className="h-6 w-6" />
               <span className="text-xs">Billing</span>

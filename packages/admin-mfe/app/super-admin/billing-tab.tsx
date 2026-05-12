@@ -1,67 +1,138 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { 
-  DollarSign, CreditCard, FileText, TrendingUp, TrendingDown,
-  RefreshCw, Loader2, AlertCircle, Download, Calendar
+import { Button } from '@/components/ui/button'
+import {
+  DollarSign, TrendingUp, AlertTriangle, CheckCircle,
+  RefreshCw, Loader2, Users, CreditCard
 } from 'lucide-react'
-import { useBilling } from '@/hooks/useApi'
+import { getBillingOverview, getBillingTransactions } from '@/lib/api/super-admin-api'
+import type { BillingOverview, BillingRecord } from '@/lib/api/super-admin.types'
+
+function formatINR(paise: number): string {
+  return `₹${(paise / 100).toLocaleString('en-IN')}`
+}
+
+function statusBadge(status: BillingRecord['status']): 'default' | 'secondary' | 'destructive' | 'outline' {
+  switch (status) {
+    case 'paid': return 'default'
+    case 'pending': return 'secondary'
+    case 'failed':
+    case 'overdue': return 'destructive'
+    case 'refunded': return 'outline'
+  }
+}
 
 export default function BillingTab() {
+  const [overview, setOverview] = useState<BillingOverview | null>(null)
+  const [transactions, setTransactions] = useState<BillingRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [timeRange, setTimeRange] = useState('30d')
-  
-  // Fetch billing data from API - NO MOCK DATA
-  const { data: billingData, loading: billingLoading, error: billingError, refetch: refetchBilling } = useBilling({ timeRange })
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0
-    }).format(amount)
-  }
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const [ov, tx] = await Promise.all([
+        getBillingOverview(),
+        getBillingTransactions({ per_page: 10 }),
+      ])
+      setOverview(ov)
+      setTransactions(tx.data)
+    } catch (err: unknown) {
+      const e = err as { error?: { message?: string } }
+      setError(e?.error?.message ?? 'Failed to load billing data')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-  if (billingLoading) {
+  useEffect(() => { fetchData() }, [fetchData])
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
+          <Loader2 className="h-8 w-8 animate-spin text-blue-500 mx-auto mb-3" />
           <p className="text-gray-600 dark:text-gray-400">Loading billing data...</p>
         </div>
       </div>
     )
   }
 
-  if (billingError) {
+  if (error) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-orange-500 mx-auto mb-4" />
+          <AlertTriangle className="h-12 w-12 text-orange-500 mx-auto mb-4" />
           <p className="text-gray-900 dark:text-white font-semibold mb-2">Failed to load billing data</p>
-          <p className="text-gray-600 dark:text-gray-400 mb-4">{billingError}</p>
-          <Button onClick={() => refetchBilling()}>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">{error}</p>
+          <Button onClick={fetchData} variant="outline">
             <RefreshCw className="h-4 w-4 mr-2" />
-            Retry
+            Try again
           </Button>
         </div>
       </div>
     )
   }
 
+  if (!overview) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <DollarSign className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+          <p className="text-gray-600 dark:text-gray-400">No billing data available</p>
+        </div>
+      </div>
+    )
+  }
+
+  const cards = [
+    {
+      label: 'Monthly Recurring Revenue',
+      value: formatINR(overview.mrr),
+      sub: `ARR: ${formatINR(overview.arr)}`,
+      icon: DollarSign,
+      color: 'text-green-600',
+      bg: 'bg-green-100 dark:bg-green-900/20',
+    },
+    {
+      label: 'Active Subscriptions',
+      value: overview.active_subscriptions,
+      sub: `${overview.new_subscriptions_30d} new this month`,
+      icon: Users,
+      color: 'text-blue-600',
+      bg: 'bg-blue-100 dark:bg-blue-900/20',
+    },
+    {
+      label: 'Overdue Payments',
+      value: formatINR(overview.overdue_amount),
+      sub: `${overview.overdue_count} accounts overdue`,
+      icon: AlertTriangle,
+      color: overview.overdue_count > 0 ? 'text-red-600' : 'text-green-600',
+      bg: overview.overdue_count > 0 ? 'bg-red-100 dark:bg-red-900/20' : 'bg-green-100 dark:bg-green-900/20',
+    },
+    {
+      label: 'Churn Rate (30d)',
+      value: `${overview.churn_rate_30d.toFixed(1)}%`,
+      sub: 'Subscriptions cancelled',
+      icon: TrendingUp,
+      color: overview.churn_rate_30d < 5 ? 'text-green-600' : 'text-red-600',
+      bg: overview.churn_rate_30d < 5 ? 'bg-green-100 dark:bg-green-900/20' : 'bg-red-100 dark:bg-red-900/20',
+    },
+  ]
+
   return (
     <div className="space-y-6">
+
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Billing & Revenue Management</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Subscription management, payment processing, and revenue analytics
-          </p>
-        </div>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Billing Overview</h2>
         <div className="flex items-center space-x-2">
+          {/* TODO: pass timeRange to API when backend supports ?range= param */}
           {['7d', '30d', '90d', '1y'].map((range) => (
             <Button
               key={range}
@@ -72,127 +143,103 @@ export default function BillingTab() {
               {range}
             </Button>
           ))}
-          <Button variant="outline" onClick={() => refetchBilling()}>
-            <RefreshCw className="h-4 w-4 mr-2" />
+          <Button onClick={fetchData} variant="outline" size="sm" disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
         </div>
       </div>
 
-      {/* Billing Metrics */}
-      {!billingData ? (
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <CardContent className="p-12">
-            <div className="text-center">
-              <DollarSign className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                No Billing Data Available
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400">
-                Billing data will appear here once available from the backend.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Revenue</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {billingData.totalRevenue !== undefined ? formatCurrency(billingData.totalRevenue) : 'N/A'}
-              </div>
-              {billingData.revenueChange && (
-                <div className="flex items-center text-sm mt-2">
-                  {billingData.revenueChange > 0 ? (
-                    <TrendingUp className="h-4 w-4 text-green-500 mr-1" />
-                  ) : (
-                    <TrendingDown className="h-4 w-4 text-red-500 mr-1" />
-                  )}
-                  <span className={billingData.revenueChange > 0 ? 'text-green-600' : 'text-red-600'}>
-                    {Math.abs(billingData.revenueChange).toFixed(1)}%
-                  </span>
+      {/* 4 metric cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {cards.map((c, i) => {
+          const Icon = c.icon
+          return (
+            <Card key={i} className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">{c.label}</CardTitle>
+                <div className={`${c.bg} p-2 rounded-lg`}>
+                  <Icon className={`h-4 w-4 ${c.color}`} />
                 </div>
-              )}
-            </CardContent>
-          </Card>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{c.value}</div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{c.sub}</p>
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
 
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Active Subscriptions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {billingData.activeSubscriptions !== undefined ? billingData.activeSubscriptions : 'N/A'}
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">Current subscriptions</p>
-            </CardContent>
-          </Card>
+      {/* Total revenue callout */}
+      <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <CreditCard className="h-5 w-5 mr-2 text-purple-500" />
+            All-Time Revenue
+          </CardTitle>
+          <CardDescription>Total platform revenue since launch</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="text-4xl font-bold text-gray-900 dark:text-white">
+            {formatINR(overview.total_revenue_all_time)}
+          </div>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Currency: {overview.currency}</p>
+        </CardContent>
+      </Card>
 
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">Pending Payments</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {billingData.pendingPayments !== undefined ? formatCurrency(billingData.pendingPayments) : 'N/A'}
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">Outstanding invoices</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">MRR</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                {billingData.mrr !== undefined ? formatCurrency(billingData.mrr) : 'N/A'}
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">Monthly recurring revenue</p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Recent Transactions */}
-      {billingData && billingData.recentTransactions && billingData.recentTransactions.length > 0 && (
-        <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
-          <CardHeader>
-            <CardTitle>Recent Transactions</CardTitle>
-            <CardDescription>Latest payment and billing activities</CardDescription>
-          </CardHeader>
-          <CardContent>
+      {/* Recent transactions */}
+      <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200 dark:border-gray-700">
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span className="flex items-center">
+              <CreditCard className="h-5 w-5 mr-2 text-blue-500" />
+              Recent Transactions
+            </span>
+            <Badge variant="outline">{transactions.length}</Badge>
+          </CardTitle>
+          <CardDescription>Latest payment records across all tenants</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {transactions.length === 0 ? (
+            <div className="text-center py-8">
+              <CheckCircle className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+              <p className="text-gray-600 dark:text-gray-400 text-sm">No transactions yet</p>
+            </div>
+          ) : (
             <div className="space-y-3">
-              {billingData.recentTransactions.slice(0, 10).map((transaction: any, index: number) => (
-                <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
-                  <div className="flex items-center space-x-3">
-                    <CreditCard className="h-5 w-5 text-blue-500" />
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {transaction.tenantName || transaction.description || 'Transaction'}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {transaction.timestamp ? new Date(transaction.timestamp).toLocaleString() : 'Unknown time'}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-gray-900 dark:text-white">
-                      {transaction.amount ? formatCurrency(transaction.amount) : 'N/A'}
+              {transactions.map((tx) => (
+                <div
+                  key={tx._id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50"
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                      {tx.gateway_payment_id}
                     </p>
-                    <Badge variant={transaction.status === 'completed' ? 'default' : transaction.status === 'pending' ? 'secondary' : 'destructive'}>
-                      {transaction.status || 'unknown'}
-                    </Badge>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      {tx.gateway} · {tx.plan_type} ·{' '}
+                      {tx.paid_at
+                        ? new Date(tx.paid_at).toLocaleDateString('en-IN')
+                        : new Date(tx.createdAt).toLocaleDateString('en-IN')}
+                    </p>
+                    {tx.failure_reason && (
+                      <p className="text-xs text-red-500 mt-0.5">{tx.failure_reason}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 ml-4 flex-shrink-0">
+                    <span className="text-sm font-semibold text-gray-900 dark:text-white">
+                      {formatINR(tx.amount)}
+                    </span>
+                    <Badge variant={statusBadge(tx.status)}>{tx.status}</Badge>
                   </div>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      )}
+          )}
+        </CardContent>
+      </Card>
+
     </div>
   )
 }

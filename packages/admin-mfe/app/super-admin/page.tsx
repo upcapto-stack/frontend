@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -91,12 +91,23 @@ interface RecentActivity {
   details: string
 }
 
+const VALID_TABS = ['overview', 'tenants', 'analytics', 'system', 'security', 'billing', 'settings'] as const
+
 export default function SuperAdminDashboard() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [authChecked, setAuthChecked] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [activeTab, setActiveTab] = useState('overview')
+
+  // Deep-link support: read ?tab= on mount and switch to that tab if valid.
+  useEffect(() => {
+    const requested = searchParams?.get('tab')
+    if (requested && (VALID_TABS as readonly string[]).includes(requested)) {
+      setActiveTab(requested)
+    }
+  }, [searchParams])
 
   // Overview data from real API (replaces 4 mock hooks)
   const [overview, setOverview] = useState<OverviewResponse | null>(null)
