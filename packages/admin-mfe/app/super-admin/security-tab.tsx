@@ -8,7 +8,7 @@ import {
   Shield, AlertTriangle, CheckCircle, RefreshCw,
   Loader2, Lock, Activity, Eye, XCircle
 } from 'lucide-react'
-import { getSecurityAlerts, getAuditLog, getSessions, revokeSession, lockTenantSessions } from '@/lib/api/super-admin-api'
+import { getSecurityAlerts, getAuditLog, getSessions, revokeSession } from '@/lib/api/super-admin-api'
 import type { SecurityAlert, AuditLogEntry, SecuritySession } from '@/lib/api/super-admin.types'
 
 function severityColor(severity: string): string {
